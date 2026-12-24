@@ -1,0 +1,37 @@
+// The tutor on the page: the Tutor app, the tutor workspace's topics, a topic's view, and the texts.
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { appView, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
+import { TopicKind, TopicsView, TopicView, TutorApp, TutorSpace } from "./contract.ts";
+import { messages } from "./messages.ts";
+import { TOPIC_READ, TopicScreen } from "./topic-screen.tsx";
+import { TopicsScreen } from "./topics-screen.tsx";
+import { TutorAppView, TutorRoute } from "./tutor-app.tsx";
+
+export default defineFacet((_host, self) => {
+	appView(self, {
+		id: TutorApp,
+		title: messages.message("app"),
+		icon: NeurologyIcon,
+		component: TutorAppView,
+		route: TutorRoute,
+	});
+	workspacePage(self, TutorSpace, {
+		title: messages.message("space"),
+		icon: NeurologyIcon,
+		views: [{ id: TopicsView, title: messages.message("topics"), component: TopicsScreen }],
+	});
+	thingPage(self, TopicKind, {
+		title: messages.message("topic"),
+		icon: NeurologyIcon,
+		views: [
+			{
+				id: TopicView,
+				title: messages.message("topic"),
+				area: "main",
+				component: TopicScreen,
+				read: TOPIC_READ,
+			},
+		],
+	});
+	self.contribute(Translations, messages.translations);
+});

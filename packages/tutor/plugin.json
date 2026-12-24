@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.tutor",
+	"version": "0.1.0",
+	"title": "Tutor",
+	"description": "A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review."
+}

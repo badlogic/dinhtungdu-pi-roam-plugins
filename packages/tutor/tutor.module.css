@@ -1,0 +1,153 @@
+/* The tutor's screens. The pane is the query container, so the cards follow its width, not the window's. */
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	inline-size: 100%;
+	max-inline-size: 56rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+	box-sizing: border-box;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.cards {
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-medium);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+
+.card,
+.top {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+.card {
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-surface);
+}
+
+.about {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.ring {
+	flex: none;
+	inline-size: 8rem;
+	block-size: 8rem;
+}
+
+.filled {
+	fill: var(--semantic-color-text-link);
+}
+
+.empty {
+	fill: var(--semantic-color-border-secondary);
+}
+
+.target {
+	fill: none;
+	stroke: var(--semantic-color-text-primary);
+	stroke-dasharray: 1.5 1.5;
+	stroke-width: 0.6;
+}
+
+.percent {
+	fill: var(--semantic-color-text-primary);
+	font-family: var(--semantic-font-family-ui);
+	font-size: 10px;
+}
+
+.quiet {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.due {
+	color: var(--semantic-color-text-link);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.form,
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.list > li {
+	padding-block: var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.skill {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.level {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.on,
+.off {
+	inline-size: 1rem;
+	block-size: 0.5rem;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.on {
+	background: var(--semantic-color-text-link);
+}
+
+.off {
+	background: var(--semantic-color-border-secondary);
+}
+
+.level > [data-target="true"] {
+	outline: var(--semantic-dimension-border-width-default) solid var(--semantic-color-text-secondary);
+	outline-offset: 1px;
+}
+
+.answer > summary {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	cursor: pointer;
+}
+
+.question,
+.said {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.said {
+	margin-block: var(--semantic-dimension-space-gap-small) 0;
+	user-select: text;
+}
