@@ -1,0 +1,26 @@
+# Working in this repository
+
+## Verify end to end before claiming anything works
+
+Don't say a change works, is fixed or can be found somewhere until you have seen it happen the way the person will do it.
+
+- Start where they start (Home, Coding's sidebar, a phone) and take the exact steps you are about to tell them. Opening
+  a page by its address, or passing unit tests, doesn't prove they can get there.
+- For anything on screen, run it in a real browser at phone and desktop size, and look at the screenshots.
+- Match their setup: the built-in plugins they have on, and the Pi Roam version they run where possible.
+- After `apply`, check their Pi: the plugin is `loaded`, its source is `ready`, and there are no page errors. That shows
+  it loaded, not that it works.
+- Say what you checked and where (test server or their Pi). If something couldn't be checked, say so plainly instead of
+  presenting it as working.
+- When a claim turns out wrong, add the missed path to the tests.
+
+## Browser tests
+
+They are skipped unless both variables are set. From a plugin's folder, with Node 26.15.1 or newer first in `PATH`:
+
+```sh
+PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<a Chromium binary> npm test
+```
+
+Playwright's `chrome-headless-shell` in `~/Library/Caches/ms-playwright` works. The tutor's tests also save screenshots
+to the folder named by `TUTOR_SHOTS`.
