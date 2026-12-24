@@ -430,6 +430,76 @@ it("puts a session away with one press, its menu still a right click away", { sk
 	}
 });
 
+it(
+	"sets a field in a row as its value, and what stands round rows to their words",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const { page } = await open(DESKTOP);
+		const { browser } = page;
+		/** Where the words of the first of `at` holding `words` start and end. */
+		const words = (at: string, words: string) =>
+			browser.evaluate<[start: number, end: number]>(`(() => {
+			const each = [...document.querySelectorAll(${JSON.stringify(at)})].find((one) => one.textContent.startsWith(${JSON.stringify(words)}));
+			const range = document.createRange();
+			range.selectNodeContents(each);
+			const { left, right } = range.getBoundingClientRect();
+			return [left, right];
+		})()`);
+		const same = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1, `${what}: ${a} by ${b}`);
+		try {
+			await browser.click("[data-account]");
+			await browser.wait(`document.querySelector("[data-me-name-field]") !== null`);
+			await new Promise((done) => setTimeout(done, 500));
+			type Field = { fill: string; end: number; top: number; bottom: number; side: number };
+			const field = () =>
+				browser.evaluate<Field>(`(() => {
+				const input = document.querySelector("[data-me-name-field]");
+				const [at, row] = [input, input.closest('[class*="_rows_row"]')].map((each) => each.getBoundingClientRect());
+				const style = getComputedStyle(input);
+				return {
+					fill: style.backgroundColor,
+					end: at.right - Number.parseFloat(style.paddingRight),
+					top: at.top - row.top,
+					bottom: row.bottom - at.bottom,
+					side: row.right - at.right,
+				};
+			})()`);
+			const rest = await field();
+			assert.equal(rest.fill, "rgba(0, 0, 0, 0)", "filled in, it is no box");
+			const [, owner] = await words('[role="dialog"] [class*="_rows_end"]', "Owner");
+			same(rest.end, owner, "it ends where the values under it do");
+			assert.ok(
+				Math.max(rest.top, rest.bottom, rest.side) - Math.min(rest.top, rest.bottom, rest.side) <= 2,
+				"one gap round it",
+			);
+			await browser.click("[data-me-name-field]");
+			await new Promise((done) => setTimeout(done, 300));
+			assert.notEqual((await field()).fill, rest.fill, "written in, it is one");
+			const [title] = await words('[role="dialog"] h3', "Profile");
+			const [label] = await words('[role="dialog"] [class*="_rows_label"]', "Role");
+			same(title, label, "its page's title starts where its words do");
+
+			// Pi's own Settings: a title of Pi's, and a note, by the rows between them.
+			await page.open(await browser.evaluate<string>(`"/w/" + location.pathname.split("/")[2] + "/settings"`));
+			await browser.wait(`document.querySelector("[data-things-share-actions] h3") !== null`);
+			const [things] = await words('[class*="_rows_heading"]', "Things");
+			same(
+				(await words("[data-things-share-actions] h3", "People with access"))[0],
+				things,
+				"a title starts there too",
+			);
+			same(
+				(await words('[data-things-share-links] [class*="_rows_noteText"]', "For people"))[0],
+				things,
+				"and a note",
+			);
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	},
+);
+
 it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(PHONE);
 	const { browser } = page;

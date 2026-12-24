@@ -15,3 +15,4 @@
 - Terminals as a pane like the others, each called by its folder.
 - The Inbox and Settings from every page, as places of their own, and the layers switch at the sidebar's foot.
 - Pictures a person sends, seen in their message; Archive in place of a session's menu button on a desktop.
+- A field in a row reads as its value until it is written in, and what stands round rows starts where their words do.

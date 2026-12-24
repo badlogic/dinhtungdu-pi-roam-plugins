@@ -55,6 +55,8 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 | Corners | 8 a control or a row, 14 a surface, 20 the field a person writes in | the same |
 | Controls | 28 or 32 high, their icons 16 | 36 or 44 |
 | A sidebar's row | 30 high and 4 to the next, 13, its last mark in one column | 38 high, 16, the same |
+| A field in a row | its value, at the row's end; a field once pointed at or written in, a quiet slot while empty | the same, 16 |
+| What stands round rows | starts where their words do, 12 from their edge | the same |
 | Focus | one ring, 2px, just inside the edge | the same |
 
 A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is

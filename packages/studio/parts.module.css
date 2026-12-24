@@ -398,3 +398,89 @@
 :root [data-transcript-answer-foot] [data-icon-button]:not(:hover, :focus-visible, :active) {
 	opacity: 0.75;
 }
+
+/* What stands around rows starts where their words do: the notes under them, the titles over them, a plugin's own
+ * pages. */
+:root
+	:is(
+		[class*="_rows_note"]:not([class*="_rows_noteText"]),
+		[class*="_row_sheet_note"],
+		[class*="_me_sections_failure"],
+		[class*="_plugins_page_markdown"],
+		[class*="_plugins_page_root"],
+		[class*="_plugins_page_lines"]
+	) {
+	padding-inline: 12px;
+}
+
+:root [data-things-share-actions] h3,
+:root [class*="_thing_settings_face"] :is([class*="empty-state-module_root"], [data-radius-remote-offer]) {
+	padding-inline-start: 12px;
+}
+
+:root :is([class*="_thing_settings_up"], [class*="_plugins_page_up"]) {
+	margin-inline-start: 6px;
+}
+
+:root [class*="_me_modal_route_paneHead"] {
+	padding-inline-start: calc(var(--semantic-dimension-space-padding-xxx-large) + 6px);
+}
+
+/* A solid button's edge is its fill's, which stands on the rows' own. */
+:root [class*="_add_plugin_buttons"] {
+	padding-inline: 0;
+}
+
+/*
+ * A field in a row. Filled, it is the row's value, in ink as it can be changed where a value that can't is grey; empty,
+ * it is a quiet slot. It is a field to look at while it is pointed at or written in, as far from the row's end as from
+ * its sides.
+ */
+:root [class*="_rows_row"] input:is([class*="_rows_input"], [class*="input-module_control"]) {
+	block-size: 30px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--studio-corner);
+	outline: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--studio-ink);
+	font-size: var(--studio-text);
+	text-align: end;
+	text-overflow: ellipsis;
+	transition: background-color var(--studio-quick);
+}
+
+:root [class*="_rows_row"] input:is([class*="_rows_input"], [class*="input-module_control"]):last-child {
+	margin-inline-end: -8px;
+}
+
+/* A name needs no more. */
+:root [class*="_rows_row"] [class*="_rows_end"] > input[class*="input-module_control"] {
+	max-inline-size: 18rem;
+	margin-inline-start: auto;
+}
+
+/* Which reaches past the words' own end. */
+:root [class*="_rows_row"] :is([class*="_rows_end"], [class*="_rows_inputEnd"]):has(> input) {
+	overflow: visible;
+}
+
+:root
+	[class*="_rows_row"]
+	input:is([class*="_rows_input"], [class*="input-module_control"]):is(:hover, :focus, :placeholder-shown) {
+	background: light-dark(rgb(22 22 20 / 0.045), rgb(255 255 255 / 0.055));
+}
+
+:root [class*="_rows_row"] input:is([class*="_rows_input"], [class*="input-module_control"]):focus {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+/* A finger's size; and at less than 16 an iPhone would zoom in on it. */
+@media (width < 48rem) {
+	:root [class*="_rows_row"] input:is([class*="_rows_input"], [class*="input-module_control"]) {
+		block-size: 38px;
+		font-size: 1rem;
+	}
+}
