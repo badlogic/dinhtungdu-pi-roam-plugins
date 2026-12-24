@@ -1,36 +1,114 @@
 /*
- * The composer has no slot above its field, so the pills take the one under its frame (`below`) and that row goes
- * first while they show: the composer is a flex column.
+ * The composer has no slot above its field, so the pills take the row under it (`below`), which goes first in the
+ * dock, a flex column, while they show. It hangs out with the field where the field does.
  */
-[data-composer] > [data-composer-below]:has(.pills) {
+[data-composer-below]:has(.replies) {
 	order: -1;
 	justify-content: flex-start;
-	margin: 0;
+	margin-block: 0;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
 }
 
-.pills {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--semantic-dimension-space-gap-small);
+.replies {
 	min-inline-size: 0;
 	inline-size: 100%;
+}
+
+/*
+ * Coding's invite icon stands in a line of its own over the dock. Alone there (no subagents, names or lock), it moves
+ * to the end of the pills' first row, and the list needs no room for that line.
+ */
+[data-main-foot]:has(.replies)
+	> :has([data-coding-here]):not(
+		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
+	) {
+	inset-block: 0 auto;
+	block-size: var(--replies-row);
+	padding-block: 0;
+}
+
+[data-main-foot]:has(.replies)
+	> :has([data-coding-here]):not(
+		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
+	)::before {
+	content: none;
+}
+
+[data-attach-drop]:has(.replies):not(
+		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
+	)
+	> :has([data-main-foot]) {
+	--transcript-dock-overlap: 0px;
+}
+
+[data-main-foot]:has([data-coding-here]):not(
+		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
+	)
+	.replies {
+	padding-inline-end: 3.5rem;
+}
+
+[data-main-foot] {
+	--replies-row: 1.5rem;
+}
+
+/* One row that scrolls sideways, without a scrollbar. Its edge fades, so a row that goes on looks it; its end scrolls
+ * clear of the fade. */
+.pills {
+	display: flex;
+	gap: 0.375rem;
+	min-inline-size: 0;
 	margin: 0;
 	padding: 0;
+	padding-inline-end: 0.75rem;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to left, transparent, #000 0.75rem);
 	border: 0;
 }
 
-.pill {
-	flex: none;
-	max-inline-size: 100%;
-	cursor: pointer;
+.pills:disabled {
+	opacity: var(--semantic-number-opacity-disabled);
 }
 
-/* A phone: one row that scrolls sideways, so the conversation keeps its height. */
+.pill.pill {
+	flex: none;
+	gap: 0.375rem;
+	min-block-size: var(--replies-row);
+	padding-block: 0;
+	padding-inline: 0.25rem 0.625rem;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Send's sign, filled: a press sends. */
+.arrow {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-text-primary);
+	color: var(--semantic-color-background-canvas);
+}
+
+.arrow svg {
+	inline-size: 0.75rem;
+	block-size: 0.75rem;
+	color: inherit;
+}
+
+/* A finger needs more height, and a phone has less width to keep for the invite icon. */
 @media (width < 48rem) {
-	.pills {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
+	[data-main-foot] {
+		--replies-row: 2rem;
+	}
+
+	[data-main-foot]:has([data-coding-here]):not(
+			:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
+		)
+		.replies {
+		padding-inline-end: 2rem;
 	}
 }

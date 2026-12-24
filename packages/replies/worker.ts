@@ -1,4 +1,4 @@
-// The replies on a session's worker: asked of the session's model when a run of the main conversation ends with an
+// The replies on a session's worker: asked of a cheap model when a run of the main conversation ends with an
 // answer, kept per conversation, and taken away when the next run starts.
 import {
 	BACKGROUND_CONTEXT,
@@ -12,6 +12,7 @@ import {
 	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey, conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	admitBySessionAccess,
 	defineExtension,
@@ -22,9 +23,18 @@ import {
 	type RunEndApi,
 	recordUsage,
 	WorkerBusy,
+	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
-import { HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	HarnessPlugins,
+	type InterfaceHeld,
+	SessionHarness,
+	SessionSettings,
+	thingHarness,
+} from "@earendil-works/pi-roam/v1/worker/harness";
+import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { INSTRUCTIONS, QUOTED_MAX, quoted, repliesIn, type Turn } from "./ask.ts";
+import { type Callable, cheapModel } from "./cheap.ts";
 import { Replies, Suggested } from "./contract.ts";
 import { repliesPlugin } from "./plugin.ts";
 
@@ -80,6 +90,13 @@ export default defineFacet((host) => {
 		const store = self.get(Store, {});
 		const harness = self.registry(SessionHarness);
 		const settings = self.registry(SessionSettings);
+		const runtime = self.registry(WorkerRuntime);
+		const code = self.registry(ModelProviderCode);
+		let held: readonly InterfaceHeld<typeof ModelProvider>[] = [];
+		thingHarness(self, ModelProvider, (things) => {
+			held = things;
+			return {};
+		});
 		const busy = self.writable(0);
 		self.contribute(WorkerBusy, busy);
 		/** The request under way, by conversation: the next run aborts it. */
@@ -115,15 +132,27 @@ export default defineFacet((host) => {
 			try {
 				const turns = await turnsUpTo(api, answer, context);
 				const chosen = (await (await durable.conversation(api.conversationId, context))?.agent(context))?.model;
-				const model = chosen && api.models.getModel(chosen.provider, chosen.modelId);
-				if (!model || turns.at(-1)?.by !== "agent") return;
-				const message = await api.models.completeSimple(
+				if (!chosen || turns.at(-1)?.by !== "agent") return;
+				const { session, host: worker } = runtime.value;
+				const own = api.models.getModel(chosen.provider, chosen.modelId);
+				const asked: Callable | undefined =
+					(await cheapModel(
+						{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
+						chosen.provider,
+						chosen.modelId,
+						context,
+					)) ??
+					(own && { models: api.models, model: own });
+				if (asked === undefined) return;
+				const { models, model } = asked;
+				const message = await models.completeSimple(
 					model,
 					{
 						systemPrompt: INSTRUCTIONS,
 						messages: [{ role: "user", content: quoted(turns), timestamp: Date.now() }],
 					},
-					{ signal },
+					// Asked once: nothing would read a cache entry.
+					{ signal, cacheRetention: "none" },
 				);
 				// What it cost counts whatever came of it.
 				await durable.commit(

@@ -1,7 +1,9 @@
 // What the model is asked and what its answer gives, without a session.
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { QUOTED_MAX, quoted, REPLIES_MAX, repliesIn, type Turn } from "../ask.ts";
+import { cheapest } from "../cheap.ts";
 
 it("quotes the newest turns that fit, oldest first, and keeps the end of a long answer", () => {
 	const turns: Turn[] = Array.from({ length: 60 }, (_, at) => ({
@@ -19,15 +21,30 @@ it("quotes the newest turns that fit, oldest first, and keeps the end of a long 
 it("reads the list from an answer, fenced or not, and leaves out what is no reply", () => {
 	const answer = `Here you go:
 \`\`\`json
-[{"label": "Commit  it", "message": "Commit it."}, {"label": "Commit it", "message": "Again."}, {"label": "", "message": "x"},
- {"label": "Long", "message": "${"z".repeat(700)}"}, {"label": 3, "message": "x"}, null, {"label": "Test [phone]", "message": "Test it."}]
+["Commit  it", "Commit it", "", "${"z".repeat(100)}", 3, null, "Test [phone] first"]
 \`\`\``;
-	assert.deepEqual(repliesIn(answer), [
-		{ label: "Commit it", message: "Commit it." },
-		{ label: "Test [phone]", message: "Test it." },
-	]);
+	assert.deepEqual(repliesIn(answer), ["Commit it", "Test [phone] first"]);
 	assert.deepEqual(repliesIn("[]"), []);
 	assert.equal(repliesIn("I can't say."), undefined);
-	const many = JSON.stringify(Array.from({ length: 9 }, (_, at) => ({ label: `L${at}`, message: `M${at}` })));
-	assert.equal(repliesIn(many)?.length, REPLIES_MAX);
+	assert.equal(repliesIn(JSON.stringify(["a", "b", "c", "d", "e", "f"]))?.length, REPLIES_MAX);
+});
+
+it("picks the cheapest model with a price below the session's own", () => {
+	const info = (model: string, input: number, output: number, contextWindow = 200_000) => ({
+		model: ids.model(model),
+		name: model,
+		reasoning: true,
+		contextWindow,
+		cost: { input, output, cacheRead: 0, cacheWrite: 0 },
+	});
+	const offered = [
+		info("opus", 4, 20),
+		info("haiku", 0.1, 0.5),
+		info("sonnet", 2, 10),
+		info("free", 0, 0),
+		info("tiny", 0.01, 0.01, 8_000),
+	];
+	assert.equal(cheapest(offered, "opus")?.model, "haiku");
+	assert.equal(cheapest(offered, "haiku"), undefined);
+	assert.equal(cheapest(offered, "gone"), undefined);
 });

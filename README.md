@@ -6,6 +6,7 @@ changelog and tests.
 | Plugin | What it does |
 | --- | --- |
 | [`tung.look`](packages/look) | One calm look for all of Pi, other people's plugins included |
+| [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
 | [`tung.tabs`](packages/tabs) | Five tabs you choose, the same on every device: a bar on a phone, a rail on a desktop |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |
 
