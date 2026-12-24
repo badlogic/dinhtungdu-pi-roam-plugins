@@ -3,13 +3,16 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { appView, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
-import { TopicKind, TopicsView, TopicView, TutorApp, TutorSpace } from "./contract.ts";
+import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { StudyEntry, TopicKind, TopicsView, TopicView, TutorApp, TutorSpace } from "./contract.ts";
 import { TUTOR_HOME_TILE } from "./home-tile.tsx";
+import { StudyStarted } from "./lesson.tsx";
 import { messages } from "./messages.ts";
 import { TUTOR_RAIL_LINK } from "./rail-link.tsx";
 import { TOPIC_READ, TopicScreen } from "./topic-screen.tsx";
 import { TopicsScreen } from "./topics-screen.tsx";
-import { TutorAppView, TutorRoute } from "./tutor-app.tsx";
+import { TutorAppView } from "./tutor-app.tsx";
+import { TutorRoute } from "./tutor-route.ts";
 
 export default defineFacet((_host, self) => {
 	appView(self, {
@@ -37,6 +40,7 @@ export default defineFacet((_host, self) => {
 			},
 		],
 	});
+	entryRenderer(self, StudyEntry, StudyStarted);
 	homePart(self, TUTOR_HOME_TILE);
 	self.contribute(CodingRailSections, [TUTOR_RAIL_LINK]);
 	self.contribute(Translations, messages.translations);

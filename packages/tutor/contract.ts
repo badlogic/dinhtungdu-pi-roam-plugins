@@ -28,8 +28,12 @@ export const TopicView = tutorPlugin.view("topic");
 /** A tutor workspace's one view: its topics. */
 export const TopicsView = tutorPlugin.view("topics");
 
-/** The Tutor app, opened from the coding app's sidebar. */
+/** The Tutor app, opened from the coding app's sidebar; lessons are held in it. */
 export const TutorApp = tutorPlugin.app("app");
+
+/** The learner's message that starts a study session: what the transcript shows of it. */
+export type StudyStart = { readonly name: string };
+export const StudyEntry = tutorPlugin.entry<StudyStart>("study");
 
 /** What an answer was for. */
 export const Purpose = oneOf("diagnostic", "practice", "review", "assessment");

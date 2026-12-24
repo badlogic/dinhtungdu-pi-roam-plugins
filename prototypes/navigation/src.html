@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pi navigation prototype</title>
+<style>
+@font-face { font-family: "Niphra Sans"; src: url(/*FONT*/) format("woff2"); font-weight: 200 800; }
+:root {
+	--canvas: oklch(99.14% 0 0); --surface: oklch(97% 0 0); --raised: #fff; --fill: oklch(93.8% 0 0); --fill-2: oklch(90% 0 0);
+	--text: oklch(17.76% 0 0); --muted: oklch(48.15% 0 0); --line: oklch(91.41% 0 0); --edge: oklch(17.76% 0 0 / .1);
+	--accent: oklch(48.15% .075 231.49); --accent-soft: oklch(92% .025 231.49); --good: oklch(48.15% .0826 158.68);
+	--warn: oklch(50% .11 65); --warn-soft: oklch(94% .04 82.36); --bad: oklch(48.15% .1571 25); --stage: oklch(94% .004 231);
+	--shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 24px rgb(0 0 0 / .1); color-scheme: light;
+}
+:root[data-theme="dark"] {
+	--canvas: oklch(22.27% 0 0); --surface: oklch(19.4% 0 0); --raised: oklch(29% 0 0); --fill: oklch(31% 0 0); --fill-2: oklch(37% 0 0);
+	--text: oklch(97% 0 0); --muted: oklch(74.2% 0 0); --line: oklch(33% 0 0); --edge: oklch(97.31% 0 0 / .12);
+	--accent: oklch(74.2% .077 231.49); --accent-soft: oklch(36% .045 231.49); --good: oklch(74.2% .0946 158.68);
+	--warn: oklch(78% .12 82.36); --warn-soft: oklch(33% .045 82.36); --bad: oklch(74.2% .1087 25); --stage: oklch(15% 0 0);
+	--shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 28px rgb(0 0 0 / .45); color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font: 400 14px/1.45 "Niphra Sans", "Helvetica Neue", Arial, sans-serif; color: var(--text); background: var(--stage); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: start; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+svg.i { width: 20px; height: 20px; fill: currentColor; flex: none; display: block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.grow { flex: 1; min-width: 0; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The stage around the devices */
+#page { height: 100dvh; display: flex; flex-direction: column; }
+#bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex: none; }
+#bar .name { font-weight: 600; }
+#stage { flex: 1; min-height: 0; display: flex; gap: 28px; justify-content: center; align-items: center; padding: 4px 16px 16px; }
+.bare #bar { display: none; } .bare #stage { padding: 0; }
+.seg { display: flex; padding: 3px; gap: 2px; background: var(--fill); border-radius: 99px; }
+.seg button { display: flex; gap: 6px; align-items: center; justify-content: center; padding: 5px 12px; border-radius: 99px; color: var(--muted); min-height: 30px; }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--raised); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+.seg svg.i { width: 18px; height: 18px; }
+.hold { flex: none; position: relative; }
+.dev { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; overflow: hidden; background: var(--canvas); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.dev .txt { user-select: text; -webkit-user-select: text; }
+
+/* Shared pieces */
+.ib { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); flex: none; }
+.ib:hover { background: var(--fill); color: var(--text); }
+.ib.on { background: var(--fill); color: var(--text); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: 99px; background: var(--fill); font-weight: 600; white-space: nowrap; }
+.btn:hover { background: var(--fill-2); }
+.btn.main { background: var(--text); color: var(--canvas); }
+.btn.main:hover { opacity: .88; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 10px; }
+.row:hover { background: var(--fill); }
+.row.on { background: var(--fill); font-weight: 600; }
+.row small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.row > svg.i { color: var(--muted); }
+.head { display: flex; align-items: center; font-size: 12.5px; color: var(--muted); padding: 16px 10px 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.dot.work { animation: pulse 1.4s ease-in-out infinite; } .dot.need { background: var(--warn); } .dot.idle { visibility: hidden; }
+@keyframes pulse { 50% { opacity: .3; } }
+.mono { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; background: var(--accent-soft); color: var(--accent); }
+.tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); flex: none; }
+.count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--canvas); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+/* Tabs: the rail on a desktop, the bar on a phone */
+.slot { position: relative; display: grid; place-items: center; border-radius: 12px; color: var(--muted); touch-action: manipulation; }
+.slot:hover { color: var(--text); background: var(--edge); }
+.slot.on { background: var(--fill); color: var(--text); }
+.slot svg.i { width: 24px; height: 24px; }
+.slot .count { position: absolute; top: 3px; right: 3px; }
+.slot .nm { display: none; }
+.edit .slot { touch-action: none; }
+.edit .slot.has { cursor: grab; color: var(--text); background: var(--fill); }
+.edit .slot .count { display: none; }
+.slot .rm { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); color: var(--canvas); display: grid; place-items: center; }
+.slot .rm svg.i { width: 14px; height: 14px; }
+.slot.empty { border: 1.5px dashed var(--muted); background: none; }
+.pick .slot.has:not(.fixed) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.slot.over { outline: 2px solid var(--accent) !important; background: var(--accent-soft) !important; }
+.slot.lifted { opacity: .25; }
+.ghost { position: fixed; z-index: 99; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 9px 14px 9px 10px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow); font-weight: 600; transform: translate(16px, -50%); left: 0; top: 0; white-space: nowrap; } .ghost.finger { transform: translate(-50%, -130%); }
+
+/* Desktop */
+.desk { border-radius: 14px; border: 1px solid var(--edge); display: flex; box-shadow: var(--shadow); }
+.rail { width: 64px; flex: none; background: var(--surface); border-inline-end: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px; gap: 4px; }
+.rail .slots { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.rail .slot { width: 46px; height: 46px; }
+.rail hr { width: 28px; border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.names .rail { width: 80px; } .names .rail .slot { width: 68px; height: 54px; align-content: center; gap: 1px; }
+.names .slot .nm { display: block; font-size: 11px; line-height: 14px; max-width: 64px; }
+.tip { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); background: var(--text); color: var(--canvas); font-size: 12.5px; padding: 4px 9px; border-radius: 7px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 9; }
+.tip kbd { font: inherit; opacity: .65; margin-inline-start: 6px; }
+@media (hover: hover) { .rail :is(.slot, .ib):hover .tip { opacity: 1; transition: opacity .1s .35s; } }
+.edit .tip { display: none; }
+.rail .ib { position: relative; width: 46px; height: 42px; }
+.me { width: 30px; height: 30px; border-radius: 50%; background: var(--fill-2); display: grid; place-items: center; font-weight: 700; font-size: 12.5px; color: var(--text); }
+.col { width: 268px; flex: none; border-inline-end: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--canvas); }
+.col:empty { display: none; }
+.col .top { display: flex; align-items: center; gap: 2px; padding: 12px 10px 8px 18px; }
+.col .top h2 { font-size: 16px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.col .scroll { padding: 0 8px 16px; }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 36px; border-radius: 99px; background: var(--fill); color: var(--muted); width: 100%; }
+.search kbd { font: inherit; font-size: 12px; margin-inline-start: auto; }
+.col .search { margin: 0 10px 4px; width: auto; }
+.mainc { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.hd { display: flex; align-items: center; gap: 4px; padding: 10px 12px; min-height: 60px; }
+.hd .side { flex: 1; display: flex; align-items: center; gap: 2px; } .hd .side.r { justify-content: flex-end; }
+.pill { display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 12px; border-radius: 99px; background: var(--raised); box-shadow: 0 0 0 1px var(--edge), 0 2px 8px rgb(0 0 0 / .06); max-width: 340px; min-width: 0; min-height: 42px; line-height: 1.25; }
+.pill:hover { background: var(--fill); }
+.pill b { display: block; font-weight: 600; } .pill small { display: block; font-size: 12px; color: var(--muted); }
+.pill small.need { color: var(--warn); }
+.insp { width: 320px; flex: none; border-inline-start: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--canvas); }
+.insp:empty { display: none; }
+
+/* Content */
+.body { max-width: 720px; margin: 0 auto; padding: 12px 24px 32px; }
+.body.wide { max-width: 960px; }
+.body h1 { font-size: 24px; line-height: 1.2; margin-bottom: 4px; }
+.body h3 { font-size: 14px; margin: 24px 0 8px; }
+.body .rows .row { min-height: 52px; padding-inline: 12px; }
+.msg { margin: 0 0 14px; max-width: 88%; width: fit-content; }
+.msg.you { margin-inline-start: auto; background: var(--fill); padding: 9px 14px; border-radius: 16px 16px 4px 16px; }
+.did { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.did svg.i { width: 18px; height: 18px; }
+.ask { border-radius: 14px; padding: 16px; background: var(--warn-soft); margin-bottom: 14px; }
+.ask h2 { font-size: 15px; } .ask code { display: block; font: 12.5px/1.5 ui-monospace, Menlo, monospace; margin: 10px 0 14px; overflow-wrap: anywhere; }
+.acts { display: flex; gap: 8px; } .ask .btn:not(.main) { background: var(--raised); }
+.comp { display: flex; align-items: center; gap: 4px; background: var(--raised); border-radius: 24px; padding: 5px; box-shadow: 0 0 0 1px var(--edge), var(--shadow); }
+.comp input { flex: 1; min-width: 0; border: 0; background: none; outline: none; min-height: 38px; font-size: 15px; padding-inline: 14px 6px; }
+.comp:focus-within { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
+.comp button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--canvas); }
+.comp button:disabled { background: var(--fill); color: var(--muted); cursor: default; }
+.desk .compw { padding: 0 24px 20px; max-width: 768px; width: 100%; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.card { position: relative; border-radius: 14px; background: var(--surface); display: flex; align-items: center; min-height: 68px; }
+:root[data-theme="dark"] .card { background: oklch(26% 0 0); }
+.card:hover { background: var(--fill); }
+.card .open { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px 0 12px 14px; border-radius: 14px; }
+.card small { display: block; color: var(--muted); font-size: 12.5px; }
+.card .ib { margin-inline-end: 8px; } .card .ib.in { color: var(--accent); }
+.term { font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; margin-top: 16px; } .bars i { flex: 1; background: var(--accent); border-radius: 5px 5px 0 0; opacity: .85; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.meter { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; margin-top: 7px; } .meter i { display: block; height: 100%; background: var(--good); }
+.board { width: 100%; border-radius: 14px; background: var(--surface); margin-top: 16px; stroke: var(--text); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .board text { fill: var(--muted); stroke: none; font: 14px "Niphra Sans"; }
+.none { text-align: center; padding: 72px 16px; color: var(--muted); } .none b { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+
+/* Phone */
+.phone.framed { border-radius: 44px; box-shadow: 0 0 0 1px var(--edge), 0 0 0 9px oklch(12% 0 0), 0 18px 50px rgb(0 0 0 / .3); }
+.phone { font-size: 15.5px; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+.phone.framed { --sat: 44px; --sab: 14px; }
+.clock { position: absolute; z-index: 9; top: 15px; left: 34px; font-weight: 600; font-size: 15px; } .bare .clock { display: none; }
+.phone > .main { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--sat) + 68px) 0 calc(var(--sab) + 92px); scrollbar-width: none; }
+.phone > .main.chat { padding-bottom: calc(var(--sab) + 152px); }
+.phone .body { padding: 8px 16px; } .phone .body h1 { font-size: 26px; }
+.phone .hd { position: absolute; z-index: 3; inset: 0 0 auto; padding: calc(var(--sat) + 8px) 12px 12px; background: linear-gradient(var(--canvas) 72%, transparent); pointer-events: none; }
+.phone .hd > *, .phone .hd .side > * { pointer-events: auto; } .phone .hd .side { flex: 0 0 44px; pointer-events: none; }
+.phone .hd .mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.phone .ib { width: 44px; height: 44px; }
+.phone .round { border-radius: 50%; background: var(--raised); color: var(--text); box-shadow: 0 0 0 1px var(--edge), 0 2px 8px rgb(0 0 0 / .08); }
+.phone .round.in { color: var(--accent); }
+.phone .row { min-height: 48px; } .phone .btn { min-height: 44px; }
+.fade { position: absolute; z-index: 3; inset: auto 0 0; height: calc(var(--sab) + 96px); background: linear-gradient(transparent, var(--canvas) 78%); pointer-events: none; }
+.tabs { position: absolute; z-index: 6; bottom: calc(var(--sab) + 10px); left: 50%; transform: translateX(-50%); padding: 5px; border-radius: 99px; background: var(--raised); box-shadow: 0 0 0 1px var(--edge), var(--shadow); transition: transform .22s ease, opacity .22s; }
+.tabs .slots { display: flex; gap: 2px; }
+.tabs .slot { width: 60px; height: 48px; border-radius: 99px; }
+.tabs .slot .count { top: 4px; right: 10px; }
+.names .tabs .slot { width: 66px; height: 52px; align-content: center; } .names .tabs .slot svg.i { width: 22px; height: 22px; } .names .tabs .slot .mono { width: 22px; height: 22px; }
+.edit .tabs { z-index: 12; } .edit .tabs .slots { gap: 6px; } .edit .tabs .slot { width: 56px; } .edit.names .tabs .slot { width: 62px; }
+.typing .tabs { transform: translate(-50%, 120px); opacity: 0; }
+.phone .compw { position: absolute; z-index: 5; inset: auto 12px calc(var(--sab) + 78px); transition: bottom .22s ease; }
+.typing .compw { bottom: calc(var(--sab) + 10px) !important; }
+.phone .comp { padding: 4px; } .phone .comp input { font-size: 16px; min-height: 42px; } .phone .comp button { width: 42px; height: 42px; }
+.scrim { position: absolute; inset: 0; z-index: 10; background: rgb(0 0 0 / .4); width: 100%; animation: in .18s; }
+@keyframes in { from { opacity: 0; } }
+.sheet { position: absolute; z-index: 11; inset: auto 0 0; max-height: 82%; border-radius: 24px 24px 0 0; background: var(--canvas); display: flex; flex-direction: column; padding-bottom: var(--sab); animation: up .26s cubic-bezier(.2,.8,.2,1); }
+.sheet.tall { height: 82%; } .sheet.gal { padding-bottom: calc(var(--sab) + 76px); height: 78%; }
+@keyframes up { from { transform: translateY(40%); opacity: 0; } }
+.sheet > .top, .insp > .top { display: flex; align-items: center; gap: 8px; padding: 14px 12px 8px 20px; } .sheet > .top h2, .insp > .top h2 { font-size: 17px; }
+.pad { padding: 0 20px 20px; } .phone .padr { padding: 0 10px 12px; } .padr { padding: 0 8px 12px; }
+.drawer { position: absolute; z-index: 11; inset: 0 auto 0 0; width: 84%; background: var(--canvas); display: flex; flex-direction: column; padding: calc(var(--sat) + 10px) 0 calc(var(--sab) + 6px); animation: left .24s cubic-bezier(.2,.8,.2,1); border-radius: 0 24px 24px 0; }
+@keyframes left { from { transform: translateX(-60%); opacity: 0; } }
+.drawer .search { margin: 0 12px; width: auto; min-height: 44px; } .drawer .scroll { padding: 0 8px; }
+.drawer .foot { display: flex; align-items: center; padding: 6px 12px; gap: 8px; }
+.enter > .main > * { animation: push .22s cubic-bezier(.2,.8,.2,1); } @keyframes push { from { transform: translateX(24px); opacity: 0; } }
+.modal { position: absolute; z-index: 13; left: 50%; transform: translateX(-50%); top: 14%; width: min(560px, calc(100% - 24px)); max-height: 66%; background: var(--raised); border-radius: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+.modal input { border: 0; background: none; outline: none; padding: 16px 20px; font-size: 16px; border-bottom: 1px solid var(--line); } .modal .scroll { padding: 6px 8px 10px; }
+.phone .modal { top: calc(var(--sat) + 10px); }
+.menu { position: absolute; z-index: 13; left: 72px; bottom: 14px; width: 250px; padding: 6px; background: var(--raised); border-radius: 14px; box-shadow: 0 0 0 1px var(--edge), var(--shadow); }
+.phone .menu { left: 12px; bottom: calc(var(--sab) + 64px); }
+.sw { width: 38px; height: 23px; border-radius: 12px; background: var(--fill-2); position: relative; flex: none; } .sw::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 17px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgb(0 0 0 / .3); } [aria-checked="true"] .sw { background: var(--accent); } [aria-checked="true"] .sw::after { transform: translateX(15px); }
+.say { position: absolute; z-index: 20; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--text); color: var(--canvas); padding: 9px 16px; border-radius: 99px; font-size: 13.5px; white-space: nowrap; animation: in .15s; pointer-events: none; } .phone .say { bottom: calc(var(--sab) + 146px); }
+.hint { margin: 0 20px 4px; color: var(--muted); font-size: 13.5px; } .hint.now { color: var(--accent); font-weight: 600; } .col .hint { margin: 0 18px 4px; }
+.g .row { padding-inline-end: 4px; } .g .end { width: 34px; height: 34px; display: grid; place-items: center; color: var(--muted); } .g .row.in .end { color: var(--accent); } .g .row.sel { background: var(--accent-soft); }
+.g .row[aria-disabled="true"] { cursor: default; }
+.foot2 { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!--ICONS--></svg>
+<div id="page">
+	<div id="bar"></div>
+	<div id="stage"></div>
+</div>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ic = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const mark = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 4 4" shape-rendering="crispEdges" style="flex:none" aria-hidden="true"><path fill="#e48a7a" d="M0 0h3v2H2V1H0z"/><path fill="#4f8eb3" d="M0 1h1v1h1v1H1v1H0z"/><path fill="#eab65d" d="M3 2h1v2H3z"/></svg>`;
+const MAX = 5;
+
+/* ---------- Sample data ---------- */
+// Everything that can be a tab. `fixed`: always in the tabs, so nothing gets out of reach.
+const PLACES = {
+	chats: { name: "Chats", icon: "chat-bubble", about: "Your sessions", group: "Built in", fixed: true },
+	inbox: { name: "Inbox", icon: "inbox", about: "What agents need from you", group: "Built in" },
+	projects: { name: "Projects", icon: "folder", about: "All projects", group: "Built in" },
+	library: { name: "Library", icon: "category", about: "Every space and project", group: "Built in", fixed: true },
+	terminals: { name: "Terminals", icon: "terminal", about: "Running on your machines", group: "Built in" },
+	tutor: { name: "Tutor", icon: "neurology", about: "Plugin", group: "Spaces" },
+	release: { name: "Release health", icon: "monitoring", about: "Widget", group: "Spaces" },
+	sketches: { name: "Nav sketches", icon: "draw", about: "Board", group: "Spaces" },
+	notes: { name: "Launch notes", icon: "description", about: "Document", group: "Spaces" },
+	"p-roam": { name: "pi-roam-plugins", mono: "Pi", about: "3 sessions", group: "Projects" },
+	"p-hydro": { name: "hydrogen", mono: "Hy", about: "2 sessions", group: "Projects" },
+};
+const START = ["chats", "inbox", "projects", "tutor", "library"];
+const SESSIONS = {
+	s1: { name: "Navigation redesign", project: "p-roam", pinned: true, state: "work", doing: "Comparing layouts", log: [["you", "Rework the navigation so it feels the same on my phone and my desktop."], ["did", "Read 14 files"], ["pi", "Today the phone hides everything behind one drawer, and the desktop puts plugins, sessions and settings in one tree. I'd give both the same five tabs, which you choose."], ["you", "Good. Keep the tree for sessions only."], ["did", "Edited 3 files"], ["pi", "Done. Sessions stay in Chats. Projects, plugins and widgets can each be a tab."]] },
+	s2: { name: "Tutor tile for Home", project: "p-roam", state: "idle", doing: "Finished 2h ago", log: [["you", "Add a Tutor tile to Home."], ["did", "Edited 4 files"], ["pi", "The tile is on Home and opens your topics."]] },
+	s3: { name: "Browser tests", project: "p-roam", state: "need", doing: "Needs your answer", ask: "r1", log: [["you", "Run the browser tests at phone and desktop size."], ["pi", "The tests need a newer Chromium. I can install it now."]] },
+	s4: { name: "Cart drawer flicker", project: "p-hydro", pinned: true, state: "work", doing: "Running tests", log: [["you", "The cart drawer flickers when it opens on Safari."], ["did", "Ran 2 commands"], ["pi", "I can reproduce it. The backdrop paints one frame before the drawer does."]] },
+	s5: { name: "Upgrade checkout", project: "p-hydro", state: "need", doing: "Needs your answer", ask: "r2", log: [["you", "Move checkout to the new API."], ["pi", "The branch is ready to push."]] },
+	s6: { name: "Compare standing desks", state: "idle", doing: "Finished yesterday", log: [["you", "Find a standing desk under $500."], ["pi", "Three fit your room. The cheapest solid one is $429."]] },
+};
+const ASKS = {
+	r1: { title: "Install Chromium 1255?", code: "npx playwright install chromium", session: "s3", when: "4 min" },
+	r2: { title: "Push to origin?", code: "git push origin checkout-upgrade", session: "s5", when: "26 min" },
+};
+const TOPICS = { t1: ["Quantum physics", 62], t2: ["Vietnamese history", 35], t3: ["SQL window functions", 80] };
+const TERMS = {
+	x1: ["dev server", "~/workspace/hydrogen", "$ npm run dev\n\n  ready in 412 ms\n  Local   http://localhost:3000/\n  19:42   GET /cart 200 in 38ms"],
+	x2: ["tests", "~/workspace/pi-roam-plugins", "$ npm test\n\n  the tutor's tools        ok  2.9s\n  a study session          ok  2.2s\n\n  16 passed"],
+};
+
+/* ---------- Kept: the tabs are one list for every device ---------- */
+const kept = { tabs: [...START], names: false };
+const clean = (t) => {
+	const list = [...new Set(Array.isArray(t) ? t : START)].filter((id) => Object.hasOwn(PLACES, id)).slice(0, MAX);
+	for (const id of ["chats", "library"]) if (!list.includes(id)) { if (list.length === MAX) list.splice(list.findLastIndex((x) => !PLACES[x].fixed), 1); list.push(id); }
+	return list;
+};
+const devices = [];
+const drawAll = () => devices.forEach((d) => d.draw());
+function keep(change) {
+	Object.assign(kept, change);
+	drawAll();
+	if (window.pi?.state) pi.state.change((d) => Object.assign(d, change)).catch(() => {});
+	else try { localStorage.setItem("nav", JSON.stringify(kept)); } catch {}
+}
+const setTabs = (tabs) => keep({ tabs: clean(tabs) });
+const working = () => Object.values(SESSIONS).filter((s) => s.state === "work").length;
+
+/* ---------- Pieces of screens ---------- */
+const face = (id) => PLACES[id].mono ? `<span class="mono" aria-hidden="true">${PLACES[id].mono}</span>` : ic(PLACES[id].icon);
+const sessionRow = (id, on, how = "set") => { const s = SESSIONS[id]; return `<button class="row ${on ? "on" : ""}" data-go="session:${id}" data-how="${how}" ${on ? 'aria-current="true"' : ""}><span class="grow cut">${esc(s.name)}</span>${s.state === "idle" ? "" : `<span class="dot ${s.state}" role="img" aria-label="${s.state === "work" ? "Working" : "Needs you"}"></span>`}</button>`; };
+const sessionRows2 = (ids, how) => `<div class="rows">${ids.map((id) => { const s = SESSIONS[id]; return `<button class="row" data-go="session:${id}" data-how="${how}"><span class="dot ${s.state}"></span><span class="grow"><span class="cut" style="display:block">${esc(s.name)}</span><small>${s.doing}</small></span>${ic("chevron-right")}</button>`; }).join("")}</div>`;
+const inProject = (p) => Object.keys(SESSIONS).filter((id) => SESSIONS[id].project === p);
+const chatList = (sel) => {
+	const part = (name, ids) => ids.length ? `<div class="head">${name}</div>${ids.map((id) => sessionRow(id, id === sel)).join("")}` : "";
+	const rest = (p) => Object.keys(SESSIONS).filter((id) => SESSIONS[id].project === p && !SESSIONS[id].pinned);
+	return part("Pinned", Object.keys(SESSIONS).filter((id) => SESSIONS[id].pinned)) + part("pi-roam-plugins", rest("p-roam")) + part("hydrogen", rest("p-hydro")) + part("No project", rest(undefined));
+};
+const askCard = (id) => { const a = ASKS[id]; return `<div class="ask"><h2>${a.title}</h2><code class="txt">${a.code}</code><div class="acts"><button class="btn main" data-act="answer" data-id="${id}" data-yes="1">Allow</button><button class="btn" data-act="answer" data-id="${id}">Deny</button></div></div>`; };
+const card = (id) => { const p = PLACES[id], inn = kept.tabs.includes(id); return `<div class="card" data-drag="${id}"><button class="open" data-go="place:${id}" data-how="push"><span class="tile">${face(id)}</span><span class="grow"><span class="cut" style="display:block">${p.name}</span><small>${p.about}</small></span></button>${p.fixed ? "" : `<button class="ib ${inn ? "in" : ""}" data-act="toggle-tab" data-id="${id}" aria-pressed="${inn}" aria-label="${inn ? "Remove" : "Add"} ${p.name} ${inn ? "from" : "to"} tabs" title="${inn ? "In your tabs" : "Add to tabs"}">${inn ? ic("check") : ic("add")}</button>`}</div>`; };
+const ids = (group) => Object.keys(PLACES).filter((id) => PLACES[id].group === group);
+
+// A view is "kind:id". Each answers its content; the chat has a composer too.
+const VIEWS = {
+	session: (id) => { const s = SESSIONS[id]; return `<div class="body txt">${s.log.map(([who, t]) => who === "did" ? `<div class="did">${ic("check")}${t}</div>` : `<div class="msg ${who}">${esc(t)}</div>`).join("")}${s.ask ? askCard(s.ask) : ""}${s.state === "work" ? `<div class="did"><span class="dot work"></span>${esc(s.doing)}</div>` : ""}</div>`; },
+	new: () => `<div class="body"><div class="none" style="padding-top:110px"><b style="font-size:22px">What do you want to do?</b>Starts in pi-roam-plugins, on this device</div></div>`,
+	ask: (id) => ASKS[id] ? `<div class="body"><p class="muted" style="margin-bottom:12px">${SESSIONS[ASKS[id].session].name} is waiting for this.</p>${askCard(id)}<button class="btn" data-go="session:${ASKS[id].session}" data-how="push">Open the session</button></div>` : `<div class="body"><div class="none"><b>Answered</b>The agent has carried on.</div></div>`,
+	topic: (id) => `<div class="body"><h1>${TOPICS[id][0]}</h1><p class="muted">3 reviews due today</p><div class="meter" style="margin:18px 0 22px"><i style="width:${TOPICS[id][1]}%"></i></div><button class="btn main" data-act="say" data-say="Study sessions aren't part of this prototype">Study now</button></div>`,
+	term: (id) => `<div class="body"><p class="muted" style="margin-bottom:10px">${TERMS[id][1]}</p><div class="term txt">${TERMS[id][2]}</div></div>`,
+	place: (id, d) => HOMES[id]?.(d) ?? project(id),
+};
+const project = (id) => `<div class="body"><h1>${PLACES[id].name}</h1><p class="muted">~/workspace/${PLACES[id].name} · This device</p><h3>Sessions</h3>${sessionRows2(inProject(id), "push")}<h3>In this project</h3><div class="grid">${(id === "p-roam" ? ["sketches", "notes"] : ["release"]).map(card).join("")}</div></div>`;
+const HOMES = {
+	inbox: () => `<div class="body"><h1>Inbox</h1>${Object.keys(ASKS).length ? `<div class="rows">${askRows("", "push")}</div>` : `<div class="none"><b>Nothing needs you</b>Agents ask here when they do.</div>`}</div>`,
+	projects: () => `<div class="body"><h1>Projects</h1><div class="grid" style="margin-top:14px">${ids("Projects").map(card).join("")}</div></div>`,
+	library: () => `<div class="body wide"><h1>Library</h1><h3>Spaces</h3><div class="grid">${ids("Spaces").map(card).join("")}</div><h3>Projects</h3><div class="grid">${ids("Projects").map(card).join("")}</div><h3>Built in</h3><div class="grid">${ids("Built in").filter((id) => !PLACES[id].fixed).map(card).join("")}</div></div>`,
+	terminals: () => `<div class="body"><h1>Terminals</h1><div class="rows">${termRows("", "push")}</div></div>`,
+	tutor: () => `<div class="body"><h1>Tutor</h1><p class="muted">8 reviews due today</p><div class="rows" style="margin-top:12px">${Object.entries(TOPICS).map(([id, [n, v]]) => `<button class="row" data-go="topic:${id}" data-how="push"><span class="grow">${n}<span class="meter" style="display:block"><i style="width:${v}%"></i></span></span>${ic("chevron-right")}</button>`).join("")}</div></div>`,
+	release: () => `<div class="body"><h1>Release health</h1><p class="muted">Crash-free sessions, last 12 days</p><div class="bars">${[62, 70, 66, 74, 71, 80, 78, 85, 83, 90, 92, 96].map((h) => `<i style="height:${h}%"></i>`).join("")}</div><div style="margin-top:14px"><div class="kv">Crash-free<b>99.6%</b></div><div class="kv">Open issues<b>7</b></div><div class="kv">Next release<b>Thursday</b></div></div></div>`,
+	sketches: () => `<div class="body wide"><h1>Nav sketches</h1><svg class="board" viewBox="0 0 640 340" role="img" aria-label="A sketch of a phone and a desktop sharing five tabs"><path d="M60 40c40-3 80-2 112 0 3 80 4 170 1 255-40 4-76 3-113 1-3-90-3-170 0-256z"/><path d="M76 268c28-2 54-2 82 0v18c-28 2-54 1-82 0z"/><path d="M270 60c110-4 210-3 318 0 3 70 3 140 0 210-108 3-208 4-318 1-3-70-3-140 0-211z"/><path d="M306 62c1 70 0 140-1 207"/><path d="M182 278c40 12 66-20 106-74"/><path d="M276 208l13-6 1 14"/><text x="196" y="318">the same five</text></svg></div>`,
+	notes: () => `<div class="body txt"><h1>Launch notes</h1><p style="margin-top:14px">The new navigation gives every device the same tabs. Pick what matters to you, and it is one tap away everywhere.</p><h3>Before launch</h3><p>Check it on a small phone. Move existing pins over. Tell plugin authors that their app can be a tab.</p></div>`,
+};
+const askRows = (sel, how) => Object.keys(ASKS).map((id) => `<button class="row ${sel === `ask:${id}` ? "on" : ""}" data-go="ask:${id}" data-how="${how}"><span class="dot need"></span><span class="grow"><span class="cut" style="display:block">${ASKS[id].title}</span><small class="cut">${SESSIONS[ASKS[id].session].name}</small></span><small>${ASKS[id].when}</small></button>`).join("");
+const termRows = (sel, how) => Object.keys(TERMS).map((id) => `<button class="row ${sel === `term:${id}` ? "on" : ""}" data-go="term:${id}" data-how="${how}">${ic("terminal")}<span class="grow"><span class="cut" style="display:block">${TERMS[id][0]}</span><small class="cut">${TERMS[id][1]}</small></span></button>`).join("");
+// The desktop's second column: what is inside the tab. Tabs that are one page (a widget, a board) have none.
+const LISTS = {
+	chats: (sel) => chatList(sel.split(":")[1]),
+	inbox: (sel) => Object.keys(ASKS).length ? askRows(sel, "set") : `<p class="hint" style="margin:8px 10px">Nothing needs you.</p>`,
+	projects: (sel) => ids("Projects").map((id) => `<button class="row ${sel === `place:${id}` ? "on" : ""}" data-go="place:${id}" data-how="set" data-drag="${id}">${face(id)}<span class="grow cut">${PLACES[id].name}</span></button>`).join(""),
+	terminals: (sel) => termRows(sel, "set"),
+	tutor: (sel) => Object.entries(TOPICS).map(([id, [n]]) => `<button class="row ${sel === `topic:${id}` ? "on" : ""}" data-go="topic:${id}" data-how="set"><span class="grow cut">${n}</span></button>`).join(""),
+};
+for (const p of ids("Projects")) LISTS[p] = (sel) => inProject(p).map((id) => sessionRow(id, sel === `session:${id}`)).join("");
+
+/* ---------- A device: the same places, drawn as a desktop or a phone ---------- */
+class Device {
+	constructor(kind) {
+		this.kind = kind; this.phone = kind === "phone";
+		this.tab = "chats"; this.stacks = { chats: ["session:s1"] };
+		this.open = undefined; // drawer, info, menu, find, new
+		this.edit = false; this.pending = undefined; this.insp = 0; this.colOff = false; this.draft = {};
+		this.root = document.createElement("div");
+		this.root.className = `dev ${this.phone ? "phone" : "desk"}`;
+		this.root.innerHTML = this.phone
+			? `<div class="clock" aria-hidden="true">9:41</div><main class="main" data-r="main"></main><div data-r="hd"></div><div class="fade"></div><div data-r="comp"></div><div data-r="over"></div><nav class="tabs" aria-label="Tabs" data-r="nav"></nav><div data-r="say" role="status"></div>`
+			: `<nav class="rail" aria-label="Tabs" data-r="nav"></nav><aside class="col" data-r="col"></aside><div class="mainc"><div data-r="hd"></div><main class="scroll" data-r="main"></main><div data-r="comp"></div></div><aside class="insp" data-r="info"></aside><div data-r="over"></div><div data-r="say" role="status"></div>`;
+		this.last = {};
+		this.root.addEventListener("click", (e) => this.click(e));
+		this.root.addEventListener("input", (e) => this.input(e));
+		this.root.addEventListener("submit", (e) => { e.preventDefault(); this.send(); });
+		this.root.addEventListener("keydown", (e) => this.key(e));
+		this.root.addEventListener("focusin", (e) => { if (this.phone && e.target.matches(".comp input")) this.root.classList.add("typing"); });
+		this.root.addEventListener("focusout", () => this.root.classList.remove("typing"));
+		this.root.addEventListener("contextmenu", (e) => { if (e.target.closest(".slot, [data-drag]")) { e.preventDefault(); if (e.target.closest(".slot") && !this.phone) this.editing(true); } });
+		if (this.phone) this.swipes();
+	}
+	get stack() { return (this.stacks[this.tab] ??= []); }
+	get view() { return this.stack.at(-1) ?? `place:${this.tab}`; }
+	put(name, html) {
+		const el = $(`[data-r="${name}"]`, this.root);
+		if (!el || this.last[name] === html) return;
+		const at = document.activeElement, mine = el.contains(at), key = mine && at.dataset.k, range = key && [at.selectionStart, at.selectionEnd];
+		const top = $$(".scroll", el).map((x) => x.scrollTop);
+		this.last[name] = html; el.innerHTML = html;
+		$$(".scroll", el).forEach((x, i) => { x.scrollTop = top[i] ?? 0; });
+		if (key) { const again = $(`[data-k="${key}"]`, el); again?.focus({ preventScroll: true }); if (range[0] != null) again?.setSelectionRange?.(...range); }
+	}
+	draw() {
+		if (this.tab !== "library" && !kept.tabs.includes(this.tab) && !this.edit) { const was = this.view; this.tab = "library"; this.stacks.library = [was]; }
+		this.root.classList.toggle("edit", this.edit); this.root.classList.toggle("pick", !!this.pending); this.root.classList.toggle("names", kept.names);
+		const v = this.view, [kind, id] = v.split(":"), chat = kind === "session" || kind === "new";
+		this.nav();
+		if (!this.phone) this.put("col", this.edit ? this.gallery() : this.column(v));
+		this.put("hd", this.header(kind, id));
+		const main = $('[data-r="main"]', this.root), moved = this.shown !== `${this.tab}|${v}`;
+		main.classList.toggle("chat", chat);
+		const html = VIEWS[kind](id, this), grew = this.last.main !== html;
+		this.put("main", html);
+		if (moved) main.scrollTop = 0;
+		if (chat && (moved || grew)) main.scrollTop = main.scrollHeight;
+		this.shown = `${this.tab}|${v}`;
+		this.put("comp", chat ? `<form class="compw"><div class="comp"><input data-k="comp" aria-label="Message" placeholder="Message Pi…" autocomplete="off" enterkeyhint="send"><button aria-label="Send" disabled>${ic("arrow-upward")}</button></div></form>` : "");
+		if (chat) { const i = $(".comp input", this.root); if (i.value !== (this.draft[v] ?? "")) i.value = this.draft[v] ?? ""; $(".comp button", this.root).disabled = !i.value.trim(); }
+		if (!this.phone) this.put("info", this.open === "info" ? this.info(kind, id) : "");
+		this.put("over", this.overlay(kind, id));
+	}
+	nav() {
+		const before = new Map($$(".slot.has", this.root).map((e) => [e.dataset.slot, e.getBoundingClientRect()]));
+		const asks = Object.keys(ASKS).length;
+		const slots = kept.tabs.map((id, i) => { const p = PLACES[id], on = !this.edit && id === this.tab, n = id === "inbox" ? asks : 0;
+			const label = !this.edit ? p.name + (n ? `, ${n} waiting` : "") : this.pending ? (p.fixed ? `${p.name} stays` : `Replace ${p.name}`) : p.fixed ? `${p.name}, always here` : `Remove ${p.name}`;
+			return `<button class="slot has ${on ? "on" : ""} ${p.fixed ? "fixed" : ""}" data-slot="${id}" data-drag="${id}" data-k="slot-${id}" aria-label="${label}" ${on ? 'aria-current="page"' : ""}>${face(id)}<span class="nm cut">${p.name}</span>${n ? `<span class="count">${n}</span>` : ""}${this.edit && !p.fixed && !this.pending ? `<span class="rm">${ic("remove")}</span>` : ""}${this.phone ? "" : `<span class="tip">${p.name}<kbd>⌥${i + 1}</kbd></span>`}</button>`; }).join("")
+			+ (this.edit ? Array.from({ length: MAX - kept.tabs.length }, () => `<span class="slot empty"></span>`).join("") : "");
+		this.put("nav", this.phone ? `<div class="slots">${slots}</div>` : `${mark(26)}<div class="slots">${slots}</div><hr><button class="ib ${this.edit ? "on" : ""}" data-act="edit" aria-label="Customize tabs" aria-pressed="${this.edit}">${this.edit ? ic("check") : ic("add")}<span class="tip">Customize tabs</span></button><span class="grow"></span><button class="ib" data-act="find" aria-label="Search">${ic("search")}<span class="tip">Search<kbd>⌘K</kbd></span></button><button class="ib" data-act="menu" aria-label="Account and settings"><span class="me">T</span></button>`);
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		for (const e of $$(".slot.has", this.root)) { const a = before.get(e.dataset.slot), b = e.getBoundingClientRect(), s = this.scale ?? 1; if (a && (Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1)) e.animate([{ transform: `translate(${(a.x - b.x) / s}px, ${(a.y - b.y) / s}px)` }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+	}
+	column(v) {
+		const list = LISTS[this.tab];
+		if (!list || this.colOff) return "";
+		const base = this.stack[0] ?? "", chats = this.tab === "chats";
+		return `<div class="top"><h2 class="grow cut">${PLACES[this.tab].name}</h2>${chats ? `<button class="ib" data-act="new" aria-label="New session" title="New session">${ic("edit-square")}</button>` : ""}<button class="ib" data-act="col" aria-label="Hide list" title="Hide list (⌘B)">${ic("left-panel-close")}</button></div>${chats ? `<button class="search" data-act="find">${ic("search")}Search<kbd>⌘K</kbd></button>` : ""}<div class="scroll">${list(this.stack.length > 1 ? base : v)}</div>`;
+	}
+	header(kind, id) {
+		const s = kind === "session" && SESSIONS[id], w = working(), n = Object.keys(ASKS).length;
+		const back = this.stack.length > 1 || (this.stack.length && (this.phone ? this.tab !== "chats" : !LISTS[this.tab]));
+		const own = kind === "place" && id !== this.tab && !PLACES[id].fixed && id, inn = own && kept.tabs.includes(own);
+		const pin = own ? `<button class="ib round ${inn ? "in" : ""}" data-act="toggle-tab" data-id="${own}" aria-pressed="${!!inn}" aria-label="${inn ? "Remove from tabs" : "Add to tabs"}" title="${inn ? "In your tabs" : "Add to tabs"}">${inn ? ic("check") : ic("add")}</button>` : "";
+		const lead = back ? `<button class="ib round" data-act="back" aria-label="Back">${ic("arrow-back")}</button>` : this.phone ? (this.tab === "chats" ? `<button class="ib round" data-act="drawer" aria-label="All sessions">${ic("menu")}</button>` : "") : "";
+		const reopen = !this.phone && this.colOff && LISTS[this.tab] && !this.edit ? `<button class="ib" data-act="col" aria-label="Show list" title="Show list (⌘B)">${ic("left-panel-open")}</button>` : "";
+		const pill = `<button class="pill" data-act="info" aria-expanded="${this.open === "info"}" aria-label="${s ? `${esc(s.name)}: ${esc(s.doing)}. Show details` : "What agents are doing"}">${mark(20)}<span class="grow"><b class="cut">${s ? esc(s.name) : kind === "new" ? "New session" : "Pi"}</b><small class="cut ${s?.state === "need" ? "need" : ""}">${s ? esc(s.doing) : `${w} working${n ? ` · ${n} need${n === 1 ? "s" : ""} you` : ""}`}</small></span></button>`;
+		const tail = this.phone ? pin || (this.tab === "chats" ? `<button class="ib round" data-act="new" aria-label="New session">${ic("edit-square")}</button>` : this.tab === "library" ? `<button class="ib round" data-act="edit" aria-label="Customize tabs">${ic("tune")}</button>` : "") : `${pin}<button class="ib ${this.open === "info" ? "on" : ""}" data-act="info" aria-label="Details" title="Details">${ic("right-panel-open")}</button>`;
+		return `<header class="hd"><div class="side">${reopen}${lead}</div><div class="mid" style="min-width:0">${pill}</div><div class="side r">${tail}</div></header>`;
+	}
+	info(kind, id) {
+		const close = `<button class="ib" data-act="shut" aria-label="Close">${ic("close")}</button>`;
+		if (kind !== "session") {
+			const by = (st) => Object.keys(SESSIONS).filter((x) => SESSIONS[x].state === st), part = (n, l) => l.length ? `<div class="head">${n}</div>${sessionRows2(l, "push")}` : "";
+			return `<div class="top"><h2 class="grow">Your agents</h2>${close}</div><div class="scroll padr">${part("Needs you", by("need"))}${part("Working", by("work"))}${part("Finished", by("idle"))}</div>`;
+		}
+		const s = SESSIONS[id], tabs = [["Activity", ic("history")], ["Changes", ic("difference")], ["Terminal", ic("terminal")], ["Setup", ic("tune")]];
+		const kv = (a, b) => `<div class="kv"><span class="muted">${a}</span><span class="cut">${b}</span></div>`;
+		const what = [
+			() => [["Now", s.doing], ...s.log.filter(([w]) => w === "did").reverse().map(([, t], i) => [`${(i + 1) * 6} min ago`, t]), ["Started", "Today, 09:51"]].map(([a, b]) => kv(a, esc(b))).join(""),
+			() => s.log.some(([w, t]) => w === "did" && t.startsWith("Edited")) ? kv("rail-view.tsx", `<span style="color:var(--good)">+84</span> <span style="color:var(--bad)">−131</span>`) + kv("tab-bar.tsx", `<span style="color:var(--good)">+212</span>`) + kv("messages.ts", `<span style="color:var(--good)">+9</span> <span style="color:var(--bad)">−2</span>`) : `<p class="muted" style="padding:12px 0">No files changed yet.</p>`,
+			() => `<div class="term txt" style="margin-top:12px">${TERMS[s.project === "p-hydro" ? "x1" : "x2"][2]}</div>`,
+			() => kv("Project", s.project ? PLACES[s.project].name : "None") + kv("Machine", "This device") + kv("Who can see it", "Only you"),
+		][this.insp]();
+		return `<div class="top"><h2 class="grow cut">${esc(s.name)}</h2>${close}</div><div class="pad" style="padding-bottom:6px"><div class="seg" role="tablist">${tabs.map(([n, i], x) => `<button role="tab" class="grow" aria-selected="${x === this.insp}" aria-label="${n}" title="${n}" data-act="insp" data-id="${x}">${i}</button>`).join("")}</div></div><div class="scroll pad"><h3 style="margin:8px 0 2px">${tabs[this.insp][0]}</h3>${what}</div>`;
+	}
+	gallery() {
+		const full = kept.tabs.length >= MAX;
+		const hint = this.pending ? `<p class="hint now" role="status">Choose the tab ${PLACES[this.pending].name} replaces</p>` : `<p class="hint">${full ? "Drag to reorder, or pick one to swap in" : `${MAX - kept.tabs.length} free`}</p>`;
+		const row = (id) => { const p = PLACES[id], inn = kept.tabs.includes(id); return `<button class="row ${inn ? "in" : ""} ${this.pending === id ? "sel" : ""}" data-act="pick" data-id="${id}" ${p.fixed ? 'aria-disabled="true"' : `aria-pressed="${inn}"`} ${inn ? "" : `data-drag="${id}"`} data-k="pick-${id}">${face(id)}<span class="grow"><span class="cut" style="display:block">${p.name}</span><small class="cut">${p.fixed ? "Always in your tabs" : p.about}</small></span><span class="end">${p.fixed ? ic("lock") : inn ? ic("check") : ic("add")}</span></button>`; };
+		return `<div class="top"><h2 class="grow">Your tabs</h2><button class="btn main" data-act="edit">Done</button></div>${hint}<div class="scroll g ${this.phone ? "padr" : ""}">${["Spaces", "Projects", "Built in"].map((g) => `<div class="head">${g}</div>${ids(g).map(row).join("")}`).join("")}</div><div class="foot2"><button class="row" role="switch" aria-checked="${kept.names}" data-act="names" style="flex:1"><span class="grow">Show names</span><span class="sw"></span></button><button class="btn" data-act="reset">Reset</button></div>`;
+	}
+	overlay(kind, id) {
+		const scrim = `<button class="scrim" data-act="shut" aria-label="Close" tabindex="-1"></button>`;
+		if (this.phone && this.edit) return `<button class="scrim" data-act="edit" aria-label="Done" tabindex="-1"></button><section class="sheet gal" aria-label="Your tabs">${this.gallery()}</section>`;
+		if (this.phone && this.open === "info") return `${scrim}<section class="sheet tall" role="dialog" aria-label="Details">${this.info(kind, id)}</section>`;
+		if (this.open === "drawer") return `${scrim}<section class="drawer" role="dialog" aria-label="Sessions"><button class="search" data-act="find">${ic("search")}Search</button><div class="scroll">${chatList(id)}</div><div class="foot"><button class="ib" data-act="menu" aria-label="Account and settings"><span class="me">T</span></button><span class="grow"></span><button class="btn main" data-act="new">${ic("edit-square")}New session</button></div></section>`;
+		if (this.open === "menu") return `<button class="scrim" style="background:none" data-act="shut" aria-label="Close" tabindex="-1"></button><div class="menu" role="menu"><button class="row" role="menuitem" data-act="edit">${ic("tune")}Customize tabs</button><button class="row" role="menuitem" data-act="theme">${document.documentElement.dataset.theme === "dark" ? ic("light-mode") + "Light theme" : ic("dark-mode") + "Dark theme"}</button><button class="row" role="menuitemcheckbox" aria-checked="${kept.names}" data-act="names">${ic("edit")}<span class="grow">Show tab names</span><span class="sw"></span></button></div>`;
+		if (this.open === "find") return `${scrim}<section class="modal" role="dialog" aria-label="Search"><input data-k="find" aria-label="Search" placeholder="Search sessions, spaces and commands" autocomplete="off"><div class="scroll" data-found>${this.found("")}</div></section>`;
+		return "";
+	}
+	found(q) {
+		const has = (n) => n.toLowerCase().includes(q.trim().toLowerCase());
+		const s = Object.keys(SESSIONS).filter((x) => has(SESSIONS[x].name)), p = Object.keys(PLACES).filter((x) => has(PLACES[x].name));
+		const c = [["new", "New session", ic("edit-square")], ["edit", "Customize tabs", ic("tune")], ["theme", "Switch theme", ic("dark-mode")]].filter(([, n]) => has(n));
+		const part = (n, h) => h ? `<div class="head">${n}</div>${h}` : "";
+		return part("Sessions", s.map((x) => `<button class="row" data-act="jump" data-id="session:${x}">${ic("chat-bubble")}<span class="grow cut">${esc(SESSIONS[x].name)}</span></button>`).join("")) + part("Go to", p.map((x) => `<button class="row" data-act="jump" data-id="place:${x}">${face(x)}<span class="grow cut">${PLACES[x].name}</span></button>`).join("")) + part("Commands", c.map(([a, n, i]) => `<button class="row" data-act="${a}">${i}${n}</button>`).join("")) || `<p class="none">No match for “${esc(q)}”</p>`;
+	}
+
+	/* What people do */
+	go(tab) { this.open = this.open === "info" && !this.phone ? "info" : undefined; if (tab === this.tab && tab !== "chats") this.stacks[tab] = []; this.tab = tab; if (!this.phone && !this.stack.length) { if (tab === "inbox" && Object.keys(ASKS).length) this.stack.push(`ask:${Object.keys(ASKS)[0]}`); if (tab === "terminals") this.stack.push("term:x1"); } this.draw(); }
+	to(view, how) {
+		const [kind, id] = view.split(":");
+		if (this.phone || this.open !== "info") this.open = undefined;
+		// A place that is a tab opens as that tab, never as a second copy.
+		if (kind === "place" && kept.tabs.includes(id)) { this.stacks[id] = []; this.tab = id; }
+		else if (how === "push") { if (this.view !== view) this.stack.push(view); if (this.phone) this.enter(); }
+		else this.stacks[this.tab] = [view];
+		this.draw();
+	}
+	jump(view) { const [kind, id] = view.split(":"); this.open = undefined; if (kind === "session") { this.tab = "chats"; this.stacks.chats = [view]; this.draw(); } else if (kept.tabs.includes(id)) this.go(id); else { this.tab = "library"; this.stacks.library = [view]; this.draw(); } }
+	enter() { this.root.classList.remove("enter"); void this.root.offsetWidth; this.root.classList.add("enter"); setTimeout(() => this.root.classList.remove("enter"), 260); }
+	editing(on) { this.edit = on; this.pending = undefined; this.open = undefined; this.draw(); }
+	say(text) { this.put("say", `<div class="say">${esc(text)}</div>`); clearTimeout(this.quiet); this.quiet = setTimeout(() => this.put("say", ""), 2200); }
+	add(id) {
+		if (kept.tabs.length < MAX) { const t = [...kept.tabs], end = t.at(-1) === "library" ? t.length - 1 : t.length; t.splice(end, 0, id); setTabs(t); this.say(`${PLACES[id].name} is in your tabs`); }
+		else { this.edit = true; this.open = undefined; this.pending = id; this.draw(); }
+	}
+	drop(id) { setTabs(kept.tabs.filter((x) => x !== id)); }
+	swap(old, id) { if (PLACES[old].fixed) return this.say(`${PLACES[old].name} always stays`); this.pending = undefined; setTabs(kept.tabs.map((x) => x === old ? id : x)); this.say(`${PLACES[id].name} replaced ${PLACES[old].name}`); }
+	send() {
+		const v = this.view, text = (this.draft[v] ?? "").trim(); if (!text) return;
+		let id = v.split(":")[1]; this.draft[v] = "";
+		if (v.startsWith("new")) { id = `n${Date.now()}`; SESSIONS[id] = { name: text.length > 40 ? `${text.slice(0, 40)}…` : text, project: "p-roam", log: [] }; this.stack[this.stack.length - 1] = `session:${id}`; }
+		const s = SESSIONS[id]; s.log.push(["you", text]); s.state = "work"; s.doing = "Thinking"; drawAll();
+		setTimeout(() => { s.log.push(["pi", "This is a prototype, so no agent is reading this. In Pi the answer would show here."]); s.state = s.ask ? "need" : "idle"; s.doing = s.ask ? "Needs your answer" : "Finished just now"; drawAll(); }, 1600);
+	}
+	click(e) {
+		if (drag.swallow) { drag.swallow = false; e.preventDefault(); return; }
+		const slot = e.target.closest("[data-slot]");
+		if (slot) { const id = slot.dataset.slot; if (!this.edit) return this.go(id); if (this.pending) return this.swap(id, this.pending); if (PLACES[id].fixed) return this.say(`${PLACES[id].name} always stays`); return this.drop(id); }
+		const act = e.target.closest("[data-act], [data-go]"); if (!act) return;
+		if (act.dataset.go) return this.to(act.dataset.go, act.dataset.how);
+		const id = act.dataset.id;
+		({
+			back: () => { this.stack.pop(); this.draw(); },
+			drawer: () => { this.open = "drawer"; this.draw(); },
+			info: () => { this.open = this.open === "info" ? undefined : "info"; this.draw(); },
+			shut: () => { this.open = undefined; this.draw(); },
+			menu: () => { this.open = this.open === "menu" ? undefined : "menu"; this.draw(); },
+			find: () => { this.open = "find"; this.edit = false; this.draw(); $('[data-k="find"]', this.root).focus(); },
+			new: () => { this.open = undefined; this.tab = "chats"; this.stacks.chats = ["new:"]; this.draw(); if (!this.phone) $(".comp input", this.root).focus(); },
+			col: () => { this.colOff = !this.colOff; this.draw(); },
+			insp: () => { this.insp = +id; this.draw(); },
+			edit: () => this.editing(!this.edit),
+			theme: () => { this.open = undefined; theme(); },
+			names: () => keep({ names: !kept.names }),
+			reset: () => { this.pending = undefined; setTabs(START); },
+			jump: () => this.jump(id),
+			"toggle-tab": () => { if (kept.tabs.includes(id)) { this.drop(id); this.say(`${PLACES[id].name} removed from tabs`); } else this.add(id); },
+			pick: () => { if (PLACES[id].fixed) return this.say(`${PLACES[id].name} always stays`); if (kept.tabs.includes(id)) { this.pending = undefined; this.drop(id); } else if (this.pending === id) { this.pending = undefined; this.draw(); } else { this.pending = undefined; this.add(id); } },
+			answer: () => { const a = ASKS[id], s = SESSIONS[a.session]; delete ASKS[id]; s.ask = undefined; s.log.push(["did", `You ${act.dataset.yes ? "allowed" : "denied"} it`]); s.state = act.dataset.yes ? "work" : "idle"; s.doing = act.dataset.yes ? "Carrying on" : "Stopped"; if (this.tab === "inbox") this.stacks.inbox = !this.phone && Object.keys(ASKS).length ? [`ask:${Object.keys(ASKS)[0]}`] : []; this.say(`${act.dataset.yes ? "Allowed" : "Denied"} in ${s.name}`); drawAll(); },
+			say: () => this.say(act.dataset.say),
+		})[act.dataset.act]();
+	}
+	input(e) {
+		if (e.target.dataset.k === "comp") { this.draft[this.view] = e.target.value; $(".comp button", this.root).disabled = !e.target.value.trim(); }
+		if (e.target.dataset.k === "find") $("[data-found]", this.root).innerHTML = this.found(e.target.value);
+	}
+	key(e) {
+		if (e.key === "Enter" && e.target.dataset.k === "find") $("[data-found] .row", this.root)?.click();
+		const slot = this.edit && e.target.closest?.("[data-slot]"); if (!slot) return;
+		const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key], at = kept.tabs.indexOf(slot.dataset.slot);
+		if (by && kept.tabs[at + by]) { e.preventDefault(); move(slot.dataset.slot, at + by); }
+		if (e.key === "Delete" || e.key === "Backspace") slot.click();
+	}
+	swipes() {
+		let from;
+		this.root.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? e.touches[0] : undefined; from &&= { x: from.clientX, y: from.clientY }; }, { passive: true });
+		this.root.addEventListener("touchend", (e) => {
+			if (!from || drag.on || this.edit) return; const t = e.changedTouches[0], dx = t.clientX - from.x, dy = Math.abs(t.clientY - from.y); from = undefined;
+			if (dy > 45 || Math.abs(dx) < 70) return;
+			if (dx < 0 && this.open === "drawer") { this.open = undefined; this.draw(); }
+			else if (dx > 0 && !this.open && this.tab === "chats" && this.stack.length === 1) { this.open = "drawer"; this.draw(); }
+			else if (dx > 0 && !this.open && this.stack.length > (this.tab === "chats" ? 1 : 0)) { this.stack.pop(); this.draw(); }
+		}, { passive: true });
+	}
+}
+const move = (id, to) => { const t = kept.tabs.filter((x) => x !== id); t.splice(to, 0, id); if (t.join() !== kept.tabs.join()) setTabs(t); };
+
+/* ---------- Dragging: anything that can be a tab, onto the tabs; tabs among themselves ---------- */
+const drag = { on: false };
+document.addEventListener("pointerdown", (e) => {
+	drag.swallow = false;
+	const el = e.target.closest("[data-drag]"), dev = devices.find((d) => d.root.contains(e.target));
+	if (!el || !dev || e.button) return;
+	const slot = !!el.dataset.slot;
+	Object.assign(drag, { el, dev, id: el.dataset.drag, slot, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", armed: true });
+	clearTimeout(drag.timer);
+	// Held: a tab starts customizing; on touch anything else lifts (a plain drag there scrolls).
+	drag.timer = setTimeout(() => {
+		if (!drag.armed) return;
+		if (slot && !dev.edit) { dev.editing(true); drag.swallow = true; navigator.vibrate?.(10); }
+		else if (drag.touch && !slot && !kept.tabs.includes(drag.id)) { lift(); navigator.vibrate?.(10); }
+	}, slot ? 450 : 320);
+});
+function lift() {
+	drag.on = true; clearTimeout(drag.timer);
+	try { drag.dev.root.setPointerCapture(drag.pid); } catch {}
+	drag.ghost = document.createElement("div"); drag.ghost.className = `ghost ${drag.touch ? "finger" : ""}`; drag.ghost.innerHTML = `${face(drag.id)}${PLACES[drag.id].name}`;
+	document.body.append(drag.ghost); track(drag.x, drag.y);
+}
+function track(x, y) {
+	const half = drag.touch ? drag.ghost.offsetWidth / 2 + 8 : 0; drag.ghost.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`; drag.ghost.style.top = `${y}px`;
+	const dev = drag.dev, nav = $(".slots", dev.root), box = nav.getBoundingClientRect(), near = x > box.left - 40 && x < box.right + 40 && y > box.top - 40 && y < box.bottom + 40;
+	const slots = $$(".slot", nav); let at = -1;
+	if (near) { let best = 1e9; slots.forEach((s, i) => { const r = { x: box.x + (s.offsetLeft - nav.offsetLeft + s.offsetWidth / 2) * dev.scale, y: box.y + (s.offsetTop - nav.offsetTop + s.offsetHeight / 2) * dev.scale }, d = Math.hypot(x - r.x, y - r.y); if (d < best) { best = d; at = i; } }); }
+	slots.forEach((s) => s.classList.remove("over"));
+	if (drag.moving) { if (at >= 0 && at < kept.tabs.length) move(drag.id, at); $(`[data-slot="${drag.id}"]`, nav)?.classList.add("lifted"); }
+	else if (at >= 0 && !(kept.tabs.length >= MAX && PLACES[kept.tabs[at]]?.fixed)) slots[at].classList.add("over");
+	drag.at = at;
+}
+document.addEventListener("pointermove", (e) => {
+	if (!drag.armed || e.pointerId !== drag.pid) return;
+	const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6;
+	if (!drag.on) {
+		if (!far) return;
+		drag.moving = kept.tabs.includes(drag.id);
+		if (drag.moving && !drag.slot) { drag.armed = false; clearTimeout(drag.timer); return; }
+		if (drag.touch && !(drag.slot && drag.dev.edit)) { drag.armed = false; clearTimeout(drag.timer); return; }
+		lift();
+	}
+	drag.moving = drag.slot; track(e.clientX, e.clientY);
+});
+function end(e, cancelled) {
+	if (e.pointerId !== drag.pid) return;
+	clearTimeout(drag.timer); drag.armed = false;
+	if (!drag.on) return;
+	drag.on = false; drag.ghost.remove(); drag.swallow = true; setTimeout(() => { drag.swallow = false; }, 60);
+	$$(".over, .lifted").forEach((x) => x.classList.remove("over", "lifted"));
+	const { dev, id, at, moving } = drag; drag.moving = false;
+	if (cancelled || moving || at < 0) return;
+	if (kept.tabs.length < MAX) { const t = [...kept.tabs]; t.splice(Math.min(at, t.length), 0, id); dev.pending = undefined; setTabs(t); dev.say(`${PLACES[id].name} is in your tabs`); }
+	else dev.swap(kept.tabs[at], id);
+}
+document.addEventListener("pointerup", (e) => end(e, false));
+document.addEventListener("pointercancel", (e) => end(e, true));
+document.addEventListener("touchmove", (e) => { if (drag.on) e.preventDefault(); }, { passive: false });
+document.addEventListener("dragstart", (e) => e.preventDefault());
+
+/* ---------- Keys ---------- */
+let front;
+document.addEventListener("pointerdown", (e) => { front = devices.find((d) => d.root.contains(e.target)) ?? front; }, true);
+document.addEventListener("keydown", (e) => {
+	const d = front && devices.includes(front) ? front : devices[0]; if (!d) return;
+	if (e.key === "Escape") { if (d.pending) d.pending = undefined; else if (d.edit) d.edit = false; else if (d.open) d.open = undefined; else return document.activeElement?.blur?.(); d.draw(); }
+	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); d.open = "find"; d.edit = false; d.draw(); $('[data-k="find"]', d.root).focus(); }
+	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b" && !d.phone) { e.preventDefault(); d.colOff = !d.colOff; d.draw(); }
+	const n = e.altKey && !e.metaKey && !e.ctrlKey && /^Digit[1-5]$/.test(e.code) && kept.tabs[+e.code[5] - 1];
+	if (n && !d.edit) { e.preventDefault(); d.go(n); }
+});
+
+/* ---------- The stage ---------- */
+const desk = new Device("desktop"), phone = new Device("phone");
+let mode;
+function theme(to) { document.documentElement.dataset.theme = to ?? (document.documentElement.dataset.theme === "dark" ? "light" : "dark"); layout(); }
+function hold(d, w, h, s) { const b = document.createElement("div"); b.className = "hold"; b.style.cssText = `width:${w * s}px;height:${h * s}px`; d.root.style.cssText = `width:${w}px;height:${h}px;transform:scale(${s})`; d.scale = s; b.append(d.root); return b; }
+function layout() {
+	const W = innerWidth, H = innerHeight, bare = W < 600, stage = $("#stage"), typing = document.activeElement?.matches?.("input");
+	document.body.classList.toggle("bare", bare); phone.root.classList.toggle("framed", !bare);
+	const show = bare ? "phone" : mode ?? (W >= 1240 ? "both" : "desktop");
+	$("#bar").innerHTML = `<span class="name grow cut">Pi navigation prototype</span><div class="seg" role="group" aria-label="Show">${[["both", "Both", ic("devices")], ["desktop", "Desktop", ic("desktop-windows")], ["phone", "Phone", ic("smartphone")]].map(([m, n, i]) => `<button data-mode="${m}" aria-pressed="${m === show}">${i}${n}</button>`).join("")}</div><button class="ib" data-theme-switch aria-label="Switch theme" title="Switch theme">${document.documentElement.dataset.theme === "dark" ? ic("light-mode") : ic("dark-mode")}</button>`;
+	const h = H - 56 - 24, ps = Math.min(1, h / 862), kids = [];
+	const pw = show === "both" ? 390 * ps + 28 + 18 : 0, room = W - 32 - pw;
+	if (show !== "phone") { const s = Math.min(1, room / 1040); kids.push([desk, Math.max(1040, Math.min(room, 1500)), h / s, s]); }
+	if (show !== "desktop") kids.push(bare ? [phone, W, H, 1] : [phone, 390, 844, ps]);
+	// On a real phone the keyboard resizes the page: keep the element, so typing goes on.
+	const same = stage.children.length === kids.length && kids.every(([d], i) => stage.children[i].firstChild === d.root);
+	if (same) kids.forEach(([d, w, ht, s], i) => { stage.children[i].style.cssText = `width:${w * s}px;height:${ht * s}px`; d.root.style.cssText = `width:${w}px;height:${ht}px;transform:${s === 1 ? "none" : `scale(${s})`}`; d.scale = s; });
+	else stage.replaceChildren(...kids.map((k) => hold(...k)));
+	devices.splice(0, devices.length, ...kids.map(([d]) => d)); drawAll();
+}
+$("#bar").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]"); if (m) { mode = m.dataset.mode; layout(); } if (e.target.closest("[data-theme-switch]")) theme(); });
+addEventListener("resize", layout);
+theme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+if (window.pi?.state) pi.state.watch((s) => { kept.tabs = clean(s.tabs); kept.names = s.names === true; if (!drag.on) drawAll(); });
+else try { const s = JSON.parse(localStorage.getItem("nav")); if (s) { kept.tabs = clean(s.tabs); kept.names = s.names === true; drawAll(); } } catch {}
+</script>
+</body>
+</html>

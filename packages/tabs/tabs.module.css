@@ -1,0 +1,463 @@
+/* The tabs and the room the page leaves them. The page's frame is Pi's own: only its size changes here. */
+:root {
+	--tung-rail: 60px;
+	--tung-bar: 56px;
+	--tung-bar-room: calc(var(--tung-bar) + 14px + env(safe-area-inset-bottom, 0px));
+}
+
+:root[data-tung-tabs="rail-names"] {
+	--tung-rail: 80px;
+}
+
+:root:is([data-tung-tabs="rail"], [data-tung-tabs="rail-names"]) [data-frame] {
+	position: relative;
+	inline-size: auto;
+	margin-inline-start: var(--tung-rail);
+}
+
+/* The bar has the window's safe area: what stands on the page's foot leaves it out. */
+:root[data-tung-tabs="bar"] [data-frame] {
+	--safe-area-inset-bottom: 0px;
+	min-block-size: 0;
+	block-size: calc(100dvh - var(--tung-bar-room));
+}
+
+.dock {
+	position: fixed;
+	z-index: 2;
+	-webkit-touch-callout: none;
+}
+
+.dock[data-form="rail"] {
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: var(--tung-rail);
+}
+
+.dock[data-form="bar"] {
+	inset-inline: 0;
+	inset-block-end: 0;
+	block-size: var(--tung-bar-room);
+	background: var(--semantic-color-background-canvas);
+}
+
+.dock[data-customizing] {
+	inset: 0;
+	inline-size: auto;
+	block-size: auto;
+	background: none;
+}
+
+.bar {
+	position: absolute;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+}
+
+.dock[data-form="rail"] .bar {
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: var(--tung-rail);
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	/* In the macOS app the window's own buttons stand at the top. */
+	padding-block: max(12px, calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))) 12px;
+	background: var(--semantic-color-background-surface);
+}
+
+.dock[data-form="bar"] .bar {
+	inset-block-end: calc(6px + env(safe-area-inset-bottom, 0px));
+	inset-inline-start: 50%;
+	transform: translateX(-50%);
+	block-size: var(--tung-bar);
+	padding: 4px;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--tung-raised, var(--semantic-color-background-surface));
+	box-shadow: var(--semantic-shadow-popup);
+}
+
+:dir(rtl) .dock[data-form="bar"] .bar,
+.dock[data-form="bar"] .bar:dir(rtl) {
+	transform: translateX(50%);
+}
+
+.mark {
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.search {
+	margin-block-start: auto;
+}
+
+/* The rail and the tabs have these: Home and Inbox once, not twice. */
+:root:is([data-tung-tabs="rail"], [data-tung-tabs="rail-names"]) :is([data-coding-pi-mark], [data-title-bar-home]),
+:root[data-tung-tabs][data-tung-inbox] [data-coding-rail-foot] [data-coding-inbox-entry] {
+	display: none;
+}
+
+.list {
+	display: flex;
+	gap: 4px;
+}
+
+.dock[data-form="rail"] .list {
+	flex-direction: column;
+}
+
+.dock[data-form="bar"] .list {
+	block-size: 100%;
+}
+
+.tab,
+.empty {
+	position: relative;
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	align-content: center;
+	inline-size: 44px;
+	block-size: 44px;
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.tab {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-icon-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.dock[data-form="bar"] :is(.tab, .empty) {
+	inline-size: 60px;
+	block-size: 100%;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.dock[data-form="rail"][data-names] :is(.tab, .empty) {
+	inline-size: 72px;
+	block-size: 52px;
+}
+
+.dock[data-form="bar"][data-names] :is(.tab, .empty) {
+	inline-size: 66px;
+}
+
+.tab > svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+
+@media (hover: hover) {
+	.tab:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+		color: var(--semantic-color-icon-primary);
+	}
+}
+
+.tab[aria-current] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-icon-primary);
+}
+
+.tab:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: 1px;
+}
+
+.name {
+	display: none;
+}
+
+.dock[data-names] .name {
+	display: block;
+	max-inline-size: calc(100% - 6px);
+	overflow: hidden;
+	font-size: 11px;
+	line-height: 14px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.letters {
+	display: grid;
+	place-items: center;
+	inline-size: 24px;
+	block-size: 24px;
+	border-radius: 7px;
+	background: var(--semantic-color-background-fill-secondary-information);
+	color: var(--semantic-color-text-link);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.count {
+	position: absolute;
+	inset-block-start: 2px;
+	inset-inline-end: 2px;
+	min-inline-size: 18px;
+	box-sizing: border-box;
+	padding-inline: 5px;
+	border-radius: 9px;
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-text-on-primary-fill);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 18px;
+	text-align: center;
+}
+
+.dock[data-form="bar"] .count {
+	inset-inline-end: 8px;
+}
+
+.tip {
+	position: absolute;
+	inset-inline-start: calc(100% + 10px);
+	padding: 4px 8px;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.tab:is(:hover, :focus-visible) > .tip {
+	opacity: 1;
+	transition: opacity 0.1s 0.35s;
+}
+
+/* Customizing: the tabs themselves, over a dimmed page. */
+.dock[data-customizing] .tab {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-icon-primary);
+	cursor: grab;
+	touch-action: none;
+}
+
+.dock[data-customizing] .tab[data-fixed] {
+	background: none;
+}
+
+.empty {
+	border: 1.5px dashed var(--semantic-color-border-primary);
+}
+
+.remove {
+	position: absolute;
+	inset-block-start: -4px;
+	inset-inline-end: -4px;
+	display: grid;
+	place-items: center;
+	inline-size: 20px;
+	block-size: 20px;
+	border-radius: 50%;
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+}
+
+.remove > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.dock[data-picking] .tab:not([data-fixed]),
+.dock .tab[data-over],
+.empty[data-over] {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 0;
+}
+
+.dock .tab[data-over],
+.empty[data-over] {
+	background: var(--semantic-color-background-fill-secondary-information);
+}
+
+.tab[data-lifted] {
+	opacity: 0.3;
+}
+
+.ghost {
+	position: fixed;
+	z-index: 1;
+	padding: 8px 12px;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	box-shadow: var(--semantic-shadow-popup);
+	font-weight: 600;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translate(16px, -50%);
+}
+
+.ghost[data-touch] {
+	transform: translate(-50%, -140%);
+}
+
+.scrim {
+	position: absolute;
+	inset: 0;
+	background: var(--semantic-color-background-scrim);
+}
+
+.panel {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	background: var(--semantic-color-background-canvas);
+}
+
+.dock[data-form="rail"] .panel {
+	inset-block: 0;
+	inset-inline-start: var(--tung-rail);
+	inline-size: 20rem;
+	padding-block-start: calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px));
+	border-inline-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.dock[data-form="bar"] .panel {
+	inset-inline: 0;
+	inset-block-end: 0;
+	block-size: 80dvh;
+	padding-block-end: var(--tung-bar-room);
+	border-start-start-radius: 28px;
+	border-start-end-radius: 28px;
+}
+
+.head,
+.foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding: 14px 16px 6px;
+}
+
+.head h2 {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+
+.foot {
+	padding-block: 8px;
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.foot > div {
+	flex: 1;
+}
+
+.hint {
+	margin: 0;
+	padding-inline: 16px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.hint[data-now] {
+	color: var(--semantic-color-text-information);
+	font-weight: 600;
+}
+
+.picks {
+	flex: 1;
+	min-block-size: 0;
+	padding: 12px 16px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.pick[data-chosen] {
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary-information);
+}
+
+.library {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 44rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-x-large);
+}
+
+.libraryHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: var(--semantic-dimension-space-gap-large);
+}
+
+.libraryRow {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0;
+	padding-inline-end: 8px;
+}
+
+.libraryRow > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.status {
+	gap: 6px;
+	white-space: nowrap;
+}
+
+.dot {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--semantic-color-icon-information);
+}
+
+.dot[data-waiting] {
+	background: var(--semantic-color-icon-warning);
+}
+
+.statusCount {
+	display: none;
+}
+
+@media (width < 48rem) {
+	.statusText {
+		display: none;
+	}
+
+	.statusCount {
+		display: inline;
+	}
+}
+
+.statusList {
+	inline-size: min(20rem, 90vw);
+	max-block-size: 60dvh;
+	padding: 6px;
+	overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.dot:not([data-waiting]) {
+		animation: tung-pulse 1.6s ease-in-out infinite;
+	}
+
+	@keyframes tung-pulse {
+		50% {
+			opacity: 0.35;
+		}
+	}
+}

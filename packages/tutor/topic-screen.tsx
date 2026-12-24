@@ -1,10 +1,11 @@
 // A topic: its ring, Begin or Continue, each skill with its level and next review, and the latest graded answers.
 import { Heading, Text } from "@earendil-works/elanor-react";
 import { type ThingViewProps, useMessages } from "@earendil-works/pi-roam/v1/web";
-import type { Answer, Skill, TopicKind } from "./contract.ts";
+import type { Answer, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
 import { stageOf } from "./rules.ts";
+import { SkillList } from "./skill-list.tsx";
 import { StudyButton } from "./study-button.tsx";
 import styles from "./tutor.module.css";
 
@@ -13,7 +14,7 @@ export const TOPIC_READ = ["name", "topic", "log"] as const;
 /** How many answers the page shows. */
 const SHOWN = 20;
 
-export function TopicScreen({ held }: ThingViewProps<typeof TopicKind, typeof TOPIC_READ>) {
+export function TopicScreen({ held, thing, workspace }: ThingViewProps<typeof TopicKind, typeof TOPIC_READ>) {
 	const { t } = useMessages(messages);
 	const { name, topic, log } = held.data;
 	const { learn } = held.can;
@@ -29,18 +30,12 @@ export function TopicScreen({ held }: ThingViewProps<typeof TopicKind, typeof TO
 					</Heading>
 					<span className={styles.quiet}>{t(`stage_${stage}`)}</span>
 					{topic.goal !== "" && <Text>{topic.goal}</Text>}
-					{learn !== undefined && <StudyButton fresh={stage === "new"} learn={learn} />}
+					{learn !== undefined && (
+						<StudyButton fresh={stage === "new"} learn={learn} topic={thing} workspace={workspace} />
+					)}
 				</div>
 			</div>
-			{topic.skills.length === 0 ? (
-				<Text>{t("noSkills")}</Text>
-			) : (
-				<ul className={styles.list}>
-					{topic.skills.map((skill) => (
-						<SkillRow key={skill.name} skill={skill} target={topic.target} />
-					))}
-				</ul>
-			)}
+			{topic.skills.length === 0 ? <Text>{t("noSkills")}</Text> : <SkillList topic={topic} />}
 			{topic.notes !== "" && (
 				<section className={styles.section}>
 					<Heading level={2} size={5}>
@@ -64,31 +59,6 @@ export function TopicScreen({ held }: ThingViewProps<typeof TopicKind, typeof TO
 				)}
 			</section>
 		</div>
-	);
-}
-
-function SkillRow({ skill, target }: { readonly skill: Skill; readonly target: number }) {
-	const { t } = useMessages(messages);
-	const review =
-		skill.dueAt === null
-			? undefined
-			: skill.dueAt <= Date.now()
-				? t("dueNow")
-				: t("dueOn", new Date(skill.dueAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
-	return (
-		<li className={styles.skill} data-tutor-skill={skill.name}>
-			<span>{skill.name}</span>
-			<span className={styles.quiet}>{review}</span>
-			<span aria-label={t("level", skill.level, target)} className={styles.level} role="img">
-				{[1, 2, 3, 4, 5].map((level) => (
-					<span
-						key={level}
-						className={level <= skill.level ? styles.on : styles.off}
-						data-target={level === target}
-					/>
-				))}
-			</span>
-		</li>
 	);
 }
 

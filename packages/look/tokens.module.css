@@ -1,0 +1,134 @@
+/*
+ * The foundation: Pi draws everything from Elanor's tokens, so changing these changes every screen at once, plugins'
+ * too. Three steps: the palette (a cool neutral, a clear blue), what each colour is for in light and in dark
+ * (`light-dark()` follows the page's `color-scheme`, which the person's Theme sets), then type, corners and shadows.
+ * Tripled `:root`: Elanor's dark rules are more specific than a plain one.
+ */
+:root:root:root {
+	--primitive-color-graphite-10: oklch(99.14% 0.004 262);
+	--primitive-color-graphite-20: oklch(98.28% 0.004 262);
+	--primitive-color-graphite-25: oklch(97.85% 0.004 262);
+	--primitive-color-graphite-60: oklch(94.85% 0.004 262);
+	--primitive-color-graphite-80: oklch(93.13% 0.004 262);
+	--primitive-color-graphite-100: oklch(91.41% 0.004 262);
+	--primitive-color-graphite-140: oklch(87.97% 0.004 262);
+	--primitive-color-graphite-180: oklch(84.53% 0.004 262);
+	--primitive-color-graphite-200: oklch(82.81% 0.004 262);
+	--primitive-color-graphite-300: oklch(74.2% 0.01 262);
+	--primitive-color-graphite-400: oklch(65.56% 0.01 262);
+	--primitive-color-graphite-420: oklch(63.83% 0.01 262);
+	--primitive-color-graphite-460: oklch(60.36% 0.01 262);
+	--primitive-color-graphite-500: oklch(56.88% 0.01 262);
+	--primitive-color-graphite-520: oklch(55.14% 0.01 262);
+	--primitive-color-graphite-540: oklch(53.4% 0.01 262);
+	--primitive-color-graphite-560: oklch(51.65% 0.01 262);
+	--primitive-color-graphite-580: oklch(49.9% 0.01 262);
+	--primitive-color-graphite-600: oklch(48.15% 0.01 262);
+	--primitive-color-graphite-640: oklch(44.62% 0.008 262);
+	--primitive-color-graphite-680: oklch(41.07% 0.008 262);
+	--primitive-color-graphite-700: oklch(39.29% 0.008 262);
+	--primitive-color-graphite-740: oklch(35.68% 0.008 262);
+	--primitive-color-graphite-770: oklch(32.94% 0.008 262);
+	--primitive-color-graphite-800: oklch(30.15% 0.008 262);
+	--primitive-color-graphite-820: oklch(28.26% 0.008 262);
+	--primitive-color-graphite-860: oklch(24.34% 0.008 262);
+	--primitive-color-graphite-880: oklch(22.27% 0.008 262);
+	--primitive-color-graphite-900: oklch(20.1% 0.008 262);
+	--primitive-color-cerulian-blue-10: oklch(99.14% 0.01 258);
+	--primitive-color-cerulian-blue-20: oklch(98.28% 0.01 258);
+	--primitive-color-cerulian-blue-25: oklch(97.85% 0.01 258);
+	--primitive-color-cerulian-blue-60: oklch(94.85% 0.0161 258);
+	--primitive-color-cerulian-blue-80: oklch(93.13% 0.0248 258);
+	--primitive-color-cerulian-blue-100: oklch(91.41% 0.0343 258);
+	--primitive-color-cerulian-blue-140: oklch(87.97% 0.055 258);
+	--primitive-color-cerulian-blue-180: oklch(84.53% 0.0768 258);
+	--primitive-color-cerulian-blue-200: oklch(82.81% 0.0878 258);
+	--primitive-color-cerulian-blue-300: oklch(74.2% 0.139 258);
+	--primitive-color-cerulian-blue-400: oklch(65.56% 0.1776 258);
+	--primitive-color-cerulian-blue-420: oklch(63.83% 0.1833 258);
+	--primitive-color-cerulian-blue-460: oklch(60.36% 0.1922 258);
+	--primitive-color-cerulian-blue-500: oklch(56.88% 0.1978 258);
+	--primitive-color-cerulian-blue-520: oklch(55.14% 0.1993 258);
+	--primitive-color-cerulian-blue-540: oklch(53.4% 0.2 258);
+	--primitive-color-cerulian-blue-560: oklch(51.65% 0.1997 258);
+	--primitive-color-cerulian-blue-580: oklch(49.9% 0.1986 258);
+	--primitive-color-cerulian-blue-600: oklch(48.15% 0.1966 258);
+	--primitive-color-cerulian-blue-640: oklch(44.62% 0.1899 258);
+	--primitive-color-cerulian-blue-680: oklch(41.07% 0.1798 258);
+	--primitive-color-cerulian-blue-700: oklch(39.29% 0.1735 258);
+	--primitive-color-cerulian-blue-740: oklch(35.68% 0.1583 258);
+	--primitive-color-cerulian-blue-770: oklch(32.94% 0.145 258);
+	--primitive-color-cerulian-blue-800: oklch(30.15% 0.1299 258);
+	--primitive-color-cerulian-blue-820: oklch(28.26% 0.119 258);
+	--primitive-color-cerulian-blue-860: oklch(24.34% 0.095 258);
+	--primitive-color-cerulian-blue-880: oklch(22.27% 0.0819 258);
+	--primitive-color-cerulian-blue-900: oklch(20.1% 0.0681 258);
+
+	/* One family for all of it, the device's own: San Francisco on a Mac and an iPhone. */
+	--primitive-font-family-sans-serif:
+		ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--primitive-font-family-serif: var(--primitive-font-family-sans-serif);
+	--primitive-font-family-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+	/* Corners: a control and a row, a card, a sheet. */
+	--primitive-dimension-radius-100: 10px;
+	--primitive-dimension-radius-200: 14px;
+	--primitive-dimension-radius-300: 24px;
+
+	/* Surfaces: the page, a panel or card on it, a field or code in it. */
+	--semantic-color-background-canvas: light-dark(oklch(99.6% 0.001 262), oklch(18% 0.006 262));
+	--semantic-color-background-surface: light-dark(oklch(97% 0.003 262), oklch(21.8% 0.007 262));
+	--semantic-color-background-fill-secondary: light-dark(oklch(95.2% 0.004 262), oklch(26.5% 0.008 262));
+	--semantic-color-background-fill-secondary-hover: light-dark(oklch(93.4% 0.005 262), oklch(30% 0.009 262));
+	--semantic-color-background-fill-secondary-active: light-dark(oklch(91.2% 0.006 262), oklch(33.5% 0.01 262));
+	--semantic-color-background-fill-ghost-neutral-hover: light-dark(oklch(20% 0.02 262 / 0.045), oklch(98% 0 0 / 0.06));
+	--semantic-color-background-fill-ghost-neutral-active: light-dark(
+		oklch(20% 0.02 262 / 0.085),
+		oklch(98% 0 0 / 0.11)
+	);
+	--semantic-color-background-backdrop: light-dark(oklch(20% 0.02 262 / 0.28), oklch(5% 0 0 / 0.6));
+	--semantic-color-background-scrim: light-dark(oklch(20% 0.02 262 / 0.28), oklch(5% 0 0 / 0.6));
+	--semantic-color-background-switch: light-dark(oklch(84% 0.008 262), oklch(42% 0.01 262));
+
+	--semantic-color-background-switch-knob: #fff;
+
+	/* Lines are faint: surfaces part things, lines only where two of a kind meet. */
+	--semantic-color-border-edge: light-dark(oklch(20% 0.02 262 / 0.08), oklch(98% 0 0 / 0.09));
+	--semantic-color-border-secondary: light-dark(oklch(20% 0.02 262 / 0.09), oklch(98% 0 0 / 0.09));
+
+	--semantic-color-text-primary: light-dark(oklch(21% 0.012 262), oklch(96.5% 0.002 262));
+	--semantic-color-text-secondary: light-dark(oklch(48.5% 0.014 262), oklch(74% 0.01 262));
+
+	/* The blue. */
+	--semantic-color-background-fill-primary: light-dark(oklch(54% 0.2 258), oklch(56% 0.19 258));
+	--semantic-color-background-fill-primary-hover: light-dark(oklch(50% 0.195 258), oklch(52% 0.19 258));
+	--semantic-color-background-fill-primary-active: light-dark(oklch(46% 0.185 258), oklch(48% 0.185 258));
+	--semantic-color-background-fill-primary-information: var(--semantic-color-background-fill-primary);
+	--semantic-color-background-fill-selected: var(--semantic-color-background-fill-primary);
+	--semantic-color-background-fill-ghost-hover: light-dark(oklch(54% 0.2 258 / 0.08), oklch(70% 0.14 258 / 0.14));
+	--semantic-color-background-fill-ghost-active: light-dark(oklch(54% 0.2 258 / 0.14), oklch(70% 0.14 258 / 0.22));
+	--semantic-color-background-fill-secondary-information: light-dark(oklch(93.5% 0.035 252), oklch(33% 0.075 258));
+	--semantic-color-text-link: light-dark(oklch(50% 0.19 258), oklch(76% 0.115 254));
+	--semantic-color-text-information: var(--semantic-color-text-link);
+	--semantic-color-focus-ring: light-dark(oklch(58% 0.19 258), oklch(70% 0.14 256));
+	--semantic-color-focus-halo: light-dark(oklch(58% 0.19 258 / 0.3), oklch(70% 0.14 256 / 0.4));
+
+	/* What a person says. */
+	--tung-bubble: light-dark(oklch(92.6% 0.045 250), oklch(35.5% 0.085 258));
+	/* What floats over a panel: a menu, a field, the tabs. */
+	--tung-raised: light-dark(oklch(100% 0 0), oklch(25.5% 0.008 262));
+
+	--semantic-shadow-popup: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 36px rgb(0 0 0 / 0.16);
+	--semantic-shadow-sticky: 0 6px 18px rgb(0 0 0 / 0.08);
+}
+
+/* The shadow under a floating field. */
+:root:root:root {
+	--tung-lift:
+		0 1px 2px light-dark(rgb(20 25 40 / 0.05), rgb(0 0 0 / 0.3)), 0 6px 24px
+		light-dark(rgb(20 25 40 / 0.07), rgb(0 0 0 / 0.28));
+}
+
+::selection {
+	background: light-dark(oklch(85% 0.08 254), oklch(42% 0.11 258));
+}

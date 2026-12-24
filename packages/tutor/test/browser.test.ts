@@ -27,6 +27,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const press = (text: string) =>
 	`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined; })()`;
 
+/** Lets the transcript's words finish fading in, for the screenshots. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 1_200));
+
 it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSER_SKIP }, async () => {
 	const page = await openPage(
 		{ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, colorScheme: "dark" },
@@ -96,17 +99,67 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		}, context);
 
 		await browser.wait(press("Begin"));
-		await browser.wait(`document.body.textContent.includes("Why can't you know position")`);
-		await shot("session");
-		await page.open(`/?app=${TutorApp}`);
+		const asked = `document.querySelector("[data-tutor-lesson]")?.textContent.includes("Why can't you know position") === true`;
+		await browser.wait(asked);
+		const lesson = await browser.evaluate<string>(
+			`document.querySelector("[data-tutor-lesson]").dataset.tutorLesson`,
+		);
+		const app = () => browser.evaluate<string | null>(`new URLSearchParams(location.search).get("app")`);
+		assert.equal(await app(), TutorApp, "the lesson stays in Tutor");
+		const seen = await browser.evaluate<string>("document.body.innerText");
+		assert.ok(seen.includes("Let's study Quantum physics."));
+		assert.ok(!seen.includes(topic), "no id in the chat");
+		await browser.wait(`document.querySelectorAll("aside [data-tutor-skill]").length === 6`);
+		await pause();
+		await shot("lesson");
+
+		// Answering in it, and a reload, keep the lesson.
+		await browser.type("[data-tutor-lesson] [contenteditable], [data-tutor-lesson] textarea", "They don't commute.");
+		await browser.enter();
+		await browser.wait(
+			`document.querySelector("[data-tutor-lesson]")?.textContent.includes("They don't commute.") === true`,
+		);
+		await browser.reload();
+		await browser.wait(asked);
+
+		// Back to the topics, the topic's page, Continue.
+		await browser.click("[data-tutor-bar] a");
 		await browser.wait(`document.querySelector("[data-tutor-topic] svg") !== null`);
 		await browser.wait(`document.body.textContent.includes("6 skills")`);
 		await shot("topics");
-		await browser.evaluate(`document.querySelector("[data-tutor-topic] a").click()`);
+		await browser.click("[data-tutor-topic] a");
 		await browser.wait(`document.querySelector("[data-tutor-skill]") !== null`);
 		await shot("topic");
 		await browser.size(PHONE);
 		await shot("topic-phone");
+		await browser.wait(press("Continue"));
+		await browser.wait(asked);
+		await pause();
+		await shot("lesson-phone");
+		await browser.wait(press("Skills"));
+		await browser.wait(`document.querySelectorAll("[data-tutor-skill]").length === 6`);
+		await pause();
+		await shot("skills-phone");
+
+		// From Coding's sidebar: one Tutor row, the workspace's own, opening the app.
+		await browser.size(DESKTOP);
+		await page.open(`/?app=${CodingApp}`);
+		const place = `[data-coding-sidebar] [data-coding-row="${workspace}"]`;
+		await browser.wait(`document.querySelector('${place}') !== null`);
+		await pause();
+		assert.equal(await browser.evaluate(`document.querySelector("[data-tutor-rail]") === null`), true);
+		await shot("rail-after");
+		await browser.click(`${place} [data-coding-row-name]`);
+		await browser.wait(`document.querySelector("[data-tutor-topic]") !== null`);
+		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);
+		// A link to the session itself opens in Tutor as well.
+		const pi = /\/w\/([^/?]+)/.exec(await browser.evaluate<string>("location.pathname"))?.[1];
+		assert.ok(pi !== undefined && lesson !== undefined);
+		await page.open(`/w/${pi}/${workspace}/${lesson}`);
+		await browser.wait(asked);
+		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);
+		await pause();
+		await shot("lesson-by-link");
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);

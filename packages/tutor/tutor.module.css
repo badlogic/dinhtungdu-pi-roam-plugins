@@ -167,3 +167,67 @@
 		padding-inline-start: var(--semantic-dimension-space-padding-small);
 	}
 }
+
+/* An inner screen of the app: the bar, then what it shows, filling the main area. */
+.app {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.bar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.barTitle {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lesson {
+	display: flex;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.chat {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.map {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.map > ul {
+	inline-size: 100%;
+}
+
+aside.map {
+	flex: none;
+	inline-size: 20rem;
+	overflow-y: auto;
+	box-sizing: border-box;
+	padding: var(--semantic-dimension-space-padding-medium);
+	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.started {
+	margin: 0;
+}

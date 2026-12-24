@@ -1,0 +1,16 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.tabs",
+	"version": "0.1.0",
+	"title": "Tabs",
+	"description": "Five tabs you choose, the same on every device: a bar at the bottom of a phone, a slim rail beside a desktop's window. A project, an app, a board, a document or a widget can each be a tab.",
+	"requires": [
+		"pi.canvas",
+		"pi.chrome",
+		"pi.coding",
+		"pi.html-widgets",
+		"pi.markdown-documents",
+		"pi.preferences",
+		"pi.sessions"
+	]
+}

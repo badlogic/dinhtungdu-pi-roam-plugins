@@ -84,7 +84,9 @@ function TopicCard({ row, workspace }: { readonly row: ThingListRow; readonly wo
 					{topic.skills.length > 0 && ` · ${t("skills", topic.skills.length)}`}
 				</span>
 				{due > 0 && <span className={styles.due}>{t("due", due)}</span>}
-				{learn !== undefined && <StudyButton fresh={stage === "new"} learn={learn} />}
+				{learn !== undefined && (
+					<StudyButton fresh={stage === "new"} learn={learn} topic={row.thing as TopicId} workspace={workspace} />
+				)}
 			</div>
 		</article>
 	);

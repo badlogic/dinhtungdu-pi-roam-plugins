@@ -1,0 +1,36 @@
+/*
+ * The composer has no slot above its field, so the pills take the one under its frame (`below`) and that row goes
+ * first while they show: the composer is a flex column.
+ */
+[data-composer] > [data-composer-below]:has(.pills) {
+	order: -1;
+	justify-content: flex-start;
+	margin: 0;
+}
+
+.pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	inline-size: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.pill {
+	flex: none;
+	max-inline-size: 100%;
+	cursor: pointer;
+}
+
+/* A phone: one row that scrolls sideways, so the conversation keeps its height. */
+@media (width < 48rem) {
+	.pills {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+}

@@ -18,7 +18,16 @@ import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
 import { makeWorkspace, ServerRuntime, Things, thingServer, workspaceServer } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { Answer, Topic, type TopicId, TopicKind, TutorSpace } from "./contract.ts";
+import {
+	Answer,
+	StudyEntry,
+	type StudyStart,
+	Topic,
+	type TopicId,
+	TopicKind,
+	TutorApp,
+	TutorSpace,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 import { tutorPlugin } from "./plugin.ts";
 import { answered, emptyTopic, LOG_MAX, placed, planned, RuleError } from "./rules.ts";
@@ -46,6 +55,8 @@ export default defineFacet((host) => {
 		// Private: what someone gets wrong while learning is theirs to share.
 		making: async () => ({
 			private: true,
+			// So the workspace's row in the coding app's sidebar, and links to what is in it, open in the Tutor app.
+			opensWith: { kind: "app", app: TutorApp },
 			things: [{ kind: InstructionsKind, name: "How to tutor", input: { text: TEACHING }, fixed: false }],
 		}),
 	});
@@ -120,6 +131,7 @@ export default defineFacet((host) => {
 							{
 								text: opening(name, thing),
 								author: { kind: "person", person: principal.person, name: principal.name },
+								entry: { kind: StudyEntry.kind, data: { name } satisfies StudyStart },
 								requestId: `${thing}:${made.workspace}`,
 							},
 							root,
@@ -141,5 +153,5 @@ export default defineFacet((host) => {
 	});
 });
 
-/** What a study session starts with, as the learner's message. */
+/** What the agent reads of the learner's first message; the transcript shows `StudyEntry`, without the id. */
 const opening = (name: string, topic: TopicId): string => `Let's study "${name}" (topic: ${topic}).`;

@@ -1,39 +1,62 @@
-// The Tutor app, opened from the coding app's sidebar: the person's tutor workspace with its topics, or the button that makes one. For a place
-// or a topic opened in it, that target's own view.
+// The Tutor app, opened from the coding app's sidebar: the person's tutor workspace with its topics, or the button that makes one. A topic
+// opened in it shows its page, or its lesson; anything else its own view.
 import { Button, Heading, Text } from "@earendil-works/elanor-react";
-import { compareNames, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type AppProps,
 	ErrorLine,
 	HostedView,
-	type RouteShape,
+	type OnPiece,
 	useAction,
 	useMessages,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { TutorSpace } from "./contract.ts";
+import { type TopicId, TutorSpace } from "./contract.ts";
+import { Lesson, LessonChat } from "./lesson.tsx";
 import { messages } from "./messages.ts";
 import { TopicsScreen } from "./topics-screen.tsx";
 import styles from "./tutor.module.css";
+import { TutorBar } from "./tutor-bar.tsx";
+import type { TutorPiece } from "./tutor-route.ts";
+import { spaceAmong } from "./tutor-space.ts";
 
 const CHILDREN = ["children"] as const;
 
-/** The app has no piece of its own: all of it is the shown target's. */
-export const TutorRoute: RouteShape<null> = {
-	parse: (segments) => ({ value: null, inner: segments }),
-	format: () => [],
-};
-
-export function TutorAppView({ focus, path, route }: AppProps<null>) {
+export function TutorAppView({ focus, path, route }: AppProps<TutorPiece>) {
 	const place = path.at(-1);
 	const target = focus ?? (place === undefined ? null : ({ kind: "workspace", workspace: place.workspace } as const));
 	if (target === null) return <TutorHome />;
+	const onPiece: OnPiece = (piece, how) =>
+		how === "push" ? route.go(route.value, piece) : route.replace(route.value, piece);
+	if (route.value.kind === "lesson" && target.kind === "thing") {
+		const { session } = route.value;
+		return (
+			<Lesson
+				key={session}
+				onPiece={onPiece}
+				piece={route.inner}
+				session={session}
+				// The address names a topic; a thing of another kind isn't let in as one.
+				thing={target.thing as TopicId}
+				workspace={target.workspace}
+			/>
+		);
+	}
+	// The tutor workspace itself: the topics, as at home.
+	if (target.kind === "workspace" && place?.kind === TutorSpace.name)
+		return <TopicsScreen workspace={target.workspace} />;
+	// A lesson opened by a link to its session.
+	const session = target.kind === "workspace" && place?.kind === SessionWorkspace.name ? target.workspace : undefined;
 	return (
-		<HostedView
-			onPiece={(piece, how) => (how === "push" ? route.go(null, piece) : route.replace(null, piece))}
-			piece={route.inner}
-			target={target}
-		/>
+		<div className={styles.app}>
+			<TutorBar />
+			{session === undefined ? (
+				<HostedView onPiece={onPiece} piece={route.inner} target={target} />
+			) : (
+				<LessonChat onPiece={onPiece} piece={route.inner} session={session} />
+			)}
+		</div>
 	);
 }
 
@@ -44,9 +67,7 @@ function TutorHome() {
 	if (pi.kind === "loading") return <Text>{t("loading")}</Text>;
 	if (pi.kind === "failed") return <ErrorLine text={pi.error} />;
 	if (pi.kind === "unavailable") return <Text>{t("unavailable")}</Text>;
-	const [space] = pi.held.data.children.rows
-		.filter((row) => row.kind === TutorSpace.name && row.presence.kind === "present")
-		.sort(compareNames);
+	const space = spaceAmong(pi.held.data.children.rows);
 	if (space !== undefined) return <TopicsScreen workspace={space.workspace} />;
 	const { make } = pi.held.can;
 	return (
