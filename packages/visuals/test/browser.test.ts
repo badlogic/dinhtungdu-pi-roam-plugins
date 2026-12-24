@@ -114,17 +114,16 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 		await browser.size(PHONE);
 		await browser.reload();
 		await browser.wait(`${drawings}.length > 0 && document.body.innerText.includes("$23.4")`);
+		// Drawn anew, their rows are higher than their source was: the conversation still opens at its end.
+		await browser.wait(
+			`(() => { const last = [...document.querySelectorAll('[data-transcript-answer="final"]')].at(-1).getBoundingClientRect(); return last.bottom > 0 && last.bottom <= innerHeight; })()`,
+		);
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
 		await shot("phone");
 		await browser.evaluate(`document.documentElement.dataset.colorScheme = "dark"`);
 		await shot("phone-dark");
 		await browser.evaluate("delete document.documentElement.dataset.colorScheme");
-		// Laid out anew, the transcript still stands at its end.
 		await browser.size(DESKTOP);
-		const atEnd = `(() => { const last = [...document.querySelectorAll('[data-transcript-answer="final"]')].at(-1).getBoundingClientRect(); return last.bottom > 0 && last.bottom <= innerHeight; })()`;
-		await browser.wait(`innerWidth > 1000 && ${drawings}.length === 3`);
-		await new Promise((resolve) => setTimeout(resolve, 1_000));
-		assert.equal(await browser.evaluate(atEnd), true, "at the end");
 
 		// Code is code, and a drawing that can't be drawn shows what was written.
 		await browser.type(BOX, "And code?");
