@@ -16,6 +16,7 @@ import { messages } from "./messages.ts";
 import "./parts.module.css";
 import "./places.module.css";
 import { TerminalNames } from "./names.ts";
+import { Pictures } from "./pictures.tsx";
 import { HomeStandIn } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { StudioRail } from "./rail.tsx";
@@ -52,5 +53,6 @@ export default defineFacet((_host, self) => {
 	pageHold(self, SheetsMove);
 	pageHold(self, FieldGoesOn);
 	pageHold(self, TerminalNames);
+	pageHold(self, Pictures);
 	self.contribute(Translations, messages.translations);
 });

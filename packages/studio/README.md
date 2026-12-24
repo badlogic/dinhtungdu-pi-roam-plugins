@@ -9,6 +9,9 @@ A simpler Pi to go around in, and a calmer one to look at.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
 - **Home** is the composer and Coding's sessions: the ones that need you, the ones at work, then the rest. Cmd+J
   (Ctrl+J) goes there from anywhere, and back.
+- **A picture you send is seen**, over your words, where Pi shows its file's name; a press shows it full screen.
+- **A session is put away with one press**: pointing at it shows Archive. Its whole menu is a right click away, and a
+  phone keeps its button.
 - **The sidebar's foot is about the sidebar**: how much of a place it shows, a layer more at each press (sessions only,
   with documents, everything), and hiding it.
 - **Needs you** shows at the top while a session has an answer you haven't seen, or failed. A press goes to the one that

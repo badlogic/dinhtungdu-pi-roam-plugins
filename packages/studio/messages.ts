@@ -11,6 +11,7 @@ export const messages = studioPlugin.messages({
 		newProject: "New project",
 		newAny: "New Thing…",
 		newMore: "More to make",
+		archive: "Archive",
 		rail: "Sessions and projects",
 		settings: "Settings",
 		inbox: "Inbox",

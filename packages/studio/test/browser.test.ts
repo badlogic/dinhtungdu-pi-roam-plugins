@@ -348,6 +348,88 @@ it("shows more of its places a layer at a time", { skip: BROWSER_SKIP }, async (
 	}
 });
 
+it("shows a picture that was sent over the message's words", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(DESKTOP);
+	const { browser } = page;
+	try {
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+		// Pasted, as a screenshot is: 400 by 200.
+		await browser.evaluate(`(async () => {
+			const canvas = Object.assign(document.createElement("canvas"), { width: 400, height: 200 });
+			canvas.getContext("2d").fillRect(0, 0, 400, 200);
+			const picture = await new Promise((done) => canvas.toBlob(done, "image/png"));
+			const data = new DataTransfer();
+			data.items.add(new File([picture], "shot.png", { type: "image/png" }));
+			const field = document.querySelector(${JSON.stringify(FIELD)});
+			field.focus();
+			field.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+		})()`);
+		await browser.wait(`document.querySelector("[data-composer-field] [data-mention-type]") !== null`);
+		await browser.type(FIELD, " too much space?");
+		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
+		await browser.click("[data-composer-send]");
+		await browser.wait(`document.querySelector('[data-studio-picture=""]') !== null`);
+		const seen = await browser.evaluate<{
+			width: number;
+			height: number;
+			over: boolean;
+			chip: number;
+			whole: boolean;
+		}>(`(() => {
+			const picture = document.querySelector('[data-studio-picture=""]');
+			const { width, height, bottom } = picture.getBoundingClientRect();
+			const chip = document.querySelector("[data-mention-look]");
+			const words = chip.closest("p");
+			return {
+				width: Math.round(width),
+				height: Math.round(height),
+				over: bottom <= words.getBoundingClientRect().top,
+				chip: Math.round(chip.getBoundingClientRect().width),
+				whole: words.textContent.includes("shot.png"),
+			};
+		})()`);
+		// In its own shape, over the words; the chip gives it its place and still says it to whoever copies them.
+		assert.deepEqual(seen, { width: 352, height: 176, over: true, chip: 1, whole: true });
+		// A press is one on its chip: Pi's own full screen.
+		await browser.click("[data-studio-picture]");
+		await browser.wait(`document.querySelector('[role="dialog"] img') !== null`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("puts a session away with one press, its menu still a right click away", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(DESKTOP);
+	const { browser } = page;
+	const row = (id: string) => `[data-studio-rail] [data-coding-row="${id}"]`;
+	try {
+		const line = `document.querySelector('${row(made.applies)}').closest('[class*="_rail_line"]')`;
+		await browser.wait(`${line}.querySelector("[data-studio-archive]") !== null`);
+		await browser.evaluate(`${line}.dataset.mine = ""`);
+		// Its menu's button gives way to it; a project keeps its own.
+		assert.equal(
+			await browser.evaluate(`getComputedStyle(${line}.querySelector('[class*="_rail_reveal"]')).display`),
+			"none",
+		);
+		const shop = `[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((each) => each.textContent.includes("shop")).closest('[class*="_rail_line"]')`;
+		assert.equal(await browser.evaluate(`${shop}.querySelector("[data-studio-archive]") === null`), true);
+		assert.equal(await browser.evaluate(`${shop}.querySelector("[data-coding-more]") !== null`), true);
+
+		await browser.click("[data-mine] [data-studio-archive]");
+		await browser.wait(`document.querySelector('${row(made.applies)}') === null`);
+		// The one shown stays, and what was put away is in the Archive.
+		await shows(page, made.asks);
+		await browser.click("[data-coding-archive-name]");
+		await browser.wait(
+			`[...document.querySelectorAll("[data-coding-archived-row]")].some((each) => each.textContent.includes("Apply it"))`,
+		);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
 it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(PHONE);
 	const { browser } = page;
@@ -741,7 +823,10 @@ it(
 					`(() => { const r = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return r.left + r.width / 2; })()`,
 				);
 			await browser.evaluate(`${mark}.setAttribute("data-mine", "")`);
-			const column = await middle("[data-studio-rail] [data-coding-more]");
+			await browser.evaluate(
+				`${mark}.closest('[class*="_rail_line"]').querySelector("[data-coding-more]").setAttribute("data-menu", "")`,
+			);
+			const column = await middle("[data-menu]");
 			const lock = await middle("[data-mine]");
 			assert.ok(Math.abs(lock - column) <= 1, `the lock stands in the menus' column: ${lock} by ${column}`);
 			assert.deepEqual(browser.errors, []);
