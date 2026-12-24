@@ -11,7 +11,7 @@ import { messages } from "./messages.ts";
 import { BuiltinActionType, openuiChatLibrary, Renderer, ThemeProvider } from "./openui/library.js";
 import { type Place, usePlaces } from "./places.ts";
 import { saidBy, webAddress } from "./source.ts";
-import { THEME } from "./theme.ts";
+import { DARK, LIGHT } from "./theme.ts";
 import styles from "./visuals.module.css";
 
 /** Every drawing on the page, each in its block. */
@@ -20,7 +20,7 @@ export function Drawings() {
 	const mode = useSyncExternalStore(followScheme, schemeNow);
 	if (places.length === 0) return null;
 	return (
-		<ThemeProvider darkTheme={THEME} lightTheme={THEME} mode={mode}>
+		<ThemeProvider darkTheme={DARK} lightTheme={LIGHT} mode={mode}>
 			{places.map((place) => createPortal(<Drawing place={place} />, place.host, String(place.key)))}
 		</ThemeProvider>
 	);

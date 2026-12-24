@@ -35,3 +35,11 @@ export const THEME: NonNullable<ThemeProps["lightTheme"]> = {
 	fontNumbers: SANS,
 	fontCode: "var(--primitive-font-family-mono)",
 };
+
+/**
+ * A chart's colours, Pi's and three beside them. A chart takes them from the middle outwards: one series is the fourth,
+ * two are the third and the fifth.
+ */
+const charts = (colors: string[]) => ({ ...THEME, defaultChartPalette: colors });
+export const LIGHT = charts(["#26a9d6", "#27ad82", "#8a6bf0", "#3a7bf0", "#f2b33d", "#f0705c", "#8b93a1"]);
+export const DARK = charts(["#58c8ee", "#4fd0a5", "#a68dff", "#6b9dff", "#ffc857", "#ff8571", "#9aa1ad"]);

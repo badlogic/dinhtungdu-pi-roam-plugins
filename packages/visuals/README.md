@@ -3,7 +3,7 @@
 The agent answers with tables, charts, cards, tabs, forms and buttons drawn in its reply, with the whole OpenUI library. What you press or fill in goes back to it as your message.
 
 There is nothing to press to start: ask as you always do. An answer begins with its words, and what has a shape (a comparison, results, figures, a plan, what the agent needs to know from you) is drawn below them while it is written.
-Short replies stay words.
+Short replies stay words; ask for plain text to have any other answer in words too.
 
 - **A button** sends what it stands for as your message.
 - **A form** is sent by its button: the message says each field and what you chose.
@@ -14,7 +14,7 @@ It wears whatever theme Pi does, light or dark. A drawing that can't be drawn sh
 
 ## What it costs
 
-The agent is told about every component the library has: about 10,000 tokens at the start of each session's prompt, read
+The agent is told about every component the library has: about 11,000 tokens at the start of each session's prompt, read
 from the provider's cache after the first request. Only the session's main conversation gets them; a subagent answers in words.
 
 The library is part of the page's script, about 1 MB more to load the first time.

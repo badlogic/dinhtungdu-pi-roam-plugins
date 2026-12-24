@@ -52,6 +52,7 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 			answer(0),
 			answer(1),
 			answer(2),
+			answer(3),
 			"Plain code stays code:\n\n```ts\nconst root = 1;\n```\n\nAnd one that can't be drawn:\n\n```openui-lang\nroot = Card(\n```",
 		];
 		const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
@@ -124,6 +125,12 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 		await shot("phone-dark");
 		await browser.evaluate("delete document.documentElement.dataset.colorScheme");
 		await browser.size(DESKTOP);
+
+		// Work finished: fact cards and tabs.
+		await browser.type(BOX, "Did it work?");
+		await browser.click(SEND);
+		await browser.wait(`${drawings}.at(-1).innerText.includes("What I checked")`);
+		await shot("report");
 
 		// Code is code, and a drawing that can't be drawn shows what was written.
 		await browser.type(BOX, "And code?");

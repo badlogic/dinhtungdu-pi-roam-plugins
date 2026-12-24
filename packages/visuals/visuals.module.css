@@ -31,3 +31,13 @@
 	white-space: normal;
 	user-select: text;
 }
+
+/* The parts of a drawing stand further apart than what is inside them. */
+.drawing > div > div > [class~="openui-card"] {
+	gap: 20px;
+}
+
+/* A button as wide as its card has its words in the middle. */
+.drawing [class~="openui-composite-card__footer"] button {
+	justify-content: center;
+}
