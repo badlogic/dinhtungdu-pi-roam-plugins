@@ -55,7 +55,7 @@ async function open(address: string) {
 					},
 				})),
 			],
-			builtIns: ["things", "transcript", "mentions", "preferences", "coding"],
+			builtIns: ["things", "transcript", "mentions", "preferences", "coding", "home"],
 			facets: [{ name: "tung.tutor", facet: tutorWeb }],
 			address,
 		},

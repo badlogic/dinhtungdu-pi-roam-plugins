@@ -160,3 +160,10 @@
 	padding-inline-start: 14px;
 	color: var(--semantic-color-text-secondary);
 }
+
+/* A phone's drawer insets its rows itself. */
+@media (width < 40rem) {
+	.railLink {
+		padding-inline-start: var(--semantic-dimension-space-padding-small);
+	}
+}

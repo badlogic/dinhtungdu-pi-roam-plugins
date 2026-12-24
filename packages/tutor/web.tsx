@@ -2,7 +2,9 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { appView, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { TopicKind, TopicsView, TopicView, TutorApp, TutorSpace } from "./contract.ts";
+import { TUTOR_HOME_TILE } from "./home-tile.tsx";
 import { messages } from "./messages.ts";
 import { TUTOR_RAIL_LINK } from "./rail-link.tsx";
 import { TOPIC_READ, TopicScreen } from "./topic-screen.tsx";
@@ -35,6 +37,7 @@ export default defineFacet((_host, self) => {
 			},
 		],
 	});
+	homePart(self, TUTOR_HOME_TILE);
 	self.contribute(CodingRailSections, [TUTOR_RAIL_LINK]);
 	self.contribute(Translations, messages.translations);
 });

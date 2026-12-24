@@ -6,6 +6,9 @@ Open **Tutor** at the top of the Coding app's sidebar and press **Set up Tutor**
 sessions. Add a topic and press **Begin**: a session opens and the tutor asks its first question. **Continue** opens the
 same session for six hours after your last answer, then starts a new one that picks up from the recorded state.
 
+Home shows a Tutor tile beside Coding while Pi's tour (the `pi.onboarding` plugin, Show me around) is off: Home has room for
+one tile there, and the tour's comes first.
+
 New sessions need a default model (Settings).
 
 ## How levels work

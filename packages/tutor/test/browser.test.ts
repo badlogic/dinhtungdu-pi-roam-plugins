@@ -112,3 +112,23 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		await page.close(context);
 	}
 });
+
+it("has a tile on Home while Pi's tour is off", { skip: BROWSER_SKIP }, async () => {
+	const page = await openPage(
+		{ plugins: [ROOT], leaveOut: ["onboarding"], as: owner, viewport: PHONE, colorScheme: "light" },
+		context,
+	);
+	const { browser } = page;
+	try {
+		await page.open("/");
+		await browser.click('[data-app-tile="tile"]');
+		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
+		await page.open("/");
+		await browser.settled('[data-app-tile="tile"]');
+		if (process.env.TUTOR_SHOTS !== undefined)
+			await browser.screenshot(join(process.env.TUTOR_SHOTS, "home-tile.png"));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
