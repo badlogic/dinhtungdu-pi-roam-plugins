@@ -86,9 +86,13 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 			await tools[T + "place"]({ topic });
 		`;
 		// The test model answers by how many answers a request holds: Replies' own request always gets the first, so the
-		// list at its end is what it suggests.
+		// JSON at its end is what it suggests.
 		const question = "Why can't you know position and momentum at once?";
-		const script = [`${question} ["Because they clash"]`, callAnswer("codemode", { code }), "And energy and time?"];
+		const script = [
+			`${question} {"key": null, "replies": ["Because they clash"]}`,
+			callAnswer("codemode", { code }),
+			"And energy and time?",
+		];
 		const provider = await testModelProvider(server, { workspace, by: page.as, script }, context);
 		await server.host.root(async (ctx) => {
 			const defaults = {
@@ -205,6 +209,77 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);
 		await pause();
 		await shot("lesson-by-link");
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("is reached and used among our other plugins", { skip: BROWSER_SKIP }, async () => {
+	const others = ["studio", "replies", "titles"].map((name) =>
+		fileURLToPath(new URL(`../../${name}/`, import.meta.url)),
+	);
+	const page = await openPage(
+		{
+			plugins: [ROOT, ...others, TEST_MODEL_PROVIDER],
+			leaveOut: ["onboarding"],
+			as: owner,
+			viewport: DESKTOP,
+			colorScheme: "light",
+			allowWarnings: "the other plugins' own",
+		},
+		context,
+	);
+	const { browser, server } = page;
+	const shot = async (name: string) => {
+		if (process.env.TUTOR_SHOTS !== undefined) await browser.screenshot(join(process.env.TUTOR_SHOTS, `${name}.png`));
+	};
+	const item = `[data-studio-app="${TutorApp}"]`;
+	try {
+		const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+		const provider = await testModelProvider(
+			server,
+			{ workspace: pi, by: page.as, script: ["What does it print?"] },
+			context,
+		);
+		// The app by its name at the top of the page.
+		await page.open("/");
+		await browser.click(item);
+		await browser.wait(press("Set up Tutor"));
+		await browser.wait(press("New topic"));
+		await browser.type('input[aria-label="What do you want to learn?"]', "My shell");
+		await browser.wait(press("Start"));
+		await browser.wait(`document.body.textContent.includes("The tutor splits the topic")`);
+		const workspace = /\/w\/(?:[^/]+\/)*([^/?]+)\/t\//.exec(await browser.evaluate<string>("location.pathname"))?.[1];
+		await server.host.root(async (ctx) => {
+			const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+			const input = { defaults: { model, location: null, shared: true, opensWith: null } };
+			const by = { kind: "person", person: page.as.person } as const;
+			const place = { workspace: workspace as WorkspaceId, name: "Session defaults", input, by };
+			await makeThing(await ctx.get(Things, {}), SessionDefaultsKind, place, ctx);
+		}, context);
+		await browser.wait(press("Begin"));
+		const asked = `document.querySelector("[data-tutor-lesson]")?.textContent.includes("What does it print?") === true`;
+		await browser.wait(asked);
+		await pause();
+		await shot("studio-lesson");
+
+		// On a phone the apps are under the Pi mark.
+		await browser.size(PHONE);
+		await page.open("/");
+		await browser.click("[data-studio-apps]");
+		await browser.click(item);
+		// Back where it was left, the lesson; from its bar to the topics, and into it again (no skills were planned: Begin).
+		await browser.wait(asked);
+		await browser.click("[data-tutor-bar] a");
+		await browser.wait(press("Begin"));
+		await browser.wait(asked);
+		await browser.type("[data-tutor-lesson] [contenteditable], [data-tutor-lesson] textarea", "child and parent");
+		await browser.wait(`document.querySelector("[data-tutor-lesson]").textContent.includes("child and parent")`);
+		const field = await browser.box("[data-tutor-lesson] [data-composer]");
+		assert.ok(field.y + field.height <= PHONE.height, "the message field is on the screen");
+		await pause();
+		await shot("studio-lesson-phone");
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);

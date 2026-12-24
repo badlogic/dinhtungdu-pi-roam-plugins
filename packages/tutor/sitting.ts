@@ -15,6 +15,7 @@ import { StudyEntry, TopicId } from "./contract.ts";
 import { NoteStore } from "./note-store.ts";
 import { tutorPlugin } from "./plugin.ts";
 import { isLive, makeSession, tell } from "./session.ts";
+import { TAUGHT_SINCE } from "./teaching.ts";
 import { TopicValue } from "./topic-value.ts";
 
 /** How long a lesson stays the one Continue opens: later, a new one starts with a fresh context. */
@@ -46,7 +47,7 @@ export function serveSitting(host: FacetHost<PiRoamPrincipal>): void {
 			// An answer given in the note since then: that lesson doesn't know of it, a new one reads it first.
 			const store = await ctx.get(NoteStore, {});
 			const answeredAt = (await store.keeping.one.page({ topic }, 1, ctx)).items[0]?.answeredAt ?? 0;
-			const fresh = Date.now() - studiedAt < SITTING && answeredAt <= studiedAt;
+			const fresh = Date.now() - studiedAt < SITTING && answeredAt <= studiedAt && studiedAt >= TAUGHT_SINCE;
 			if (session !== null && fresh && (await isLive(session, ctx))) return session;
 			const topicName = (await (await ctx.get(Things, {})).nameOf({ thing: topic }, ctx)) ?? "Topic";
 			const made = await makeSession({ workspace, name: topicName, person }, ctx);

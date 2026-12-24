@@ -27,6 +27,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Answer, Outcome, Recorded, type Topic, TopicId, TopicKind } from "./contract.ts";
 import { dueSkills, progressOf, stageOf } from "./rules.ts";
+import { TEACHING } from "./teaching.ts";
 
 const TOPIC_FROM = `\`topic\` from the learner's message, ${agentTool(Workspace.name, "things")} or a make's answer`;
 
@@ -91,9 +92,10 @@ function make(here: SessionObjects["here"]) {
 function read() {
 	return defineTool({
 		name: "read",
-		description: `Reads a topic (${TOPIC_FROM}): its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers.`,
+		description: `Reads a topic (${TOPIC_FROM}): how to teach it, its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers.`,
 		parameters: obj({ topic: TopicId }),
 		structuredOutputSchema: obj({
+			howToTeach: str(),
 			standing: Standing,
 			goal: str(),
 			notes: str(),
@@ -106,6 +108,7 @@ function read() {
 					const held = await getThingWith(TopicKind, topic, "read", ctx);
 					const now = held.topic.value;
 					return {
+						howToTeach: TEACHING,
 						standing: standing(now),
 						goal: now.goal,
 						notes: now.notes,

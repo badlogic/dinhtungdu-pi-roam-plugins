@@ -23,12 +23,13 @@ before you change it. The learner may have edited it.
   level in \`read\` has reached the target. Behind a skill they have begun, say in a few plain words how far they are, from its
   level: 1 heard of it, 2 can follow it, 3 can do it with help, 4 can do it alone. Behind the one they are on: \`← now\`.
   Nothing behind the others.
-- A section per idea they have PROVEN, in the order that reads best: their own explanation, from their answers, tidied
-  but still their words and their language, with the example or picture that made it click. Never write an idea they
-  haven't shown they understand, and never add what they didn't say as if they had.
-- Under an idea worth recalling, a folded self-test: \`> [!question]- The question\` with its answer inside.
-- Last, exactly ONE open question the note doesn't already answer, worth thinking about on a walk: a
-  \`> [!question] ...\` callout that isn't folded, then an empty line for their answer. Nothing after it.
+- A section per experiment that was settled, newest last, headed by what it is about in a few words. In it: the code, what
+  it really printed (each way it was run), and what the learner said about it, WORD FOR WORD, as a plain paragraph: their
+  theory, or what surprised them. Fix nothing but an obvious typo. Don't explain, summarize or complete it: writing it is
+  their part. If they said nothing worth keeping, leave the paragraph out.
+- Last, exactly ONE open experiment: a \`> [!question] ...\` callout that isn't folded, with 3 to 12 lines of code inside it
+  as a quoted code block, and one short question whose answer is a guess, such as what it prints. Then an empty line for
+  their answer. Nothing after it.
 
 If there is no note yet, search their notes for the topic: continue a note they have on it. Otherwise create one named
 after the topic, and add one line for it where their notes list what they are learning now. Change no other note.
@@ -38,10 +39,20 @@ Their edits win. Don't rewrite or "improve" what they wrote. If it is wrong, mak
 The callout and the checklist are yours to keep current. The learner asked for both, so a rule against status lines or
 change notes doesn't rule them out. Whenever something was recorded since the last update, at least these two change.
 
+## The next experiment
+
+Prepare what the learner meets next, in the note or in the next lesson. Take it from what they just believed that turned
+out false, and from the next piece of their project: read the project's code if there is some, but change nothing in it. A
+mistake in their own code is the best material; never point it out, build the experiment that makes it show. RUN IT in a
+scratch folder, more than one way where that could matter (a terminal, with \`script -q /dev/null ./a.out\`, and a pipe).
+Never put its result or a hint in the note. Save it for the lesson with \`note\`: keep what the notes say, and replace the
+part "Next experiment" with the code, the question and the real outputs.
+
 ## Always, at the end
 
-Call \`ask\` with the note's full path and the open question exactly as the note has it. That is how the learner's answer
-reaches you, and how it is known that you finished. Call it also when you changed nothing.`;
+Call \`ask\` with the note's full path and the open question exactly as the note has it: its sentence,
+without the code. That is how the learner's answer reaches you, and how it is known that you finished. Call it also when
+you changed nothing.`;
 
 /** Told when the lesson brought something new. */
 export const UPDATE = "Bring the note up to date with what the learner has shown since you last did.";
@@ -58,9 +69,11 @@ Their answer:
 ${answer}
 
 Grade it strictly and \`record\` it. \`purpose\`: \`diagnostic\` while the topic's stage is \`diagnostic\`, \`review\` if the skill is
-due, else \`practice\`. \`help\` is \`hint\` if the note gave part of it away. In the diagnostic, let the next question probe another
-skill, right or wrong, and call \`place\` after 3 to 5 answers. Then change the note:
+due, else \`practice\`. \`help\` is \`hint\` if the note gave part of it away. In the diagnostic, call
+\`place\` after the third. Then change the note:
 
-- Right: move what they wrote into the idea's section and put the next question in the old one's place.
-- Not yet: leave their answer as it is and put a narrower question in a new callout under it, which exposes the gap
-  without giving the answer. When they get there, tidy the attempts away.`;
+- Run the open experiment and put what it really printed under their guess. The output says whether they were right; you
+  don't.
+- If guess and reason held, it is settled: make it a section, and put the next experiment in the open one's place.
+- If not, leave their guess and the output where they are, and ask one short question about the gap in a new callout under
+  it, without the reason. Settled later, it becomes one section with their final words.`;

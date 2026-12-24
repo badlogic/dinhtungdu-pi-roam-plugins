@@ -18,8 +18,8 @@ New sessions need a default model (Settings).
 
 With the Markup app on the machine, every topic you study is also a note in your notes folder. There is
 nothing to press: two minutes after your last answer, a keeper of its own, in a background session, brings the note up to
-date. The note is the book you write by learning: what you have shown you understand, in your words, and one open question
-at its end. The lesson's chat never mentions it; the topic's page says how the note stands in one line.
+date. The note holds each settled experiment: its code, what it really printed, and what you said about it, word for
+word. One open experiment stands at its end. The lesson's chat never mentions it; the topic's page says how the note stands in one line.
 
 Write your answer under that question, on any device. Once the note was left alone for 90 seconds, the keeper grades the
 answer and goes on in the note, and your next lesson knows of it. What you edit in the note stays as you wrote it.
@@ -42,10 +42,14 @@ The agent grades each answer; the plugin works out everything else (`rules.ts`),
 
 A topic keeps its 200 latest answers.
 
-## Changing how it teaches
+## How it teaches
 
-The workspace has an instructions thing, "How to tutor", which its sessions read. Edit it as you like. Updating the
-plugin doesn't change the copy in a workspace you already have.
+By experiments, for a project of yours. The tutor shows a few lines of code, you guess what they do, it runs them, and its
+question is about the gap. You test your own theory; it neither confirms nor denies it. Say "what if ..." at any time and
+it runs that. The next experiment is prepared, and run, in the background after each lesson.
+
+The project is read from the topic's goal or from the "Goal" in your note on it. `teaching.ts` holds the instructions; they
+come with every topic, so changing them there changes every topic.
 
 ## Credits
 
