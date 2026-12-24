@@ -14,6 +14,15 @@ Don't say a change works, is fixed or can be found somewhere until you have seen
   presenting it as working.
 - When a claim turns out wrong, add the missed path to the tests.
 
+## Commit and push when done
+
+When a change is finished and its checks and tests pass, commit it and push it to `origin` without asking.
+
+- Commit only what you changed, by path (`git commit -- <paths>`): other sessions work in this folder at the same time.
+  Leave their changes as they are, and say what is left uncommitted.
+- One commit per change, its message a plain sentence saying what it does, as in `git log`.
+- Never force-push. If the push is rejected, or a rebase conflicts, stop and say so.
+
 ## Browser tests
 
 They are skipped unless both variables are set. From a plugin's folder, with Node 26.15.1 or newer first in `PATH`:
