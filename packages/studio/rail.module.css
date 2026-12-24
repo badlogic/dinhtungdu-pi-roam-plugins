@@ -51,8 +51,66 @@
 	transition: none;
 }
 
-.rail [class*="_rail_line"] {
+/* A hair apart, so that what lights up under the pointer never runs into the row in use. */
+.rail [class*="_rail_line"],
+.top > * {
+	min-block-size: var(--studio-row-high);
+	margin-block: 2px;
 	border-radius: var(--studio-corner);
+}
+
+/* A row's end is one column: its time, who is awake in it or its lock, and in its place under the pointer its menu, for
+ * which a lock makes room. */
+.rail [class*="_rail_end"] {
+	gap: 0;
+}
+
+.rail [class*="_rail_meta"]:not(:empty) {
+	margin-inline-start: 6px;
+}
+
+.rail [class*="_rail_access"] {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+@media (width < 48rem) {
+	.rail [class*="_rail_touch"] {
+		min-block-size: var(--studio-row-high);
+		margin-inline-start: 4px;
+	}
+}
+
+@media (hover: hover) and (width >= 48rem) {
+	.rail [class*="_rail_cell"] {
+		position: relative;
+		transition: min-inline-size var(--studio-quick);
+	}
+
+	.rail [class*="_rail_cell"] > [class*="_rail_reveal"] {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0;
+	}
+
+	/* As wide as the menu that takes its place, so the name beside it stays as it is. */
+	.rail [data-coding-session-time] {
+		display: inline-block;
+		min-inline-size: 22px;
+		text-align: end;
+	}
+
+	.rail [class*="_rail_access"] {
+		margin-inline-end: 2px;
+	}
+
+	.rail [class*="_rail_line"]:is(:hover, :has(:focus-visible), [data-popup-open]) [class*="_rail_cell"] {
+		min-inline-size: 26px;
+	}
+
+	.inside {
+		margin-inline-end: 2px;
+	}
 }
 
 /* What Pi writes between the rows stands as the rows do: a group's name, and why a place is empty, its words where a

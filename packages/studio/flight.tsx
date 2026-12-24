@@ -37,10 +37,17 @@ const away = new Map<string, Flying>();
 
 /** A page slower than this has nothing to do with the one before it. */
 const SOON_MS = 2_000;
-const FLY_MS = 480;
+export const FLY_MS = 480;
 /** It is seen where it was before it leaves. */
-const HOLD_MS = 32;
-const EASE = "cubic-bezier(0.35, 0, 0.1, 1)";
+export const HOLD_MS = 32;
+export const EASE = "cubic-bezier(0.35, 0, 0.1, 1)";
+
+/** Whether the field moves (`field.ts`): then nothing else does. */
+let byField = false;
+
+export function movesAlone(field: boolean): void {
+	byField = field;
+}
 
 /** Keeps the creature drawn in `ref` one with the same creature on the page before. */
 export function useStand(ref: RefObject<HTMLElement | null>, id: string, stand: Stand | undefined): void {
@@ -51,7 +58,7 @@ export function useStand(ref: RefObject<HTMLElement | null>, id: string, stand: 
 		const from = left.get(id);
 		if (from?.stands.some((each) => FROM[stand].includes(each))) {
 			left.delete(id);
-			if (performance.now() - from.at < SOON_MS) fly(id, from, tile, stand);
+			if (performance.now() - from.at < SOON_MS && !byField) fly(id, from, tile, stand);
 		}
 		return () => {
 			standing.delete(tile);

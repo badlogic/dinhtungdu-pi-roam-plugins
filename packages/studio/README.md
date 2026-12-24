@@ -15,6 +15,8 @@ A simpler Pi to go around in, and a calmer one to look at.
   hidden, its sessions stay beside the page as their creatures: the same ones, in the same order.
 - **And it is one creature.** Going from Home to a session and back, it goes from its row to the title bar and back to
   that row, with its name. With less motion asked for, it is simply there.
+- **One thing moves, the one that was used.** A message that begins a session takes its field along, from the middle of the
+  page down to the conversation, and the creature stays put.
 - **New session is the next of them**: the first row, with a creature's tile that is still empty.
 - **What lies over the page moves**, any plugin's too: a sheet comes up from the edge and goes back down, a dialog comes
   out of the page.
@@ -46,7 +48,7 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 | Weight | 400, 500 what is named or pressed, 600 a title | the same |
 | Corners | 8 a control or a row, 14 a surface, 20 the field a person writes in | the same |
 | Controls | 28 or 32 high, their icons 16 | 36 or 44 |
-| A sidebar's row | 32 high, 13, its last mark in one column | 40 high, 16, the same |
+| A sidebar's row | 30 high and 4 to the next, 13, its last mark in one column | 38 high, 16, the same |
 | Focus | one ring, 2px, just inside the edge | the same |
 
 A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is

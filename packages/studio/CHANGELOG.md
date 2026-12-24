@@ -11,3 +11,4 @@
 - A session's creature goes from its row at Home to the title bar and back, with its name.
 - One scale for type, weight, corners, controls and the ring of the keyboard's focus.
 - Sheets and dialogs come and go with a movement, any plugin's too.
+- The field a session is begun in goes down to its conversation, where there was none for a moment.

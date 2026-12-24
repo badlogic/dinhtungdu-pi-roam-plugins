@@ -9,6 +9,15 @@
 	will-change: transform;
 }
 
+/* The field on its way to its conversation (`field.ts`), under what else moves. */
+.field[class] {
+	z-index: 890;
+	box-sizing: border-box;
+	margin: 0;
+	pointer-events: auto;
+	cursor: text;
+}
+
 .name {
 	overflow: hidden;
 	line-height: 1.5;

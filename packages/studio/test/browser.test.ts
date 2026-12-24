@@ -560,6 +560,119 @@ it("stands every row's marks in one column, and New among them", { skip: BROWSER
 	}
 });
 
+it("takes the field a session is begun in down to its conversation, alone", { skip: BROWSER_SKIP }, async () => {
+	for (const viewport of [DESKTOP, PHONE]) {
+		const { page } = await open(viewport);
+		const { browser } = page;
+		type Box = [left: number, top: number, width: number, height: number];
+		type Seen = { field: number; copies: Box[]; creatures: number };
+		const begin = async (from: "Home" | "New") => {
+			if (viewport === PHONE) {
+				await browser.click(from === "Home" ? "[data-studio-apps]" : "[data-coding-rail-open]");
+				await new Promise((done) => setTimeout(done, 700));
+			}
+			await browser.click(from === "Home" ? app(StudioHome) : "[data-coding-new]");
+			await browser.wait(`document.querySelector("[data-coding-start-composer] h2") !== null`);
+			await new Promise((done) => setTimeout(done, 900));
+			await browser.type(FIELD, `Begun at ${from}`);
+			await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
+			await browser.evaluate(`(() => {
+				const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+				const from = performance.now();
+				window.seen = [];
+				window.done = false;
+				const look = () => {
+					const fields = [...document.querySelectorAll('[class*="composer-module_inputGroup"]')]
+						.filter((e) => e.getBoundingClientRect().height > 0 && getComputedStyle(e).opacity !== "0");
+					const copies = fields.filter((e) => e.hasAttribute("data-studio-field"));
+					const creatures = document.querySelectorAll("body > [data-studio-creature]").length;
+					// Its way's end as it is told to the browser: a slow machine doesn't draw it.
+					for (const animation of copies.flatMap((copy) => copy.getAnimations())) {
+						const last = new DOMMatrix(animation.effect.getKeyframes().at(-1).transform);
+						window.goal = [last.e, last.f, 0, 0];
+					}
+					window.seen.push({ field: fields.length, copies: copies.map(box), creatures });
+					if (performance.now() - from < 3500) requestAnimationFrame(() => setTimeout(look, 0));
+					else window.done = true;
+				};
+				requestAnimationFrame(() => setTimeout(look, 0));
+			})()`);
+			const start = await browser.evaluate<Box>(
+				`(() => { const r = document.querySelector('[class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
+			);
+			await browser.click("[data-composer-send]");
+			await browser.wait("window.done === true");
+			const seen = await browser.evaluate<Seen[]>("window.seen");
+			const end = await browser.evaluate<Box>(
+				`(() => { const r = document.querySelector('[data-main-foot] [class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
+			);
+			const copies = seen.flatMap((each) => each.copies);
+			const far = (a: Box | undefined, b: Box) =>
+				a === undefined ? Number.POSITIVE_INFINITY : Math.hypot(a[0] - b[0], a[1] - b[1]);
+			assert.ok(copies.length > 1, `it goes on from ${from}`);
+			assert.ok(far(copies[0], start) < 40, `it leaves from where it stood: ${copies[0]} by ${start}`);
+			const goal = await browser.evaluate<Box>("window.goal");
+			assert.ok(far(goal, end) < 1.5, `it comes to where the next one stands: ${goal} by ${end}`);
+			assert.ok(
+				seen.every(({ creatures }) => creatures === 0),
+				"nothing else moves",
+			);
+			// A frame may fall between the two; a page without a field is what this is against.
+			assert.ok(seen.filter(({ field }) => field === 0).length <= 1, "there is always a field");
+			assert.ok(seen.filter(({ field }) => field > 1).length <= 1, "and one");
+			assert.equal(
+				await browser.evaluate(`document.querySelectorAll("[data-studio-field], [data-studio-away]").length`),
+				0,
+			);
+		};
+		try {
+			await begin("Home");
+			await begin("New");
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	}
+});
+
+it(
+	"keeps the row pointed at off the row in use, and a lock in the rows' last column",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const { page, made } = await open(DESKTOP);
+		const { browser } = page;
+		try {
+			const shop = await browser.evaluate<string>(
+				`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).dataset.codingRow`,
+			);
+			await page.open(`/at/w/${shop}/-/~settings?app=${CodingApp}`);
+			await browser.wait(`document.querySelector("[data-things-private]") !== null`);
+			await browser.evaluate(`document.querySelector("[data-things-private]").click()`);
+			await browser.wait(`document.querySelector("[data-things-confirm-go]") !== null`);
+			await browser.click("[data-things-confirm-go]");
+			const mark = `document.querySelector('[data-studio-rail] [data-coding-row="${shop}"]')?.closest('[class*="_rail_line"]').querySelector("[data-coding-access]")`;
+			await browser.wait(`${mark} != null`);
+			const line = (id: string) =>
+				browser.evaluate<{ top: number; bottom: number }>(
+					`(() => { const r = document.querySelector('[data-studio-rail] [data-coding-row="${id}"]').closest('[class*="_rail_line"]').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })()`,
+				);
+			const [one, next] = [await line(made.applies), await line(made.asks)].sort((a, b) => a.top - b.top);
+			assert.ok(one !== undefined && next !== undefined && next.top - one.bottom >= 4, "rows stand apart");
+			const middle = (at: string) =>
+				browser.evaluate<number>(
+					`(() => { const r = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return r.left + r.width / 2; })()`,
+				);
+			await browser.evaluate(`${mark}.setAttribute("data-mine", "")`);
+			const column = await middle("[data-studio-rail] [data-coding-more]");
+			const lock = await middle("[data-mine]");
+			assert.ok(Math.abs(lock - column) <= 1, `the lock stands in the menus' column: ${lock} by ${column}`);
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	},
+);
+
 it("draws the ground of both starts down to the pane's edge", { skip: BROWSER_SKIP }, async () => {
 	for (const viewport of [DESKTOP, PHONE]) {
 		const { page } = await open(viewport);

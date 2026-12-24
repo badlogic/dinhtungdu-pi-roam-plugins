@@ -7,6 +7,7 @@ import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { StudioBar } from "./bar.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
+import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
 import "./ground.module.css";
 import { HomeView } from "./home.tsx";
@@ -45,5 +46,6 @@ export default defineFacet((_host, self) => {
 	command(self, NextWaiting);
 	pageHold(self, HomeStandIn);
 	pageHold(self, SheetsMove);
+	pageHold(self, FieldGoesOn);
 	self.contribute(Translations, messages.translations);
 });
