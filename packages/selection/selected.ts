@@ -1,0 +1,103 @@
+// The text selected in a conversation on the page, read from the page: what it says, the message it is in, and where it
+// stands.
+import { type SessionId, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { type Words, wordsOf } from "./words.ts";
+
+export type Selected = Words & {
+	/** As the browser gives it, a file's chip as its full path. */
+	readonly text: string;
+	readonly conversation: ConversationKey;
+	readonly session: SessionId | undefined;
+	/** The message it starts in, once kept. */
+	readonly entry: number | undefined;
+	readonly range: Range;
+	readonly transcript: HTMLElement;
+};
+
+/** What is selected in a conversation now; `undefined` for nothing, or something elsewhere. */
+export function selectedNow(): Selected | undefined {
+	const selection = getSelection();
+	if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return undefined;
+	const range = selection.getRangeAt(0).cloneRange();
+	const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+	const transcript = start?.closest<HTMLElement>("[data-transcript]");
+	if (!start || !transcript) return undefined;
+	// Three clicks on the last paragraph end the selection in whatever comes after the conversation.
+	if (!transcript.contains(range.endContainer)) range.setEnd(transcript, transcript.childNodes.length);
+	const text = textOf(selection, transcript);
+	if (text.trim() === "") return undefined;
+	const words = wordsOf(range);
+	if (words.markdown === "") return undefined;
+	const anchor = start.closest<HTMLElement>("[data-scroll-anchor]")?.dataset.scrollAnchor;
+	const entry = /^entry:([1-9]\d*)$/.exec(anchor ?? "")?.[1];
+	const session = transcript.closest<HTMLElement>("[data-coding-session], [data-transcript-session]")?.dataset;
+	const id = session?.codingSession || session?.transcriptSession;
+	return {
+		...words,
+		text,
+		conversation: transcript.dataset.transcript as ConversationKey,
+		session: id ? sessionOf(id as WorkspaceId) : undefined,
+		entry: entry === undefined ? undefined : Number(entry),
+		range,
+		transcript,
+	};
+}
+
+/** The selection's plain text. The transcript's own copy knows its chips' paths: it is asked as a copy would ask it. */
+function textOf(selection: Selection, transcript: HTMLElement): string {
+	const clipboardData = new DataTransfer();
+	const asked = new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData });
+	transcript.dispatchEvent(asked);
+	return (asked.defaultPrevented && clipboardData.getData("text/plain")) || selection.toString();
+}
+
+/** A box in the window. */
+type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+export type Spot = { readonly x: number; readonly y: number };
+
+const GAP = 8;
+/** A phone's own handles hang below the selection. */
+const HANDLES = 28;
+const EDGE = 8;
+
+/**
+ * Where a menu of `size` stands: over the first line, else under the last. By touch the other way round, as the phone's
+ * own menu comes over it. `undefined` while the selection is scrolled out of `within`.
+ */
+export function spotFor(
+	lines: readonly Box[],
+	within: Box,
+	size: { readonly width: number; readonly height: number },
+	touch: boolean,
+): Spot | undefined {
+	const shown = lines.filter((line) => line.bottom > within.top && line.top < within.bottom);
+	const [first, last] = [shown[0], shown.at(-1)];
+	if (first === undefined || last === undefined) return undefined;
+	const lowest = within.bottom - EDGE - size.height;
+	const above = first.top - GAP - size.height;
+	const below = last.bottom + (touch ? HANDLES : GAP);
+	const fits = (y: number) => y >= within.top + EDGE && y <= lowest;
+	const y = (touch ? [below, above] : [above, below]).find(fits) ?? (touch ? lowest : within.top + EDGE);
+	const line = y === below ? last : first;
+	const x = Math.max(within.left + EDGE, Math.min(line.left, within.right - EDGE - size.width));
+	return { x, y };
+}
+
+/** The lines of what is selected, top to bottom. */
+export function linesOf(range: Range): Box[] {
+	return [...range.getClientRects()].filter((box) => box.width >= 1 && box.height >= 1).sort((a, b) => a.top - b.top);
+}
+
+/** The part of the window `transcript` shows in: down to the message box over it. */
+export function windowOf(transcript: HTMLElement): Box {
+	const { left, right, top, bottom } = transcript.getBoundingClientRect();
+	const foot = transcript.closest("[data-attach-drop]")?.querySelector("[data-main-foot]");
+	const end = foot?.getBoundingClientRect().top ?? bottom;
+	return {
+		left: Math.max(left, 0),
+		top: Math.max(top, 0),
+		right: Math.min(right, innerWidth),
+		bottom: Math.min(bottom, end, innerHeight),
+	};
+}

@@ -1,0 +1,66 @@
+.menu {
+	position: fixed;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: var(--semantic-number-layer-floating);
+	display: flex;
+	align-items: center;
+	padding: 3px;
+	border-radius: 999px;
+	color: var(--semantic-color-text-secondary);
+	background: var(--semantic-color-background-surface);
+	box-shadow: var(--semantic-shadow-popup);
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	animation: come 120ms ease-out;
+}
+
+/* Measured before it has a place. */
+.menu[data-placed="false"] {
+	visibility: hidden;
+}
+
+.menu button {
+	border-radius: 999px;
+}
+
+@media (pointer: coarse) {
+	.menu button {
+		min-inline-size: 44px;
+		min-block-size: 40px;
+	}
+}
+
+.menu > * + * {
+	position: relative;
+	margin-inline-start: 5px;
+}
+
+/* A hairline between two. */
+.menu > * + *::before {
+	content: "";
+	position: absolute;
+	inset-block: 7px;
+	inset-inline-start: -3px;
+	inline-size: 1px;
+	background: var(--semantic-color-border-secondary);
+	pointer-events: none;
+}
+
+@keyframes come {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.menu {
+		animation: none;
+	}
+}
+
+/* Forward into the message, not back to a sender. */
+.forward {
+	transform: scaleX(-1);
+}
