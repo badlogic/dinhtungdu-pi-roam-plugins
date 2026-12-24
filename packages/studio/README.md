@@ -30,7 +30,7 @@ plugin off gives Pi's own everything back: it stores nothing but, on each device
 
 ## How it is made
 
-Nothing here is written for another plugin by name, and nothing should be.
+Nothing here is written for another person's plugin by name, and nothing should be; Pi's own parts are what it is for.
 
 | Part | How |
 | --- | --- |

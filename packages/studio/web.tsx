@@ -14,12 +14,14 @@ import { HomeView } from "./home.tsx";
 import { messages } from "./messages.ts";
 import "./parts.module.css";
 import "./places.module.css";
+import { TerminalNames } from "./names.ts";
 import { HomeStandIn } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { StudioRail } from "./rail.tsx";
 import { SheetsMove } from "./sheets.ts";
 import { StudioScreenTitle, StudioStrip } from "./strip.tsx";
 import { StudioTab, StudioTabBar } from "./tabs.tsx";
+import "./terminals.module.css";
 import "./tokens.module.css";
 import { StudioWorking } from "./working.tsx";
 
@@ -47,5 +49,6 @@ export default defineFacet((_host, self) => {
 	pageHold(self, HomeStandIn);
 	pageHold(self, SheetsMove);
 	pageHold(self, FieldGoesOn);
+	pageHold(self, TerminalNames);
 	self.contribute(Translations, messages.translations);
 });

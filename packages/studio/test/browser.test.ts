@@ -22,6 +22,7 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 import { TutorSpace } from "../../tutor/contract.ts";
+import { folderIn } from "../folder.ts";
 import { StudioHome } from "../plugin.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -672,6 +673,65 @@ it(
 		}
 	},
 );
+
+it("lays Terminals out as a pane like the others, and tells one from another", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(DESKTOP);
+	const { browser } = page;
+	type Box = { left: number; top: number; right: number; bottom: number };
+	const box = (at: string) =>
+		browser.evaluate<Box>(
+			`(() => { const { left, top, right, bottom } = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return { left, top, right, bottom }; })()`,
+		);
+	const same = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1, `${what}: ${a} by ${b}`);
+	const listed = () =>
+		browser.evaluate<string>(`getComputedStyle(document.querySelector("[data-terminals-list]")).display`);
+	const add = async (at: string, count: number) => {
+		await browser.click(at);
+		await browser.wait(`document.querySelectorAll("[data-terminals-item]").length === ${count}`);
+	};
+	try {
+		await browser.click("[data-coding-add]");
+		const entry = `[...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === "Terminals")`;
+		await browser.wait(`${entry} !== undefined`);
+		await browser.evaluate(`${entry}.click()`);
+		await browser.wait(`document.querySelector("[data-terminals-none]") !== null`);
+		assert.equal(await listed(), "none", "none are not listed");
+		await add("[data-terminals-pane] button:not([data-terminals-new] *)", 1);
+		assert.equal(await listed(), "flex");
+		await add("[data-terminals-new]", 2);
+
+		// Its view arrives with a small movement.
+		await new Promise((done) => setTimeout(done, 700));
+		// Its lines meet: the list's from the pane's top to the foot's, the foot's from wall to wall.
+		const [pane, side, foot] = [
+			await box("[data-pane-body]:has([data-terminals-pane])"),
+			await box("[data-terminals-splitter]"),
+			await box("[data-terminals-footer]"),
+		];
+		same(side.top, pane.top, "the list's line starts at the top");
+		same(side.bottom, foot.top, "and ends on the foot's");
+		same(foot.left, pane.left, "which starts at one wall");
+		same(foot.right, pane.right, "and ends at the other");
+		// Its rows are the sidebar's, New among them.
+		const [row, place, plus] = [
+			await box("[data-terminals-item]"),
+			await box('[data-studio-rail] [class*="_rail_line"]'),
+			await box("[data-terminals-new]"),
+		];
+		same(row.bottom - row.top, place.bottom - place.top, "as high as the sidebar's");
+		same(plus.left, row.left, "New starts where they do");
+		same(plus.bottom - plus.top, row.bottom - row.top, "and is as high");
+		// Each by its folder and, as they share it, its number; Pi's whole name is still there.
+		const names = () =>
+			browser.evaluate<{ short: string | null; whole: string }[]>(
+				`[...document.querySelectorAll('[data-terminals-item] [class*="_pane_rowLabel"]')].map((label) => ({ short: label.dataset.studioShort ?? null, whole: label.textContent }))`,
+			);
+		for (const { short, whole } of await names()) assert.equal(short ?? undefined, folderIn(whole));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
 
 it("draws the ground of both starts down to the pane's edge", { skip: BROWSER_SKIP }, async () => {
 	for (const viewport of [DESKTOP, PHONE]) {

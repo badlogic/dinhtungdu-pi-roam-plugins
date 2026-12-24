@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { COLORS, creatureOf } from "../creature.ts";
 import { doingOf, plain } from "../doing.ts";
+import { folderIn } from "../folder.ts";
 import { isOthers } from "../others.ts";
 
 const id = (n: number) => `01a2a691-d5db-7029-934a-${n.toString(16).padStart(12, "0")}`;
@@ -79,4 +80,14 @@ it("knows another app's place by its kind", () => {
 	assert.equal(isOthers("tung.tutoring.space", apps), false, "a longer name is another plugin's");
 	assert.equal(isOthers("acme.team.team", apps), false, "a plugin without an app leaves its places to Coding");
 	assert.equal(isOthers("odd", apps), false);
+});
+
+it("calls a terminal by its folder where a shell says more", () => {
+	assert.equal(folderIn("tung@Tungs-Mac-mini: ~/workspace/pi-roam-plugins"), "pi-roam-plugins");
+	assert.equal(folderIn("tung@mac:/srv/my shop/ · 2"), "my shop · 2");
+	assert.equal(folderIn("tung@mac: ~"), "~");
+	assert.equal(folderIn("tung@mac: / · 1"), "/ · 1");
+	// Anything else is a program's own name for it.
+	for (const name of ["npm run dev", "zsh", "vim a@b.md", "Terminal 2", "ssh tung@mac"])
+		assert.equal(folderIn(name), undefined);
 });

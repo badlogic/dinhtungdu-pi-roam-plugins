@@ -59,6 +59,7 @@
 
 /* What floats. */
 :root [class*="tooltip-module_popup"] {
+	font: 400 var(--studio-text) / 18px var(--semantic-font-family-ui);
 	border: 0;
 	border-radius: var(--studio-corner);
 	background: var(--semantic-color-background-fill-inverse);
