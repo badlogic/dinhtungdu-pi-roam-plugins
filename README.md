@@ -11,6 +11,7 @@ changelog and tests.
 | [`tung.studio`](packages/studio) | A simpler way around Pi and a calmer look: the apps on every page, a Home of what needs you, a creature for every session |
 | [`tung.titles`](packages/titles) | Short session titles, written by a cheap model after the first answer and checked after the second |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |
+| [`tung.visuals`](packages/visuals) | Answers drawn in the reply: tables, charts, cards, tabs and forms, with the whole OpenUI library |
 
 ## Develop
 

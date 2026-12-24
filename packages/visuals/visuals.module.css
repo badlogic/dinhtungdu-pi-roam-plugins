@@ -1,0 +1,33 @@
+/* A block that is drawn shows its drawing instead of its code; one that couldn't be drawn shows its code. */
+:root:root [data-tung-visual="drawn"],
+:root:root [data-tung-visual="maybe"] {
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	display: block;
+	padding: 0;
+	overflow: visible;
+}
+
+[data-tung-visual="drawn"] > :not([data-tung-visual-host]),
+[data-tung-visual="maybe"] > * {
+	display: none;
+}
+
+[data-tung-visual="failed"] > [data-tung-visual-host] {
+	display: none;
+}
+
+/* Pi brings an answer's letters in one by one by hiding those to come. A drawing grows part by part as it is, so its
+ * words keep their colour (`places.ts` tells each its own: a highlight can't ask for it). */
+[data-tung-visual-host] *::highlight(elanor-reveal-hidden) {
+	color: var(--tung-ink);
+}
+
+.drawing {
+	inline-size: 100%;
+	min-inline-size: 0;
+	white-space: normal;
+	user-select: text;
+}
