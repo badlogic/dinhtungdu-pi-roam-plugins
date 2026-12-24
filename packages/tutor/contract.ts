@@ -28,7 +28,7 @@ export const TopicView = tutorPlugin.view("topic");
 /** A tutor workspace's one view: its topics. */
 export const TopicsView = tutorPlugin.view("topics");
 
-/** The Tutor app, opened from its tile on Home; lessons are held in it. */
+/** The Tutor app, for a tab or a launcher to open; lessons are held in it. */
 export const TutorApp = tutorPlugin.app("app");
 
 /** The learner's message that starts a study session: what the transcript shows of it. */

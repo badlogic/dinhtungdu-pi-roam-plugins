@@ -1,4 +1,4 @@
-// The Tutor app, opened from its tile on Home: the person's tutor workspace with its topics, or the button that makes one. A topic
+// The Tutor app, for a tab or a launcher to open: the person's tutor workspace with its topics, or the button that makes one. A topic
 // opened in it shows its page, or its lesson; anything else its own view.
 import { Button, Heading, Text } from "@earendil-works/elanor-react";
 import { compareNames, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";

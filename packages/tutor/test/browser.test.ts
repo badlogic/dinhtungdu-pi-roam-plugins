@@ -22,6 +22,14 @@ import {
 import { TutorApp } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+// The plugins of ours it is used with: Tabs is the way in.
+const TABS = fileURLToPath(new URL("../../tabs/", import.meta.url));
+const LOOK = fileURLToPath(new URL("../../look/", import.meta.url));
+const REPLIES = fileURLToPath(new URL("../../replies/", import.meta.url));
+
+const TUTOR_TAB = `[data-tung-tab="app:${TutorApp}"]`;
+const TUTOR_ROW = `[data-tung-library-row="app:${TutorApp}"]`;
+const onTutorTab = `document.querySelector('${TUTOR_TAB}[aria-current]') !== null`;
 
 /** A page expression: the button reading `text`, clicked. */
 const press = (text: string) =>
@@ -30,15 +38,9 @@ const press = (text: string) =>
 /** Lets the transcript's words finish fading in, for the screenshots. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 1_200));
 
-it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSER_SKIP }, async () => {
+it("is opened by its tab, set up, and holds a lesson", { skip: BROWSER_SKIP }, async () => {
 	const page = await openPage(
-		{
-			plugins: [ROOT, TEST_MODEL_PROVIDER],
-			leaveOut: ["onboarding"],
-			as: owner,
-			viewport: DESKTOP,
-			colorScheme: "dark",
-		},
+		{ plugins: [ROOT, LOOK, TABS, REPLIES, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, colorScheme: "dark" },
 		context,
 	);
 	const { browser, server } = page;
@@ -46,13 +48,23 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		if (process.env.TUTOR_SHOTS !== undefined) await browser.screenshot(join(process.env.TUTOR_SHOTS, `${name}.png`));
 	};
 	try {
-		// The way in, on a phone and on a desktop: the tile on Home.
-		for (const viewport of [PHONE, DESKTOP]) {
-			await browser.size(viewport);
-			await page.open("/");
-			await browser.click('[data-app-tile="tile"]');
-			await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
-		}
+		// The way in: on a phone, from Home, Library's row for Tutor makes it a tab, which opens it; a desktop has it too.
+		await browser.size(PHONE);
+		await page.open("/");
+		await browser.click('[data-tung-tab="library"]');
+		await browser.wait(`document.querySelector('${TUTOR_ROW}') !== null`);
+		await pause();
+		await shot("library-phone");
+		await browser.click(`${TUTOR_ROW} button`);
+		await browser.click(TUTOR_TAB);
+		await browser.wait(onTutorTab);
+		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
+		await pause();
+		await shot("set-up-phone");
+		await browser.size(DESKTOP);
+		await page.open("/");
+		await browser.click(TUTOR_TAB);
+		await browser.wait(onTutorTab);
 		await browser.wait(press("Set up Tutor"));
 		await browser.wait(press("New topic"));
 		await browser.wait(`document.querySelector('input[aria-label="What do you want to learn?"]') !== null`);
@@ -75,7 +87,10 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 			await tools[T + "record"]({ topic, answer: { ...answer, skill: "Spin", grade: "wrong" } });
 			await tools[T + "place"]({ topic });
 		`;
-		const script = [callAnswer("codemode", { code }), "Why can't you know position and momentum at once?"];
+		// The test model answers by how many answers a request holds: Replies' own request always gets the first, so the
+		// list at its end is what it suggests.
+		const question = "Why can't you know position and momentum at once?";
+		const script = [`${question} ["Because they clash"]`, callAnswer("codemode", { code }), "And energy and time?"];
 		const provider = await testModelProvider(server, { workspace, by: page.as, script }, context);
 		await server.host.root(async (ctx) => {
 			const defaults = {
@@ -108,9 +123,17 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		const seen = await browser.evaluate<string>("document.body.innerText");
 		assert.ok(seen.includes("Let's study Quantum physics."));
 		assert.ok(!seen.includes(topic), "no id in the chat");
-		await browser.wait(`document.querySelectorAll("aside [data-tutor-skill]").length === 6`);
-		await pause();
-		await shot("lesson");
+
+		// Replies suggests the answer; the lesson doesn't show it, where Coding would.
+		const suggested = `document.querySelector("[data-tung-replies]")`;
+		await browser.wait(`${suggested} !== null`);
+		const lessonAt = await browser.evaluate<string>("location.pathname + location.search");
+		assert.equal(await browser.evaluate(`${suggested}.getClientRects().length`), 0);
+		const inCoding = /\/w\/([^/?]+)/.exec(lessonAt)?.[1];
+		await page.open(`/w/${inCoding}/${workspace}/${lesson}?app=${CodingApp}`);
+		await browser.wait(`${suggested} !== null && ${suggested}.getClientRects().length > 0`);
+		await page.open(lessonAt);
+		await browser.wait(asked);
 
 		// Answering in it, and a reload, keep the lesson.
 		await browser.type("[data-tutor-lesson] [contenteditable], [data-tutor-lesson] textarea", "They don't commute.");
@@ -118,6 +141,9 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		await browser.wait(
 			`document.querySelector("[data-tutor-lesson]")?.textContent.includes("They don't commute.") === true`,
 		);
+		await browser.wait(`document.querySelectorAll("aside [data-tutor-skill]").length === 6`);
+		await pause();
+		await shot("lesson");
 		await browser.reload();
 		await browser.wait(asked);
 
@@ -135,6 +161,17 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		await browser.wait(asked);
 		await pause();
 		await shot("lesson-phone");
+		// Its tab stays the current one, clear of the message field, and comes back to the lesson from another.
+		assert.equal(await browser.evaluate(onTutorTab), true);
+		const [dock, field] = [await browser.box("[data-tung-dock]"), await browser.box("[data-composer]")];
+		assert.ok(
+			field.y + field.height <= dock.y + 1,
+			`the field ends at ${field.y + field.height}, the tabs start at ${dock.y}`,
+		);
+		await browser.click('[data-tung-tab="chats"]');
+		await browser.wait(`document.querySelector("[data-tutor-lesson]") === null`);
+		await browser.click(TUTOR_TAB);
+		await browser.wait(asked);
 		await browser.wait(press("Skills"));
 		await browser.wait(`document.querySelectorAll("[data-tutor-skill]").length === 6`);
 		await pause();
@@ -174,26 +211,6 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);
 		await pause();
 		await shot("lesson-by-link");
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await page.close(context);
-	}
-});
-
-it("has a tile on Home while Pi's tour is off", { skip: BROWSER_SKIP }, async () => {
-	const page = await openPage(
-		{ plugins: [ROOT], leaveOut: ["onboarding"], as: owner, viewport: PHONE, colorScheme: "light" },
-		context,
-	);
-	const { browser } = page;
-	try {
-		await page.open("/");
-		await browser.click('[data-app-tile="tile"]');
-		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
-		await page.open("/");
-		await browser.settled('[data-app-tile="tile"]');
-		if (process.env.TUTOR_SHOTS !== undefined)
-			await browser.screenshot(join(process.env.TUTOR_SHOTS, "home-tile.png"));
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);

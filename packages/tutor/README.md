@@ -2,15 +2,13 @@
 
 A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review.
 
-Open **Tutor** from its tile on Home and press **Set up Tutor** once. It makes a private workspace for your topics and
+With our Tabs plugin (`packages/tabs`), open **Library**, find Tutor under Apps and press + to give it a tab. Without it,
+the app's address is `/?app=tung.tutor.app`. Press **Set up Tutor** once: it makes a private workspace for your topics and
 study sessions.
 
 Add a topic and press **Begin**: the lesson opens in the app, the chat with the skill map beside it (behind **Skills** on
 a phone), and the tutor asks its first question. **Continue** opens the same lesson for six hours after your last answer,
 then starts a new one that picks up from the recorded state. **Topics** goes back.
-
-Home has room for one tile beside Coding, and Pi's tour (the `pi.onboarding` plugin, Show me around) comes first: Tutor's
-shows while that plugin is off. The app's address, `/?app=tung.tutor.app`, always works.
 
 Tutor stays out of the Coding app: its sidebar doesn't list the workspace or its lessons.
 

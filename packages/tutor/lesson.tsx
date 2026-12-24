@@ -14,14 +14,15 @@ import {
 	useThing,
 } from "@earendil-works/pi-roam/v1/web";
 import type { EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type StudyStart, type Topic, type TopicId, TopicKind } from "./contract.ts";
+import { type StudyStart, type TopicId, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
 import { SkillList } from "./skill-list.tsx";
 import styles from "./tutor.module.css";
 import { TutorBar } from "./tutor-bar.tsx";
 
-const TOPIC = ["name", "topic"] as const;
+const NAME = ["name"] as const;
+const TOPIC = ["topic"] as const;
 
 /** Session `session`'s chat, filling its place. */
 export function LessonChat({
@@ -61,12 +62,12 @@ export function Lesson({
 	const { t } = useMessages(messages);
 	const narrow = useNarrowViewport();
 	const sheet = useSheet();
-	const hold = useThing(TopicKind, workspace, thing, TOPIC);
-	const held = hold.kind === "ready" ? hold.held.data : undefined;
+	const hold = useThing(TopicKind, workspace, thing, NAME);
+	const name = hold.kind === "ready" ? hold.held.data.name : undefined;
 	return (
 		<div className={styles.app}>
-			<TutorBar title={held?.name} to={{ kind: "thing", workspace, thing }}>
-				{narrow && held !== undefined && (
+			<TutorBar title={name} to={{ kind: "thing", workspace, thing }}>
+				{narrow && (
 					<Button hierarchy="secondary" onClick={() => sheet.open("skills")}>
 						{t("showSkills")}
 					</Button>
@@ -75,16 +76,16 @@ export function Lesson({
 			{hold.kind === "failed" && <ErrorLine text={hold.error} />}
 			<div className={styles.lesson}>
 				<LessonChat onPiece={onPiece} piece={piece} session={session} />
-				{!narrow && held !== undefined && (
+				{!narrow && (
 					<aside aria-label={t("showSkills")} className={styles.map}>
-						<SkillMap topic={held.topic} />
+						<SkillMap thing={thing} workspace={workspace} />
 					</aside>
 				)}
 			</div>
-			{narrow && held !== undefined && sheet.isOpen("skills") && (
+			{narrow && sheet.isOpen("skills") && (
 				<SheetFrame onClose={() => sheet.close()} title={t("showSkills")}>
 					<div className={styles.map}>
-						<SkillMap topic={held.topic} />
+						<SkillMap thing={thing} workspace={workspace} />
 					</div>
 				</SheetFrame>
 			)}
@@ -92,8 +93,13 @@ export function Lesson({
 	);
 }
 
-function SkillMap({ topic }: { readonly topic: Topic }) {
+/** The topic's ring and skills, live: held here, so an answer recorded redraws this alone, not the chat's frame. */
+function SkillMap({ workspace, thing }: { readonly workspace: WorkspaceId; readonly thing: TopicId }) {
 	const { t } = useMessages(messages);
+	const hold = useThing(TopicKind, workspace, thing, TOPIC);
+	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
+	if (hold.kind !== "ready") return null;
+	const { topic } = hold.held.data;
 	return (
 		<>
 			<Ring topic={topic} />
