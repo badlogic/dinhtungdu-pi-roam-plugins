@@ -2,7 +2,7 @@
 
 A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review.
 
-Open **Tutor** from Home and press **Set up Tutor** once. It makes a private workspace for your topics and study
+Open **Tutor** at the top of the Coding app's sidebar and press **Set up Tutor** once. It makes a private workspace for your topics and study
 sessions. Add a topic and press **Begin**: a session opens and the tutor asks its first question. **Continue** opens the
 same session for six hours after your last answer, then starts a new one that picks up from the recorded state.
 

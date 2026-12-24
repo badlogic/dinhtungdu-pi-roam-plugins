@@ -151,3 +151,12 @@
 	margin-block: var(--semantic-dimension-space-gap-small) 0;
 	user-select: text;
 }
+
+/* A row of the sidebar's top, in line with New and Search. */
+.railLink {
+	gap: 10px;
+	inline-size: 100%;
+	justify-content: flex-start;
+	padding-inline-start: 14px;
+	color: var(--semantic-color-text-secondary);
+}

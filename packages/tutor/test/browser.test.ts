@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -36,7 +37,20 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		if (process.env.TUTOR_SHOTS !== undefined) await browser.screenshot(join(process.env.TUTOR_SHOTS, `${name}.png`));
 	};
 	try {
-		await page.open(`/?app=${TutorApp}`);
+		// The way in on a phone: Coding's sidebar.
+		await browser.size(PHONE);
+		await page.open(`/?app=${CodingApp}`);
+		await browser.click("[data-coding-rail-open]");
+		await browser.settled("[data-coding-drawer]");
+		await shot("rail-phone");
+		await browser.click("[data-tutor-rail]");
+		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
+		await shot("set-up-phone");
+		await browser.size(DESKTOP);
+		await page.open(`/?app=${CodingApp}`);
+		await browser.wait(`document.querySelector("[data-tutor-rail]") !== null`);
+		await shot("rail");
+		await browser.click("[data-tutor-rail]");
 		await browser.wait(press("Set up Tutor"));
 		await browser.wait(press("New topic"));
 		await browser.wait(`document.querySelector('input[aria-label="What do you want to learn?"]') !== null`);

@@ -28,7 +28,7 @@ export const TopicView = tutorPlugin.view("topic");
 /** A tutor workspace's one view: its topics. */
 export const TopicsView = tutorPlugin.view("topics");
 
-/** The Tutor app, a tile on Home. */
+/** The Tutor app, opened from the coding app's sidebar. */
 export const TutorApp = tutorPlugin.app("app");
 
 /** What an answer was for. */

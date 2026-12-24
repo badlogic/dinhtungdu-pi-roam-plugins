@@ -3,5 +3,6 @@
 	"name": "tung.tutor",
 	"version": "0.1.0",
 	"title": "Tutor",
-	"description": "A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review."
+	"description": "A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review.",
+	"requires": ["pi.coding", "pi.harness", "pi.prompt", "pi.sessions"]
 }

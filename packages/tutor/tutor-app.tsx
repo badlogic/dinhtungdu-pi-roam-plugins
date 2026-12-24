@@ -1,4 +1,4 @@
-// The Tutor app, a tile on Home: the person's tutor workspace with its topics, or the button that makes one. For a place
+// The Tutor app, opened from the coding app's sidebar: the person's tutor workspace with its topics, or the button that makes one. For a place
 // or a topic opened in it, that target's own view.
 import { Button, Heading, Text } from "@earendil-works/elanor-react";
 import { compareNames, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";

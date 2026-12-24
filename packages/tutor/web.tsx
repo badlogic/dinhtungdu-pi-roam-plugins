@@ -1,8 +1,10 @@
 // The tutor on the page: the Tutor app, the tutor workspace's topics, a topic's view, and the texts.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { appView, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
+import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { TopicKind, TopicsView, TopicView, TutorApp, TutorSpace } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { TUTOR_RAIL_LINK } from "./rail-link.tsx";
 import { TOPIC_READ, TopicScreen } from "./topic-screen.tsx";
 import { TopicsScreen } from "./topics-screen.tsx";
 import { TutorAppView, TutorRoute } from "./tutor-app.tsx";
@@ -33,5 +35,6 @@ export default defineFacet((_host, self) => {
 			},
 		],
 	});
+	self.contribute(CodingRailSections, [TUTOR_RAIL_LINK]);
 	self.contribute(Translations, messages.translations);
 });
