@@ -490,6 +490,161 @@ it("keeps what lights up off the pane's walls, and a card's ends even", { skip: 
 	}
 });
 
+it("stands every row's marks in one column, and New among them", { skip: BROWSER_SKIP }, async () => {
+	for (const viewport of [DESKTOP, PHONE]) {
+		const { page } = await open(viewport);
+		const { browser } = page;
+		try {
+			await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+			// As much room under what the composer is set to as over it.
+			const room = await browser.evaluate<[over: number, under: number]>(`(() => {
+				const box = (at) => document.querySelector(at).getBoundingClientRect();
+				const foot = box("[data-composer-footer]");
+				const middle = foot.top + foot.height / 2;
+				return [middle - box('[class*="composer-module_inputGroup"]').bottom, box("[data-main-foot]").bottom - middle];
+			})()`);
+			assert.ok(Math.abs(room[0] - room[1]) <= 2, `room over and under: ${room}`);
+			if (viewport === PHONE) {
+				await browser.click("[data-coding-rail-open]");
+				await new Promise((done) => setTimeout(done, 800));
+			}
+			type Row = {
+				name: string;
+				start: number;
+				end: number | null;
+				words: number;
+				size: string;
+				weight: string;
+				high: number;
+			};
+			const rows = await browser.evaluate<Row[]>(`(() => {
+				const list = document.querySelector("[data-studio-rail]");
+				const middle = (e) => { const r = e.getBoundingClientRect(); return Math.round((r.left + r.width / 2) * 2) / 2; };
+				const row = (name, line, words) => {
+					const marks = [...line.querySelectorAll("svg")].filter((e) => e.getBoundingClientRect().width > 0);
+					const at = document.createRange();
+					at.selectNodeContents(words);
+					const { fontSize, fontWeight } = getComputedStyle(words);
+					return {
+						name,
+						start: middle(marks[0]),
+						end: marks.length > 1 ? middle(marks.at(-1)) : null,
+						words: Math.round(at.getBoundingClientRect().left),
+						size: fontSize,
+						weight: fontWeight,
+						high: Math.round(line.getBoundingClientRect().height),
+					};
+				};
+				const place = list.querySelector("[data-coding-fold]").closest('[class*="_rail_line"]');
+				const settings = document.querySelector("[data-coding-pi-settings]");
+				return [
+					row("New", list.querySelector("[data-studio-new]"), list.querySelector("[data-coding-new-label]")),
+					row("a place", place, place.querySelector('[class*="_rail_name"]')),
+					row("Settings", settings.closest("[data-coding-rail-foot]"), settings.querySelector("span")),
+				];
+			})()`);
+			const [first, place, settings] = rows as [Row, Row, Row];
+			for (const row of [first, settings]) {
+				const { start, end, words, size, weight } = place;
+				assert.deepEqual(
+					{ ...row, high: 0, name: "" },
+					{ start, end, words, size, weight, high: 0, name: "" },
+					row.name,
+				);
+			}
+			assert.equal(first.high, place.high, "New is as high as a row");
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	}
+});
+
+it("shows its icons against what they stand on", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(PHONE);
+	const { browser } = page;
+	/** How far an icon's colour is from the fill under it, as WCAG counts it. */
+	const contrast = (icon: string, on: string, part: string | null) =>
+		browser.evaluate<number>(`(() => {
+			const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+			const light = (color) => {
+				canvas.fillStyle = color;
+				canvas.fillRect(0, 0, 1, 1);
+				const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((each) => {
+					const part = each / 255;
+					return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			const ink = light(getComputedStyle(document.querySelector(${JSON.stringify(icon)})).color);
+			const fill = light(getComputedStyle(document.querySelector(${JSON.stringify(on)}), ${JSON.stringify(part)}).backgroundColor);
+			return (Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05);
+		})()`);
+	try {
+		await browser.type(FIELD, "Hello");
+		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
+		for (const scheme of ["light", "dark"]) {
+			await browser.evaluate(`document.documentElement.dataset.colorScheme = "${scheme}"`);
+			await new Promise((done) => setTimeout(done, 400));
+			const send = await contrast("[data-composer-send] svg", "[data-composer-send]", "::before");
+			assert.ok(send >= 7, `Send, ${scheme}: ${send.toFixed(1)} to 1`);
+			const list = await contrast("[data-coding-rail-open]", "[data-frame]", null);
+			assert.ok(list >= 4.5, `the way to the list, ${scheme}: ${list.toFixed(1)} to 1`);
+		}
+		// The way to the list is drawn over Pi's icon, on the button Pi names.
+		assert.equal(
+			await browser.evaluate(
+				`getComputedStyle(document.querySelector("[data-coding-rail-open]"), "::after").inlineSize`,
+			),
+			"22px",
+		);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("moves what lies over the page as it comes and goes", { skip: BROWSER_SKIP }, async () => {
+	for (const viewport of [PHONE, DESKTOP]) {
+		const { page } = await open(viewport);
+		const { browser } = page;
+		// Every movement of a sheet or dialog as it starts: which, and whether it was on its way in or out.
+		await browser.evaluate(`(() => {
+			window.moves = [];
+			const animate = Element.prototype.animate;
+			Element.prototype.animate = function (frames, options) {
+				if (/(drawer|modal|search-dialog)-module_popup/.test(this.className))
+					window.moves.push(this.closest("[data-studio-leaving]") === null ? "in" : "out");
+				return animate.call(this, frames, options);
+			};
+		})()`);
+		const moves = async (act: () => Promise<unknown>) => {
+			await browser.evaluate("(window.moves = []).length");
+			await act();
+			await new Promise((done) => setTimeout(done, 900));
+			const left = await browser.evaluate<number>(`document.querySelectorAll("[data-studio-leaving]").length`);
+			assert.equal(left, 0, "nothing of it stays");
+			return browser.evaluate<string[]>("window.moves");
+		};
+		try {
+			if (viewport === PHONE) {
+				assert.deepEqual(await moves(() => browser.click("[data-studio-title]")), ["in"]);
+				assert.deepEqual(await moves(() => browser.back()), ["out"]);
+				// From within the sidebar's own layer; that one moves by itself.
+				assert.deepEqual(await moves(() => browser.click("[data-coding-rail-open]")), []);
+				assert.deepEqual(await moves(() => browser.click("[data-coding-more]")), ["in"]);
+				assert.deepEqual(await moves(() => browser.back()), ["out"]);
+			} else {
+				assert.deepEqual(await moves(() => browser.click("[data-account]")), ["in"]);
+				assert.deepEqual(await moves(() => browser.back()), ["out"]);
+			}
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	}
+});
+
 it("finds the parts of Pi's it names by class", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(DESKTOP);
 	const { browser } = page;

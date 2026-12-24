@@ -15,6 +15,9 @@ A simpler Pi to go around in, and a calmer one to look at.
   hidden, its sessions stay beside the page as their creatures: the same ones, in the same order.
 - **And it is one creature.** Going from Home to a session and back, it goes from its row to the title bar and back to
   that row, with its name. With less motion asked for, it is simply there.
+- **New session is the next of them**: the first row, with a creature's tile that is still empty.
+- **What lies over the page moves**, any plugin's too: a sheet comes up from the edge and goes back down, a dialog comes
+  out of the page.
 - **What you work in lies as panes on a quiet ground.** Any plugin's view or app gets a pane, colours and corners.
 
 Another app's sessions stay in that app: a place made by a plugin with an app of its own (Tutor's) is not listed here,
@@ -32,6 +35,7 @@ Nothing here is written for another plugin by name, and nothing should be.
 | Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
+| Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
 
 The scale (`tokens.module.css`) is small on purpose; anything new takes its sizes from it:
@@ -42,6 +46,7 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 | Weight | 400, 500 what is named or pressed, 600 a title | the same |
 | Corners | 8 a control or a row, 14 a surface, 20 the field a person writes in | the same |
 | Controls | 28 or 32 high, their icons 16 | 36 or 44 |
+| A sidebar's row | 32 high, 13, its last mark in one column | 40 high, 16, the same |
 | Focus | one ring, 2px, just inside the edge | the same |
 
 A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is

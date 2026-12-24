@@ -10,3 +10,4 @@
 - Panes on a quiet ground, for every app and plugin, light and dark, on a desktop and a phone.
 - A session's creature goes from its row at Home to the title bar and back, with its name.
 - One scale for type, weight, corners, controls and the ring of the keyboard's focus.
+- Sheets and dialogs come and go with a movement, any plugin's too.

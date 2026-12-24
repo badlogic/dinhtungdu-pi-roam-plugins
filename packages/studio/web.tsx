@@ -16,6 +16,7 @@ import "./places.module.css";
 import { HomeStandIn } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { StudioRail } from "./rail.tsx";
+import { SheetsMove } from "./sheets.ts";
 import { StudioScreenTitle, StudioStrip } from "./strip.tsx";
 import { StudioTab, StudioTabBar } from "./tabs.tsx";
 import "./tokens.module.css";
@@ -43,5 +44,6 @@ export default defineFacet((_host, self) => {
 	command(self, GoHome);
 	command(self, NextWaiting);
 	pageHold(self, HomeStandIn);
+	pageHold(self, SheetsMove);
 	self.contribute(Translations, messages.translations);
 });

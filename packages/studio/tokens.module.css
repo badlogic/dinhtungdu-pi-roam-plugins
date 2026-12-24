@@ -103,6 +103,9 @@
 	--studio-small: 0.75rem;
 	--studio-text: 0.875rem;
 	--studio-work: 1rem;
+	/* A row of the sidebar, whoever puts it there. */
+	--studio-row: 1rem;
+	--studio-row-high: 40px;
 
 	/* Weights, three: words, what is named or pressed, a title. */
 	--semantic-font-weight-ui-selected: 500;
@@ -135,6 +138,8 @@
 	:root:root:root {
 		--studio-text: 0.8125rem;
 		--studio-work: 0.9375rem;
+		--studio-row: 0.8125rem;
+		--studio-row-high: 32px;
 		--primitive-dimension-font-size-200: 0.75rem;
 		--primitive-dimension-font-size-300: 0.8125rem;
 		--primitive-dimension-font-size-400: 0.9375rem;

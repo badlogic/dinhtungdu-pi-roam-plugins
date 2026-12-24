@@ -28,6 +28,17 @@ export function Creature({ id, mood }: { readonly id: string; readonly mood: Moo
 	);
 }
 
+/** Where a session's creature will be: its tile, and a plus of its own pixels. */
+export function EmptyTile() {
+	return (
+		<span aria-hidden="true" className={`${styles.tile} ${styles.empty}`} data-studio-empty="">
+			<svg aria-hidden="true" shapeRendering="crispEdges" viewBox="0 0 5 5">
+				<path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z" />
+			</svg>
+		</span>
+	);
+}
+
 /**
  * `size` is the creature's, in pixels: a multiple of 8 keeps its pixels whole. The tile is that and its padding. With
  * `stand` it stands for its session, and comes there from where it stood on the page before (`flight.tsx`).

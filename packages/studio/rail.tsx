@@ -22,7 +22,7 @@ import {
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { moodOf, useAwake } from "./awake.ts";
-import { CreatureTile } from "./creature.tsx";
+import { CreatureTile, EmptyTile } from "./creature.tsx";
 import { useGlide } from "./glide.ts";
 import { useListed } from "./listed.ts";
 import { messages } from "./messages.ts";
@@ -158,7 +158,7 @@ function New({ model }: { readonly model: RailModel }) {
 				className={styles.newSession}
 				data-coding-new=""
 				hierarchy="tertiary"
-				iconStart={<AddIcon />}
+				iconStart={<EmptyTile />}
 				onClick={() => (sessions ? start(model.root) : setAdding({ kind: undefined }))}
 			>
 				<span data-coding-new-label="">{t("newSession")}</span>

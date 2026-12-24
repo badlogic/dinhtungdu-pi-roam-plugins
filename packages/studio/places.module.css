@@ -72,7 +72,12 @@
 	transition: background-color var(--studio-quick);
 }
 
-:root [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+:root
+	[data-composer-send][data-icon-button][data-hierarchy][data-semantic]:not(
+		:disabled,
+		[data-disabled],
+		[aria-disabled="true"]
+	) {
 	color: var(--semantic-color-text-on-primary-fill);
 }
 
@@ -203,4 +208,9 @@
 
 :root [class*="_value_rows_mark"] {
 	border-radius: var(--studio-corner);
+}
+
+/* As much room under what the composer is set to as over it; more where a phone's own edge asks for it. */
+:root [data-main-foot] {
+	--dock-room: 8px;
 }

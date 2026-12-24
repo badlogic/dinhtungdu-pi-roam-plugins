@@ -55,17 +55,28 @@
 	border-radius: var(--studio-corner);
 }
 
-/* What Pi writes between the rows stands as the rows do: a group's name, and why a place is empty. */
-@media (width >= 48rem) {
-	.rail :is([class*="_rail_groupLabel"], [class*="_rail_quiet"]) {
-		min-block-size: 32px;
-		font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
-		letter-spacing: -0.003em;
-	}
+/* What Pi writes between the rows stands as the rows do: a group's name, and why a place is empty, its words where a
+ * row's would be. */
+.rail :is([class*="_rail_groupLabel"], [class*="_rail_quiet"]) {
+	min-block-size: var(--studio-row-high);
+	font: 500 var(--studio-row) / 20px var(--semantic-font-family-ui);
+	letter-spacing: inherit;
+}
 
-	.rail [class*="_rail_quiet"] {
-		font-weight: 400;
-	}
+.rail [class*="_rail_quiet"] {
+	padding-inline-start: calc(
+		var(--rail-row-start) +
+		var(--rail-depth, 0) *
+		var(--rail-step, 0px) +
+		var(--semantic-dimension-size-icon) +
+		var(--semantic-dimension-space-control-gap-large)
+	);
+	font-weight: 400;
+}
+
+/* Its place has an empty list before it, which takes a gap for nothing. */
+.rail [data-coding-level]:has(> [data-coding-empty-note], > [data-coding-pinned-note]) {
+	gap: 0;
 }
 
 /* Its times read on the ground as they did on the page. */
@@ -92,34 +103,60 @@
 	border-radius: var(--studio-corner);
 }
 
-.new:hover:not([data-in-use]) {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+@media (hover: hover) {
+	.new:hover:not([data-in-use]) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
 }
 
 .rail .newSession[class][data-hierarchy][data-semantic]:not([data-icon-button]) {
 	flex: 1;
 	justify-content: flex-start;
 	gap: var(--semantic-dimension-space-control-gap-large);
-	min-block-size: 32px;
+	min-block-size: var(--studio-row-high);
 	padding-inline: var(--rail-row-start, 14px) 8px;
 	border-radius: inherit;
 	background: transparent;
-	color: var(--studio-ink);
-	font: var(--semantic-typography-ui-secondary);
-	font-weight: 500;
+	color: var(--semantic-color-text-secondary);
+	font: 400 var(--studio-row) / 20px var(--semantic-font-family-ui);
 	letter-spacing: inherit;
 	scale: none;
 }
 
-.newSession[class] svg {
-	inline-size: 16px;
-	block-size: 16px;
-	margin: auto;
+.rail .new[data-in-use] .newSession[class][data-hierarchy][data-semantic]:not([data-icon-button]) {
+	color: var(--studio-ink);
+	font-weight: 500;
+}
+
+.new:is([data-in-use], :has(:focus-visible)) [data-studio-empty] {
+	background: color-mix(in oklab, var(--studio-blue) 14%, transparent);
+	color: var(--studio-blue);
+}
+
+/* A finger that opened the list where New comes to lie is not pointing at it. */
+@media (hover: hover) {
+	.new:hover [data-studio-empty] {
+		background: color-mix(in oklab, var(--studio-blue) 14%, transparent);
+		color: var(--studio-blue);
+	}
 }
 
 .newMore[class] {
 	margin-inline-end: 6px;
 	color: var(--semantic-color-icon-secondary);
+}
+
+/* A phone's rows have theirs in the last 48. */
+@media (width < 48rem) {
+	.newMore[class] {
+		inline-size: 48px;
+		block-size: var(--studio-row-high);
+		margin-inline-end: 0;
+	}
+
+	.newMore[class] svg {
+		opacity: 0.55;
+	}
 }
 
 /* As a row's own menu: there while the row is pointed at, in use, or open. */
@@ -142,11 +179,11 @@
 .top > [data-icon-start] {
 	justify-content: flex-start;
 	gap: var(--semantic-dimension-space-control-gap-large);
-	min-block-size: 32px;
+	min-block-size: var(--studio-row-high);
 	padding-inline: var(--rail-row-start, 14px) var(--rail-row-end, 8px);
 	border-radius: var(--studio-corner);
 	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
+	font: 400 var(--studio-row) / 20px var(--semantic-font-family-ui);
 	letter-spacing: inherit;
 }
 
