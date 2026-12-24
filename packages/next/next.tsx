@@ -6,7 +6,7 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, usePageView, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Next } from "./contract.ts";
 import styles from "./next.module.css";
@@ -60,6 +60,8 @@ function AfterAnswer({
 		let seen = new Set<string>();
 		let done = false;
 		let asking = false;
+		/** What the arrow is at: it stays there for this answer, whatever else comes into sight as the person scrolls. */
+		let aimed: HTMLElement | undefined;
 		const look = async () => {
 			const now = latestAnswer(conversation);
 			if (now !== answer) {
@@ -68,9 +70,10 @@ function AfterAnswer({
 				asks = 0;
 				seen = new Set();
 				done = false;
+				aimed = undefined;
 				setAim(undefined);
 			}
-			if (now === undefined || done || asking || isCovered() || document.hidden) return;
+			if (now === undefined || done || asking || aimed?.isConnected || isCovered() || document.hidden) return;
 			const things = pressables(now);
 			const fresh = things.some(({ label }) => !seen.has(label));
 			if (!fresh || asks >= ASKS_MAX || (asks > 0 && Date.now() - since > ARRIVING)) return;
@@ -86,6 +89,7 @@ function AfterAnswer({
 			asks++;
 			for (const { label } of things) seen.add(label);
 			const thing: Pressable | undefined = picked.at === null ? undefined : things[picked.at];
+			aimed = thing?.element;
 			setAim(thing && { element: thing.element, label: thing.label, after: now });
 			// What came in meanwhile.
 			still();
@@ -117,8 +121,11 @@ function Elsewhere() {
 			// The first of them the page shows a way to.
 			const link = isCovered() ? undefined : ids.split(" ").flatMap(linksTo)[0];
 			setAim((before) => {
+				// It stays where it is while that one waits, in sight or not.
+				if (before?.element.isConnected && ids.split(" ").some((id) => id !== "" && isLinkTo(before.element, id)))
+					return before;
 				if (link === undefined) return undefined;
-				return before?.element === link ? before : { element: link, label: labelOf(link), after: undefined };
+				return { element: link, label: labelOf(link), after: undefined };
 			});
 		};
 		const still = onceStill(look);
@@ -133,6 +140,8 @@ function Elsewhere() {
 	}, [ids]);
 	return aim === undefined ? null : <Drawn aim={aim} />;
 }
+
+const isLinkTo = (element: HTMLElement, id: string) => element.getAttribute("href")?.includes(id) === true;
 
 /** The links to session `id` in sight, those in the page itself before a sidebar's. */
 function linksTo(id: string): HTMLElement[] {
@@ -171,23 +180,39 @@ function onGoingOn(then: () => void): () => void {
 	};
 }
 
-/** The arrow at `aim`, following it as the page moves; nothing while it is out of sight. */
+/** An arrow as drawn, and where the thing it points at was then, in a window that wide. */
+type Sketch = { readonly arrow: Arrow; readonly left: number; readonly top: number; readonly width: number };
+type Placed = { readonly arrow: Arrow; readonly x: number; readonly y: number; readonly shown: boolean };
+
+/**
+ * The arrow at `aim`. Drawn once: it keeps its shape and its place at what it points at while the person scrolls, and
+ * goes only where that goes. Out of sight it is hidden, not taken away, so it comes back as it was. Only another width
+ * of the window lays the page out anew, and draws it again.
+ */
 function Drawn({ aim }: { readonly aim: Aim }) {
-	const [arrow, setArrow] = useState<Arrow>();
-	const last = useRef("");
+	const [placed, setPlaced] = useState<Placed>();
 	useEffect(() => {
 		let frame = 0;
-		const draw = () => {
+		let sketch: Sketch | undefined;
+		const place = () => {
 			frame = 0;
-			const now =
-				isShown(aim.element) && labelOf(aim.element) === aim.label && !isCovered() ? along(aim) : undefined;
-			const said = JSON.stringify(now) ?? "";
-			if (said === last.current) return;
-			last.current = said;
-			setArrow(now);
+			const shown = isShown(aim.element) && labelOf(aim.element) === aim.label && !isCovered();
+			if (!shown) {
+				setPlaced((before) => (before?.shown ? { ...before, shown } : before));
+				return;
+			}
+			const { left, top } = aim.element.getBoundingClientRect();
+			if (sketch?.width !== innerWidth) sketch = { arrow: along(aim), left, top, width: innerWidth };
+			const { arrow } = sketch;
+			const [x, y] = [left - sketch.left, top - sketch.top];
+			setPlaced((before) =>
+				before?.shown && before.arrow === arrow && before.x === x && before.y === y
+					? before
+					: { arrow, x, y, shown },
+			);
 		};
 		const soon = () => {
-			frame ||= requestAnimationFrame(draw);
+			frame ||= requestAnimationFrame(place);
 		};
 		const changes = new MutationObserver(soon);
 		changes.observe(document.body, { childList: true, attributes: true, subtree: true });
@@ -204,9 +229,16 @@ function Drawn({ aim }: { readonly aim: Aim }) {
 			window.removeEventListener("resize", soon);
 		};
 	}, [aim]);
-	if (arrow === undefined) return null;
+	if (placed === undefined) return null;
+	const { arrow, x, y, shown } = placed;
 	return createPortal(
-		<svg aria-hidden="true" className={styles.next} data-tung-next={aim.label}>
+		<svg
+			aria-hidden="true"
+			className={styles.next}
+			data-tung-next={shown ? aim.label : undefined}
+			key={arrow.shaft}
+			style={{ translate: `${x}px ${y}px`, visibility: shown ? undefined : "hidden" }}
+		>
 			<path d={arrow.shaft} pathLength={1} />
 			<path d={arrow.head} pathLength={1} />
 		</svg>,

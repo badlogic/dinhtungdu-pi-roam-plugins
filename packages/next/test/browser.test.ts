@@ -68,7 +68,7 @@ async function open(plugins: readonly string[], press: string) {
 		const shaft = document.querySelector("[data-tung-next] path");
 		const target = ${element}?.getBoundingClientRect();
 		if (!shaft || !target) return 1e6;
-		const tip = shaft.getPointAtLength(shaft.getTotalLength());
+		const tip = shaft.getPointAtLength(shaft.getTotalLength()).matrixTransform(shaft.getScreenCTM());
 		return Math.hypot(Math.max(target.left - tip.x, 0, tip.x - target.right), Math.max(target.top - tip.y, 0, tip.y - target.bottom));
 	})()`;
 	return { ...page, session, make, say, shot, away };
@@ -91,6 +91,37 @@ it("points from an answer at a suggested reply, and goes once the person does", 
 		await browser.wait(`${aims("Commit the fix")} && document.querySelector("[data-tung-mark]") !== null`);
 		await browser.wait(`${away(button("Commit the fix"))} <= 8`);
 		await shot("desktop");
+		// Drawn once: scrolled up and back, it is the same arrow at the same place, at the same button, in every frame.
+		await browser.size({ ...DESKTOP, height: 420 });
+		await browser.wait(`${aims("Commit the fix")} && ${away(button("Commit the fix"))} <= 8`);
+		const moved = await browser.evaluate<{ scrolled: number; seen: string[] }>(`(async () => {
+			const list = document.querySelector("[data-transcript-scroller]");
+			const drawn = document.querySelector("[data-tung-next]");
+			const seen = new Set();
+			const frames = async (count) => {
+				for (let one = 0; one < count; one++) {
+					await new Promise(requestAnimationFrame);
+					const now = document.querySelector("[data-tung-next]");
+					const { x, y } = drawn.getBoundingClientRect();
+					seen.add([now === drawn, drawn.innerHTML, x, y].join());
+				}
+			};
+			const from = list.scrollTop;
+			await frames(2);
+			for (let top = from; top > 0; top -= 40) { list.scrollTop = top; await frames(2); }
+			list.scrollTop = 0;
+			// Long enough for the page to be read again.
+			await new Promise((resolve) => setTimeout(resolve, 1500));
+			await frames(2);
+			const scrolled = from - list.scrollTop;
+			list.scrollTop = from;
+			await frames(4);
+			return { scrolled, seen: [...seen] };
+		})()`);
+		assert.ok(moved.scrolled > 100, `the answer scrolls (${moved.scrolled}px)`);
+		assert.equal(moved.seen.length, 1, moved.seen.join("\n"));
+		await browser.size(DESKTOP);
+		await browser.wait(`${away(button("Commit the fix"))} <= 8`);
 		// It takes no press, and starts in the answer.
 		const from = `(() => { const path = document.querySelector("[data-tung-next] path"); const { x, y } = path.getPointAtLength(0); const answer = [...document.querySelectorAll('[data-transcript-answer="final"]')].at(-1).getBoundingClientRect(); return document.elementFromPoint(x, y).closest("[data-tung-next]") === null && y > answer.top; })()`;
 		assert.equal(await browser.evaluate(from), true);
@@ -124,12 +155,21 @@ it("points at any plugin's button, not under a dialog, and on Home at who waits"
 		);
 		await browser.wait(`${aims("Open the preview")} && ${away(button("Open the preview"))} <= 8`);
 		await shot("other-plugin");
+		// What it points at moves, and takes it along unchanged; under a dialog it hides, and comes back as it was.
+		const strokes = `[...document.querySelectorAll("[data-tung-next] path")].map((one) => one.getAttribute("d")).join()`;
+		const drawn = await browser.evaluate<string>(strokes);
+		await browser.evaluate(`${button("Open the preview")}.style.top = "300px"`);
+		await browser.wait(
+			`document.querySelector("[data-tung-next]")?.style.translate.includes("80px") && ${away(button("Open the preview"))} <= 8`,
+		);
+		assert.equal(await browser.evaluate(strokes), drawn);
 		await browser.evaluate(
 			`(() => { const one = document.createElement("div"); one.id = "over"; one.role = "dialog"; one.textContent = "Over it"; document.body.append(one); })()`,
 		);
 		await browser.wait(NONE);
 		await browser.evaluate(`document.getElementById("over").remove()`);
 		await browser.wait(aims("Open the preview"));
+		assert.equal(await browser.evaluate(strokes), drawn);
 
 		// Seen: nobody waits. An answer that comes in while the person is elsewhere does.
 		await page.open(`/?app=${CodingApp}`);
