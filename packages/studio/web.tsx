@@ -10,6 +10,7 @@ import { GoHome, NextWaiting } from "./commands.ts";
 import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
 import "./ground.module.css";
+import { GlobalsStandAlone } from "./globals.ts";
 import { HomeView } from "./home.tsx";
 import { messages } from "./messages.ts";
 import "./parts.module.css";
@@ -47,6 +48,7 @@ export default defineFacet((_host, self) => {
 	command(self, GoHome);
 	command(self, NextWaiting);
 	pageHold(self, HomeStandIn);
+	pageHold(self, GlobalsStandAlone);
 	pageHold(self, SheetsMove);
 	pageHold(self, FieldGoesOn);
 	pageHold(self, TerminalNames);

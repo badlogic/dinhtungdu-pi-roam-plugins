@@ -132,9 +132,21 @@
 	font-weight: 400;
 }
 
-/* Its place has an empty list before it, which takes a gap for nothing. */
-.rail [data-coding-level]:has(> [data-coding-empty-note], > [data-coding-pinned-note]) {
-	gap: 0;
+/* A place with nothing of one sort has its empty list all the same, which takes a gap for nothing. */
+.rail [data-coding-level] > ul:empty {
+	display: none;
+}
+
+/* A finger points at nothing, so Pi shows the fold there instead of what it is in the lead of. A session keeps its
+ * creature, which folds it. */
+@media (hover: none) {
+	.rail [class*="_rail_foldLead"] > [class*="_rail_leadIcon"]:has([data-studio-creature]) {
+		display: inline-flex;
+	}
+
+	.rail [class*="_rail_foldLead"]:has([data-studio-creature]) > [class*="_rail_chevron"] {
+		display: none;
+	}
 }
 
 /* Its times read on the ground as they did on the page. */

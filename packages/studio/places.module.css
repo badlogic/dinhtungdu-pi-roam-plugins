@@ -224,3 +224,15 @@
 :root [data-main-foot] {
 	--dock-room: 8px;
 }
+
+/* The Inbox is a place of its own (`globals.ts`): the page it is drawn in keeps its sessions to itself. */
+:root[data-studio-alone] :is([data-coding-sidebar], [data-coding-splitter], [data-coding-rail-open]) {
+	display: none;
+}
+
+/* With no sidebar at its start, its page has the gap there too. */
+@media (width >= 48rem) {
+	:root[data-studio-alone] [data-coding-app] {
+		padding-inline-start: var(--studio-gap);
+	}
+}

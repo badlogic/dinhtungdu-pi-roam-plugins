@@ -76,6 +76,52 @@
 	gap: 6px;
 }
 
+/* What is no app's stands after them: its icon alone, as it is the same two on every page. */
+.global {
+	position: relative;
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 28px;
+	border-radius: var(--studio-corner);
+	color: var(--semantic-color-icon-secondary);
+	transition: color var(--studio-quick);
+}
+
+.app + .global {
+	margin-inline-start: 6px;
+}
+
+.global > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.global:is(:hover, [aria-current]) {
+	color: var(--studio-ink);
+}
+
+.global:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.dot {
+	position: absolute;
+	inset-block-start: 5px;
+	inset-inline-end: 7px;
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 50%;
+	background: var(--studio-coral);
+	box-shadow: 0 0 0 2px var(--studio-ground);
+}
+
+.mark > .dot {
+	inset-block-start: 10px;
+	inset-inline-end: 9px;
+}
+
 .needs {
 	display: inline-flex;
 	flex: none;

@@ -4,10 +4,13 @@ A simpler Pi to go around in, and a calmer one to look at.
 
 - **The apps are always there**, by name, at the top right of every page (a phone has them under the Pi mark). One press
   goes to an app, back to where you left it.
+- **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
 - **Home** is the composer and Coding's sessions: the ones that need you, the ones at work, then the rest. Cmd+J
   (Ctrl+J) goes there from anywhere, and back.
+- **The sidebar's foot is about the sidebar**: how much of a place it shows, a layer more at each press (sessions only,
+  with documents, everything), and hiding it.
 - **Needs you** shows at the top while a session has an answer you haven't seen, or failed. A press goes to the one that
   has waited longest (Cmd+Shift+J); it is gone once you have been to all of them.
 - **Every session is a creature**, drawn from its id, the same everywhere it shows: grey and asleep, walking while its

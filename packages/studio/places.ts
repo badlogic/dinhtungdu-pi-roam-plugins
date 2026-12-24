@@ -22,7 +22,9 @@ export function useApps(): {
 	const next = usePageView();
 	const page = useDrawnPage(next);
 	const [left, setLeft] = usePageSlot(LeftAt);
-	const now = page.kind === "app" ? page.app.id : undefined;
+	// The Inbox is drawn in Coding and no part of it: Coding is still where it was left.
+	const inbox = page.kind === "app" && page.piece[0] === "~inbox";
+	const now = page.kind === "app" && !inbox ? page.app.id : undefined;
 	// An address by a target's ids alone is still on its way to its full one.
 	const arrived = useRoute().kind !== "at" && page === next && now !== undefined;
 	const address = addressOf(window.location);

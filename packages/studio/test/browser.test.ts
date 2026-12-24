@@ -273,6 +273,81 @@ it("moves a session's creature from its row to the title bar and back to its row
 	}
 });
 
+it("has the Inbox and Settings to themselves, from every app", { skip: BROWSER_SKIP }, async () => {
+	for (const viewport of [DESKTOP, PHONE]) {
+		const { page, made } = await open(viewport);
+		const { browser } = page;
+		const go = async (to: string) => {
+			if (viewport === PHONE) {
+				await browser.click("[data-studio-apps]");
+				await browser.wait(`document.querySelector('${to}') !== null`);
+				await new Promise((done) => setTimeout(done, 250));
+			}
+			await browser.click(to);
+		};
+		const settings = `location.pathname.endsWith("/settings") && document.querySelector("[data-coding-app]") === null`;
+		const inbox = `location.pathname.endsWith("/~inbox") && document.documentElement.hasAttribute("data-studio-alone")`;
+		const lit = () =>
+			browser.evaluate<string[]>(
+				`[...document.querySelectorAll("[data-studio-app][aria-current], [data-studio-global][aria-current]")].map((each) => each.dataset.studioApp ?? each.dataset.studioGlobal)`,
+			);
+		try {
+			for (const from of [CodingApp, TUTOR, StudioHome]) {
+				await go(app(from));
+				await browser.wait(`new URLSearchParams(location.search).get("app") === "${from}"`);
+				await go('[data-studio-global="settings"]');
+				await browser.wait(settings);
+				if (viewport === DESKTOP) assert.deepEqual(await lit(), ["settings"]);
+				await go('[data-studio-global="inbox"]');
+				await browser.wait(inbox);
+				if (viewport === DESKTOP) assert.deepEqual(await lit(), ["inbox"]);
+				// Coding's own list and the way to it are no part of it.
+				assert.equal(
+					await browser.evaluate(
+						`[...document.querySelectorAll("[data-coding-sidebar], [data-coding-rail-open]")].some((each) => each.getBoundingClientRect().width > 0)`,
+					),
+					false,
+				);
+			}
+			// Neither is where Coding was left.
+			await go(app(CodingApp));
+			await shows(page, made.asks);
+			// Pi's own way to its Settings, inside Coding, leads to the same place; a project's stay in Coding.
+			await page.open(
+				`/at/w/${await browser.evaluate<string>(`location.pathname.split("/")[2]`)}/-/~settings?app=${CodingApp}`,
+			);
+			await browser.wait(settings);
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	}
+});
+
+it("shows more of its places a layer at a time", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(DESKTOP);
+	const { browser } = page;
+	try {
+		const state = () =>
+			browser.evaluate<string>(`document.querySelector("[data-coding-things-switch]").dataset.codingThingsSwitch`);
+		const words = () => browser.evaluate<string>(`document.querySelector("[data-coding-things-switch]").textContent`);
+		const said = { none: "Sessions only", content: "With documents", all: "Everything" } as const;
+		const next = { none: "content", content: "all", all: "none" } as const;
+		let now = (await state()) as keyof typeof next;
+		for (let turn = 0; turn < 3; turn++) {
+			assert.equal(await words(), said[now]);
+			await browser.click("[data-coding-things-switch]");
+			now = next[now];
+			await browser.wait(
+				`document.querySelector("[data-coding-things-switch]").dataset.codingThingsSwitch === "${now}"`,
+			);
+		}
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
 it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(PHONE);
 	const { browser } = page;
@@ -537,16 +612,18 @@ it("stands every row's marks in one column, and New among them", { skip: BROWSER
 					};
 				};
 				const place = list.querySelector("[data-coding-fold]").closest('[class*="_rail_line"]');
-				const settings = document.querySelector("[data-coding-pi-settings]");
+				const layers = document.querySelector("[data-coding-things-switch]");
 				return [
 					row("New", list.querySelector("[data-studio-new]"), list.querySelector("[data-coding-new-label]")),
 					row("a place", place, place.querySelector('[class*="_rail_name"]')),
-					row("Settings", settings.closest("[data-coding-rail-foot]"), settings.querySelector("span")),
+					row("the layers", layers.closest("[data-coding-rail-foot]"), layers.querySelector("span")),
 				];
 			})()`);
-			const [first, place, settings] = rows as [Row, Row, Row];
-			for (const row of [first, settings]) {
-				const { start, end, words, size, weight } = place;
+			const [first, place, layers] = rows as [Row, Row, Row];
+			for (const row of [first, layers]) {
+				const { start, words, size, weight } = place;
+				// A phone's drawer has nothing to hide it by, so nothing ends its foot.
+				const end = row === layers && viewport === PHONE ? null : place.end;
 				assert.deepEqual(
 					{ ...row, high: 0, name: "" },
 					{ start, end, words, size, weight, high: 0, name: "" },
@@ -911,7 +988,10 @@ it("finds the parts of Pi's it names by class", { skip: BROWSER_SKIP }, async ()
 			),
 			/aurora/,
 		);
-		await browser.click("[data-coding-pi-settings]");
+		const shop = await browser.evaluate<string>(
+			`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).dataset.codingRow`,
+		);
+		await page.open(`/at/w/${shop}/-/~settings?app=${CodingApp}`);
 		await browser.wait(`document.querySelector("ul[class*='_rows_list'] [class*='_rows_row']") !== null`);
 		await has('[class*="_coding_inset"]', '[class*="_rows_heading"]');
 		await browser.colorScheme("dark");

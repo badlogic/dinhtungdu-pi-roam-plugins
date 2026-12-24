@@ -10,7 +10,6 @@ import {
 	AddThing,
 	FolderIcon,
 	homePath,
-	LayersIcon,
 	Menu,
 	MoreHorizIcon,
 	navigate,
@@ -123,13 +122,6 @@ function WhoIsInside({ place }: { readonly place: WorkspaceId }) {
 	);
 }
 
-/** Which things the list shows, a turn at a time, as Pi's own switch goes round. */
-const SHOW_NEXT = {
-	none: { next: "content", words: "thingsNone" },
-	content: { next: "all", words: "thingsContent" },
-	all: { next: "none", words: "thingsAll" },
-} as const;
-
 const start = (place: WorkspaceId) => navigate(homePath(["~new", place], CodingApp));
 
 /** Whether the page is where a session begins, in no project: New's own screen. */
@@ -187,14 +179,6 @@ function New({ model }: { readonly model: RailModel }) {
 							) : null}
 							<Menu.Item closeOnClick icon={<AddIcon />} onClick={() => setAdding({ kind: undefined })}>
 								{t("newAny")}
-							</Menu.Item>
-							<Menu.Item
-								closeOnClick
-								data-coding-things-switch={model.thingsShown}
-								icon={<LayersIcon />}
-								onClick={() => model.showThings(SHOW_NEXT[model.thingsShown].next)}
-							>
-								{t(SHOW_NEXT[model.thingsShown].words)}
 							</Menu.Item>
 						</Menu.Popup>
 					</Menu.Positioner>

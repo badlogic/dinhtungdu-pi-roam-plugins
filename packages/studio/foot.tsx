@@ -1,8 +1,9 @@
-// The sidebar's foot: Settings by name, the Inbox and the sidebar's own switch. Home is the first of the apps above.
-// With the sidebar hidden, the slim column left of it keeps its sessions as their creatures, so going from one to
+// The sidebar's foot: what is about the list itself, how much of a place it shows and whether it is there at all.
+// Settings and the Inbox are no part of it (`globals.ts`), but where a host's own bar has no room for them. With the sidebar hidden, the slim column left of it keeps its sessions as their creatures, so going from one to
 // another never needs the sidebar back.
 import { IconButton, Sidebar, Tooltip } from "@earendil-works/elanor-react";
 import { DockToRightIcon, InboxIcon, SettingsIcon, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { RailFootModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { moodOf } from "./awake.ts";
 import { CreatureTile } from "./creature.tsx";
@@ -14,11 +15,26 @@ import { IN_CODING } from "./whereabouts.ts";
 
 export function StudioFoot({ model }: { readonly model: RailFootModel }) {
 	const { t } = useMessages(messages);
-	const { frame, settings, inbox } = model;
+	const { frame, things } = model;
+	const hosts = useSharedPhoneBar();
+	const settings = hosts ? model.settings : undefined;
+	const inbox = hosts ? model.inbox : undefined;
 	const collapsed = frame.kind === "sidebar" && frame.collapsed;
 	return (
 		<div className={styles.foot} data-coding-rail-foot="" data-collapsed={collapsed ? "" : undefined}>
 			{collapsed ? <Sessions /> : null}
+			{collapsed ? null : (
+				<button
+					className={styles.settings}
+					data-coding-things-switch={things.shown}
+					onClick={() => things.show(LAYERS[things.shown].next)}
+					title={t(LAYERS[things.shown].does)}
+					type="button"
+				>
+					<Layers lit={LAYERS[things.shown].lit} />
+					<span>{t(LAYERS[things.shown].shown)}</span>
+				</button>
+			)}
 			{settings === undefined ? null : (
 				<button
 					aria-label={t("settings")}
@@ -63,6 +79,24 @@ export function StudioFoot({ model }: { readonly model: RailFootModel }) {
 				</Sidebar.Trigger>
 			) : null}
 		</div>
+	);
+}
+
+/** How much of a place the list shows, a layer more at each press, and round again. */
+const LAYERS = {
+	none: { lit: 1, next: "content", shown: "shownNone", does: "thingsNone" },
+	content: { lit: 2, next: "all", shown: "shownContent", does: "thingsContent" },
+	all: { lit: 3, next: "none", shown: "shownAll", does: "thingsAll" },
+} as const;
+
+/** Three sheets, those shown lit from the top. */
+function Layers({ lit }: { readonly lit: 1 | 2 | 3 }) {
+	return (
+		<svg aria-hidden="true" className={styles.layers} data-lit={lit} viewBox="0 0 16 16">
+			<path d="M8 1.5 14.5 5 8 8.5 1.5 5z" />
+			<path d="M1.5 8 8 11.5 14.5 8" />
+			<path d="M1.5 11 8 14.5 14.5 11" />
+		</svg>
 	);
 }
 

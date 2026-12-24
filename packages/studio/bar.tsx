@@ -1,5 +1,5 @@
-// The title bar's end, the same on every page: who needs the person, the apps by name, and the account. Pi's own bar
-// draws the rest.
+// The title bar's end, the same on every page: who needs the person, the apps by name, what is no app's (`globals.ts`)
+// and the account. Pi's own bar draws the rest.
 import { IconButton } from "@earendil-works/elanor-react";
 import {
 	Apps,
@@ -27,6 +27,7 @@ import styles from "./bar.module.css";
 import { GoHome, NextWaiting } from "./commands.ts";
 import { CreatureTile } from "./creature.tsx";
 import { BeforePage, usePageKey } from "./flight.tsx";
+import { useGlobals } from "./globals.ts";
 import { messages } from "./messages.ts";
 import { useApps } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
@@ -98,10 +99,12 @@ const NAMED = 4;
 function AppTabs() {
 	const { t } = useMessages(messages);
 	const { apps, toggle } = useSwitch();
+	const globals = useGlobals();
+	const href = useLinkHref();
 	const list = useRef<HTMLElement>(null);
 	const card = useRef<HTMLSpanElement>(null);
-	const now = apps.find((app) => app.now)?.id;
-	useLifted(list, card, `${now} ${apps.length}`);
+	const now = apps.find((app) => app.now)?.id ?? globals.find((each) => each.now)?.id;
+	useLifted(list, card, `${now} ${apps.length} ${globals.length}`);
 	useCommand(GoHome, toggle);
 	return (
 		<nav
@@ -123,6 +126,20 @@ function AppTabs() {
 				>
 					<Icon />
 					<span>{title}</span>
+				</a>
+			))}
+			{globals.map(({ id, title, label, waiting, Icon, path, now }) => (
+				<a
+					aria-current={now ? "page" : undefined}
+					aria-label={label}
+					className={styles.global}
+					data-studio-global={id}
+					href={href(path)}
+					key={id}
+					title={title}
+				>
+					<Icon />
+					{waiting > 0 ? <span aria-hidden="true" className={styles.dot} data-studio-waiting={waiting} /> : null}
 				</a>
 			))}
 		</nav>
@@ -155,6 +172,8 @@ function AppMenu() {
 	const { t } = useMessages(messages);
 	const popup = usePopup();
 	const { apps, toggle } = useSwitch();
+	const globals = useGlobals();
+	const waiting = globals.some((each) => each.waiting > 0);
 	const me = useMe();
 	const account = useModalRouteHref();
 	useCommand(GoHome, toggle);
@@ -166,6 +185,7 @@ function AppMenu() {
 				}
 			>
 				<PiMark size={20} />
+				{waiting ? <span aria-hidden="true" className={styles.dot} /> : null}
 			</Menu.Trigger>
 			<Menu.Portal>
 				<Menu.Positioner align="end" sideOffset={6}>
@@ -176,6 +196,23 @@ function AppMenu() {
 								closeOnClick
 								data-studio-app={id}
 								endAdornment={now ? <CheckIcon /> : undefined}
+								icon={<Icon />}
+								key={id}
+								onClick={() => {
+									if (!now) navigate(path);
+								}}
+							>
+								{title}
+							</Menu.Item>
+						))}
+						{globals.length > 0 ? <Menu.Separator /> : null}
+						{globals.map(({ id, title, label, waiting, Icon, path, now }) => (
+							<Menu.Item
+								aria-current={now ? "page" : undefined}
+								aria-label={label}
+								closeOnClick
+								data-studio-global={id}
+								endAdornment={now ? <CheckIcon /> : waiting > 0 ? waiting : undefined}
 								icon={<Icon />}
 								key={id}
 								onClick={() => {
