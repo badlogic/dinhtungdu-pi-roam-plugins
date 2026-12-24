@@ -153,6 +153,15 @@ it("goes round Pi by its apps and by what needs the person, on a desktop", { ski
 		// With the sidebar hidden the sessions stay a press away.
 		await browser.click("[data-coding-rail-collapse]");
 		await browser.wait(`document.querySelector('[data-studio-slim-session="${made.asks}"][aria-current]') !== null`);
+		// All of the slim column stands in the middle of its room, from the window's edge to the pane.
+		const off = await browser.evaluate<number[]>(`(() => {
+			const middle = document.querySelector("[data-pane-body]").getBoundingClientRect().left / 2;
+			const column = document.querySelector("[data-coding-sidebar]");
+			return [...column.querySelectorAll("[data-coding-compact-top] button, [data-studio-slim-session], [data-coding-rail-collapse]")]
+				.map((each) => each.getBoundingClientRect())
+				.map(({ left, right }) => (left + right) / 2 - middle);
+		})()`);
+		assert.ok(off.length >= 4 && off.every((each) => Math.abs(each) < 0.6), `off the middle by ${off}`);
 		await browser.click(`[data-studio-slim-session="${made.quiet}"]`);
 		await shows(page, made.quiet);
 		await named(page, "Compare desks");
