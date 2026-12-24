@@ -1,4 +1,5 @@
-// A topic: its ring, Begin or Continue, each skill with its level and next review, and the latest graded answers.
+// A topic: its ring, Begin or Continue, each skill with its level and next review, and the latest
+// graded answers. The tutor's notes to itself (`topic.notes`) are its memory, not for the learner: they don't show.
 import { Heading, Text } from "@earendil-works/elanor-react";
 import { type ThingViewProps, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { Answer, TopicKind } from "./contract.ts";
@@ -38,28 +39,18 @@ export function TopicScreen({ held, thing, workspace }: ThingViewProps<typeof To
 				</div>
 			</div>
 			{topic.skills.length === 0 ? <Text>{t("noSkills")}</Text> : <SkillList topic={topic} />}
-			{topic.notes !== "" && (
+			{latest.length > 0 && (
 				<section className={styles.section}>
 					<Heading level={2} size={5}>
-						{t("notes")}
+						{t("answers")}
 					</Heading>
-					<p className={styles.said}>{topic.notes}</p>
-				</section>
-			)}
-			<section className={styles.section}>
-				<Heading level={2} size={5}>
-					{t("answers")}
-				</Heading>
-				{latest.length === 0 ? (
-					<Text>{t("noAnswers")}</Text>
-				) : (
 					<ul className={styles.list}>
 						{latest.map((answer) => (
 							<AnswerRow key={`${answer.at}/${answer.skill}`} answer={answer} />
 						))}
 					</ul>
-				)}
-			</section>
+				</section>
+			)}
 		</div>
 	);
 }

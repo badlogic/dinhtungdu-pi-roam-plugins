@@ -3,7 +3,7 @@
 // `markup`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -107,6 +107,8 @@ it(
 				for (let i = 0; i < 3; i++) await tools[T + "record"]({ topic, answer });
 				await tools[T + "place"]({ topic });
 			} else {
+				await markup('create "Wrong one"', ${JSON.stringify(body)});
+				await tools[T + "ask"]({ topic, note: file.replace("System design", "Wrong one"), question: "" });
 				await markup('create "System design"', ${JSON.stringify(body)});
 				await tools[T + "ask"]({ topic, note: file, question: ${JSON.stringify(FIRST)} });
 			}`;
@@ -160,6 +162,8 @@ it(
 			await browser.wait(`document.querySelector('[data-tutor-note="kept"]') !== null`);
 			assert.ok((await readFile(file, "utf8")).includes("every checkout is slow"), "the learner's words stay");
 			await shot("note-answered");
+
+			assert.deepEqual(await readdir(join(vault, ".agents/learning")), ["System design.json"]);
 
 			// The learning record is beside the notes, and neither the answer nor the keeper's own grading starts it again.
 			const answers = async () =>

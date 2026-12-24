@@ -39,8 +39,6 @@ export const messages = tutorPlugin.messages({
 		ring: (percent: number) => `${percent}% of the way to the target`,
 		noSkills: "The tutor splits the topic into skills when you begin.",
 		answers: "Latest answers",
-		noAnswers: "No answers yet.",
-		notes: "Tutor's notes",
 		kept: (note: string) => `In your notes: ${note}`,
 		noteDue: "Your note updates when you pause.",
 		noteWriting: "Updating your note…",

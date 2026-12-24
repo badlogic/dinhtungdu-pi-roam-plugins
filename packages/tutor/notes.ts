@@ -1,7 +1,7 @@
 // The learner's note on disk: watched for an answer under its open question, brought up to date at the learner's pauses
 // (by its keeper), and a copy of the learning record beside the notes, so the progress is theirs without this plugin.
 import { createHash } from "node:crypto";
-import { access, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import {
 	type Ctx,
@@ -136,6 +136,12 @@ export async function exportRecord(path: string, { topic, log }: Stored): Promis
 	const { notes, ...rest } = topic;
 	await writeFile(`${file}.tmp`, `${JSON.stringify({ ...rest, tutorNotes: notes, answers: log }, null, "\t")}\n`);
 	await rename(`${file}.tmp`, file);
+}
+
+/** Removes the learning record of the note at `path`, which its topic left for another note. */
+export async function dropRecord(path: string): Promise<void> {
+	const root = await notesFolder(dirname(path));
+	if (root !== undefined) await rm(join(root, ".agents", "learning", `${nameOfNote(path)}.json`), { force: true });
 }
 
 /** The notes folder `at` is in: the nearest one upward that a notes app marked. */

@@ -12,7 +12,7 @@ import { thingServer, workspaceServer } from "@earendil-works/pi-roam/v1/server"
 import { type NoteState, TopicKind, TutorApp, TutorSpace } from "./contract.ts";
 import { notesCommand, serveKeeper } from "./keeper.ts";
 import { type Keeping, NoteStore, serveNoteStore } from "./note-store.ts";
-import { exportRecord, lookAt, nameOfNote, PAUSE, serveNoteWatch, TAKES } from "./notes.ts";
+import { dropRecord, exportRecord, lookAt, nameOfNote, PAUSE, serveNoteWatch, TAKES } from "./notes.ts";
 import { answered, emptyTopic, LOG_MAX, placed, planned, RuleError } from "./rules.ts";
 import { Sitting, serveSitting } from "./sitting.ts";
 import { TEACHING } from "./teaching.ts";
@@ -133,6 +133,10 @@ export default defineFacet((host) => {
 					});
 					await store.link({ ...row, path: note, question, seen }, ctx);
 					await store.done({ topic: thing }, ctx);
+					if (row.path !== "" && row.path !== note)
+						await dropRecord(row.path).catch((error: unknown) =>
+							reportError("tutor: removing an old record", error),
+						);
 					await record(note, stored.value.value);
 					return {};
 				},

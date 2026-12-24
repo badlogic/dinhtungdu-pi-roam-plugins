@@ -92,8 +92,14 @@ it("lists the topics with their stage, and Begin starts studying", async () => {
 it("shows a topic's skills and answers live, and no button without Study", async () => {
 	await open(`/w/${pi}/${space}/t/${topic}?view=${TopicView}`);
 	await page.screen.findByText("Curiosity");
+	assert.ok(page.screen.queryByText("Latest answers") === null, "nothing empty");
 	const next = planned(emptyTopic("Curiosity"), ["Waves", "Spin"]);
-	state.set({ ...next, placed: true, skills: next.skills.map((skill) => ({ ...skill, level: 2 })) });
+	state.set({
+		...next,
+		notes: "Asked Q1 in chat.",
+		placed: true,
+		skills: next.skills.map((skill) => ({ ...skill, level: 2 })),
+	});
 	log.set([
 		{
 			at: 1,
@@ -111,6 +117,7 @@ it("shows a topic's skills and answers live, and no button without Study", async
 	]);
 	await page.screen.findByRole("img", { name: "50% of the way to the target" });
 	await page.screen.findByText("What waves?");
+	assert.ok(page.screen.queryByText("Asked Q1 in chat.") === null, "the tutor's memory is its own");
 	await page.screen.findByRole("button", { name: "Continue" });
 	page.behavior.setTicks(topic, ["read"]);
 	await waitFor(() => assert.ok(page.screen.queryByRole("button", { name: "Continue" }) === null));
