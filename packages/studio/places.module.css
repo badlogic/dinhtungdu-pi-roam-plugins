@@ -236,3 +236,28 @@
 		padding-inline-start: var(--studio-gap);
 	}
 }
+
+/*
+ * A view beside the conversation, on a phone. Pi gives it the whole screen and leaves its room to it, which most
+ * don't take: their words stood on the screen's edge. Each has the page's margin, any plugin's too; what is there to
+ * fill the screen (a terminal, a board, a page in a frame) still does.
+ */
+@media (width < 48rem) {
+	:root [class*="_coding_stripView"] > [data-coding-view],
+	:root [class*="_coding_stripView"] [class*="_coding_areaView"] {
+		padding-inline: 16px;
+	}
+
+	:root
+		[class*="_coding_stripView"]
+		[data-coding-view]:has([data-terminals-pane], [data-canvas], [data-html-widgets-view], [data-main-foot]) {
+		padding-inline: 0;
+	}
+
+	/* Rows stand out of it by their own words' room, as they do in Settings. */
+	:root [class*="_coding_stripView"] [data-coding-view] ul[class*="_rows_list"] {
+		inline-size: calc(100% + 16px);
+		max-inline-size: none;
+		margin-inline: -8px;
+	}
+}

@@ -553,6 +553,44 @@ it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () =>
 	}
 });
 
+it(
+	"gives a view beside the conversation the page's margin on a phone, but what fills it",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const { page } = await open(PHONE);
+		const { browser } = page;
+		/** Opens `name` from the session's own list, and says how far its first words stand from the screen's side. */
+		const margin = async (name: string, is: string) => {
+			await browser.click("[data-studio-title]");
+			const entry = `[...document.querySelectorAll('[data-things-row-sheet] [class*="_rows_row"]')].find((row) => row.textContent === "${name}")`;
+			await browser.wait(`${entry} !== undefined`);
+			await new Promise((done) => setTimeout(done, 500));
+			await browser.evaluate(`${entry}.click()`);
+			await browser.wait(`document.querySelector('[data-coding-view] ${is}') !== null`);
+			await new Promise((done) => setTimeout(done, 600));
+			return browser.evaluate<number>(`(() => {
+			const view = document.querySelector('[data-coding-view] ${is}').closest("[data-coding-view]");
+			return Number.parseFloat(getComputedStyle(view).paddingLeft);
+		})()`);
+		};
+		try {
+			await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+			// Any view: Pi leaves its room to it, and Changes, a document and most plugins' take none.
+			assert.equal(await margin("Changes", "*"), 16);
+			assert.equal(await margin("Files", '[class*="_rows_list"]'), 16);
+			// Its rows stand out of the margin, off the screen's edge all the same.
+			const rows = await browser.evaluate<number[]>(
+				`(() => { const { left, right } = document.querySelector('[data-coding-view] [class*="_rows_list"]').getBoundingClientRect(); return [left, innerWidth - right].map(Math.round); })()`,
+			);
+			assert.deepEqual(rows, [8, 8]);
+			assert.equal(await margin("Terminals", "[data-terminals-pane]"), 0);
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	},
+);
+
 it("keeps the session's name in its place, whatever is opened below it", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(DESKTOP);
 	const { browser } = page;

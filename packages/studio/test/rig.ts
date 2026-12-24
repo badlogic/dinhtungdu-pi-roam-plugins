@@ -1,11 +1,14 @@
 // A Pi with work in it, held open to look at: `node … test/rig.ts` starts a test server and a headless browser and takes
 // orders over HTTP (RIG_PORT). Not a test.
+
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
@@ -38,6 +41,13 @@ await writeFile(
 );
 await writeFile(`${FOLDER}/package.json`, `{ "name": "storefront", "scripts": { "test": "vitest" } }\n`);
 await writeFile(`${FOLDER}/README.md`, "# Storefront\n\nThe shop.\n");
+// A repository with something changed, for the Changes view.
+const git = (...args: string[]) =>
+	promisify(execFile)("git", ["-C", FOLDER, "-c", "user.name=Rig", "-c", "user.email=rig@example.com", ...args]);
+await git("init", "-q");
+await git("add", ".");
+await git("commit", "-q", "--allow-empty", "-m", "The shop");
+await writeFile(`${FOLDER}/README.md`, "# Storefront\n\nThe shop, with Apple Pay.\n");
 
 const ANSWER = `The flicker comes from the backdrop, which paints **one frame** before the drawer does.
 
