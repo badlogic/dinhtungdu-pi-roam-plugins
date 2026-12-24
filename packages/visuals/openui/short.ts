@@ -166,6 +166,16 @@ const everywhere = ["Card.children", "TabItem.content", "SectionItem.content"];
 
 export const SHORT = {
 	components: {
+		// Pi's page shows no pictures from the web.
+		remove: [
+			"Image",
+			"ImageBlock",
+			"ImageGallery",
+			"ImageText",
+			"ImageTextLarge",
+			"VisualCardBlock",
+			"VisualCardItem",
+		],
 		add: [
 			Fact,
 			Choice,

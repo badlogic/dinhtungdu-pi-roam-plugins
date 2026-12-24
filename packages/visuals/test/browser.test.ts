@@ -18,13 +18,12 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
-import { EXAMPLES } from "../guide.ts";
+import { ANSWERS } from "./answers.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const BOX = "[data-coding-session] [data-message]";
 const SEND = "[data-coding-session] [data-composer-send]";
-/** An example of the guide's as the answer a model would write. */
-const answer = (at: number) => (EXAMPLES[at] as string).replace(/^Example.*\n\n/, "");
+const answer = (at: number) => ANSWERS[at] as string;
 const drawings = `[...document.querySelectorAll("[data-tung-drawing]")]`;
 const button = (text: string) =>
 	`[...document.querySelectorAll("[data-tung-drawing] button")].findLast((one) => one.textContent.trim() === ${JSON.stringify(text)})`;
@@ -53,6 +52,7 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 			answer(1),
 			answer(2),
 			answer(3),
+			answer(5),
 			"Plain code stays code:\n\n```ts\nconst root = 1;\n```\n\nAnd one that can't be drawn:\n\n```openui-lang\nroot = Card(\n```",
 		];
 		const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
@@ -101,6 +101,23 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 			`${mine}.includes("File format: PDF") && ${mine}.includes("What to include: Orders, Refunds")`,
 		);
 
+		// Sent, the form folds to what it said; it opens again as it was, and can be left as sent.
+		const fold = `${drawings}[1].querySelector("[data-tung-sent]")`;
+		const formShows = `${drawings}[1].querySelector("[role=form]").checkVisibility()`;
+		await browser.wait(`${fold} !== null && !${formShows}`);
+		assert.match(await browser.evaluate(`${fold}.innerText`), /Build the export[\s\S]*PDF[\s\S]*Orders, Refunds/);
+		await browser.evaluate(`${drawings}[1].scrollIntoView({ block: "center" })`);
+		await shot("folded");
+		const inFold = (text: string) =>
+			browser.evaluate(
+				`[...${drawings}[1].querySelectorAll("button")].find((one) => one.textContent.trim() === ${JSON.stringify(text)}).click()`,
+			);
+		await inFold("Revise");
+		await browser.wait(`${formShows} && ${fold} === null`);
+		await shot("revising");
+		await inFold("Keep what I sent");
+		await browser.wait(`!${formShows} && ${fold} !== null`);
+
 		// Figures with their totals worked out, on a phone too and in the dark.
 		await browser.wait(`${drawings}.length === 3 && ${drawings}[2].innerText.includes("$23.4")`);
 		await browser.wait(`${drawings}[2].querySelector("svg") !== null`);
@@ -120,17 +137,36 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 			`(() => { const last = [...document.querySelectorAll('[data-transcript-answer="final"]')].at(-1).getBoundingClientRect(); return last.bottom > 0 && last.bottom <= innerHeight; })()`,
 		);
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+		// Still folded after a reload, with what was filled in: revised and sent again, the last one shows.
+		await browser.wait(`${fold} !== null && !${formShows}`);
+		await inFold("Revise");
+		await pick("Customers");
+		await browser.evaluate(`${button("Build the export")}.click()`);
+		await browser.wait(`${fold}?.innerText.includes("Orders, Refunds, Customers") === true && !${formShows}`);
+		assert.match(await browser.evaluate(`${fold}.innerText`), /PDF/, "kept over the reload");
+		await browser.wait(`${drawings}.at(-1).innerText.includes("Was 9 s")`);
 		await shot("phone");
 		await browser.evaluate(`document.documentElement.dataset.colorScheme = "dark"`);
 		await shot("phone-dark");
 		await browser.evaluate("delete document.documentElement.dataset.colorScheme");
 		await browser.size(DESKTOP);
 
-		// Work finished: fact cards and tabs.
-		await browser.type(BOX, "Did it work?");
+		// A calculator follows its slider, with nothing asked.
+		await browser.type(BOX, "What if I add seats?");
 		await browser.click(SEND);
-		await browser.wait(`${drawings}.at(-1).innerText.includes("Was 9 s")`);
-		await shot("report");
+		await browser.wait(`${drawings}.at(-1).innerText.includes("$75")`);
+		await browser.wait(`${drawings}.at(-1).dataset.tungDrawing === "done"`);
+		await browser.evaluate(`${drawings}.at(-1).querySelector("[role=slider]").focus()`);
+		await browser.call("Input.dispatchKeyEvent", {
+			type: "keyDown",
+			key: "End",
+			code: "End",
+			windowsVirtualKeyCode: 35,
+		});
+		await browser.wait(
+			`${drawings}.at(-1).innerText.includes("$450") && ${drawings}.at(-1).innerText.includes("Over budget by $150")`,
+		);
+		await shot("calculator");
 
 		// Code is code, and a drawing that can't be drawn shows what was written.
 		await browser.type(BOX, "And code?");

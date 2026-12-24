@@ -41,3 +41,63 @@
 .drawing [class~="openui-composite-card__footer"] button {
 	justify-content: center;
 }
+
+/* A form that was sent folds to what it said. */
+.drawing[data-tung-folded] [role="form"] {
+	/* biome-ignore lint/complexity/noImportantStyles: over the form's own inline display. */
+	display: none !important;
+}
+
+.sent {
+	border: 1px solid color-mix(in srgb, var(--semantic-color-text-primary) 10%, transparent);
+	border-radius: 14px;
+	padding: 6px 8px 6px 14px;
+}
+
+.sent header {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	min-block-size: 36px;
+}
+
+.sent header svg {
+	color: var(--openui-text-success-primary);
+	flex: none;
+}
+
+.sent strong {
+	flex: 1;
+	font-weight: 600;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.sent dl {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding-block: 2px 8px;
+}
+
+.sent dl div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+}
+
+.sent dt {
+	color: var(--semantic-color-text-secondary);
+	flex: 0 0 11rem;
+}
+
+.sent dd {
+	flex: 1 1 12rem;
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.keep {
+	margin-block-start: 8px;
+}

@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createParser } from "@openuidev/lang-core";
-import { EXAMPLES } from "../guide.ts";
 import { chatLibrary } from "../openui/chat.ts";
 import { PROMPT } from "../openui/prompt.ts";
-import { kindOf, saidBy, webAddress } from "../source.ts";
+import { kindOf, replyIn, saidBy, webAddress } from "../source.ts";
+import { ANSWERS } from "./answers.ts";
 
 it("tells a drawing from code, also while its first line is written", () => {
 	assert.equal(kindOf("root = Card([a])\na = TextContent()", false), "drawing");
@@ -36,18 +36,33 @@ it("opens the web's addresses alone", () => {
 		assert.equal(webAddress(url), undefined);
 });
 
-it("never asks the agent for made-up data", () => {
-	assert.doesNotMatch(PROMPT, /plausible/);
-	assert.match(PROMPT, /Never make up figures/);
-});
-
-it("shows the agent examples that can be drawn whole", () => {
+it("shows the agent only what can be drawn whole", () => {
 	const parser = createParser(chatLibrary.toJSONSchema(), chatLibrary.root);
-	for (const example of EXAMPLES) {
-		const code = /```openui-lang\n([\s\S]*?)\n```/.exec(example)?.[1];
-		assert.ok(code !== undefined, example);
+	const blocks = [...`${PROMPT}\n${ANSWERS.join("\n")}`.matchAll(/```openui-lang\n([\s\S]*?)\n```/g)];
+	assert.equal(blocks.length, 2 + ANSWERS.length);
+	for (const [example, code = ""] of blocks) {
 		const { root, meta } = parser.parse(code);
 		assert.ok(root !== null, example);
 		assert.deepEqual([meta.errors, meta.unresolved, meta.orphaned], [[], [], []], example);
 	}
+});
+
+it("knows a form's reply by the words of the message", () => {
+	const form = `root = Card([f, Ask(["Something else"])])
+f = Form("export", go, [a, b])
+a = FormControl("Format", Chips("File format", "single", [ChipItem("PDF", "PDF")]))
+b = FormControl("Note", TextArea("Note"))
+go = Buttons([Button("Build it"), Button("You decide", null, "secondary")])`;
+	const said = saidBy("Build it", { "File format": { value: "PDF" }, Note: { value: "Short\nand plain" } });
+	assert.deepEqual(replyIn(form, said), {
+		said: "Build it",
+		fields: [
+			["File format", "PDF"],
+			["Note", "Short\nand plain"],
+		],
+	});
+	assert.deepEqual(replyIn(form, "You decide"), { said: "You decide", fields: [] });
+	assert.equal(replyIn(form, "Something else"), undefined);
+	assert.equal(replyIn(form, "Build it all again, please"), undefined);
+	assert.equal(replyIn('root = Card([Ask(["Build it"])])', "Build it"), undefined);
 });

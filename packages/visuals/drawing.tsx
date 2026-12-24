@@ -1,16 +1,18 @@
 // A drawing in the agent's answer: OpenUI's whole chat library over the block's text, and the person's presses sent as
 // their message.
+import { Button } from "@earendil-works/elanor-react";
 import { type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ActionEvent, ParseResult } from "@openuidev/react-lang";
 import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { fill, filledIn } from "./filled.ts";
 import { messages } from "./messages.ts";
 import { BuiltinActionType, chatLibrary, Renderer, ThemeProvider } from "./openui/library.js";
 import { type Place, usePlaces } from "./places.ts";
-import { saidBy, webAddress } from "./source.ts";
+import { type Reply, replyIn, saidBy, webAddress } from "./source.ts";
 import { DARK, LIGHT } from "./theme.ts";
 import styles from "./visuals.module.css";
 
@@ -25,10 +27,6 @@ export function Drawings() {
 		</ThemeProvider>
 	);
 }
-
-/** What was filled in, by drawing: a row scrolled out of sight is taken off the page, and comes back as it was left. */
-const filled = new Map<string, Record<string, unknown>>();
-const FILLED_MAX = 200;
 
 const NO_READ = [] as const;
 
@@ -48,14 +46,21 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 	const [empty, setEmpty] = useState(false);
 	const drawn = useRef<HTMLDivElement>(null);
 	const key = `${session}/${conversation}/${code}`;
-	const [initial] = useState(() => filled.get(key));
+	const [initial] = useState(() => filledIn(key));
 	// Nothing came of what was written: the block shows as it is.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: looked at again as the code changes.
 	useLayoutEffect(() => {
 		const nothing = drawn.current?.textContent === "" && drawn.current.querySelector("svg, input, textarea") === null;
 		block.dataset.tungVisual = !writing && (empty || nothing) ? "failed" : "drawn";
 	}, [block, code, empty, writing]);
-	const press = (event: ActionEvent) => {
+	// Folded once sent: at once here, and by the message in the conversation from then on.
+	const [justSent, setJustSent] = useState<Reply>();
+	const [revising, setRevising] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the conversation's own word, once it is there, is the newer.
+	useLayoutEffect(() => setJustSent(undefined), [place.reply]);
+	const reply = justSent ?? place.reply;
+	const folded = reply !== undefined && !revising;
+	const press = async (event: ActionEvent) => {
 		if (event.type === BuiltinActionType.OpenUrl) {
 			const url = webAddress(event.params?.url);
 			if (url !== undefined) window.open(url, "_blank", "noopener,noreferrer");
@@ -66,10 +71,20 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 		if (send === undefined) return;
 		const form = event.formName === undefined ? undefined : event.formState?.[event.formName];
 		const text = saidBy(event.humanFriendlyMessage, form);
-		void action.run((ctx) => send.submit({ parts: [text], whenBusy: "steer", requestId: uuidv7() }, ctx));
+		const done = await action.run((ctx) =>
+			send.submit({ parts: [text], whenBusy: "steer", requestId: uuidv7() }, ctx),
+		);
+		if (done.kind !== "done" || event.formName === undefined) return;
+		setJustSent(replyIn(code, text));
+		setRevising(false);
 	};
 	return (
-		<div className={styles.drawing} data-tung-drawing={writing ? "writing" : "done"} ref={drawn}>
+		<div
+			className={styles.drawing}
+			data-tung-drawing={writing ? "writing" : "done"}
+			data-tung-folded={folded ? "" : undefined}
+			ref={drawn}
+		>
 			<Renderer
 				isStreaming={writing}
 				library={chatLibrary}
@@ -77,18 +92,49 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 				// What it couldn't draw it leaves out; with nothing left the source shows.
 				onError={() => {}}
 				onParseResult={(result: ParseResult | null) => setEmpty(result?.root == null)}
-				onStateUpdate={(state) => {
-					filled.delete(key);
-					filled.set(key, state);
-					if (filled.size > FILLED_MAX) filled.delete(filled.keys().next().value as string);
-				}}
+				onStateUpdate={(state) => fill(key, state)}
 				response={code}
 				{...(initial === undefined ? {} : { initialState: initial })}
 			/>
+			{folded ? (
+				<Sent reply={reply} revise={() => setRevising(true)} />
+			) : revising ? (
+				<div className={styles.keep}>
+					<Button onClick={() => setRevising(false)} hierarchy="tertiary">
+						{t("keepSent")}
+					</Button>
+				</div>
+			) : null}
 			<ErrorLine text={refused ? t("cannotSend") : action.error} />
 		</div>
 	);
 });
+
+/** What a form was sent with, in its place. */
+function Sent({ reply, revise }: { readonly reply: Reply; readonly revise: () => void }) {
+	const { t } = useMessages(messages);
+	return (
+		<section aria-label={t("sent")} className={styles.sent} data-tung-sent="">
+			<header>
+				<CheckIcon />
+				<strong>{reply.said}</strong>
+				<Button onClick={revise} hierarchy="tertiary">
+					{t("revise")}
+				</Button>
+			</header>
+			{reply.fields.length === 0 ? null : (
+				<dl>
+					{reply.fields.map(([name, value]) => (
+						<div key={name}>
+							<dt>{name}</dt>
+							<dd>{value}</dd>
+						</div>
+					))}
+				</dl>
+			)}
+		</section>
+	);
+}
 
 const dark = () => matchMedia("(prefers-color-scheme: dark)");
 

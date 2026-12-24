@@ -3,7 +3,7 @@
 // the block is there as it was written.
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { kindOf } from "./source.ts";
+import { kindOf, type Reply, replyIn } from "./source.ts";
 
 /** A block to draw, and where. */
 export type Place = {
@@ -13,6 +13,8 @@ export type Place = {
 	readonly code: string;
 	/** Its answer still writes it. */
 	readonly writing: boolean;
+	/** What its form was last answered with, by a message further down the conversation. */
+	readonly reply: Reply | undefined;
 	readonly conversation: string;
 	readonly session: string | undefined;
 };
@@ -41,6 +43,7 @@ export function usePlaces(): readonly Place[] {
 		const look = () => {
 			let changed = false;
 			const seen = new Set<HTMLElement>();
+			const messages = [...document.querySelectorAll<HTMLElement>("[data-transcript-user]")];
 			for (const block of document.querySelectorAll<HTMLElement>(BLOCKS)) {
 				const code = block.querySelector("pre code");
 				const transcript = block.closest<HTMLElement>("[data-transcript]");
@@ -61,7 +64,8 @@ export function usePlaces(): readonly Place[] {
 				}
 				seen.add(block);
 				const before = known.get(block);
-				if (before?.code === text && before.writing === writing) continue;
+				const reply = writing ? undefined : answered(block, transcript, text, messages);
+				if (before?.code === text && before.writing === writing && same(before.reply, reply)) continue;
 				let host = before?.host;
 				if (host === undefined) {
 					host = document.createElement("div");
@@ -75,6 +79,7 @@ export function usePlaces(): readonly Place[] {
 					block,
 					code: text,
 					writing,
+					reply,
 					conversation: transcript.dataset.transcript ?? "",
 					session: sessionOf(block),
 				});
@@ -109,6 +114,25 @@ export function usePlaces(): readonly Place[] {
 	}, []);
 	return places;
 }
+
+/** The last of `messages` after `block`, in its transcript, that answers the form it draws. */
+function answered(
+	block: HTMLElement,
+	transcript: HTMLElement,
+	code: string,
+	messages: readonly HTMLElement[],
+): Reply | undefined {
+	if (!code.includes("Form(")) return undefined;
+	for (const message of messages.toReversed()) {
+		if (!(block.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING)) return undefined;
+		if (!transcript.contains(message)) continue;
+		const reply = replyIn(code, message.textContent ?? "");
+		if (reply !== undefined) return reply;
+	}
+	return undefined;
+}
+
+const same = (a: Reply | undefined, b: Reply | undefined) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /** Tells every element with words in `host` its own colour, again when its look changes (see `visuals.module.css`). */
 function keepInk(host: HTMLElement, inked: WeakMap<Element, string>): void {

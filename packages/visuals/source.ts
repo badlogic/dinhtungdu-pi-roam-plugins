@@ -21,6 +21,44 @@ export function saidBy(message: string, form: unknown): string {
 	return lines.length === 0 ? message : `${message}\n\n${lines.join("\n")}`;
 }
 
+/** What a sent form said: the button's words, and each field with its value. */
+export type Reply = { readonly said: string; readonly fields: readonly (readonly [name: string, value: string])[] };
+
+/**
+ * The reply message `text` is to the form drawn from `code`; `undefined` where it isn't one. Read from the conversation,
+ * so a form is known to be sent after a reload and on every device: its first line is a button's words and the lines
+ * after it name its fields, as `saidBy` wrote them.
+ */
+export function replyIn(code: string, text: string): Reply | undefined {
+	if (!code.includes("Form(")) return undefined;
+	const [first = "", ...rest] = text.trim().split("\n");
+	const words = new Set<string>();
+	for (const [quoted] of code.matchAll(/"(?:[^"\\\n]|\\.)*"/g)) {
+		try {
+			words.add(JSON.parse(quoted));
+		} catch {
+			// Not whole, or no JSON string: no button's words.
+		}
+	}
+	// Someone else's message has their name before its words.
+	const said = [...words].filter((one) => one !== "" && first.endsWith(one)).sort((a, b) => b.length - a.length)[0];
+	if (said === undefined) return undefined;
+	const names = [...words].sort((a, b) => b.length - a.length);
+	const fields: [string, string][] = [];
+	for (const line of rest) {
+		const name = names.find((one) => one !== "" && line.startsWith(`- ${one}: `));
+		const last = fields.at(-1);
+		if (name !== undefined) fields.push([name, line.slice(name.length + 4)]);
+		// A longer text goes on in lines of its own.
+		else if (last !== undefined) last[1] += `\n${line}`;
+	}
+	// With nothing filled in, only a button's own words tell; other parts' presses are no answer to the form.
+	const isButton = [`Button(${JSON.stringify(said)}`, `@ToAssistant(${JSON.stringify(said)}`].some((call) =>
+		code.includes(call),
+	);
+	return fields.length > 0 || isButton ? { said, fields } : undefined;
+}
+
 /** A field's value, which OpenUI keeps beside its component's name. */
 function kept(field: unknown): unknown {
 	return typeof field === "object" && field !== null && "value" in field ? field.value : field;

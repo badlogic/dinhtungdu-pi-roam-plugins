@@ -9,3 +9,6 @@
 - A drawn answer is the default, with a layout for what it is: fact cards for work finished, a card for each option, steps for a plan.
 - Short parts of our own (`Facts`, `Choices`, `Ideas`, `Ask`) draw OpenUI's cards from a line each, so an answer takes no longer than one in words. Details come when they are asked for.
 - Charts have Pi's colours, light and dark.
+- A form folds to what it said once sent, and can be revised.
+- Calculators: numbers that follow as their inputs change.
+- What the agent is told is one page, a quarter of what it was.

@@ -3,9 +3,8 @@
 // installs none of OpenUI's packages; React stays the page's own.
 import { readFileSync, writeFileSync } from "node:fs";
 import { defaultDarkTheme, defaultLightTheme } from "@openuidev/react-ui";
-import { openuiChatAdditionalRules } from "@openuidev/react-ui/genui-lib";
 import { build, type Plugin } from "esbuild";
-import { EXAMPLES, GUIDE, RULES } from "../guide.ts";
+import { guide } from "../guide.ts";
 import { THEME } from "../theme.ts";
 import { chatLibrary } from "./chat.ts";
 
@@ -76,21 +75,18 @@ for (const [key, value] of Object.entries({ ...defaultLightTheme, ...THEME })) {
 }
 writeFileSync(here("library.css"), `:root:root{${tokens.join(";")}}\n`, { flag: "a" });
 
-// OpenUI's rules are for demos too: made-up data, and more under every answer than anyone asked for.
-const theirs = openuiChatAdditionalRules.filter(
-	(rule) =>
-		!/plausible data|^Use FollowUpBlock at the END|^Use SectionBlock to group long|^Use ListBlock when presenting/.test(
-			rule,
-		),
-);
-if (theirs.length !== openuiChatAdditionalRules.length - 4) throw new Error("OpenUI's rules changed: read them again");
-const prompt = chatLibrary.prompt({
-	preamble: GUIDE,
-	bindings: true,
-	additionalRules: [...theirs, ...RULES],
-	examples: [...EXAMPLES],
-});
+// The signatures alone, each type that is long and said often under a name of its own.
+const { components } = chatLibrary.toSpec();
+const parts = Object.values(components)
+	.map(({ signature }) =>
+		signature
+			.replace(/\((?:\w+ \| )*TextContent \| MarkDownRenderer[^)]*\)/g, "Part")
+			.replace(/\{required\?: boolean[^}]*\}/g, "Rules")
+			.replace(/\$binding<[^<>]*(?:<[^<>]*>)?[^<>]*>/g, "$x")
+			.replace(/ActionExpression/g, "Action"),
+	)
+	.join("\n");
 writeFileSync(
 	here("prompt.ts"),
-	`// Made by make.ts: never edited by hand.\nexport const PROMPT = ${JSON.stringify(prompt)};\n`,
+	`// Made by make.ts: never edited by hand.\nexport const PROMPT = ${JSON.stringify(guide(parts))};\n`,
 );
