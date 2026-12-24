@@ -1,4 +1,5 @@
-// The replies above the message box: a press sends one as the pill says it; with Alt it goes into the box to edit.
+// The replies above the message box: a press sends one as the pill says it, a hold writes it into the box to
+// edit, and so does a mouse's press on the arrow, a pencil while the mouse is on it.
 import { Chip } from "@earendil-works/elanor-react";
 import { type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -6,13 +7,15 @@ import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type Access,
 	ArrowUpwardIcon,
+	EditIcon,
 	ErrorLine,
 	useAction,
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from "react";
+import { focusAboveKeyboard } from "./above-keyboard.ts";
 import { Replies } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./pills.module.css";
@@ -52,20 +55,19 @@ function Pills({
 	const { t } = useMessages(messages);
 	const action = useAction(send);
 	const [sent, setSent] = useState(false);
+	const row = useRef<HTMLDivElement>(null);
 	if (sent) return null;
-	const press = async (reply: string, event: MouseEvent) => {
-		if (event.altKey) {
-			insert(reply);
-			focus();
-			return;
-		}
+	const focusByTouch = () => {
+		if (row.current !== null) focusAboveKeyboard(row.current);
+	};
+	const submit = async (reply: string) => {
 		const done = await action.run((ctx) =>
 			send.submit({ parts: [reply], whenBusy: "steer", requestId: uuidv7() }, ctx),
 		);
 		if (done.kind === "done") setSent(true);
 	};
 	return (
-		<div className={styles.replies} data-tung-replies="">
+		<div className={styles.replies} data-tung-replies="" ref={row}>
 			<ErrorLine text={action.error} />
 			<fieldset
 				aria-label={t("suggested")}
@@ -77,19 +79,157 @@ function Pills({
 				}}
 			>
 				{replies.map((reply) => (
-					<Chip.Root
-						className={styles.pill}
+					<Pill
+						focus={focus}
+						focusByTouch={focusByTouch}
 						key={reply}
-						render={<button onClick={(event) => press(reply, event)} title={t("hint")} type="button" />}
-						variant="soft"
-					>
-						<span className={styles.arrow}>
-							<ArrowUpwardIcon />
-						</span>
-						<Chip.Label>{reply}</Chip.Label>
-					</Chip.Root>
+						reply={reply}
+						send={() => submit(reply)}
+						write={() => insert(reply)}
+					/>
 				))}
 			</fieldset>
 		</div>
 	);
+}
+
+function Pill({
+	reply,
+	send,
+	write,
+	focus,
+	focusByTouch,
+}: {
+	readonly reply: string;
+	readonly send: () => void;
+	/** Writes the reply into the box, which leaves the focus where it is. */
+	readonly write: () => void;
+	readonly focus: () => void;
+	/** As `focus`, and the box stands above the on-screen keyboard. */
+	readonly focusByTouch: () => void;
+}) {
+	const { t } = useMessages(messages);
+	// Only a mouse: a finger has no hover to show the pencil first, so its tap on the arrow sends.
+	const [onArrow, setOnArrow] = useState(false);
+	const edit = () => {
+		write();
+		focus();
+	};
+	const { held, ...hold } = useHold({
+		press: onArrow ? edit : send,
+		hold: write,
+		letGo: focus,
+		liftOff: focusByTouch,
+	});
+	return (
+		<Chip.Root
+			className={styles.pill}
+			data-held={held ? "" : undefined}
+			data-tung-reply=""
+			render={<button title={t("hint")} type="button" {...hold} />}
+			variant="soft"
+		>
+			<span
+				className={styles.arrow}
+				data-tung-reply-arrow={onArrow ? "edit" : "send"}
+				onPointerEnter={(event) => setOnArrow(event.pointerType === "mouse")}
+				onPointerLeave={() => setOnArrow(false)}
+				title={onArrow ? t("edit") : undefined}
+			>
+				{onArrow ? <EditIcon /> : <ArrowUpwardIcon />}
+			</span>
+			<Chip.Label>{reply}</Chip.Label>
+		</Chip.Root>
+	);
+}
+
+/** How long a press rests on a pill before it is a hold, and how far a finger may stray: farther is a scroll. */
+const HOLD_MS = 400;
+const STRAY = 10;
+
+/**
+ * A button's presses, a mouse's or a finger's: `press` for a short one (a key's too); `hold` as soon as one rested long
+ * enough, `letGo` as that mouse press lifts and `liftOff` as that finger does. The box takes the focus only then: iOS raises the keyboard only for a focus made
+ * while a touch ends.
+ */
+function useHold(on: {
+	readonly press: () => void;
+	readonly hold: () => void;
+	readonly letGo: () => void;
+	readonly liftOff: () => void;
+}) {
+	const [held, setHeld] = useState(false);
+	// Read as they happen, not as last drawn: a release can come before the hold is drawn.
+	const latest = useRef(on);
+	latest.current = on;
+	const isHeld = useRef(false);
+	const from = useRef<{ readonly x: number; readonly y: number }>(undefined);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	/** A mouse's hold ended on the button: the click that follows it is no press. */
+	const heldClick = useRef(false);
+	useEffect(() => () => clearTimeout(timer.current), []);
+	const start = () => {
+		clearTimeout(timer.current);
+		heldClick.current = false;
+		timer.current = setTimeout(() => {
+			isHeld.current = true;
+			setHeld(true);
+			navigator.vibrate?.(10);
+			latest.current.hold();
+		}, HOLD_MS);
+	};
+	/** Ends the press; whether it was a hold. */
+	const end = (): boolean => {
+		clearTimeout(timer.current);
+		const was = isHeld.current;
+		isHeld.current = false;
+		setHeld(false);
+		return was;
+	};
+	return {
+		held,
+		onClick: () => {
+			if (heldClick.current) heldClick.current = false;
+			else latest.current.press();
+		},
+		onMouseDown: (event: MouseEvent) => {
+			if (event.button === 0) start();
+		},
+		onMouseUp: () => {
+			heldClick.current = end();
+			if (heldClick.current) latest.current.letGo();
+		},
+		onMouseLeave: () => {
+			if (end()) latest.current.letGo();
+		},
+		// A phone's own long press (a menu, a selection) would take the touch away.
+		onContextMenu: (event: MouseEvent) => {
+			if (from.current !== undefined) event.preventDefault();
+		},
+		onTouchStart: (event: TouchEvent) => {
+			end();
+			const touch = event.touches[0];
+			if (touch === undefined || event.touches.length > 1) return;
+			from.current = { x: touch.clientX, y: touch.clientY };
+			start();
+		},
+		onTouchMove: (event: TouchEvent) => {
+			const touch = event.touches[0];
+			const at = from.current;
+			if (touch === undefined || at === undefined || isHeld.current) return;
+			if (Math.hypot(touch.clientX - at.x, touch.clientY - at.y) > STRAY) end();
+		},
+		onTouchEnd: (event: TouchEvent) => {
+			// No click after a hold: that would send.
+			if (end()) {
+				event.preventDefault();
+				latest.current.liftOff();
+			}
+			from.current = undefined;
+		},
+		onTouchCancel: () => {
+			end();
+			from.current = undefined;
+		},
+	};
 }

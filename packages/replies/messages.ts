@@ -2,5 +2,9 @@
 import { repliesPlugin } from "./plugin.ts";
 
 export const messages = repliesPlugin.messages({
-	en: { suggested: "Suggested replies", hint: "Sends it. Hold Option or Alt to edit it first." },
+	en: {
+		suggested: "Suggested replies",
+		hint: "Press to send, hold to edit",
+		edit: "Edit before sending",
+	},
 });

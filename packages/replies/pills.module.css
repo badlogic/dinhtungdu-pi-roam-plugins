@@ -79,10 +79,21 @@
 	padding-block: 0;
 	padding-inline: 0.25rem 0.625rem;
 	font: var(--semantic-typography-ui-secondary);
+	/* Holding it selects no words and opens no menu of the phone's. */
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
 }
 
-/* Send's sign, filled: a press sends. */
+/* Held: its reply is in the box. */
+.pill.pill[data-held] {
+	--chip-fill: var(--semantic-color-background-fill-secondary-active);
+	--chip-edge: var(--semantic-color-text-primary);
+}
+
+/* Send's sign, filled: a press sends. With a mouse on it, a pencil: a press edits. */
 .arrow {
+	position: relative;
 	display: grid;
 	flex: none;
 	place-items: center;
@@ -91,6 +102,13 @@
 	border-radius: var(--semantic-dimension-radius-full);
 	background: var(--semantic-color-text-primary);
 	color: var(--semantic-color-background-canvas);
+}
+
+/* The pill's whole round end is the arrow's. */
+.arrow::before {
+	content: "";
+	position: absolute;
+	inset: -0.25rem;
 }
 
 .arrow svg {

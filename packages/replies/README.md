@@ -2,8 +2,11 @@
 
 When the agent has answered, shows what you will likely say next as pills above the message box: answers to its questions, next steps, and earlier requests still open.
 
-A press sends the reply, exactly as the pill says it. Hold Option (Alt) while you press to write it into the message box
-instead, where you can change it. What is already in the box stays there.
+**Press** a pill to send it, exactly as it says. **Hold** it for a moment to edit it first: the
+reply goes into the message box, after what is already there, and letting go puts the cursor there. It is the same with
+a mouse and with a finger. With a mouse there is a quicker way too: over the arrow it turns into a pencil, and a press
+there edits.
+
 The pills are one row that scrolls sideways. They go away when the agent starts working again.
 
 ## How it works
