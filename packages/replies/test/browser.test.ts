@@ -32,6 +32,9 @@ const REPLIES = [
 	"Now fix the footer overlap",
 	"Show me the whole diff before you commit",
 ];
+/** As a model quotes it: with the Markdown's signs, which the page doesn't show. */
+const KEY = "Shall I `commit it`, or **test it** on a phone first?";
+const MARK = `[...document.querySelectorAll("[data-tung-mark]")]`;
 
 it("offers replies after an answer, sends the pressed one, and takes them away", { skip: BROWSER_SKIP }, async () => {
 	const page = await openPage(
@@ -54,8 +57,8 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		// The test model answers by how many answers a request holds: the replies' request, holding none, always gets
 		// the first text, so the session's own first answer is that list too.
 		const script = [
-			JSON.stringify(REPLIES),
-			"The cart drawer no longer flickers. Shall I commit it, or test it on a phone first?",
+			JSON.stringify({ key: KEY, replies: REPLIES }),
+			"The cart drawer no longer flickers: its height was measured before the font had loaded.\n\n- The drawer now waits for the font.\n- The footer is as it was.\n\nThe tests pass on this machine. Shall I `commit it`, or test it on a phone first?",
 			"Committed as 3f2a91c.",
 		];
 		const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
@@ -78,7 +81,7 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		await browser.wait(all);
 		await browser.type(BOX, "Go on.");
 		await send();
-		await browser.wait(says("Shall I commit it"));
+		await browser.wait(says("The tests pass"));
 		await browser.wait(all);
 		const above = async () => {
 			const [pills, field] = [await browser.box("[data-tung-replies]"), await browser.box("[data-composer-field]")];
@@ -88,6 +91,36 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 			assert.ok(pills.x >= field.x && pills.x + pills.width <= field.x + field.width + 1, "and within it");
 		};
 		await above();
+		// The key words are marked in the last answer alone, under each of their lines, and the arrow stands before the
+		// first pill.
+		const marked = async (what: string) => {
+			await browser.wait(`${MARK}.length === 1 && ${MARK}[0].children.length > 0`);
+			const off = await browser.evaluate<string[]>(`(() => {
+				const answer = ${MARK}[0].closest("[data-transcript-answer]");
+				if (answer !== [...document.querySelectorAll('[data-transcript-answer="final"]')].at(-1)) return ["not the last answer"];
+				const code = answer.querySelector("code");
+				const range = document.createRange();
+				range.setStart(code.previousSibling, code.previousSibling.data.indexOf("Shall"));
+				range.setEnd(code.nextSibling, code.nextSibling.data.length);
+				const strokes = [...${MARK}[0].children].map((one) => one.getBoundingClientRect());
+				const wrong = [...range.getClientRects()].filter((r) => r.width >= 1 && !strokes.some((s) => s.left <= r.left + 1 && s.right >= r.right - 1 && s.top <= r.top + 1 && s.bottom >= r.bottom - 1));
+				const before = document.createRange();
+				before.setStart(code.previousSibling, 0);
+				before.setEnd(code.previousSibling, 5);
+				const first = before.getBoundingClientRect();
+				if (strokes.some((s) => s.left < first.right - 1 && s.top < first.bottom - 4 && s.bottom > first.top + 4)) wrong.push("marks words before");
+				return wrong.map((one) => JSON.stringify(one));
+			})()`);
+			assert.deepEqual(off, [], what);
+			const arrow = await browser.box("[data-tung-next]");
+			const first = await browser.box("[data-tung-reply]");
+			assert.ok(
+				arrow.x >= 0 && arrow.x + arrow.width <= first.x + 1,
+				`${what}: the arrow stands before the first pill`,
+			);
+			assert.ok(Math.abs(arrow.y + arrow.height / 2 - first.y - first.height / 2) <= 2, `${what}: in its line`);
+		};
+		await marked("desktop");
 		const line = await browser.box("[data-tung-replies] fieldset");
 		assert.ok(line.x + line.width <= (await browser.box("[data-coding-here]")).x, "clear of it");
 		// One row, narrower than its pills in a small window, that a mouse's wheel scrolls to its end.
@@ -100,6 +133,7 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		await browser.reload();
 		await browser.wait(all);
 		await above();
+		await marked("phone");
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
 		assert.equal(await browser.evaluate(tops), 1);
 		await shot("phone");
@@ -217,6 +251,8 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		await mouse("mouseReleased", onWords);
 		await browser.wait(says("Committed as 3f2a91c."));
 		await browser.wait(all);
+		// The new answer doesn't hold the words the test model quotes: nothing is marked, the old answer neither.
+		await browser.wait(`${MARK}.length === 0`);
 		assert.equal(await browser.evaluate("window.wentAway"), true);
 		assert.equal(await browser.evaluate(`${boxText}.includes("Test it on a phone first")`), true);
 		await shot("sent");

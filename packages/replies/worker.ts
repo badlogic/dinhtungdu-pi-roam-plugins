@@ -1,17 +1,7 @@
 // The replies on a session's worker: asked of a cheap model when a run of the main conversation ends with an
 // answer, kept per conversation, and taken away when the next run starts.
-import {
-	BACKGROUND_CONTEXT,
-	contribute,
-	defineFacet,
-	keyed,
-	method,
-	nullable,
-	obj,
-	reportError,
-	withAbortSignal,
-} from "@earendil-works/pi-roam/v1";
-import { ConversationKey, conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, reportError, withAbortSignal } from "@earendil-works/pi-roam/v1";
+import { type ConversationKey, conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	admitBySessionAccess,
@@ -33,10 +23,11 @@ import {
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
-import { INSTRUCTIONS, QUOTED_MAX, quoted, repliesIn, type Turn } from "./ask.ts";
+import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted, type Turn } from "./ask.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
-import { Replies, Suggested } from "./contract.ts";
+import { Replies, type Suggested } from "./contract.ts";
 import { repliesPlugin } from "./plugin.ts";
+import { Store, serveStore } from "./store.ts";
 
 /** How long the model may take: later, the person has moved on. */
 const TIMEOUT = 60_000;
@@ -44,40 +35,8 @@ const TIMEOUT = 60_000;
 const PAGE = 100;
 const ENTRIES_MAX = 2_000;
 
-const Kept = obj({ suggested: nullable(Suggested) });
-
-const KeptReplies = repliesPlugin.document("kept", {
-	schema: Kept,
-	version: 1,
-	keyed: true,
-	persist: true,
-	initial: () => ({ suggested: null }),
-	// A small value written whole: only the latest is kept.
-	checkpointWhen: () => true,
-});
-
-/** Each conversation's replies and their one write. This plugin's only: it checks no caller. */
-const Store = repliesPlugin.local("store", {
-	version: 1,
-	params: {},
-	members: {
-		kept: keyed(Kept),
-		put: method(obj({ conversation: ConversationKey, suggested: nullable(Suggested) })),
-	},
-});
-
 export default defineFacet((host) => {
-	host.serve(Store, (_params, self) => {
-		const kept = self.document(KeptReplies);
-		return {
-			kept,
-			put: ({ conversation, suggested }, ctx) =>
-				self.tx(async (tx) => {
-					(await tx.draft(kept, conversation)).suggested = suggested;
-					return null;
-				}, ctx),
-		};
-	});
+	serveStore(host);
 	host.serve(
 		Replies,
 		({ conversation }, _principal, _admitted, self) => {
@@ -162,9 +121,11 @@ export default defineFacet((host) => {
 				if (controller.signal.aborted) return;
 				if (message.stopReason !== "stop")
 					throw new Error(message.errorMessage ?? `the model ended with ${message.stopReason}`);
-				const replies = repliesIn(textOf(message.content));
-				if (replies === undefined) throw new Error("the model answered no list");
-				if (replies.length > 0) put(conversation, { answer, replies });
+				const given = askedIn(textOf(message.content));
+				if (given === undefined) throw new Error("the model answered no list");
+				const { key } = given;
+				if (given.replies.length > 0 || key !== null)
+					put(conversation, { answer, replies: [...given.replies], key });
 			} catch (error) {
 				if (!controller.signal.aborted) reportError("replies: asking for replies", error, BACKGROUND_CONTEXT);
 			} finally {

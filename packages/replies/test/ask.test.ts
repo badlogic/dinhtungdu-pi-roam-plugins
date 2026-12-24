@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { QUOTED_MAX, quoted, REPLIES_MAX, repliesIn, type Turn } from "../ask.ts";
+import { askedIn, KEY_MAX, QUOTED_MAX, quoted, REPLIES_MAX, type Turn } from "../ask.ts";
 import { cheapest } from "../cheap.ts";
+import { placeOf } from "../find.ts";
+import { strokeOf } from "../stroke.ts";
 
 it("quotes the newest turns that fit, oldest first, and keeps the end of a long answer", () => {
 	const turns: Turn[] = Array.from({ length: 60 }, (_, at) => ({
@@ -18,15 +20,33 @@ it("quotes the newest turns that fit, oldest first, and keeps the end of a long 
 	assert.ok(text.indexOf("turn 58 ") < text.indexOf("turn 59 "));
 });
 
-it("reads the list from an answer, fenced or not, and leaves out what is no reply", () => {
+it("reads the answer, fenced or not, and leaves out what is no reply", () => {
 	const answer = `Here you go:
 \`\`\`json
-["Commit  it", "Commit it", "", "${"z".repeat(100)}", 3, null, "Test [phone] first"]
+{"key": " Shall I  commit it?", "replies": ["→ Commit  it", "Commit it", "", "${"z".repeat(100)}", 3, null, "Test {phone} first"]}
 \`\`\``;
-	assert.deepEqual(repliesIn(answer), ["Commit it", "Test [phone] first"]);
-	assert.deepEqual(repliesIn("[]"), []);
-	assert.equal(repliesIn("I can't say."), undefined);
-	assert.equal(repliesIn(JSON.stringify(["a", "b", "c", "d", "e", "f"]))?.length, REPLIES_MAX);
+	const given = { key: "Shall I commit it?", replies: ["Commit it", "Test {phone} first"] };
+	assert.deepEqual(askedIn(answer), given);
+	assert.deepEqual(askedIn('{"replies": []}'), { key: null, replies: [] });
+	assert.equal(askedIn("I can't say."), undefined);
+	assert.equal(askedIn('{"key": "Shall I?"}'), undefined);
+	assert.equal(askedIn(JSON.stringify({ replies: ["a", "b", "c", "d", "e", "f"] }))?.replies.length, REPLIES_MAX);
+	assert.equal(askedIn(JSON.stringify({ key: "k".repeat(KEY_MAX + 1), replies: [] }))?.key, null);
+});
+
+it("finds the marked words in the answer as shown, whatever its Markdown", () => {
+	const found = (shown: string, words: string) => {
+		const place = placeOf(shown, words);
+		return place && shown.slice(place.start, place.end);
+	};
+	const shown = "Shall I push it? No. The file is in the branch.\nShall I push it? (Or wait.)";
+	assert.equal(placeOf(shown, "Shall I push it?")?.start, shown.lastIndexOf("Shall"), "the last of them");
+	assert.equal(found(shown, "**Shall I `push` it?**"), "Shall I push it?");
+	assert.equal(found(shown, "the *file* is in"), "The file is in");
+	assert.equal(found("See PR 12 and merge it.", "[PR 12](https://example.com/12) and merge it"), "PR 12 and merge it");
+	assert.equal(found("Đẩy lên nhé? 👍 Được 𝒜𝒷𝒸", "Đẩy lên nhé?"), "Đẩy lên nhé?");
+	assert.equal(found(shown, "Shall I delete it?"), undefined);
+	assert.equal(found(shown, "it?"), undefined);
 });
 
 it("picks the cheapest model with a price below the session's own", () => {
@@ -47,4 +67,13 @@ it("picks the cheapest model with a price below the session's own", () => {
 	assert.equal(cheapest(offered, "opus")?.model, "haiku");
 	assert.equal(cheapest(offered, "haiku"), undefined);
 	assert.equal(cheapest(offered, "gone"), undefined);
+});
+
+it("draws the same stroke for the same line, whatever its length", () => {
+	for (const width of [6, 80, 700]) {
+		const stroke = strokeOf(width, 22, 1);
+		assert.deepEqual(stroke, strokeOf(width, 22, 1));
+		assert.doesNotMatch(JSON.stringify(stroke), /NaN|null|Infinity/);
+	}
+	assert.notDeepEqual(strokeOf(80, 22, 0), strokeOf(80, 22, 1));
 });

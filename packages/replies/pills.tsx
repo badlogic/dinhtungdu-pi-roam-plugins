@@ -16,7 +16,8 @@ import {
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from "react";
 import { focusAboveKeyboard } from "./above-keyboard.ts";
-import { Replies } from "./contract.ts";
+import { Replies, type Suggested } from "./contract.ts";
+import { KeyMark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import styles from "./pills.module.css";
 
@@ -43,15 +44,21 @@ function Suggestions({
 	const suggested = hold.kind === "ready" ? hold.held.data.suggested : null;
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	if (!suggested || send === undefined) return null;
-	return <Pills key={suggested.answer} replies={suggested.replies} send={send} {...writes} />;
+	return <Pills conversation={conversation} key={suggested.answer} send={send} suggested={suggested} {...writes} />;
 }
 
 function Pills({
-	replies,
+	conversation,
+	suggested,
 	send,
 	insert,
 	focus,
-}: Writes & { readonly replies: readonly string[]; readonly send: Access<typeof AgentConversation, "send"> }) {
+}: Writes & {
+	readonly conversation: ConversationKey;
+	readonly suggested: Suggested;
+	readonly send: Access<typeof AgentConversation, "send">;
+}) {
+	const { replies, key: words } = suggested;
 	const { t } = useMessages(messages);
 	const action = useAction(send);
 	const [sent, setSent] = useState(false);
@@ -66,8 +73,11 @@ function Pills({
 		);
 		if (done.kind === "done") setSent(true);
 	};
+	const mark = words === null ? null : <KeyMark conversation={conversation} words={words} />;
+	if (replies.length === 0) return mark;
 	return (
 		<div className={styles.replies} data-tung-replies="" ref={row}>
+			{mark}
 			<ErrorLine text={action.error} />
 			<fieldset
 				aria-label={t("suggested")}
@@ -78,6 +88,7 @@ function Pills({
 					if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
 				}}
 			>
+				<NextArrow label={t("next")} />
 				{replies.map((reply) => (
 					<Pill
 						focus={focus}
@@ -90,6 +101,19 @@ function Pills({
 				))}
 			</fieldset>
 		</div>
+	);
+}
+
+/**
+ * An arrow as a felt pen draws it, at what comes after it: the best next step. In the row, so it covers nothing, and
+ * before the pill, so a long one never pushes it off a phone.
+ */
+function NextArrow({ label }: { readonly label: string }) {
+	return (
+		<svg aria-label={label} className={styles.next} data-tung-next="" role="img" viewBox="0 0.5 52 24">
+			<path d="M1.6 3.7Q24.5 -1.5 50 12.5" pathLength={1} />
+			<path d="M45.6 1.9Q46.8 7.3 50 12.5Q43.5 11 37.2 12.8" pathLength={1} />
+		</svg>
 	);
 }
 

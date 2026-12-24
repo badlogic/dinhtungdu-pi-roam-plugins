@@ -7,12 +7,20 @@ reply goes into the message box, after what is already there, and letting go put
 a mouse and with a finger. With a mouse there is a quicker way too: over the arrow it turns into a pencil, and a press
 there edits.
 
-The pills are one row that scrolls sideways. They go away when the agent starts working again.
+The pills are one row that scrolls sideways, the best next step first. They go away when the agent starts working again.
+
+Two marks, drawn as with a pen, show where to look:
+
+- a **highlight** over the words of the latest answer that matter most: the question it leaves with you, or else a
+  problem or the result;
+- an **arrow** at the first pill, the best next step.
+
+An answer where nothing stands out gets no highlight, and one that leaves nothing to say gets no arrow.
 
 ## How it works
 
 After each finished answer in a session's main conversation, the session's worker asks a **cheap model** for up to four
-replies, without thinking: the cheapest one with a price from the provider the session itself uses (Claude Haiku for a
+replies and the words to mark, in one request, without thinking: the cheapest one with a price from the provider the session itself uses (Claude Haiku for a
 session on Claude Opus), so the conversation goes to no other company. It reads your messages and the agent's final
 answers, newest first, up to about 24,000 characters: no tool calls, no files, not what subagents wrote. So requests
 from earlier in the conversation count, also those from before a compaction.
@@ -22,6 +30,8 @@ from earlier in the conversation count, also those from before a compaction.
 - That is one extra model request per answer, also in sessions nobody has open. Its cost is counted in the session's
   figures.
 - An answer that leaves nothing to say gets no pills. A failed request shows none either, and is in the server log.
+- The highlight is drawn over the words as ink is, found again in the answer as the page shows it: the answer itself stays as it
+  is. When the model misquotes the answer, nothing is marked.
 - The replies are kept with the session, so they are still there after a reload.
 - Only people who may write in the session see them.
 
