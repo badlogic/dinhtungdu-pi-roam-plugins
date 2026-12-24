@@ -85,7 +85,7 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 
 		// A press is the person's message, and the next answer a form.
 		await browser.evaluate(`${button("Use SQLite")}.click()`);
-		await browser.wait(`${mine}.includes("Use SQLite and set it up")`);
+		await browser.wait(`${mine}.includes("Use SQLite")`);
 		await browser.wait(`${drawings}.length === 2 && ${button("Build the export")} !== undefined`);
 		await browser.wait(`${drawings}[1].dataset.tungDrawing === "done"`);
 		await shot("form");
@@ -129,7 +129,7 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 		// Work finished: fact cards and tabs.
 		await browser.type(BOX, "Did it work?");
 		await browser.click(SEND);
-		await browser.wait(`${drawings}.at(-1).innerText.includes("What I checked")`);
+		await browser.wait(`${drawings}.at(-1).innerText.includes("Was 9 s")`);
 		await shot("report");
 
 		// Code is code, and a drawing that can't be drawn shows what was written.

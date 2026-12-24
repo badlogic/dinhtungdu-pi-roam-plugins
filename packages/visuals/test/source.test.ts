@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createParser } from "@openuidev/lang-core";
-import { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
 import { EXAMPLES } from "../guide.ts";
+import { chatLibrary } from "../openui/chat.ts";
 import { PROMPT } from "../openui/prompt.ts";
 import { kindOf, saidBy, webAddress } from "../source.ts";
 
@@ -42,7 +42,7 @@ it("never asks the agent for made-up data", () => {
 });
 
 it("shows the agent examples that can be drawn whole", () => {
-	const parser = createParser(openuiChatLibrary.toJSONSchema(), openuiChatLibrary.root);
+	const parser = createParser(chatLibrary.toJSONSchema(), chatLibrary.root);
 	for (const example of EXAMPLES) {
 		const code = /```openui-lang\n([\s\S]*?)\n```/.exec(example)?.[1];
 		assert.ok(code !== undefined, example);

@@ -7,4 +7,5 @@
 - The agent draws in its answers with OpenUI's whole chat library: tables, charts, cards, tabs, forms and buttons, as it writes them.
 - A press or a form is sent as the person's message.
 - A drawn answer is the default, with a layout for what it is: fact cards for work finished, a card for each option, steps for a plan.
+- Short parts of our own (`Facts`, `Choices`, `Ideas`, `Ask`) draw OpenUI's cards from a line each, so an answer takes no longer than one in words. Details come when they are asked for.
 - Charts have Pi's colours, light and dark.

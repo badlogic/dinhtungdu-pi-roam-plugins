@@ -1,4 +1,4 @@
 // The types of the bundled `library.js`.
 export { BuiltinActionType, Renderer } from "@openuidev/react-lang";
 export { ThemeProvider } from "@openuidev/react-ui";
-export { openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+export { chatLibrary } from "./chat.ts";

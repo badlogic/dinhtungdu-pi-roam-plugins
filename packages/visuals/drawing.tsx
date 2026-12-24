@@ -8,7 +8,7 @@ import type { ActionEvent, ParseResult } from "@openuidev/react-lang";
 import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { messages } from "./messages.ts";
-import { BuiltinActionType, openuiChatLibrary, Renderer, ThemeProvider } from "./openui/library.js";
+import { BuiltinActionType, chatLibrary, Renderer, ThemeProvider } from "./openui/library.js";
 import { type Place, usePlaces } from "./places.ts";
 import { saidBy, webAddress } from "./source.ts";
 import { DARK, LIGHT } from "./theme.ts";
@@ -72,7 +72,7 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 		<div className={styles.drawing} data-tung-drawing={writing ? "writing" : "done"} ref={drawn}>
 			<Renderer
 				isStreaming={writing}
-				library={openuiChatLibrary}
+				library={chatLibrary}
 				onAction={press}
 				// What it couldn't draw it leaves out; with nothing left the source shows.
 				onError={() => {}}

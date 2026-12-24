@@ -32,6 +32,9 @@ The library itself is in `openui/`: `make.ts` bundles all of it into `library.js
 type (`theme.ts`), so installing the plugin installs no packages. To take a newer OpenUI, change its version in
 `package.json`, install, and run `npm run openui`.
 
+An answer is drawn as fast as the model writes it, so what it writes is kept short: `openui/short.ts` adds parts that draw
+whole cards from one line, and `guide.ts` has details left out until someone asks for them.
+
 Drawings are the library's components only, never the agent's own HTML or scripts. They open web addresses only.
 Pictures from the web don't show, as Pi's page loads none; the agent is told to draw without them.
 

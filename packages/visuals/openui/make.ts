@@ -3,10 +3,11 @@
 // installs none of OpenUI's packages; React stays the page's own.
 import { readFileSync, writeFileSync } from "node:fs";
 import { defaultDarkTheme, defaultLightTheme } from "@openuidev/react-ui";
-import { openuiChatAdditionalRules, openuiChatLibrary } from "@openuidev/react-ui/genui-lib";
+import { openuiChatAdditionalRules } from "@openuidev/react-ui/genui-lib";
 import { build, type Plugin } from "esbuild";
 import { EXAMPLES, GUIDE, RULES } from "../guide.ts";
 import { THEME } from "../theme.ts";
+import { chatLibrary } from "./chat.ts";
 
 const here = (name: string) => new URL(name, import.meta.url);
 
@@ -75,10 +76,15 @@ for (const [key, value] of Object.entries({ ...defaultLightTheme, ...THEME })) {
 }
 writeFileSync(here("library.css"), `:root:root{${tokens.join(";")}}\n`, { flag: "a" });
 
-// OpenUI's rules are for demos too: made-up data, and follow-ups under every answer.
-const theirs = openuiChatAdditionalRules.filter((rule) => !/plausible data|^Use FollowUpBlock at the END/.test(rule));
-if (theirs.length !== openuiChatAdditionalRules.length - 2) throw new Error("OpenUI's rules changed: read them again");
-const prompt = openuiChatLibrary.prompt({
+// OpenUI's rules are for demos too: made-up data, and more under every answer than anyone asked for.
+const theirs = openuiChatAdditionalRules.filter(
+	(rule) =>
+		!/plausible data|^Use FollowUpBlock at the END|^Use SectionBlock to group long|^Use ListBlock when presenting/.test(
+			rule,
+		),
+);
+if (theirs.length !== openuiChatAdditionalRules.length - 4) throw new Error("OpenUI's rules changed: read them again");
+const prompt = chatLibrary.prompt({
 	preamble: GUIDE,
 	bindings: true,
 	additionalRules: [...theirs, ...RULES],
