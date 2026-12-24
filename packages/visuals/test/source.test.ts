@@ -1,6 +1,7 @@
 // What a block is and what a press says.
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { PROMPT } from "../openui/prompt.ts";
 import { kindOf, saidBy, webAddress } from "../source.ts";
 
 it("tells a drawing from code, also while its first line is written", () => {
@@ -30,4 +31,9 @@ it("opens the web's addresses alone", () => {
 	assert.equal(webAddress("https://pi.dev/"), "https://pi.dev/");
 	for (const url of ["javascript:alert(1)", "file:///etc/hosts", "nothing", 3])
 		assert.equal(webAddress(url), undefined);
+});
+
+it("never asks the agent for made-up data", () => {
+	assert.doesNotMatch(PROMPT, /plausible/);
+	assert.match(PROMPT, /Never make up figures/);
 });

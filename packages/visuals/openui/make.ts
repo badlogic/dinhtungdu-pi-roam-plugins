@@ -75,10 +75,13 @@ for (const [key, value] of Object.entries({ ...defaultLightTheme, ...THEME })) {
 }
 writeFileSync(here("library.css"), `:root:root{${tokens.join(";")}}\n`, { flag: "a" });
 
+// OpenUI's rules are for demos too: made-up data, and follow-ups under every answer.
+const theirs = openuiChatAdditionalRules.filter((rule) => !/plausible data|^Use FollowUpBlock at the END/.test(rule));
+if (theirs.length !== openuiChatAdditionalRules.length - 2) throw new Error("OpenUI's rules changed: read them again");
 const prompt = openuiChatLibrary.prompt({
 	preamble: GUIDE,
 	bindings: true,
-	additionalRules: [...openuiChatAdditionalRules, ...RULES],
+	additionalRules: [...theirs, ...RULES],
 	examples: [...EXAMPLES],
 });
 writeFileSync(
