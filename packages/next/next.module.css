@@ -1,0 +1,59 @@
+/* A felt pen's arrow over the page. It takes no press: what lies under it stays as it is. */
+.next {
+	--next-pen: #4ba44f;
+
+	position: fixed;
+	z-index: 5;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+	stroke: var(--next-pen);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+:root[data-color-scheme="dark"] .next {
+	--next-pen: #a5e8a3;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme]) .next {
+		--next-pen: #a5e8a3;
+	}
+}
+
+.next path {
+	stroke-dasharray: 1;
+	animation: draw 380ms ease-in-out backwards;
+}
+
+.next path + path {
+	animation-duration: 200ms;
+	animation-delay: 360ms;
+}
+
+/* From a gap longer than the line: a round cap would leave a dot. */
+@keyframes draw {
+	from {
+		stroke-dasharray: 0 2;
+	}
+	to {
+		stroke-dasharray: 1 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.next path {
+		animation: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.next {
+		--next-pen: Highlight;
+	}
+}
