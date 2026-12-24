@@ -1,0 +1,12 @@
+## [0.1.0]
+
+### Added
+
+- The apps by name on every page, each reopening where it was left.
+- Home: the composer and every session, by what needs you.
+- Needs you, in the title bar.
+- The session's name at the top, fixed, over tabs that say what each view is.
+- A creature for every session, also beside the page while the sidebar is hidden.
+- Panes on a quiet ground, for every app and plugin, light and dark, on a desktop and a phone.
+- A session's creature goes from its row at Home to the title bar and back, with its name.
+- One scale for type, weight, corners, controls and the ring of the keyboard's focus.

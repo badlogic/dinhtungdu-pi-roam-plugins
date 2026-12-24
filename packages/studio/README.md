@@ -1,0 +1,58 @@
+# Studio
+
+A simpler Pi to go around in, and a calmer one to look at.
+
+- **The apps are always there**, by name, at the top right of every page (a phone has them under the Pi mark). One press
+  goes to an app, back to where you left it.
+- **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
+  Those have tabs that say what they are: Chat, Files. A conversation alone has none.
+- **Home** is the composer and Coding's sessions: the ones that need you, the ones at work, then the rest. Cmd+J
+  (Ctrl+J) goes there from anywhere, and back.
+- **Needs you** shows at the top while a session has an answer you haven't seen, or failed. A press goes to the one that
+  has waited longest (Cmd+Shift+J); it is gone once you have been to all of them.
+- **Every session is a creature**, drawn from its id, the same everywhere it shows: grey and asleep, walking while its
+  agent works, lit on its own colour when it needs you. A folded project shows who is awake in it. With the sidebar
+  hidden, its sessions stay beside the page as their creatures: the same ones, in the same order.
+- **And it is one creature.** Going from Home to a session and back, it goes from its row to the title bar and back to
+  that row, with its name. With less motion asked for, it is simply there.
+- **What you work in lies as panes on a quiet ground.** Any plugin's view or app gets a pane, colours and corners.
+
+Another app's sessions stay in that app: a place made by a plugin with an app of its own (Tutor's) is not listed here,
+as Coding's sidebar leaves it out.
+
+Pi's own Home shows until there is a first session, as it sets a new Pi up; then this one stands in for it. Turning the
+plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left.
+
+## How it is made
+
+Nothing here is written for another plugin by name, and nothing should be.
+
+| Part | How |
+| --- | --- |
+| Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
+| Home | An app of its own (`home.tsx`) around Pi's start composer |
+| Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
+| Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
+
+The scale (`tokens.module.css`) is small on purpose; anything new takes its sizes from it:
+
+| | Desktop | Phone |
+| --- | --- | --- |
+| Type | 12 a time, 13 around the work, 15 the work, 17 and 20 titles | 12, 14, 16 and Pi's titles |
+| Weight | 400, 500 what is named or pressed, 600 a title | the same |
+| Corners | 8 a control or a row, 14 a surface, 20 the field a person writes in | the same |
+| Controls | 28 or 32 high, their icons 16 | 36 or 44 |
+| Focus | one ring, 2px, just inside the edge | the same |
+
+A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is
+fixed, that part looks as Pi draws it.
+
+## Changing it
+
+```sh
+npm run format && npm run check
+PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm test
+node aurora.mjs   # draws the start screen's aurora again
+```
+
+`test/rig.ts` holds a Pi with work in it open to look at, driven over HTTP.

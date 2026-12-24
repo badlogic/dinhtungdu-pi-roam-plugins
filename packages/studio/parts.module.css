@@ -1,0 +1,394 @@
+/*
+ * Elanor's parts and Pi's own rows, matched by the component's name in their class. Looks alone: nothing a person can
+ * press or read is hidden or moved.
+ */
+
+/* Buttons: the shape of a row, a tab and a field, at the size of the words around them. The first act is ink, a second
+ * a quiet fill. */
+:root [class*="button-module_root"] {
+	border-radius: var(--studio-corner);
+	letter-spacing: -0.006em;
+}
+
+:root [class*="icon-button-module_root"] {
+	border-radius: var(--studio-corner);
+}
+
+:root
+	[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) {
+	min-block-size: 32px;
+	padding-inline: 13px;
+	box-shadow: none;
+	font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
+	transition:
+		background-color var(--studio-quick),
+		scale var(--studio-quick);
+}
+
+:root
+	[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not(
+		[data-icon-button]
+	):active {
+	scale: 0.97;
+}
+
+:root [class*="button-module_root"][data-hierarchy="secondary"][data-semantic="neutral"]:not([data-icon-button]) {
+	--button-fill: var(--semantic-color-background-fill-secondary);
+	--button-fill-hover: var(--semantic-color-background-fill-secondary-hover);
+	--button-fill-active: var(--semantic-color-background-fill-secondary-active);
+	color: var(--semantic-color-text-primary);
+}
+
+:root [class*="keyboard-shortcut-module_key"] {
+	border: 0;
+	border-radius: 5px;
+	background: var(--semantic-color-background-fill-secondary);
+	box-shadow: none;
+	color: var(--semantic-color-text-secondary);
+}
+
+:root :is([class*="checkbox-module_root"], [class*="checkbox-module_indicator"]) {
+	border-radius: 6px;
+}
+
+/* Code in a line of its own words; a command shown as plain text has no ground to stand on. */
+:root [class*="inline-code-module_root"]:not([data-variant="plain"]) {
+	border-radius: 6px;
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+/* What floats. */
+:root [class*="tooltip-module_popup"] {
+	border: 0;
+	border-radius: var(--studio-corner);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+	box-shadow: var(--studio-lift);
+}
+
+:root
+	:is(
+		[class*="menu-module_popup"],
+		[class*="dropdown-module_popup"],
+		[class*="suggestions-module_popup"],
+		[class*="popover-module_popup"],
+		[class*="modal-module_popup"],
+		[class*="search-dialog-module_popup"]
+	) {
+	border-color: transparent;
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-raised);
+	box-shadow: var(--studio-float);
+}
+
+:root :is([class*="modal-module_popup"], [class*="search-dialog-module_popup"]) {
+	border-radius: 20px;
+}
+
+:root [class*="menu-module_popup"] {
+	padding: 5px;
+	min-inline-size: 11rem;
+}
+
+:root [class*="menu-module_item"] {
+	min-block-size: 32px;
+	padding-inline: 8px;
+	border-radius: var(--studio-corner);
+}
+
+:root [class*="search-dialog-module_result"] {
+	border-radius: var(--studio-corner);
+}
+
+/* Fields. */
+:root
+	:is(
+		[class*="input-module_control"],
+		[class*="text-area-module_textarea"],
+		[class*="search-module_root"],
+		[class*="dropdown-trigger-module_trigger"]:not([data-variant="ghost"])
+	) {
+	border-color: transparent;
+	border-radius: var(--studio-corner);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+:root [class*="card-module_root"]:any-link {
+	border: 0;
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-pane);
+	box-shadow: var(--studio-lift);
+}
+
+:root :is([class*="notice-module_root"], [class*="code-snippet-module_root"], [class*="file-card-module_root"]) {
+	border-radius: var(--studio-pane-radius);
+}
+
+:root [class*="code-snippet-module_root"] {
+	background: var(--semantic-color-background-surface);
+	box-shadow: var(--studio-edge);
+}
+
+/* A thing shown in a conversation: a row with air in it, its icons no larger than its words, the same room at either
+ * end. The card's own sums place its button by these two sizes. */
+:root [class*="file-card-module_root"] {
+	--semantic-dimension-size-icon: 1rem;
+	--semantic-dimension-size-medium: 2.5rem;
+	--semantic-color-border-secondary: var(--studio-hair);
+	--semantic-color-icon-primary: var(--semantic-color-icon-secondary);
+}
+
+:root [class*="file-card-module_actions"] > [data-icon-button]::before {
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+}
+
+/* A compact button is smaller than the card's sums take it for. */
+:root [class*="file-card-module_actions"]:has(> [data-density="compact"]:last-child) {
+	margin-inline-end: calc((var(--semantic-dimension-size-icon) - var(--semantic-dimension-size-small)) / 2);
+}
+
+:root [class*="file-card-module_actions"] > [data-icon-button]:hover {
+	color: var(--studio-ink);
+}
+
+/* A line that opens lights up a little past its words, never as far as the pane's edge. */
+:root [class*="ticker-module_line"]::before {
+	inset-inline: -10px;
+	border-radius: var(--studio-corner);
+}
+
+/* A quote is a line beside it. */
+:root [class*="blockquote-module_root"] {
+	padding-inline-start: 16px;
+	border-inline-start: 2px solid var(--studio-hair);
+	color: var(--semantic-color-text-secondary);
+}
+
+:root [class*="blockquote-module_root"]::before {
+	content: none;
+}
+
+/* Lists of rows: one card, a hairline between two. */
+:root ul[class*="_rows_list"] {
+	border: 0;
+	border-radius: var(--studio-pane-radius);
+	background: var(--semantic-color-background-surface);
+	overflow: clip;
+}
+
+/* What stands in the title bar is one size. */
+:root [data-plugins-link] {
+	gap: 6px;
+	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
+}
+
+:root [data-plugins-link] svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+/* The person's name is no link among links. */
+:root [data-account]:not([data-standalone-phone-bar] *) {
+	--semantic-color-text-link: var(--semantic-color-text-secondary);
+	color: var(--semantic-color-text-secondary);
+	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
+	min-block-size: 28px;
+	padding-inline: 11px;
+}
+
+:root [data-account]:hover {
+	color: var(--studio-ink);
+}
+
+/* Two lists one after the other are one. */
+:root ul[class*="_rows_list"]:has(+ ul[class*="_rows_list"]) {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+}
+
+:root ul[class*="_rows_list"] + ul[class*="_rows_list"] {
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	border-start-start-radius: 0;
+	border-start-end-radius: 0;
+}
+
+:root ul[class*="_rows_list"] [class*="_rows_row"] {
+	--row-start: 12px;
+	padding-inline: calc(var(--row-start) + var(--row-depth, 0) * var(--semantic-dimension-space-padding-large)) 12px;
+}
+
+/* Beside rows with an icon, a row without one starts its words where theirs do. */
+:root ul[class*="_rows_list"]:has([class*="_rows_row"]:not([data-iconless])) [class*="_rows_row"][data-iconless],
+:root
+	ul[class*="_rows_list"]:has([class*="_rows_row"]:not([data-iconless]))
+	+ ul[class*="_rows_list"]
+	[class*="_rows_row"][data-iconless] {
+	--row-start: calc(12px + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-medium));
+}
+
+/* A button in a row is a small raised key on it. */
+:root [class*="_rows_row"] [class*="button-module_root"][data-hierarchy="secondary"]:not([data-icon-button]) {
+	--button-fill: var(--studio-raised);
+	--button-fill-hover: light-dark(#eaeae7, #2c2c31);
+	min-block-size: 28px;
+	padding-inline: 11px;
+	border-radius: var(--studio-corner);
+	box-shadow: var(--studio-lift);
+	font-size: var(--studio-text);
+}
+
+/* A finger's size where fingers press. */
+@media (width < 48rem) {
+	:root
+		[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not(
+			[data-icon-button],
+			[class*="_rows_row"] *
+		) {
+		min-block-size: 44px;
+		border-radius: var(--studio-pane-radius);
+		font-size: var(--studio-work);
+	}
+}
+
+/* What acts on a whole list stands under its end, no wider than its words: across it, it would pass for one more row,
+ * and a heavy one. A phone's thumb gets the width. */
+:root [class*="_plugins_page_apply"] {
+	align-items: flex-end;
+	padding-block: 8px 0;
+	padding-inline: 0;
+}
+
+@media (width >= 48rem) {
+	:root [class*="_plugins_page_apply"] > button {
+		inline-size: auto;
+	}
+}
+
+:root [class*="_rows_heading"] {
+	padding-inline: 12px;
+	font-weight: 500;
+}
+
+/*
+ * An icon is 16 on a desk and grey, so that words lead: it takes the ink when it is pointed at, held open or in use.
+ */
+@media (width >= 48rem) {
+	:root :is([class*="button-module_root"], [data-icon-button], [class*="button-module_icon"]) > svg {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+}
+
+:root [data-icon-button][data-hierarchy="tertiary"]:is([data-semantic="neutral"], [data-semantic="information"]) {
+	color: var(--semantic-color-icon-secondary);
+}
+
+:root
+	[data-icon-button][data-hierarchy="tertiary"]:is([data-semantic="neutral"], [data-semantic="information"]):is(
+		:hover,
+		:focus-visible,
+		[data-popup-open],
+		[aria-pressed="true"]
+	) {
+	color: var(--studio-ink);
+}
+
+/* Nothing here yet: said in the voice of the rest, not in a title's. */
+:root [class*="empty-state-module_root"] {
+	gap: 12px;
+	padding-block-start: 24px;
+}
+
+:root [class*="empty-state-module_illustration"] svg {
+	inline-size: 24px;
+	block-size: 24px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+:root [class*="empty-state-module_body"] {
+	gap: 12px;
+}
+
+:root [class*="empty-state-module_description"] {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* What a person may press as it stands, a suggestion or a filter: a control's height and corners. */
+:root [class*="chip-module_root"][data-variant="soft"]:is(button, a) {
+	min-block-size: 28px;
+	border-radius: var(--studio-corner);
+}
+
+/* A switch answers the pointer as everything else does. */
+:root [class*="switch-module_root"]:not([data-disabled]):hover::before {
+	filter: brightness(0.93);
+}
+
+:root[data-color-scheme="dark"] [class*="switch-module_root"]:not([data-disabled]):hover::before {
+	filter: brightness(1.15);
+}
+
+/* What the composer is set to: each a control's height, whatever is in it. */
+:root [data-coding-here] {
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: var(--studio-corner);
+}
+
+:root [class*="dropdown-trigger-module_trigger"][data-variant="ghost"][data-density="compact"] {
+	min-block-size: 28px;
+}
+
+/* The keyboard's focus is a ring just inside the edge of what it is on, so nothing around it cuts it off. */
+:root
+	:is(
+		button,
+		[role="button"],
+		[role="tab"],
+		[role="combobox"],
+		[class*="button-module_root"],
+		[class*="chip-module_root"]
+	):focus-visible {
+	outline-offset: -2px;
+}
+
+/* A sheet takes the focus as it opens, for the keys to be its own: what is focused in it says so, not all of it. */
+:root
+	:is(
+		[role="dialog"],
+		[role="alertdialog"],
+		[class*="modal-module_popup"],
+		[class*="drawer-module_popup"]
+	):focus-visible {
+	outline: 0;
+}
+
+/* A finger's size for what is pressed beside the words a person writes; a small icon in
+ * a conversation keeps its size and takes the finger from above and below it, never from the icon beside it. */
+@media (width < 48rem) {
+	:root [data-coding-here] {
+		inline-size: 36px;
+		block-size: 36px;
+	}
+
+	:root button[class*="chip-module_root"]:not([data-coding-here]) {
+		min-block-size: 36px;
+	}
+
+	:root :is([data-transcript], [data-composer]) button[data-icon-button][data-density="compact"]::after {
+		content: "";
+		position: absolute;
+		inset: -10px 0;
+	}
+}
+
+/* A board's colours. */
+:root [class*="_board_swatch"] {
+	transition: scale var(--studio-quick);
+}
+
+:root [class*="_board_swatch"]:hover {
+	scale: 1.12;
+}

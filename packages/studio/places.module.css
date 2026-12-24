@@ -1,0 +1,206 @@
+/* The places people spend their time in: a conversation and its field, the start screen, Home. */
+
+/* A narrow pane keeps its words clear of its corners. (Its nearest container is the conversation.) */
+@media (width >= 48rem) {
+	@container (inline-size <= 42rem) {
+		:root [data-pane-body] [class*="_column_column"] {
+			--transcript-column-padding: 22px;
+		}
+	}
+}
+
+/* What a person says is set apart; what Pi answers is the page's own text. */
+:root [class*="message-module_bubble"] {
+	border-radius: var(--studio-pane-radius);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+:root [class*="heading-module_heading"] {
+	letter-spacing: -0.018em;
+}
+
+:root [data-transcript-markdown] {
+	letter-spacing: -0.004em;
+}
+
+:root [data-transcript-activity] {
+	letter-spacing: -0.003em;
+}
+
+:root [class*="table-module_headerCell"] {
+	color: var(--semantic-color-text-secondary);
+	font-weight: 500;
+}
+
+/* The field: a sheet of its own over the pane, which lifts as it is written in. */
+:root [class*="composer-module_inputGroup"] {
+	--composer-radius: var(--studio-field-radius);
+	border-color: transparent;
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+	transition: box-shadow 260ms ease;
+}
+
+:root [class*="composer-module_inputGroup"]:is(:hover, :focus-within):not([data-disabled]) {
+	border-color: transparent;
+	background: var(--studio-raised);
+}
+
+:root [class*="composer-module_inputGroup"]:focus-within {
+	outline: 0;
+	box-shadow:
+		0 0 0 1px light-dark(rgb(22 22 20 / 0.12), rgb(255 255 255 / 0.15)),
+		0 2px 4px light-dark(rgb(22 22 20 / 0.04), rgb(0 0 0 / 0.3)),
+		0 10px 30px light-dark(rgb(22 22 20 / 0.08), rgb(0 0 0 / 0.4));
+}
+
+/* What fades out over the field stops short of its edge. */
+:root [class*="_coding_dockLine"]::before {
+	inset-block-end: calc(-1 * var(--semantic-dimension-space-gap-small) + 3px);
+}
+
+/* Send, once there is something to send, is the one ink button. */
+:root [data-composer-send] {
+	border-radius: 50%;
+	transition:
+		scale var(--studio-quick),
+		color var(--studio-quick);
+}
+
+:root [data-composer-send]::before {
+	border-radius: 50%;
+	transition: background-color var(--studio-quick);
+}
+
+:root [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+:root [data-composer-send]:not(:disabled, [data-disabled], [aria-disabled="true"])::before {
+	background: var(--semantic-color-background-fill-primary);
+}
+
+:root [data-composer-send]:active {
+	scale: 0.92;
+}
+
+/* What a screen shows arrives; the pane it arrives on stays. */
+@media (prefers-reduced-motion: no-preference) {
+	:root [data-pane-element] > *,
+	:root [data-coding-start-composer],
+	:root [data-coding-hosted-view] > *,
+	:root [data-coding-hosted-settings] > * {
+		animation: studio-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+	}
+}
+
+@keyframes studio-arrive {
+	from {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+
+/* The aurora: Pi's colours on Pi's pixels, at the foot of the one screen where nothing has begun yet. */
+:root :is([data-coding-start], [data-coding-project]:has([data-coding-start-composer])) {
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+}
+
+:root :is([data-coding-start], [data-coding-project]:has([data-coding-start-composer]))::after {
+	--pixel: 4px;
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset-inline: 0;
+	inset-block-end: 0;
+	block-size: calc(56 * var(--pixel));
+	background: url("./aurora-light.png") 50% 0 / calc(512 * var(--pixel)) calc(1344 * var(--pixel)) repeat-x;
+	image-rendering: pixelated;
+	opacity: 0.75;
+	pointer-events: none;
+	animation:
+		studio-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both,
+		studio-drift 9.6s steps(24) infinite;
+}
+
+:root[data-color-scheme="dark"]
+	:is([data-coding-start], [data-coding-project]:has([data-coding-start-composer]))::after {
+	background-image: url("./aurora-dark.png");
+	opacity: 0.6;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme])
+		:is([data-coding-start], [data-coding-project]:has([data-coding-start-composer]))::after {
+		background-image: url("./aurora-dark.png");
+		opacity: 0.6;
+	}
+}
+
+@keyframes studio-rise {
+	from {
+		opacity: 0;
+		transform: translateY(30%);
+	}
+}
+
+@keyframes studio-drift {
+	to {
+		background-position: 50% calc(-1344 * var(--pixel));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root :is([data-coding-start], [data-coding-project]:has([data-coding-start-composer]))::after {
+		animation: none;
+	}
+}
+
+/* The start: the question as a headline. */
+:root [data-coding-start-composer] h2 {
+	margin-block-start: 6px;
+	font-size: 1.625rem;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.026em;
+}
+
+/* Home. */
+:root [data-app-tile] {
+	border: 0;
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+	transition:
+		translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 240ms ease;
+}
+
+:root [data-app-tile]:hover {
+	translate: 0 -2px;
+	box-shadow: var(--studio-float);
+}
+
+:root [data-home-view] [class*="_value_rows_rows"],
+:root [data-act] > [class*="_value_rows_rows"] {
+	border: 0;
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+	overflow: clip;
+}
+
+:root [class*="_act_mini_mini"][data-mini] {
+	border: 0;
+	box-shadow: none;
+	outline: 0;
+	border-radius: var(--studio-corner);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--studio-ink);
+}
+
+:root [class*="_value_rows_mark"] {
+	border-radius: var(--studio-corner);
+}

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.studio",
+	"version": "0.1.0",
+	"title": "Studio",
+	"description": "A simpler Pi: your apps one press away on every page, a Home that shows what needs you and what is working, and a calm look in which every session is a pixel creature that walks while its agent works.",
+	"requires": ["pi.chrome", "pi.coding", "pi.commands", "pi.layout", "pi.sessions", "pi.transcript"]
+}

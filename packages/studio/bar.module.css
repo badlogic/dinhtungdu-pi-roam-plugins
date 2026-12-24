@@ -1,0 +1,138 @@
+.apps {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 1px;
+	isolation: isolate;
+}
+
+.lifted {
+	position: absolute;
+	z-index: -1;
+	inset-block: 0;
+	left: 0;
+	border-radius: var(--studio-corner);
+	background: light-dark(rgb(22 22 20 / 0.075), rgb(255 255 255 / 0.11));
+	opacity: 0;
+	transition:
+		transform var(--studio-glide),
+		inline-size var(--studio-glide),
+		opacity var(--studio-quick);
+}
+
+.lifted[data-on] {
+	opacity: 1;
+}
+
+.app {
+	display: inline-flex;
+	align-items: center;
+	block-size: 28px;
+	padding-inline: 11px;
+	border-radius: var(--studio-corner);
+	color: var(--semantic-color-text-secondary);
+	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
+	letter-spacing: -0.006em;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: color var(--studio-quick);
+}
+
+.app:is(:hover, [aria-current]) {
+	color: var(--studio-ink);
+}
+
+.app:focus-visible,
+.needs:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.app > svg {
+	display: none;
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+/* Many apps: their icons, and the name of the one in use. */
+.apps[data-crowded] .app > svg {
+	display: block;
+}
+
+.apps[data-crowded] .app:not([aria-current]) {
+	padding-inline: 7px;
+}
+
+.apps[data-crowded] .app:not([aria-current]) > span {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.apps[data-crowded] .app[aria-current] {
+	gap: 6px;
+}
+
+.needs {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	block-size: 28px;
+	padding: 0 10px 0 3px;
+	border: 0;
+	border-radius: var(--studio-corner);
+	background: none;
+	color: var(--studio-ink);
+	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
+	letter-spacing: -0.006em;
+	white-space: nowrap;
+	cursor: pointer;
+	animation: come 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.needs:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.needs:active {
+	scale: 0.97;
+}
+
+.mark[class] {
+	inline-size: 44px;
+	block-size: 44px;
+}
+
+.menu [aria-current] {
+	font-weight: 500;
+}
+
+@keyframes come {
+	from {
+		opacity: 0;
+		translate: 8px 0;
+	}
+}
+
+@media (width < 48rem) {
+	.needs {
+		justify-content: center;
+		inline-size: 44px;
+		block-size: 44px;
+		padding: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lifted {
+		transition: none;
+	}
+
+	.needs {
+		animation: none;
+	}
+}

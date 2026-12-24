@@ -1,0 +1,47 @@
+// The studio on the page: the look (style sheets), and the parts of Pi's it draws its own way, each a token Pi offers.
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { appView, Components, command, componentOf, HomeIcon, pageHold } from "@earendil-works/pi-roam/v1/web";
+import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
+import { CodingScreenTitle, RailFootView, RailView, SessionStripView } from "@earendil-works/pi-roam/v1/web/coding";
+import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
+import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
+import { StudioBar } from "./bar.tsx";
+import { GoHome, NextWaiting } from "./commands.ts";
+import { StudioFoot } from "./foot.tsx";
+import "./ground.module.css";
+import { HomeView } from "./home.tsx";
+import { messages } from "./messages.ts";
+import "./parts.module.css";
+import "./places.module.css";
+import { HomeStandIn } from "./places.ts";
+import { StudioHome } from "./plugin.ts";
+import { StudioRail } from "./rail.tsx";
+import { StudioScreenTitle, StudioStrip } from "./strip.tsx";
+import { StudioTab, StudioTabBar } from "./tabs.tsx";
+import "./tokens.module.css";
+import { StudioWorking } from "./working.tsx";
+
+export default defineFacet((_host, self) => {
+	self.contribute(Components, [
+		componentOf(TitleBarView, StudioBar, { replaces: true }),
+		componentOf(RailView, StudioRail, { replaces: true }),
+		componentOf(RailFootView, StudioFoot, { replaces: true }),
+		componentOf(CodingScreenTitle, StudioScreenTitle, { replaces: true }),
+		componentOf(SessionStripView, StudioStrip, { replaces: true }),
+		componentOf(PaneTabBar, StudioTabBar, { replaces: true }),
+		componentOf(PaneTab, StudioTab, { replaces: true }),
+		componentOf(WorkingMark, StudioWorking, { replaces: true }),
+	]);
+	// Not listed: where a person picks an app, Pi's own Home is the one there is, and it leads here (`places.ts`).
+	appView(self, {
+		id: StudioHome,
+		title: messages.message("home"),
+		icon: HomeIcon,
+		component: HomeView,
+		listed: false,
+	});
+	command(self, GoHome);
+	command(self, NextWaiting);
+	pageHold(self, HomeStandIn);
+	self.contribute(Translations, messages.translations);
+});

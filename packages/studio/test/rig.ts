@@ -1,0 +1,239 @@
+// A Pi with work in it, held open to look at: `node … test/rig.ts` starts a test server and a headless browser and takes
+// orders over HTTP (RIG_PORT). Not a test.
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
+import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	callAnswer,
+	DESKTOP,
+	ids,
+	openPage,
+	owner,
+	PHONE,
+	TEST_MODEL_PROVIDER,
+	testModelProvider,
+} from "@earendil-works/pi-roam/v1/testing";
+
+// Tutor's place and its sessions, which are its own.
+import { TutorSpace } from "../../tutor/contract.ts";
+
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const guests = [at("../../tutor/"), at("../../replies/")].filter((path) => existsSync(`${path}/plugin.json`));
+const self = process.env.RIG_BARE === undefined && existsSync(at("../plugin.json")) ? [at("../")] : [];
+
+const FOLDER = join(tmpdir(), "studio-rig", "storefront");
+await mkdir(`${FOLDER}/src/checkout`, { recursive: true });
+await writeFile(
+	`${FOLDER}/src/checkout/drawer.ts`,
+	`import { animate } from "./motion";\n\n/** Opens the cart drawer and its backdrop in one frame. */\nexport function openDrawer(drawer: HTMLElement, backdrop: HTMLElement) {\n\trequestAnimationFrame(() => {\n\t\tbackdrop.dataset.open = "";\n\t\tanimate(drawer, { x: ["100%", 0] }, { duration: 0.32 });\n\t});\n}\n`,
+);
+await writeFile(`${FOLDER}/package.json`, `{ "name": "storefront", "scripts": { "test": "vitest" } }\n`);
+await writeFile(`${FOLDER}/README.md`, "# Storefront\n\nThe shop.\n");
+
+const ANSWER = `The flicker comes from the backdrop, which paints **one frame** before the drawer does.
+
+## What I changed
+
+1. The backdrop and the drawer now start in the same frame.
+2. Safari no longer drops the \`will-change\` hint.
+
+\`\`\`ts
+const open = () => {
+	requestAnimationFrame(() => setShown(true));
+};
+\`\`\`
+
+| Browser | Before | After |
+| --- | --- | --- |
+| Safari | 48 ms | 0 ms |
+| Chrome | 16 ms | 0 ms |
+
+> Worth checking on an older iPhone too.
+
+Want me to [open a pull request](https://example.com)?`;
+
+const page = await openPage(
+	{
+		plugins: [...self, ...guests, TEST_MODEL_PROVIDER],
+		leaveOut: ["onboarding"],
+		as: owner,
+		viewport: { width: 1440, height: 900, phone: false },
+		colorScheme: "light",
+	},
+	context,
+);
+const { browser, server } = page;
+const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+const script = [
+	"I'll start with how the drawer opens, then check the backdrop.",
+	callAnswer("read", { path: "src/checkout/drawer.ts" }),
+	callAnswer("bash", { command: "ls -la src/checkout && cat package.json" }),
+	callAnswer("edit", {
+		path: "src/checkout/drawer.ts",
+		edits: [{ oldText: "duration: 0.32", newText: "duration: 0.24" }],
+	}),
+	ANSWER,
+	"Opened. It is ready for your review.",
+];
+const provider = await testModelProvider(server, { workspace: pi, by: page.as, script: script.slice(1) }, context);
+const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+const scripted = async (name: string, lines: readonly string[]) =>
+	({
+		provider: await testModelProvider(server, { workspace: pi, by: page.as, name, script: lines }, context),
+		model: ids.model("faux-1"),
+		thinking: "off",
+	}) as const;
+const busy = await scripted("Long", [
+	callAnswer("bash", { command: "kubectl rollout status deploy/api -n eu-south; sleep 900" }),
+	"Done.",
+]);
+const slow = await scripted("Slow", [
+	"On it.",
+	callAnswer("bash", { command: "sleep 6" }),
+	"Apple Pay needs your merchant id before I can finish. It's in the Apple Developer account, under Identifiers. Paste it here and I'll wire it in.",
+]);
+// Replies asks for its suggestions with a request of its own, which gets the first answer: a list at its end.
+const suggests = await scripted("Suggester", [
+	`I looked at it. It would work here. ["Try it on my phone", "Commit these changes", "Make the tabs match the rest"]`,
+]);
+// Applies the plugins: what it did shows as a card in the conversation.
+const maker = await scripted("Maker", [
+	callAnswer("codemode", {
+		code: "await tools.pi__control__plugins__apply({});",
+	}),
+	"Done.",
+]);
+const made = await server.host.root(async (ctx) => {
+	const things = await ctx.get(Things, {});
+	const by = { kind: "person", person: page.as.person } as const;
+	const project = async (name: string) =>
+		(await makeWorkspace(things, Project, { workspace: pi, name, input: { folder: FOLDER, model }, by }, ctx))
+			.workspace;
+	const session = async (workspace: WorkspaceId, name: string, own: typeof busy | undefined = undefined) =>
+		(
+			await makeWorkspace(
+				things,
+				SessionWorkspace,
+				{ workspace, name, input: own === undefined ? {} : { model: own }, by },
+				ctx,
+			)
+		).workspace;
+	const [infra, docs, storefront] = [await project("infra"), await project("handbook"), await project("storefront")];
+	const { workspace: tutor } = await makeWorkspace(
+		things,
+		TutorSpace,
+		{ workspace: pi, name: "Tutor", input: {}, by },
+		ctx,
+	);
+	await session(tutor, "Bring the note up to date");
+	const lesson = await session(tutor, "System Programming");
+	const loose = await session(pi, "Compare standing desks", maker);
+	const loose2 = await session(pi, "Can I use pi roam on multiple machines and for both personal and professional");
+	const region = await session(infra, "Roll out the new region", busy);
+	await session(infra, "Rotate the staging certificates");
+	const old = await session(docs, "Rewrite the onboarding page");
+	const checkout = await session(storefront, "Add Apple Pay to checkout", slow);
+	const link = await session(
+		storefront,
+		"https://x.com/lh________hl/status/2135557977239089447 sounds like a good plugin",
+		suggests,
+	);
+	const chat = await session(storefront, "Cart drawer flickers in Safari");
+	await makeThing(things, BoardKind, { workspace: storefront, name: "Checkout flow", input: {}, by }, ctx);
+	const { thing: notes } = await makeThing(
+		things,
+		DocumentKind,
+		{ workspace: storefront, name: "Launch notes", input: { markdown: `# Launch notes\n\n${ANSWER}` }, by },
+		ctx,
+	);
+	return { loose2, old, link, lesson, infra, docs, storefront, loose, region, checkout, chat, notes, pi };
+}, context);
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const orders: Record<string, (arg: string) => Promise<unknown>> = {
+	open: async (path) => {
+		await page.open(path);
+		await wait(1200);
+	},
+	eval: (code) => browser.evaluate(code),
+	click: (selector) => browser.click(selector),
+	type: async (arg) => {
+		const [selector, text] = JSON.parse(arg) as [string, string];
+		await browser.click(selector);
+		await browser.type(selector, text);
+	},
+	enter: () => browser.enter(),
+	escape: () => browser.escape(),
+	hover: async (arg) => {
+		const box = await browser.box(arg);
+		await browser.call("Input.dispatchMouseEvent", {
+			type: "mouseMoved",
+			x: box.x + box.width / 2,
+			y: box.y + box.height / 2,
+		});
+	},
+	size: (name) => {
+		if (name === "phone") return browser.size(PHONE);
+		if (name === "desktop") return browser.size({ width: 1440, height: 900, phone: false });
+		if (name === "small") return browser.size(DESKTOP);
+		const [width, height] = name.split("x").map(Number) as [number, number];
+		return browser.size({ width, height, phone: width < 500 });
+	},
+	scheme: (scheme) => browser.colorScheme(scheme as "light" | "dark"),
+	shot: async (path) => {
+		await wait(350);
+		await browser.screenshot(path);
+	},
+	// `[code, frames, path]`: runs the code and keeps what the page shows from then on.
+	film: async (arg) => {
+		const [code, frames, path] = JSON.parse(arg) as [string, number, string];
+		await browser.call("Animation.enable");
+		await browser.call("Animation.setPlaybackRate", { playbackRate: 0.12 });
+		const start = Date.now();
+		const times: number[] = [];
+		await browser.evaluate(code);
+		for (let at = 0; at < frames; at++) {
+			await browser.screenshot(`${path}-${at}.png`);
+			times.push(Date.now() - start);
+		}
+		await browser.call("Animation.setPlaybackRate", { playbackRate: 1 });
+		return times;
+	},
+	key: async (arg) => {
+		const { key, code, modifiers } = JSON.parse(arg) as { key: string; code: string; modifiers: number };
+		const press = { key, code, modifiers, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) };
+		await browser.call("Input.dispatchKeyEvent", { type: "rawKeyDown", ...press });
+		await browser.call("Input.dispatchKeyEvent", { type: "keyUp", ...press });
+	},
+	cdp: async (arg) => {
+		const [method, params] = JSON.parse(arg) as [string, object];
+		return await browser.call(method, params);
+	},
+	errors: async () => browser.errors,
+	apply: async () => await (server as unknown as { apply?: () => Promise<unknown> }).apply?.(),
+	made: async () => ({ ...made, app: CodingApp, origin: page.origin }),
+};
+createServer((request, response) => {
+	let body = "";
+	request.on("data", (part) => {
+		body += part;
+	});
+	request.on("end", async () => {
+		const name = (request.url ?? "/").slice(1);
+		try {
+			const answer = await orders[name]?.(body);
+			response.end(typeof answer === "string" ? answer : JSON.stringify(answer ?? "ok"));
+		} catch (error) {
+			response.statusCode = 500;
+			response.end(String(error));
+		}
+	});
+}).listen(Number(process.env.RIG_PORT ?? 4747), "127.0.0.1", () => console.log("rig ready", JSON.stringify(made)));

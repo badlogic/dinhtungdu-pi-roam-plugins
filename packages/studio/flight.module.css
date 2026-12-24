@@ -1,0 +1,23 @@
+/* On its way over the page (`flight.tsx`). */
+.away {
+	position: fixed;
+	z-index: 900;
+	inset-block-start: 0;
+	left: 0;
+	transform-origin: 0 0;
+	pointer-events: none;
+	will-change: transform;
+}
+
+.name {
+	overflow: hidden;
+	line-height: 1.5;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The one it will be, until it has come. */
+:root:root [data-studio-away] {
+	opacity: 0;
+	transition: none;
+}

@@ -1,0 +1,132 @@
+/*
+ * Where things lie: a ground, and panes on it. The sidebar, the tabs and the title bar are the ground itself; what a
+ * person works in (a conversation, a file, a terminal, any plugin's view or app) is a pane with its own corners. So a
+ * plugin gets its place without knowing about it.
+ */
+:root:root,
+:root body,
+:root [data-frame] {
+	background: var(--studio-ground);
+}
+
+/* A phone has room for one pane, edge to edge between Pi's bar and the browser's, its four corners alike: the browser
+ * takes the ground's colour for its own bar, so the pane ends on it as it begins. */
+@media (width < 48rem) {
+	:root [data-frame] > main {
+		border-radius: var(--studio-pane-radius);
+		background: var(--studio-pane);
+	}
+
+	:root [data-coding-drawer-kept] {
+		background: var(--studio-ground);
+	}
+}
+
+/* The page's own bar is the ground. */
+:root [data-frame] > header {
+	border-block-end-color: transparent;
+	background: transparent;
+}
+
+/* One height for it everywhere, so what stands in it never jumps from app to app. A host's own height still counts. */
+:root [data-frame] > header[data-top-bar="desktop"] {
+	block-size: var(--titlebar-area-height, 40px);
+	min-block-size: 40px;
+}
+
+/* Any app or view but the coding app, which lays its panes out itself. */
+@media (width >= 48rem) {
+	:root [data-frame] > main:not(:has([data-coding-app])) {
+		margin: 1px var(--studio-gap) var(--studio-gap);
+		border-radius: var(--studio-pane-radius);
+		background: var(--studio-pane);
+		box-shadow: var(--studio-edge);
+	}
+}
+
+/* The sidebar. */
+:root [data-coding-sidebar],
+:root [data-coding-sidebar] > :is([class*="_coding_titleRow"]) {
+	border-inline-end-color: transparent;
+	background: transparent;
+	border-image: none;
+}
+
+:root:root:root [data-coding-sidebar][data-collapsed] {
+	background: transparent;
+	border-image: none;
+}
+
+:root [data-coding-rail-foot] {
+	border-block-start-color: transparent;
+}
+
+:root [data-coding-splitter] {
+	background: transparent;
+	margin-inline: calc(-0.5 * var(--studio-gap)) calc(0.5 * var(--studio-gap) - 1px);
+}
+
+:root [data-coding-splitter]::after,
+:root [class*="_pane_splits_divider"]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	inline-size: 3px;
+	block-size: 36px;
+	border-radius: 3px;
+	background: var(--studio-ink);
+	opacity: 0;
+	transition: opacity var(--studio-quick);
+}
+
+:root [class*="_pane_splits_divider"][data-direction="column"]::after {
+	inline-size: 36px;
+	block-size: 3px;
+}
+
+:root [data-coding-splitter]:is(:hover, :focus-visible)::after,
+:root [class*="_pane_splits_divider"]:is(:hover, :focus-visible)::after {
+	opacity: 0.28;
+}
+
+/* A session's panes. */
+:root [data-coding-app="desktop"] [data-pane-layout] {
+	padding: 0 var(--studio-gap) var(--studio-gap) 0;
+}
+
+:root [data-coding-app="desktop"] [data-pane-body] {
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-pane);
+	box-shadow: var(--studio-edge);
+	margin: 1px;
+}
+
+:root [class*="_pane_splits_divider"] {
+	background: transparent;
+}
+
+:root [class*="_pane_splits_divider"]:is(:hover, :focus-visible) {
+	background: transparent;
+}
+
+:root [class*="_pane_splits_divider"][data-direction="row"] {
+	inline-size: calc(var(--studio-gap) - 2px);
+}
+
+:root [class*="_pane_splits_divider"][data-direction="column"] {
+	block-size: calc(var(--studio-gap) - 4px);
+}
+
+/* A screen of the coding app that is no session: the start, a project, Settings, Inbox. */
+:root [data-coding-app="desktop"] [class*="_coding_belowTitleRow"] > :not([class*="_coding_titleRow"]),
+:root [data-coding-app="desktop"] [class*="_coding_main"] > [class*="_coding_inset"] {
+	margin: 1px calc(var(--studio-gap) + 1px) calc(var(--studio-gap) + 1px) 1px;
+	border-radius: var(--studio-pane-radius);
+	background: var(--studio-pane);
+	box-shadow: var(--studio-edge);
+}
+
+:root:root:root [class*="_coding_titleRow"] {
+	border-block-end-color: transparent;
+}

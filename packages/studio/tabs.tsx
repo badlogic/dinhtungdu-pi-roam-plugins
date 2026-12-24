@@ -1,0 +1,152 @@
+// The tabs over a pane, in every layout of panes: each says what it is, "Chat", "Files", a file's name. A session shown
+// by its conversation alone has none; its + stands beside its name (`title.tsx`).
+import { IconButton, Tabs } from "@earendil-works/elanor-react";
+import {
+	ChatBubbleIcon,
+	CloseIcon,
+	ContextMenu,
+	createPortal,
+	useMessages,
+	usePopup,
+} from "@earendil-works/pi-roam/v1/web";
+import { useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
+import {
+	messages as layoutMessages,
+	PaneTab,
+	type PaneTabBarProps,
+	PaneTabMenu,
+	type PaneTabProps,
+} from "@earendil-works/pi-roam/v1/web/layout";
+import { Fragment, useRef } from "react";
+import styles from "./tabs.module.css";
+import { useBesideTitle } from "./title.tsx";
+
+export function StudioTabBar({ band, tabs, focused, insertBefore, end, actions }: PaneTabBarProps) {
+	const { t } = useMessages(layoutMessages);
+	const session = useSessionTabs();
+	const beside = useBesideTitle();
+	const row = useRef<HTMLDivElement>(null);
+	const active = tabs.find((tab) => tab.active);
+	// The layout finds a band by its element: it stays, taking no room.
+	if (beside !== null && session?.views.length === 1 && band["data-top-band"] !== undefined)
+		return (
+			<>
+				<div {...band} hidden />
+				{createPortal(end, beside)}
+			</>
+		);
+	const insert = <span className={styles.insert} data-pane-insert="" />;
+	return (
+		<div {...band} className={styles.band} data-focused={focused ? "" : undefined}>
+			<Tabs.Root className={styles.tabs} value={active?.pane ?? null}>
+				<div className={styles.row} ref={row}>
+					<Tabs.List aria-label={t("tabs")} className={styles.list}>
+						{tabs.map((tab, index) => (
+							<Fragment key={tab.pane}>
+								{insertBefore === tab.pane ? insert : null}
+								<PaneTab actions={actions} index={index} tab={tab} tabs={tabs} />
+							</Fragment>
+						))}
+						{insertBefore === null ? insert : null}
+					</Tabs.List>
+				</div>
+			</Tabs.Root>
+			{end === undefined || end === null ? null : (
+				<span className={styles.end} data-pane-group-end="">
+					{end}
+				</span>
+			)}
+			{active === undefined ? null : (
+				<span className={styles.menu}>
+					<PaneTabMenu
+						onClose={actions.close}
+						onShow={(pane) => {
+							row.current
+								?.querySelector(`[data-pane-tab="${CSS.escape(pane)}"]`)
+								?.scrollIntoView({ block: "nearest", inline: "nearest" });
+							actions.show(pane);
+						}}
+						shown={active.pane}
+						tabs={tabs}
+					/>
+				</span>
+			)}
+		</div>
+	);
+}
+
+const MIDDLE = 1;
+
+export function StudioTab({ tab, index, tabs, actions }: PaneTabProps) {
+	const { t } = useMessages(layoutMessages);
+	const popup = usePopup();
+	const { pane } = tab;
+	const chat = useSessionTabs()?.views.find((view) => view.pane === pane)?.kind === "transcript";
+	const Icon = tab.icon ?? (chat ? ChatBubbleIcon : undefined);
+	const closable = (some: PaneTabProps["tabs"]) => some.filter((each) => each.closable).map((each) => each.pane);
+	const items = [
+		{ label: "closeTab", panes: closable([tab]) },
+		{ label: "closeOthers", panes: closable(tabs.filter((each) => each.pane !== pane)) },
+		{ label: "closeRight", panes: closable(tabs.slice(index + 1)) },
+		{ label: "closeAll", panes: closable(tabs) },
+	] as const;
+	return (
+		<ContextMenu.Root popup={popup}>
+			<ContextMenu.Trigger
+				render={
+					<span
+						{...tab.mark}
+						className={styles.tab}
+						data-active={tab.active ? "" : undefined}
+						data-pane-pending={tab.pending ? "" : undefined}
+						data-studio-tab=""
+					/>
+				}
+			>
+				<Tabs.Tab
+					className={styles.press}
+					onAuxClick={(event) => {
+						if (event.button === MIDDLE && tab.closable) actions.close([pane]);
+					}}
+					onClick={() => actions.show(pane)}
+					onDoubleClick={() => {
+						if (tab.pending) actions.keep(pane);
+					}}
+					onPointerDown={(event) => actions.drag(pane, event)}
+					value={pane}
+				>
+					{Icon === undefined ? null : (
+						<span aria-hidden="true" className={styles.icon}>
+							<Icon />
+						</span>
+					)}
+					<span className={styles.title} data-pane-title="">
+						{tab.title}
+					</span>
+				</Tabs.Tab>
+				{tab.unseen ? <span aria-hidden="true" className={styles.unseen} /> : null}
+				{tab.closable ? (
+					<IconButton
+						aria-label={t("close", tab.title)}
+						className={styles.close}
+						data-pane-close={pane}
+						onClick={() => actions.close([pane])}
+					>
+						<CloseIcon />
+					</IconButton>
+				) : null}
+			</ContextMenu.Trigger>
+			<ContextMenu.Portal>
+				<ContextMenu.Positioner>
+					<ContextMenu.Popup data-pane-menu={pane}>
+						{items.map(({ label, panes }) => (
+							<ContextMenu.Item disabled={panes.length === 0} key={label} onClick={() => actions.close(panes)}>
+								{t(label)}
+							</ContextMenu.Item>
+						))}
+					</ContextMenu.Popup>
+				</ContextMenu.Positioner>
+			</ContextMenu.Portal>
+		</ContextMenu.Root>
+	);
+}

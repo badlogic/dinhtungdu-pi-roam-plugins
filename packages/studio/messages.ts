@@ -1,0 +1,36 @@
+// The texts people read.
+import { studioPlugin } from "./plugin.ts";
+
+export const messages = studioPlugin.messages({
+	en: {
+		home: "Home",
+		goHome: "Go home, and back",
+		apps: "Apps",
+		nextWaiting: "Go to the next session that needs you",
+		newSession: "New session",
+		newProject: "New project",
+		newAny: "New Thing…",
+		newMore: "More to make",
+		rail: "Sessions and projects",
+		settings: "Settings",
+		collapse: "Hide the sidebar",
+		expand: "Show the sidebar",
+		thingsNone: "Show documents and boards",
+		thingsContent: "Show everything in projects",
+		thingsAll: "Show sessions only",
+		needs: "Needs you",
+		needCount: (n: number) => (n === 1 ? "Needs you" : `${n} need you`),
+		working: "Working",
+		failed: "Failed",
+		earlier: "Earlier",
+		more: "Show more",
+		open: "Open",
+		closeView: (title: string) => `Close ${title}`,
+		thinking: "Thinking",
+		reading: (what: string) => `Reading ${what}`,
+		editing: (what: string) => `Editing ${what}`,
+		running: (what: string) => `Running ${what}`,
+		using: (what: string) => `Using ${what}`,
+		script: "Running a script",
+	},
+});

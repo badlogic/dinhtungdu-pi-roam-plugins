@@ -1,0 +1,153 @@
+.foot {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 6px var(--rail-inset, 8px) 0;
+}
+
+.foot[data-collapsed] {
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	padding-block-start: 0;
+	padding-inline: 8px;
+}
+
+/* The slim column: the sidebar's list is kept but takes no room, so the sessions follow New and Search. */
+[data-coding-sidebar][data-collapsed] > [class*="_coding_railContent"] {
+	flex: 0 0 0;
+}
+
+[data-coding-sidebar][data-collapsed] > :has(> .foot) {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.sessions {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-block-size: 40px;
+	margin-block-end: 8px;
+	padding: 2px;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.session {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 34px;
+	block-size: 34px;
+	border-radius: var(--studio-corner);
+	transition:
+		background-color var(--studio-quick),
+		box-shadow 240ms ease;
+}
+
+.session:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.session[aria-current] {
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+}
+
+.session:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.settings {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--semantic-dimension-space-control-gap-large) + 2px);
+	margin-inline-end: auto;
+	block-size: 32px;
+	/* Its icon in the middle of the rows' icon column, its word under theirs. */
+	padding-inline: calc(var(--rail-row-start, 14px) + 2px) 12px;
+	border: 0;
+	border-radius: var(--studio-corner);
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: inherit;
+	cursor: pointer;
+	transition:
+		background-color var(--studio-quick),
+		color var(--studio-quick);
+}
+
+.foot[data-collapsed] .settings {
+	margin: 0;
+	padding-inline: 7px;
+}
+
+.settings > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.settings:is(:hover, [aria-pressed="true"]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--studio-ink);
+}
+
+.settings:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.icon[class] {
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	margin: 0;
+	border-radius: var(--studio-corner);
+	background: none;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.icon[class]:is(:hover, [aria-pressed="true"]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--studio-ink);
+}
+
+.icon svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.inbox {
+	position: relative;
+	display: inline-flex;
+}
+
+.dot {
+	position: absolute;
+	inset-block-start: -1px;
+	inset-inline-end: -1px;
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 50%;
+	background: var(--studio-coral);
+	box-shadow: 0 0 0 2px var(--studio-ground);
+}
+
+@media (width < 48rem) {
+	.settings,
+	.icon[class] {
+		block-size: 44px;
+	}
+
+	.icon[class] {
+		inline-size: 44px;
+	}
+}

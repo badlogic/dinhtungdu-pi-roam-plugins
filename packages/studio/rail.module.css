@@ -1,0 +1,215 @@
+.rail {
+	--rail-step: 1.125rem;
+	--rail-group-gap: 12px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding-inline: var(--rail-inset, 0px);
+	padding-block-end: 16px;
+	isolation: isolate;
+}
+
+/* The rows' first column is a creature's width; an icon in it keeps to its words' size. */
+.rail {
+	--semantic-dimension-size-icon: 1.25rem;
+}
+
+.rail :is([class*="_rail_lead"], [class*="_rail_chevron"]) > svg {
+	inline-size: 16px;
+	block-size: 16px;
+	margin: auto;
+}
+
+.rail ul {
+	gap: 0;
+}
+
+/* The lifted card, under the rows. */
+.card {
+	position: absolute;
+	z-index: -1;
+	inset-block-start: 0;
+	inset-inline: var(--rail-inset, 0px);
+	border-radius: var(--studio-corner);
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform var(--studio-glide),
+		block-size var(--studio-glide),
+		opacity var(--studio-quick);
+}
+
+.card[data-on] {
+	opacity: 1;
+}
+
+.card[data-still],
+.rail:not(:hover, :focus-within) .card[data-still] {
+	transition: none;
+}
+
+.rail [class*="_rail_line"] {
+	border-radius: var(--studio-corner);
+}
+
+/* What Pi writes between the rows stands as the rows do: a group's name, and why a place is empty. */
+@media (width >= 48rem) {
+	.rail :is([class*="_rail_groupLabel"], [class*="_rail_quiet"]) {
+		min-block-size: 32px;
+		font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
+		letter-spacing: -0.003em;
+	}
+
+	.rail [class*="_rail_quiet"] {
+		font-weight: 400;
+	}
+}
+
+/* Its times read on the ground as they did on the page. */
+.rail [data-coding-session-time] {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The card is the row's fill now. */
+.rail [class*="_rail_line"]:has([data-active]) {
+	background: transparent;
+}
+
+.top {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+
+/* New, a row like every other: its icon in their column, its words under theirs, its menu where theirs is. */
+.new {
+	position: relative;
+	display: flex;
+	align-items: center;
+	border-radius: var(--studio-corner);
+}
+
+.new:hover:not([data-in-use]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.rail .newSession[class][data-hierarchy][data-semantic]:not([data-icon-button]) {
+	flex: 1;
+	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-block-size: 32px;
+	padding-inline: var(--rail-row-start, 14px) 8px;
+	border-radius: inherit;
+	background: transparent;
+	color: var(--studio-ink);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	letter-spacing: inherit;
+	scale: none;
+}
+
+.newSession[class] svg {
+	inline-size: 16px;
+	block-size: 16px;
+	margin: auto;
+}
+
+.newMore[class] {
+	margin-inline-end: 6px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+/* As a row's own menu: there while the row is pointed at, in use, or open. */
+@media (hover: hover) and (width >= 48rem) {
+	.new:not(:hover, :focus-within) > .newMore:not([data-popup-open]) {
+		opacity: 0;
+	}
+}
+
+/* An archived session has no creature: its name stands under Archive's. */
+.rail [data-coding-archived-row] [class*="_rail_line"] {
+	padding-inline-start: calc(
+		var(--rail-row-start) +
+		var(--semantic-dimension-size-icon) +
+		var(--semantic-dimension-space-control-gap-large)
+	);
+}
+
+/* What other parts add under New (Search, a plugin's): a row like the rows below. */
+.top > [data-icon-start] {
+	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-block-size: 32px;
+	padding-inline: var(--rail-row-start, 14px) var(--rail-row-end, 8px);
+	border-radius: var(--studio-corner);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: inherit;
+}
+
+.top > [data-icon-start]:hover {
+	color: var(--studio-ink);
+}
+
+.top > [data-icon-start] svg {
+	inline-size: 16px;
+	block-size: 16px;
+	margin: auto;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.section:empty {
+	display: none;
+}
+
+.heading {
+	margin: 0;
+	padding-inline: var(--rail-row-start, 14px);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-weight: 500;
+}
+
+.lead {
+	display: inline-flex;
+}
+
+/* Who is awake in a folded place: small, side by side. */
+.inside {
+	display: inline-flex;
+	gap: 3px;
+	vertical-align: middle;
+}
+
+.inside > * {
+	border-radius: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.card {
+		transition: none;
+	}
+}
+
+/* A phone shows every row's menu: there, but not in the way. */
+@media (width < 48rem) {
+	.rail [class*="_rail_touch"] svg {
+		color: var(--semantic-color-icon-secondary);
+		opacity: 0.55;
+	}
+}
