@@ -9,13 +9,8 @@ there edits.
 
 The pills are one row that scrolls sideways, the best next step first. They go away when the agent starts working again.
 
-Two marks, drawn as with a pen, show where to look:
-
-- a **highlight** over the words of the latest answer that matter most: the question it leaves with you, or else a
-  problem or the result;
-- an **arrow** at the first pill, the best next step.
-
-An answer where nothing stands out gets no highlight, and one that leaves nothing to say gets no arrow.
+A **highlight**, drawn as with a marker, shows the words of the latest answer that matter most: the question it leaves
+with you, or else a problem or the result. An answer where nothing stands out gets none.
 
 ## How it works
 

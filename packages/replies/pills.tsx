@@ -88,7 +88,6 @@ function Pills({
 					if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
 				}}
 			>
-				<NextArrow label={t("next")} />
 				{replies.map((reply) => (
 					<Pill
 						focus={focus}
@@ -101,19 +100,6 @@ function Pills({
 				))}
 			</fieldset>
 		</div>
-	);
-}
-
-/**
- * An arrow as a felt pen draws it, at what comes after it: the best next step. In the row, so it covers nothing, and
- * before the pill, so a long one never pushes it off a phone.
- */
-function NextArrow({ label }: { readonly label: string }) {
-	return (
-		<svg aria-label={label} className={styles.next} data-tung-next="" role="img" viewBox="0 0.5 52 24">
-			<path d="M1.6 3.7Q24.5 -1.5 50 12.5" pathLength={1} />
-			<path d="M45.6 1.9Q46.8 7.3 50 12.5Q43.5 11 37.2 12.8" pathLength={1} />
-		</svg>
 	);
 }
 

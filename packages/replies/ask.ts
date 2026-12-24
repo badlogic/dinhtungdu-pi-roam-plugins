@@ -81,7 +81,7 @@ export function askedIn(answer: string): Asked | undefined {
 	if (!Array.isArray(replies)) return undefined;
 	const said = (replies as unknown[])
 		.filter((item) => typeof item === "string")
-		// The arrow at the first is the page's to draw: one the model writes would be sent.
+		// An arrow the model puts at the best one would be sent with it.
 		.map((reply) => tidy(reply.replace(/^[\s→➜➔]+/, "")))
 		// Never cut: half a sentence is not what the person would send.
 		.filter((reply) => reply !== "" && reply.length <= REPLY_MAX);

@@ -92,12 +92,11 @@
 }
 
 /*
- * The two pens. The marker's ink lies over the words as real ink does: on a light page it darkens what is under it
+ * The marker's ink lies over the words as real ink does: on a light page it darkens what is under it
  * (`multiply`), on a dark one it lights it up (`screen`), so words stay as they are and code's own fill takes the ink.
  * Where the marker left the page dry there is no ink: white for the one, black for the other.
  */
 :root {
-	--replies-pen: #62af64;
 	--replies-ink: #cff8ce;
 	--replies-ink-thin: #d7f9d6;
 	--replies-ink-pooled: #bbe9bc;
@@ -106,7 +105,6 @@
 }
 
 :root[data-color-scheme="dark"] {
-	--replies-pen: #6cc474;
 	--replies-ink: #17492a;
 	--replies-ink-thin: #133f24;
 	--replies-ink-pooled: #236239;
@@ -116,48 +114,11 @@
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-color-scheme]) {
-		--replies-pen: #6cc474;
 		--replies-ink: #17492a;
 		--replies-ink-thin: #133f24;
 		--replies-ink-pooled: #236239;
 		--replies-ink-dry: #000;
 		--replies-ink-blend: screen;
-	}
-}
-
-/* The arrow at the best next step, the row's first pill. */
-.next {
-	flex: none;
-	align-self: center;
-	inline-size: 3.25rem;
-	/* Its tip close to the pill. */
-	margin-inline-end: -0.1875rem;
-	block-size: 1.5rem;
-	overflow: visible;
-	fill: none;
-	stroke: var(--replies-pen);
-	stroke-width: 2.7;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-
-.next path {
-	stroke-dasharray: 1;
-	animation: draw 320ms 500ms ease-out backwards;
-}
-
-.next path + path {
-	animation-duration: 220ms;
-	animation-delay: 800ms;
-}
-
-/* From a gap longer than the line: a round cap would leave a dot. */
-@keyframes draw {
-	from {
-		stroke-dasharray: 0 2;
-	}
-	to {
-		stroke-dasharray: 1 0;
 	}
 }
 
@@ -224,7 +185,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.next path,
 	.stroke {
 		animation: none;
 	}

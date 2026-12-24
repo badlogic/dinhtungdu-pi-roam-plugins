@@ -91,8 +91,7 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 			assert.ok(pills.x >= field.x && pills.x + pills.width <= field.x + field.width + 1, "and within it");
 		};
 		await above();
-		// The key words are marked in the last answer alone, under each of their lines, and the arrow stands before the
-		// first pill.
+		// The key words are marked in the last answer alone, under each of their lines.
 		const marked = async (what: string) => {
 			await browser.wait(`${MARK}.length === 1 && ${MARK}[0].children.length > 0`);
 			const off = await browser.evaluate<string[]>(`(() => {
@@ -112,13 +111,6 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 				return wrong.map((one) => JSON.stringify(one));
 			})()`);
 			assert.deepEqual(off, [], what);
-			const arrow = await browser.box("[data-tung-next]");
-			const first = await browser.box("[data-tung-reply]");
-			assert.ok(
-				arrow.x >= 0 && arrow.x + arrow.width <= first.x + 1,
-				`${what}: the arrow stands before the first pill`,
-			);
-			assert.ok(Math.abs(arrow.y + arrow.height / 2 - first.y - first.height / 2) <= 2, `${what}: in its line`);
 		};
 		await marked("desktop");
 		const line = await browser.box("[data-tung-replies] fieldset");
