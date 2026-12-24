@@ -26,6 +26,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Answer, Outcome, Recorded, type Topic, TopicId, TopicKind } from "./contract.ts";
+import { KEEPING } from "./keeping.ts";
 import { dueSkills, progressOf, stageOf } from "./rules.ts";
 
 const TOPIC_FROM = `\`topic\` from the learner's message, ${agentTool(Workspace.name, "things")} or a make's answer`;
@@ -64,7 +65,7 @@ function standing(topic: Topic): Static<typeof Standing> {
 export default defineFacet((_host, self) => {
 	thingTools(self, TopicKind, {
 		description: "Topics someone is learning with a tutor: skills with levels, graded answers and reviews due.",
-		tools: ({ here }) => [make(here), read(), plan(), record(), place(), note()],
+		tools: ({ here }) => [make(here), read(), plan(), record(), place(), note(), ask()],
 	});
 });
 
@@ -91,9 +92,15 @@ function make(here: SessionObjects["here"]) {
 function read() {
 	return defineTool({
 		name: "read",
-		description: `Reads a topic (${TOPIC_FROM}): its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers.`,
+		description: `Reads a topic (${TOPIC_FROM}): its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers. \`keeping\`: how to keep the learner's own note, when the topic has one.`,
 		parameters: obj({ topic: TopicId }),
-		structuredOutputSchema: obj({ standing: Standing, goal: str(), notes: str(), recent: arr(Answer) }),
+		structuredOutputSchema: obj({
+			standing: Standing,
+			goal: str(),
+			notes: str(),
+			recent: arr(Answer),
+			keeping: str(),
+		}),
 		replay: "safe",
 		execute: async ({ topic }, _api, context) =>
 			answered(
@@ -105,6 +112,7 @@ function read() {
 						goal: now.goal,
 						notes: now.notes,
 						recent: held.log.value.slice(-RECENT),
+						keeping: held.noteName.value === "" ? "" : `The note: "${held.noteName.value}".\n\n${KEEPING}`,
 					};
 				}, context),
 			),
@@ -176,6 +184,29 @@ function note() {
 				await chord(async (ctx) => {
 					await (await getThingWith(TopicKind, topic, "teach", ctx)).note({ notes }, ctx);
 					return { saved: true };
+				}, context),
+			),
+	});
+}
+
+function ask() {
+	return defineTool({
+		name: "ask",
+		description:
+			`Says where a topic's note is and which question is open in it, once you wrote it there (${TOPIC_FROM}): the ` +
+			"learner's answer under it then reaches you as a message. `note`: the note's full path. `question`: word for word " +
+			'as its callout has it, "" for none.',
+		parameters: obj({
+			topic: TopicId,
+			note: str({ min: 1, max: 4_000 }),
+			question: str({ max: 4_000 }),
+		}),
+		structuredOutputSchema: obj({ waiting: bool() }),
+		execute: async ({ topic, note: path, question }, _api, context) =>
+			answered(
+				await chord(async (ctx) => {
+					await (await getThingWith(TopicKind, topic, "teach", ctx)).ask({ note: path, question }, ctx);
+					return { waiting: question !== "" };
 				}, context),
 			),
 	});

@@ -6,17 +6,17 @@ import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
 import { stageOf } from "./rules.ts";
 import { SkillList } from "./skill-list.tsx";
-import { StudyButton } from "./study-button.tsx";
+import { KeepButton, StudyButton } from "./study-button.tsx";
 import styles from "./tutor.module.css";
 
-export const TOPIC_READ = ["name", "topic", "log"] as const;
+export const TOPIC_READ = ["name", "topic", "log", "noteName"] as const;
 
 /** How many answers the page shows. */
 const SHOWN = 20;
 
 export function TopicScreen({ held, thing, workspace }: ThingViewProps<typeof TopicKind, typeof TOPIC_READ>) {
 	const { t } = useMessages(messages);
-	const { name, topic, log } = held.data;
+	const { name, topic, log, noteName } = held.data;
 	const { learn } = held.can;
 	const stage = stageOf(topic);
 	const latest = log.slice(-SHOWN).reverse();
@@ -32,6 +32,11 @@ export function TopicScreen({ held, thing, workspace }: ThingViewProps<typeof To
 					{topic.goal !== "" && <Text>{topic.goal}</Text>}
 					{learn !== undefined && (
 						<StudyButton fresh={stage === "new"} learn={learn} topic={thing} workspace={workspace} />
+					)}
+					{noteName !== "" ? (
+						<span className={styles.quiet}>{t("kept", noteName)}</span>
+					) : (
+						learn !== undefined && <KeepButton learn={learn} topic={thing} workspace={workspace} />
 					)}
 				</div>
 			</div>

@@ -35,6 +35,10 @@ export const TutorApp = tutorPlugin.app("app");
 export type StudyStart = { readonly name: string };
 export const StudyEntry = tutorPlugin.entry<StudyStart>("study");
 
+/** The learner's part from their notes, as the transcript shows it: asked to keep the topic there, or an answer. */
+export type FromNote = { readonly answer: string | null };
+export const NoteEntry = tutorPlugin.entry<FromNote>("note");
+
 /** What an answer was for. */
 export const Purpose = oneOf("diagnostic", "practice", "review", "assessment");
 export type Purpose = Static<typeof Purpose>;
@@ -124,8 +128,8 @@ export type Recorded = Static<typeof Recorded>;
 /** What a recorded answer did. */
 export const Outcome = obj({ from: int(), to: int() });
 
-/** A topic: see the file's head. */
-export const TopicKind = tutorPlugin.thing("topic", {
+/** A topic's first version. */
+const TopicKindV1 = tutorPlugin.thing("topic", {
 	version: 1,
 	make: { atLeast: editor },
 	state: { topic: Topic, log: arr(Answer) },
@@ -153,6 +157,20 @@ export const TopicKind = tutorPlugin.thing("topic", {
 	},
 	input: obj({ goal: opt(str({ max: 2_000 })), full: opt(bool()) }),
 });
+
+/** A topic: see the file's head. Version 2 adds its note in the learner's own notes. */
+export const TopicKind = TopicKindV1.evolve((e) =>
+	e
+		/** The note's file name without its ending, `""` while it has none. */
+		.addState("noteName", str())
+		/** Asks the topic's tutor to keep it in the learner's notes; answers the session it does that in. */
+		.addMethod("keep", obj({}), WorkspaceId)
+		/** Names the note (a full path) and the open question in it (`""`: none), to be told of an answer there. */
+		.addMethod("ask", obj({ note: str({ min: 1, max: 4_000 }), question: str({ max: 4_000 }) }), obj({}))
+		.changeTick("read", { gives: ["topic", "log", "noteName"] })
+		.changeTick("teach", { gives: ["read", "plan", "record", "place", "note", "ask"] })
+		.changeTick("learn", { gives: ["read", "study", "keep"] }),
+);
 
 export type TopicId = IdOf<typeof TopicKind>;
 export const TopicId = str<TopicId>();

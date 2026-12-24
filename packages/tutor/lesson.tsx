@@ -14,7 +14,7 @@ import {
 	useThing,
 } from "@earendil-works/pi-roam/v1/web";
 import type { EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type StudyStart, type TopicId, TopicKind } from "./contract.ts";
+import { type FromNote, type StudyStart, type TopicId, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
 import { SkillList } from "./skill-list.tsx";
@@ -112,4 +112,17 @@ function SkillMap({ workspace, thing }: { readonly workspace: WorkspaceId; reado
 export function StudyStarted({ entry }: EntryRendererProps<StudyStart>) {
 	const { t } = useMessages(messages);
 	return <p className={styles.started}>{t("letsStudy", entry.data.name)}</p>;
+}
+
+/** What came from the learner's notes: an answer written there, or the ask to keep the topic in them. */
+export function SaidFromNote({ entry }: EntryRendererProps<FromNote>) {
+	const { t } = useMessages(messages);
+	const { answer } = entry.data;
+	if (answer === null) return <p className={styles.started}>{t("askedToKeep")}</p>;
+	return (
+		<div data-tutor-from-note>
+			<span className={styles.quiet}>{t("answeredInNote")}</span>
+			<p className={styles.said}>{answer}</p>
+		</div>
+	);
 }

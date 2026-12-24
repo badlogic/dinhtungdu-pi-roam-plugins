@@ -2,9 +2,9 @@
 
 A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review.
 
-With our Tabs plugin (`packages/tabs`), open **Library**, find Tutor under Apps and press + to give it a tab. Without it,
-the app's address is `/?app=tung.tutor.app`. Press **Set up Tutor** once: it makes a private workspace for your topics and
-study sessions.
+Open **Tutor** from its tile on Home and press **Set up Tutor** once: it makes a private workspace for your topics and study
+sessions. Home has room for one tile beside Coding, and Pi's tour (the `pi.onboarding` plugin, Show me around) comes
+first, so the tile shows while the tour is off. The app's address, `/?app=tung.tutor.app`, always works.
 
 Add a topic and press **Begin**: the lesson opens in the app, the chat with the skill map beside it (behind **Skills** on
 a phone), and the tutor asks its first question. **Continue** opens the same lesson for six hours after your last answer,
@@ -13,6 +13,18 @@ then starts a new one that picks up from the recorded state. **Topics** goes bac
 Tutor stays out of the Coding app: its sidebar doesn't list the workspace or its lessons.
 
 New sessions need a default model (Settings).
+
+## In your own notes
+
+**Keep in my notes** on a topic's page asks the tutor to keep it as a note in your notes folder, with the
+`markup` command of the Markup app. The note is the book you write by learning: what you have shown you
+understand, in your words, and one open question at its end.
+
+Write your answer under that question, on any device. Once the note was left alone for 90 seconds, the tutor reads it,
+grades it and goes on, in the note and in the lesson. What you edit in the note stays as you wrote it.
+
+The skills, levels and answers are also written beside your notes, to `.agents/learning/<note>.json`, so another agent can
+go on from them without this plugin. Removing a topic leaves the note and that file.
 
 ## How levels work
 

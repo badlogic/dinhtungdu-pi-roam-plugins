@@ -21,6 +21,7 @@ function Page() {
 
 const state = standInValue<Topic>(emptyTopic());
 const log = standInValue<Answer[]>([]);
+const noteName = standInValue("");
 let studied = 0;
 let page: PageStandIns;
 
@@ -44,6 +45,9 @@ async function open(address: string) {
 				standIn(TopicKind, ({ self }) => ({
 					topic: () => state.watch(self),
 					log: () => log.watch(self),
+					noteName: () => noteName.watch(self),
+					keep: async () => session,
+					ask: async () => ({}),
 					// The agents' own: no person's page calls them.
 					plan: async () => null,
 					record: async () => ({ from: 0, to: 0 }),
@@ -55,7 +59,7 @@ async function open(address: string) {
 					},
 				})),
 			],
-			builtIns: ["things", "transcript", "mentions", "preferences", "coding"],
+			builtIns: ["things", "transcript", "mentions", "preferences", "coding", "home"],
 			facets: [{ name: "tung.tutor", facet: tutorWeb }],
 			address,
 		},

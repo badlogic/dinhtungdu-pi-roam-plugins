@@ -22,14 +22,10 @@ import {
 import { TutorApp } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-// The plugins of ours it is used with: Tabs is the way in.
-const TABS = fileURLToPath(new URL("../../tabs/", import.meta.url));
-const LOOK = fileURLToPath(new URL("../../look/", import.meta.url));
+// Our other plugin on the same Pi: it adds to every chat.
 const REPLIES = fileURLToPath(new URL("../../replies/", import.meta.url));
 
-const TUTOR_TAB = `[data-tung-tab="app:${TutorApp}"]`;
-const TUTOR_ROW = `[data-tung-library-row="app:${TutorApp}"]`;
-const onTutorTab = `document.querySelector('${TUTOR_TAB}[aria-current]') !== null`;
+const TILE = '[data-app-tile="tile"]';
 
 /** A page expression: the button reading `text`, clicked. */
 const press = (text: string) =>
@@ -38,9 +34,15 @@ const press = (text: string) =>
 /** Lets the transcript's words finish fading in, for the screenshots. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 1_200));
 
-it("is opened by its tab, set up, and holds a lesson", { skip: BROWSER_SKIP }, async () => {
+it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, async () => {
 	const page = await openPage(
-		{ plugins: [ROOT, LOOK, TABS, REPLIES, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, colorScheme: "dark" },
+		{
+			plugins: [ROOT, REPLIES, TEST_MODEL_PROVIDER],
+			leaveOut: ["onboarding"],
+			as: owner,
+			viewport: DESKTOP,
+			colorScheme: "dark",
+		},
 		context,
 	);
 	const { browser, server } = page;
@@ -48,23 +50,19 @@ it("is opened by its tab, set up, and holds a lesson", { skip: BROWSER_SKIP }, a
 		if (process.env.TUTOR_SHOTS !== undefined) await browser.screenshot(join(process.env.TUTOR_SHOTS, `${name}.png`));
 	};
 	try {
-		// The way in: on a phone, from Home, Library's row for Tutor makes it a tab, which opens it; a desktop has it too.
-		await browser.size(PHONE);
-		await page.open("/");
-		await browser.click('[data-tung-tab="library"]');
-		await browser.wait(`document.querySelector('${TUTOR_ROW}') !== null`);
-		await pause();
-		await shot("library-phone");
-		await browser.click(`${TUTOR_ROW} button`);
-		await browser.click(TUTOR_TAB);
-		await browser.wait(onTutorTab);
-		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
-		await pause();
-		await shot("set-up-phone");
-		await browser.size(DESKTOP);
-		await page.open("/");
-		await browser.click(TUTOR_TAB);
-		await browser.wait(onTutorTab);
+		// A Pi in use has a model provider: without one, Home asks for it over its tiles.
+		const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+		await testModelProvider(server, { workspace: pi, by: page.as, script: ["Hello."] }, context);
+
+		// The way in, on a phone and on a desktop: the tile on Home (Pi's tour off, which would take its place).
+		for (const viewport of [PHONE, DESKTOP]) {
+			await browser.size(viewport);
+			await page.open("/");
+			await browser.settled(TILE);
+			await pause();
+			await browser.click(TILE);
+			await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
+		}
 		await browser.wait(press("Set up Tutor"));
 		await browser.wait(press("New topic"));
 		await browser.wait(`document.querySelector('input[aria-label="What do you want to learn?"]') !== null`);
@@ -161,16 +159,19 @@ it("is opened by its tab, set up, and holds a lesson", { skip: BROWSER_SKIP }, a
 		await browser.wait(asked);
 		await pause();
 		await shot("lesson-phone");
-		// Its tab stays the current one, clear of the message field, and comes back to the lesson from another.
-		assert.equal(await browser.evaluate(onTutorTab), true);
-		const [dock, field] = [await browser.box("[data-tung-dock]"), await browser.box("[data-composer]")];
-		assert.ok(
-			field.y + field.height <= dock.y + 1,
-			`the field ends at ${field.y + field.height}, the tabs start at ${dock.y}`,
-		);
-		await browser.click('[data-tung-tab="chats"]');
-		await browser.wait(`document.querySelector("[data-tutor-lesson]") === null`);
-		await browser.click(TUTOR_TAB);
+		// Home as it is once a model provider is there: the tile leads to the topics.
+		for (const viewport of [DESKTOP, PHONE]) {
+			await browser.size(viewport);
+			await page.open("/");
+			await browser.click(TILE);
+			await browser.wait(`document.querySelector("[data-tutor-topic]") !== null`);
+			await page.open("/");
+			await browser.settled(TILE);
+			await pause();
+			await shot(viewport === PHONE ? "home-phone" : "home");
+		}
+		await browser.click(TILE);
+		await browser.wait(press("Continue"));
 		await browser.wait(asked);
 		await browser.wait(press("Skills"));
 		await browser.wait(`document.querySelectorAll("[data-tutor-skill]").length === 6`);
@@ -178,17 +179,10 @@ it("is opened by its tab, set up, and holds a lesson", { skip: BROWSER_SKIP }, a
 		await shot("skills-phone");
 
 		// Coding lists other sessions, but neither the tutor's workspace nor its lessons.
-		const pi = /\/w\/([^/?]+)/.exec(await browser.evaluate<string>("location.pathname"))?.[1];
-		assert.ok(pi !== undefined && lesson !== undefined);
 		await server.host.root(async (ctx) => {
 			const by = { kind: "person", person: page.as.person } as const;
 			const things = await ctx.get(Things, {});
-			await makeWorkspace(
-				things,
-				SessionWorkspace,
-				{ workspace: pi as WorkspaceId, name: "Errands", input: {}, by },
-				ctx,
-			);
+			await makeWorkspace(things, SessionWorkspace, { workspace: pi, name: "Errands", input: {}, by }, ctx);
 		}, context);
 		for (const viewport of [DESKTOP, PHONE]) {
 			await browser.size(viewport);
