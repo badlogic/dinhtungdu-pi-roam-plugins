@@ -9,10 +9,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
 import { thingServer, workspaceServer } from "@earendil-works/pi-roam/v1/server";
-import { TopicKind, TutorApp, TutorSpace } from "./contract.ts";
-import { KEEPING } from "./keeping.ts";
-import { NoteStore, serveNoteStore } from "./note-store.ts";
-import { exportRecord, lookAt, nameOfNote, serveNoteWatch } from "./notes.ts";
+import { type NoteState, TopicKind, TutorApp, TutorSpace } from "./contract.ts";
+import { notesCommand, serveKeeper } from "./keeper.ts";
+import { type Keeping, NoteStore, serveNoteStore } from "./note-store.ts";
+import { exportRecord, lookAt, nameOfNote, PAUSE, serveNoteWatch, TAKES } from "./notes.ts";
 import { answered, emptyTopic, LOG_MAX, placed, planned, RuleError } from "./rules.ts";
 import { Sitting, serveSitting } from "./sitting.ts";
 import { TEACHING } from "./teaching.ts";
@@ -21,6 +21,7 @@ import { EMPTY, type Stored, TopicValue } from "./topic-value.ts";
 export default defineFacet((host) => {
 	serveNoteStore(host);
 	serveSitting(host);
+	serveKeeper(host);
 	serveNoteWatch(host);
 	workspaceServer(host, TutorSpace, {
 		// Private: what someone gets wrong while learning is theirs to share.
@@ -38,7 +39,26 @@ export default defineFacet((host) => {
 			const store = self.get(NoteStore, {});
 			const sitting = self.get(Sitting, { topic: thing });
 			const linked = async (ctx: Ctx<PiRoamPrincipal>) =>
-				(await store.rows.one.page({ topic: thing }, 1, ctx)).items[0];
+				(await store.linked.one.page({ topic: thing }, 1, ctx)).items[0];
+			const keptBy = async (ctx: Ctx<PiRoamPrincipal>) =>
+				(await store.keeping.one.page({ topic: thing }, 1, ctx)).items[0];
+			/** Says something new is for the note; only a topic someone studies has one. */
+			const due = async (ctx: Ctx<PiRoamPrincipal>, at = Date.now()) => {
+				if ((await linked(ctx)) !== undefined && (await notesCommand()) !== undefined)
+					await store.change({ topic: thing, dueAt: at }, ctx);
+			};
+			/** The learner opens the topic: from now on it has a note, theirs. */
+			const begin = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const { person, name } = learner(ctx);
+				if ((await linked(ctx)) !== undefined) return;
+				await store.link(
+					{ topic: thing, workspace, person, personName: name, path: "", question: "", seen: "" },
+					ctx,
+				);
+				// With what they showed before there were notes, if anything.
+				await store.change({ topic: thing }, ctx);
+				if (stored.value.value.log.length > 0) await due(ctx);
+			};
 			/** Changes the stored value by the rules, and the record beside the learner's notes with it. */
 			const change = async (fn: (now: Stored) => Stored, ctx: Ctx<PiRoamPrincipal>): Promise<null> => {
 				let refusal: string | undefined;
@@ -61,8 +81,16 @@ export default defineFacet((host) => {
 				topic: () => self.derive([stored.value], ([now]) => now.topic),
 				log: () => self.derive([stored.value], ([now]) => now.log),
 				noteName: () =>
-					self.derive([self.liveQuery(store.rows.one, { topic: thing }, { first: 1 })], ([{ rows }]) =>
+					self.derive([self.liveQuery(store.linked.one, { topic: thing }, { first: 1 })], ([{ rows }]) =>
 						nameOfNote(rows[0]?.path ?? ""),
+					),
+				noteState: () =>
+					self.derive(
+						[
+							self.liveQuery(store.linked.one, { topic: thing }, { first: 1 }),
+							self.liveQuery(store.keeping.one, { topic: thing }, { first: 1 }),
+						],
+						([linked, keeping]) => noteState(linked.rows[0]?.path ?? "", keeping.rows[0]),
 					),
 				plan: ({ skills }, ctx) => change((now) => ({ ...now, topic: planned(now.topic, skills) }), ctx),
 				place: (ctx) =>
@@ -74,39 +102,37 @@ export default defineFacet((host) => {
 				record: async (given, ctx) => {
 					const at = Date.now();
 					let outcome = { from: 0, to: 0 };
+					// The keeper grades what the note already has, and is no lesson.
+					const session = ctx.principal?.kind === "worker" ? ctx.principal.session : undefined;
+					const fromNote = session !== undefined && (await keptBy(ctx))?.session === session;
 					await change((now) => {
 						const { topic, answer } = answered(now.topic, given, at);
 						outcome = { from: answer.from, to: answer.to };
-						return { ...now, topic, log: [...now.log, answer].slice(-LOG_MAX), studiedAt: at };
+						const log = [...now.log, answer].slice(-LOG_MAX);
+						return { ...now, topic, log, studiedAt: fromNote ? now.studiedAt : at };
 					}, ctx);
+					if (!fromNote) await due(ctx, at);
 					return outcome;
 				},
-				study: (_args, ctx) => {
+				study: async (_args, ctx) => {
 					const { person, name } = learner(ctx);
-					return sitting.open({ workspace, person, name, say: null }, ctx);
+					await begin(ctx);
+					return sitting.open({ workspace, person, name }, ctx);
 				},
 				keep: async (_args, ctx) => {
-					const { person, name } = learner(ctx);
-					// First, so the tutor's `ask` finds whose note it is.
-					if ((await linked(ctx)) === undefined)
-						await store.put(
-							{ topic: thing, workspace, person, personName: name, path: "", question: "", seen: "" },
-							ctx,
-						);
-					const say = {
-						text: `Keep this topic in my notes.\n\n${KEEPING}`,
-						answer: null,
-						id: `keep:${thing}:${Date.now()}`,
-					};
-					return sitting.open({ workspace, person, name, say }, ctx);
+					await begin(ctx);
+					// As if the pause was over already.
+					await store.change({ topic: thing, since: 0, dueAt: Date.now() - PAUSE }, ctx);
+					return workspace;
 				},
 				ask: async ({ note, question }, ctx) => {
 					const row = await linked(ctx);
-					if (row === undefined) throw refused("The learner hasn't asked to keep this topic in their notes.");
+					if (row === undefined) throw refused("This topic has no note: the learner hasn't opened it yet.");
 					const seen = await lookAt(note, question).catch((error: unknown) => {
 						throw error instanceof RuleError ? refused(error.message) : error;
 					});
-					await store.put({ ...row, path: note, question, seen }, ctx);
+					await store.link({ ...row, path: note, question, seen }, ctx);
+					await store.done({ topic: thing }, ctx);
 					await record(note, stored.value.value);
 					return {};
 				},
@@ -125,6 +151,13 @@ export default defineFacet((host) => {
 		},
 	});
 });
+
+/** How the note stands. A keeper that never came to its end failed. */
+function noteState(path: string, row: Keeping | undefined): NoteState {
+	if (row !== undefined && row.since > 0) return Date.now() - row.since < TAKES ? "writing" : "failed";
+	if (row !== undefined && row.dueAt > 0) return "due";
+	return path === "" ? "none" : "kept";
+}
 
 const refused = (why: string) => invalid("args", `tutor: ${why}`);
 

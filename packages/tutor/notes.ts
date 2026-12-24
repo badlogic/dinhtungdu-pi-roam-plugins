@@ -1,5 +1,5 @@
-// The learner's note on disk: watched for an answer under its open question, and a copy of the learning record kept
-// beside the notes, so the progress is theirs without this plugin.
+// The learner's note on disk: watched for an answer under its open question, brought up to date at the learner's pauses
+// (by its keeper), and a copy of the learning record beside the notes, so the progress is theirs without this plugin.
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
@@ -11,16 +11,24 @@ import {
 	reportError,
 	untilAborted,
 } from "@earendil-works/pi-roam/v1";
-import { type Linked, NoteStore } from "./note-store.ts";
+import type { TopicId } from "./contract.ts";
+import { Keeper, notesCommand } from "./keeper.ts";
+import { type Keeping, type Linked, NoteStore } from "./note-store.ts";
 import { answerUnder } from "./note-text.ts";
 import { tutorPlugin } from "./plugin.ts";
 import { RuleError } from "./rules.ts";
-import { Sitting } from "./sitting.ts";
 import type { Stored } from "./topic-value.ts";
 
-/** How often the notes are looked at, and how long one has to be left alone before an answer in it counts. */
+/**
+ * How often the notes are looked at, how long one has to be left alone before an answer in it counts, how long after the
+ * last answer in a lesson the learner has paused, and how long a keeper may take.
+ */
 const LOOK = Number(process.env.TUTOR_NOTE_LOOK_MS ?? 5_000);
 const QUIET = Number(process.env.TUTOR_NOTE_QUIET_MS ?? 90_000);
+export const PAUSE = Number(process.env.TUTOR_NOTE_PAUSE_MS ?? 120_000);
+export const TAKES = 10 * 60_000;
+/** `since` of a keeper that couldn't be given its work: any time long past. */
+const FAILED = 1;
 
 /** The most topics with a note that are watched. */
 const WATCHED = 200;
@@ -45,10 +53,11 @@ export function serveNoteWatch(host: FacetHost<PiRoamPrincipal>): void {
 	contribute(host, tutorPlugin.id("note-watch"), (self) => {
 		self.onLive(async (ctx) => {
 			let looking = false;
+			const resting = new Map<TopicId, number>();
 			const timer = setInterval(() => {
 				if (looking) return;
 				looking = true;
-				void look(ctx)
+				void look(resting, ctx)
 					.catch((error: unknown) => reportError("tutor: looking at the notes", error))
 					.finally(() => {
 						looking = false;
@@ -60,31 +69,61 @@ export function serveNoteWatch(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-async function look(ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+/** How long a topic is left alone after its keeper couldn't be given work (no model to start with, say). */
+const REST = 5 * 60_000;
+
+/** One look at every note; `resting`: until when each topic whose last try failed is left alone. */
+async function look(resting: Map<TopicId, number>, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
 	const store = await ctx.get(NoteStore, {});
-	const { items } = await store.rows.all.page({}, WATCHED, ctx);
-	for (const row of items) if (row.path !== "" && row.question !== "") await answeredIn(row, ctx);
+	const linked = (await store.linked.all.page({}, WATCHED, ctx)).items;
+	const keeping = new Map((await store.keeping.all.page({}, WATCHED, ctx)).items.map((row) => [row.topic, row]));
+	for (const row of linked) {
+		const { topic } = row;
+		const kept = keeping.get(topic);
+		// Linked by the version before keepers: its note is due.
+		if (kept === undefined) {
+			if ((await notesCommand()) !== undefined) await store.change({ topic, dueAt: Date.now() }, ctx);
+			continue;
+		}
+		// One piece of work at a time; one that never ended doesn't hold up the next for good.
+		if (kept.since > FAILED && Date.now() - kept.since < TAKES) continue;
+		// A person asking again (`keep`) ends the rest.
+		if (kept.since === FAILED && Date.now() < (resting.get(topic) ?? 0)) continue;
+		try {
+			if (!(await answeredIn(row, ctx))) await paused(kept, ctx);
+		} catch (error) {
+			// One topic's trouble is its own.
+			reportError("tutor: keeping a note", error);
+			resting.set(topic, Date.now() + REST);
+			await store.change({ topic, since: FAILED }, ctx);
+		}
+	}
 }
 
-/** Tells the tutor of a new answer in the note of `row`, once it was left alone for a while. */
-async function answeredIn(row: Linked, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+/** Has the note brought up to date once the learner paused after something new. */
+async function paused({ topic, dueAt, since }: Keeping, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+	// Due since before a keeper that never ended: the next try waits for something new or a person.
+	if (dueAt === 0 || dueAt <= since || Date.now() - dueAt < PAUSE) return;
+	await (await ctx.get(Keeper, { topic })).work({ answered: null, id: `update:${topic}:${dueAt}` }, ctx);
+}
+
+/** Hands a new answer in the note of `row` to its keeper, once it was left alone for a while; whether it did. */
+async function answeredIn(row: Linked, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> {
+	if (row.path === "" || row.question === "") return false;
 	// Not there now: moved, renamed, or not downloaded from iCloud yet.
 	const at = await stat(row.path).catch(() => undefined);
-	if (at === undefined || Date.now() - at.mtimeMs < QUIET) return;
+	if (at === undefined || Date.now() - at.mtimeMs < QUIET) return false;
 	const answer = answerUnder(await readFile(row.path, "utf8"), row.question);
-	if (answer === undefined || answer === "" || answer === row.seen) return;
+	if (answer === undefined || answer === "" || answer === row.seen) return false;
 	const id = createHash("sha256").update(`${row.topic}\n${row.question}\n${answer}`).digest("hex");
-	const text = `I answered the open question in my note (${row.path}).\n\nQuestion: ${row.question}\n\nMy answer:\n${answer}`;
-	const sitting = await ctx.get(Sitting, { topic: row.topic });
-	await sitting.open(
-		{ workspace: row.workspace, person: row.person, name: row.personName, say: { text, answer, id } },
-		ctx,
-	);
-	// After the send: a failure before this is tried again, and the id keeps it to one message. The tutor may have
-	// asked the next question meanwhile, which has a row of its own.
+	const { topic, question } = row;
+	await (await ctx.get(Keeper, { topic })).work({ answered: { question, answer }, id }, ctx);
+	// After it was handed over: a failure before this is tried again, and the id keeps it to one message. The keeper may
+	// have asked the next question meanwhile.
 	const store = await ctx.get(NoteStore, {});
-	const now = (await store.rows.one.page({ topic: row.topic }, 1, ctx)).items[0];
-	if (now?.question === row.question) await store.put({ ...now, seen: answer }, ctx);
+	const now = (await store.linked.one.page({ topic }, 1, ctx)).items[0];
+	if (now?.question === question) await store.link({ ...now, seen: answer }, ctx);
+	return true;
 }
 
 /** Writes the learning record of the note at `path` to its folder's `.agents/learning/`; without such a folder, nothing. */

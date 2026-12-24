@@ -26,7 +26,6 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Answer, Outcome, Recorded, type Topic, TopicId, TopicKind } from "./contract.ts";
-import { KEEPING } from "./keeping.ts";
 import { dueSkills, progressOf, stageOf } from "./rules.ts";
 
 const TOPIC_FROM = `\`topic\` from the learner's message, ${agentTool(Workspace.name, "things")} or a make's answer`;
@@ -92,14 +91,13 @@ function make(here: SessionObjects["here"]) {
 function read() {
 	return defineTool({
 		name: "read",
-		description: `Reads a topic (${TOPIC_FROM}): its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers. \`keeping\`: how to keep the learner's own note, when the topic has one.`,
+		description: `Reads a topic (${TOPIC_FROM}): its stage, skills, reviews due, goal, your notes and the ${RECENT} latest answers.`,
 		parameters: obj({ topic: TopicId }),
 		structuredOutputSchema: obj({
 			standing: Standing,
 			goal: str(),
 			notes: str(),
 			recent: arr(Answer),
-			keeping: str(),
 		}),
 		replay: "safe",
 		execute: async ({ topic }, _api, context) =>
@@ -112,7 +110,6 @@ function read() {
 						goal: now.goal,
 						notes: now.notes,
 						recent: held.log.value.slice(-RECENT),
-						keeping: held.noteName.value === "" ? "" : `The note: "${held.noteName.value}".\n\n${KEEPING}`,
 					};
 				}, context),
 			),
@@ -193,7 +190,7 @@ function ask() {
 	return defineTool({
 		name: "ask",
 		description:
-			`Says where a topic's note is and which question is open in it, once you wrote it there (${TOPIC_FROM}): the ` +
+			`For the note's keeper only: says where a topic's note is and which question is open in it, once it is written there (${TOPIC_FROM}): the ` +
 			"learner's answer under it then reaches you as a message. `note`: the note's full path. `question`: word for word " +
 			'as its callout has it, "" for none.',
 		parameters: obj({

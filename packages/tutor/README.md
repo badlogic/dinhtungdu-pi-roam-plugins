@@ -16,12 +16,15 @@ New sessions need a default model (Settings).
 
 ## In your own notes
 
-**Keep in my notes** on a topic's page asks the tutor to keep it as a note in your notes folder, with the
-`markup` command of the Markup app. The note is the book you write by learning: what you have shown you
-understand, in your words, and one open question at its end.
+With the Markup app on the machine, every topic you study is also a note in your notes folder. There is
+nothing to press: two minutes after your last answer, a keeper of its own, in a background session, brings the note up to
+date. The note is the book you write by learning: what you have shown you understand, in your words, and one open question
+at its end. The lesson's chat never mentions it; the topic's page says how the note stands in one line.
 
-Write your answer under that question, on any device. Once the note was left alone for 90 seconds, the tutor reads it,
-grades it and goes on, in the note and in the lesson. What you edit in the note stays as you wrote it.
+Write your answer under that question, on any device. Once the note was left alone for 90 seconds, the keeper grades the
+answer and goes on in the note, and your next lesson knows of it. What you edit in the note stays as you wrote it.
+
+Each update is a run of your default model.
 
 The skills, levels and answers are also written beside your notes, to `.agents/learning/<note>.json`, so another agent can
 go on from them without this plugin. Removing a topic leaves the note and that file.

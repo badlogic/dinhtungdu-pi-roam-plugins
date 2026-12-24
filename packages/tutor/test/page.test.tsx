@@ -6,7 +6,7 @@ import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
-import { type Answer, type Topic, TopicKind, TopicsView, TopicView, TutorSpace } from "../contract.ts";
+import { type Answer, type NoteState, type Topic, TopicKind, TopicsView, TopicView, TutorSpace } from "../contract.ts";
 import { emptyTopic, planned } from "../rules.ts";
 import tutorWeb from "../web.tsx";
 
@@ -21,8 +21,10 @@ function Page() {
 
 const state = standInValue<Topic>(emptyTopic());
 const log = standInValue<Answer[]>([]);
-const noteName = standInValue("");
+const noteName = standInValue<string>("");
+const noteState = standInValue<NoteState>("none");
 let studied = 0;
+let kept = 0;
 let page: PageStandIns;
 
 async function open(address: string) {
@@ -46,7 +48,11 @@ async function open(address: string) {
 					topic: () => state.watch(self),
 					log: () => log.watch(self),
 					noteName: () => noteName.watch(self),
-					keep: async () => session,
+					noteState: () => noteState.watch(self),
+					keep: async () => {
+						kept++;
+						return space;
+					},
 					ask: async () => ({}),
 					// The agents' own: no person's page calls them.
 					plan: async () => null,
@@ -108,5 +114,21 @@ it("shows a topic's skills and answers live, and no button without Study", async
 	await page.screen.findByRole("button", { name: "Continue" });
 	page.behavior.setTicks(topic, ["read"]);
 	await waitFor(() => assert.ok(page.screen.queryByRole("button", { name: "Continue" }) === null));
+	assert.deepEqual(page.errors, []);
+});
+
+it("says how the note stands in a line, with something to press only when it failed", async () => {
+	await open(`/w/${pi}/${space}/t/${topic}?view=${TopicView}`);
+	await page.screen.findByText("Curiosity");
+	assert.ok(document.querySelector("[data-tutor-note]") === null, "nothing without a note");
+	noteState.set("due");
+	await page.screen.findByText("Your note updates when you pause.");
+	noteName.set("Physics");
+	noteState.set("kept");
+	await page.screen.findByText("In your notes: Physics");
+	assert.ok(document.querySelector("[data-tutor-note] button") === null);
+	noteState.set("failed");
+	await page.user.click(await page.screen.findByRole("button", { name: "Try again" }));
+	await waitFor(() => assert.equal(kept, 1));
 	assert.deepEqual(page.errors, []);
 });

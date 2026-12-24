@@ -35,7 +35,7 @@ export const TutorApp = tutorPlugin.app("app");
 export type StudyStart = { readonly name: string };
 export const StudyEntry = tutorPlugin.entry<StudyStart>("study");
 
-/** The learner's part from their notes, as the transcript shows it: asked to keep the topic there, or an answer. */
+/** What the note's keeper is told, as its transcript shows it: bring the note up to date, or an answer in it. */
 export type FromNote = { readonly answer: string | null };
 export const NoteEntry = tutorPlugin.entry<FromNote>("note");
 
@@ -158,18 +158,30 @@ const TopicKindV1 = tutorPlugin.thing("topic", {
 	input: obj({ goal: opt(str({ max: 2_000 })), full: opt(bool()) }),
 });
 
-/** A topic: see the file's head. Version 2 adds its note in the learner's own notes. */
-export const TopicKind = TopicKindV1.evolve((e) =>
+/** Version 2: a note in the learner's own notes. */
+const TopicKindV2 = TopicKindV1.evolve((e) =>
 	e
 		/** The note's file name without its ending, `""` while it has none. */
 		.addState("noteName", str())
-		/** Asks the topic's tutor to keep it in the learner's notes; answers the session it does that in. */
+		/** Brings the note up to date now, in the background, rather than at the next pause. */
 		.addMethod("keep", obj({}), WorkspaceId)
 		/** Names the note (a full path) and the open question in it (`""`: none), to be told of an answer there. */
 		.addMethod("ask", obj({ note: str({ min: 1, max: 4_000 }), question: str({ max: 4_000 }) }), obj({}))
 		.changeTick("read", { gives: ["topic", "log", "noteName"] })
 		.changeTick("teach", { gives: ["read", "plan", "record", "place", "note", "ask"] })
 		.changeTick("learn", { gives: ["read", "study", "keep"] }),
+);
+
+/**
+ * How the note stands: `none` (nothing to keep yet, or no notes app on this machine), `due` (something new waits for a
+ * pause), `writing`, `kept`, or `failed`.
+ */
+export const NoteState = oneOf("none", "due", "writing", "kept", "failed");
+export type NoteState = Static<typeof NoteState>;
+
+/** A topic: see the file's head. Version 3 says how its note stands. */
+export const TopicKind = TopicKindV2.evolve((e) =>
+	e.addState("noteState", NoteState).changeTick("read", { gives: ["topic", "log", "noteName", "noteState"] }),
 );
 
 export type TopicId = IdOf<typeof TopicKind>;
