@@ -560,6 +560,54 @@ it("stands every row's marks in one column, and New among them", { skip: BROWSER
 	}
 });
 
+it("draws the ground of both starts down to the pane's edge", { skip: BROWSER_SKIP }, async () => {
+	for (const viewport of [DESKTOP, PHONE]) {
+		const { page } = await open(viewport);
+		const { browser } = page;
+		/** How far the aurora ends above the edge, and where the question over the field stands. */
+		const start = async (at: string) => {
+			await browser.wait(`document.querySelector('${at} [data-coding-start-composer] h2') !== null`);
+			await new Promise((done) => setTimeout(done, 600));
+			return browser.evaluate<{ short: number; question: number; drawn: string }>(`(() => {
+				const box = document.querySelector('${at}').getBoundingClientRect();
+				const drawn = getComputedStyle(document.querySelector('${at}'), "::after");
+				const inside = document.querySelector("[data-coding-app] > main").getBoundingClientRect();
+				// A desktop's pane keeps the gap round it, and its hairline.
+				const edge = inside.bottom - ${viewport === DESKTOP ? 9 : 0};
+				return {
+					short: Math.round(edge - (box.bottom - Number.parseFloat(drawn.bottom))),
+					question: Math.round(document.querySelector('${at} h2').getBoundingClientRect().top),
+					drawn: drawn.backgroundImage,
+				};
+			})()`);
+		};
+		const list = async () => {
+			if (viewport !== PHONE) return;
+			await browser.click("[data-coding-rail-open]");
+			await new Promise((done) => setTimeout(done, 700));
+		};
+		try {
+			await list();
+			await browser.click("[data-coding-new]");
+			const fresh = await start("[data-coding-start]");
+			await list();
+			// The project by its name, as a person goes there.
+			await browser.evaluate(
+				`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).click()`,
+			);
+			const project = await start("[data-coding-project]");
+			for (const { drawn, short } of [fresh, project]) {
+				assert.match(drawn, /aurora/);
+				assert.equal(short, 0, "it ends on the pane's edge");
+			}
+			assert.equal(project.question, fresh.question, "the question stands in one place on both");
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	}
+});
+
 it("shows its icons against what they stand on", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(PHONE);
 	const { browser } = page;

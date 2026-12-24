@@ -106,6 +106,16 @@
 	}
 }
 
+/* A project's start keeps its foot's room in itself, as New's does, not around it: what is drawn at its foot stands on
+ * the pane's edge. */
+:root [class*="_coding_inset"]:has([data-coding-project] [data-coding-start-composer]) {
+	padding-block-end: 0;
+}
+
+:root [data-coding-project]:has([data-coding-start-composer]) {
+	padding-block-end: var(--semantic-dimension-space-padding-x-large);
+}
+
 /* The aurora: Pi's colours on Pi's pixels, at the foot of the one screen where nothing has begun yet. */
 :root :is([data-coding-start], [data-coding-project]:has([data-coding-start-composer])) {
 	position: relative;
