@@ -152,20 +152,9 @@
 	user-select: text;
 }
 
-/* A row of the sidebar's top, in line with New and Search. */
-.railLink {
-	gap: 10px;
-	inline-size: 100%;
-	justify-content: flex-start;
-	padding-inline-start: 14px;
-	color: var(--semantic-color-text-secondary);
-}
-
-/* A phone's drawer insets its rows itself. */
-@media (width < 40rem) {
-	.railLink {
-		padding-inline-start: var(--semantic-dimension-space-padding-small);
-	}
+/* The coding sidebar's item holding this mark in its own row, not in an item below it (`coding-rail.tsx`). */
+[data-coding-item]:has(.railHidden):not(:has([data-coding-item] .railHidden)) {
+	display: none;
 }
 
 /* An inner screen of the app: the bar, then what it shows, filling the main area. */

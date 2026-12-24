@@ -1,7 +1,7 @@
-// The Tutor app, opened from the coding app's sidebar: the person's tutor workspace with its topics, or the button that makes one. A topic
+// The Tutor app, opened from its tile on Home: the person's tutor workspace with its topics, or the button that makes one. A topic
 // opened in it shows its page, or its lesson; anything else its own view.
 import { Button, Heading, Text } from "@earendil-works/elanor-react";
-import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import { compareNames, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type AppProps,
@@ -19,7 +19,6 @@ import { TopicsScreen } from "./topics-screen.tsx";
 import styles from "./tutor.module.css";
 import { TutorBar } from "./tutor-bar.tsx";
 import type { TutorPiece } from "./tutor-route.ts";
-import { spaceAmong } from "./tutor-space.ts";
 
 const CHILDREN = ["children"] as const;
 
@@ -67,7 +66,9 @@ function TutorHome() {
 	if (pi.kind === "loading") return <Text>{t("loading")}</Text>;
 	if (pi.kind === "failed") return <ErrorLine text={pi.error} />;
 	if (pi.kind === "unavailable") return <Text>{t("unavailable")}</Text>;
-	const space = spaceAmong(pi.held.data.children.rows);
+	const [space] = pi.held.data.children.rows
+		.filter((row) => row.kind === TutorSpace.name && row.presence.kind === "present")
+		.sort(compareNames);
 	if (space !== undefined) return <TopicsScreen workspace={space.workspace} />;
 	const { make } = pi.held.can;
 	return (

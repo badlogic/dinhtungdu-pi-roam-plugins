@@ -2,17 +2,17 @@
 
 A Socratic tutor: topics split into skills, a diagnostic, one question at a time with graded answers, mastery worked out from the evidence, and spaced review.
 
-Open **Tutor** at the top of the Coding app's sidebar and press **Set up Tutor** once. It makes a private workspace for
-your topics and study sessions; from then on that workspace's row in the sidebar opens the app.
+Open **Tutor** from its tile on Home and press **Set up Tutor** once. It makes a private workspace for your topics and
+study sessions.
 
 Add a topic and press **Begin**: the lesson opens in the app, the chat with the skill map beside it (behind **Skills** on
 a phone), and the tutor asks its first question. **Continue** opens the same lesson for six hours after your last answer,
 then starts a new one that picks up from the recorded state. **Topics** goes back.
 
-Lessons are ordinary sessions, so Coding's sidebar lists them under Tutor too; picked there, they open in Coding.
+Home has room for one tile beside Coding, and Pi's tour (the `pi.onboarding` plugin, Show me around) comes first: Tutor's
+shows while that plugin is off. The app's address, `/?app=tung.tutor.app`, always works.
 
-Home shows a Tutor tile beside Coding while Pi's tour (the `pi.onboarding` plugin, Show me around) is off: Home has room for
-one tile there, and the tour's comes first.
+Tutor stays out of the Coding app: its sidebar doesn't list the workspace or its lessons.
 
 New sessions need a default model (Settings).
 

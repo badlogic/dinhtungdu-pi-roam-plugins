@@ -6,8 +6,8 @@ import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionDefaultsKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	BROWSER_SKIP,
 	callAnswer,
@@ -32,7 +32,13 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 1_200));
 
 it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSER_SKIP }, async () => {
 	const page = await openPage(
-		{ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, colorScheme: "dark" },
+		{
+			plugins: [ROOT, TEST_MODEL_PROVIDER],
+			leaveOut: ["onboarding"],
+			as: owner,
+			viewport: DESKTOP,
+			colorScheme: "dark",
+		},
 		context,
 	);
 	const { browser, server } = page;
@@ -40,20 +46,13 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		if (process.env.TUTOR_SHOTS !== undefined) await browser.screenshot(join(process.env.TUTOR_SHOTS, `${name}.png`));
 	};
 	try {
-		// The way in on a phone: Coding's sidebar.
-		await browser.size(PHONE);
-		await page.open(`/?app=${CodingApp}`);
-		await browser.click("[data-coding-rail-open]");
-		await browser.settled("[data-coding-drawer]");
-		await shot("rail-phone");
-		await browser.click("[data-tutor-rail]");
-		await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
-		await shot("set-up-phone");
-		await browser.size(DESKTOP);
-		await page.open(`/?app=${CodingApp}`);
-		await browser.wait(`document.querySelector("[data-tutor-rail]") !== null`);
-		await shot("rail");
-		await browser.click("[data-tutor-rail]");
+		// The way in, on a phone and on a desktop: the tile on Home.
+		for (const viewport of [PHONE, DESKTOP]) {
+			await browser.size(viewport);
+			await page.open("/");
+			await browser.click('[data-app-tile="tile"]');
+			await browser.wait(`document.body.textContent.includes("Set up Tutor")`);
+		}
 		await browser.wait(press("Set up Tutor"));
 		await browser.wait(press("New topic"));
 		await browser.wait(`document.querySelector('input[aria-label="What do you want to learn?"]') !== null`);
@@ -141,20 +140,35 @@ it("sets up, adds a topic, begins, and shows the first question", { skip: BROWSE
 		await pause();
 		await shot("skills-phone");
 
-		// From Coding's sidebar: one Tutor row, the workspace's own, opening the app.
-		await browser.size(DESKTOP);
-		await page.open(`/?app=${CodingApp}`);
-		const place = `[data-coding-sidebar] [data-coding-row="${workspace}"]`;
-		await browser.wait(`document.querySelector('${place}') !== null`);
-		await pause();
-		assert.equal(await browser.evaluate(`document.querySelector("[data-tutor-rail]") === null`), true);
-		await shot("rail-after");
-		await browser.click(`${place} [data-coding-row-name]`);
-		await browser.wait(`document.querySelector("[data-tutor-topic]") !== null`);
-		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);
-		// A link to the session itself opens in Tutor as well.
+		// Coding lists other sessions, but neither the tutor's workspace nor its lessons.
 		const pi = /\/w\/([^/?]+)/.exec(await browser.evaluate<string>("location.pathname"))?.[1];
 		assert.ok(pi !== undefined && lesson !== undefined);
+		await server.host.root(async (ctx) => {
+			const by = { kind: "person", person: page.as.person } as const;
+			const things = await ctx.get(Things, {});
+			await makeWorkspace(
+				things,
+				SessionWorkspace,
+				{ workspace: pi as WorkspaceId, name: "Errands", input: {}, by },
+				ctx,
+			);
+		}, context);
+		for (const viewport of [DESKTOP, PHONE]) {
+			await browser.size(viewport);
+			await page.open(`/?app=${CodingApp}`);
+			if (viewport === PHONE) {
+				await browser.click("[data-coding-rail-open]");
+				await browser.settled("[data-coding-drawer]");
+			}
+			const rail = `document.querySelector("[data-coding-rail-scroll]").innerText`;
+			await browser.wait(`${rail}.includes("Errands")`);
+			await pause();
+			const listed = await browser.evaluate<string>(rail);
+			assert.ok(!/Tutor|Quantum/.test(listed), listed);
+			await shot(viewport === PHONE ? "coding-phone" : "coding");
+		}
+		await browser.size(DESKTOP);
+		// A link to the session itself opens in Tutor as well.
 		await page.open(`/w/${pi}/${workspace}/${lesson}`);
 		await browser.wait(asked);
 		assert.equal(await browser.evaluate(`document.querySelector("[data-coding-sidebar]") === null`), true);

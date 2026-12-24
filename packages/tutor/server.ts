@@ -55,7 +55,7 @@ export default defineFacet((host) => {
 		// Private: what someone gets wrong while learning is theirs to share.
 		making: async () => ({
 			private: true,
-			// So the workspace's row in the coding app's sidebar, and links to what is in it, open in the Tutor app.
+			// So links to the workspace and what is in it open in the Tutor app.
 			opensWith: { kind: "app", app: TutorApp },
 			things: [{ kind: InstructionsKind, name: "How to tutor", input: { text: TEACHING }, fixed: false }],
 		}),
