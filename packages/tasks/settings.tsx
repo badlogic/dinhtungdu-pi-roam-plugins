@@ -1,4 +1,5 @@
-// How work is done in a project: whether the person is asked, where finished work goes, and what holds for every piece.
+// How work is done in a project: whether the person is asked, where finished work goes, and what holds for every piece. The
+// same settings stand in Pi's own Settings of the project, whatever it opens with, and behind the gear of its home.
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import {
 	ErrorLine,
@@ -6,6 +7,7 @@ import {
 	RowList,
 	SheetFrame,
 	SwitchRow,
+	type ThingSettingsProps,
 	useAction,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
@@ -18,25 +20,52 @@ import styles from "./work.module.css";
 /** What Entrust gives on a project's work. */
 export type Entrust = NonNullable<Held<typeof TasksKind.contract, readonly []>["can"]["entrust"]>;
 
-export function SettingsSheet({
-	run,
-	entrust,
-	settings,
-	onClose,
-}: {
-	readonly run: Run;
+type Work = {
+	/** What who may edit the project has; without it the values only show. */
+	readonly run: Run | undefined;
 	/** What an Admin of the project alone has. */
 	readonly entrust: Entrust | undefined;
 	readonly settings: Settings;
-	readonly onClose: () => void;
-}) {
+};
+
+const READ = ["settings"] as const;
+/** The Settings part of the project's work, for Pi's own Settings. */
+export const WORK_SETTINGS = { component: WorkSettings, read: READ };
+
+function WorkSettings({ held, readOnly }: ThingSettingsProps<typeof TasksKind, typeof READ>) {
+	const { run, entrust } = held.can;
+	return (
+		<WorkForm
+			entrust={readOnly ? undefined : entrust}
+			run={readOnly ? undefined : run}
+			settings={held.data.settings}
+		/>
+	);
+}
+
+export function SettingsSheet({ onClose, ...work }: Work & { readonly onClose: () => void }) {
+	const { t } = useMessages(messages);
+	return (
+		<SheetFrame onClose={onClose} title={t("settings")}>
+			<WorkForm {...work} />
+		</SheetFrame>
+	);
+}
+
+function WorkForm({ run, entrust, settings }: Work) {
 	const { t } = useMessages(messages);
 	const action = useAction(run);
-	const [rules, setRules] = useState(settings.rules);
-	const set = (change: Partial<Settings>) => void action.run((ctx) => run.set(change, ctx));
+	/** What was written of the rules and isn't kept yet. */
+	const [written, setWritten] = useState<string>();
+	const rules = written ?? settings.rules;
+	const set = async (change: Partial<Settings>) => {
+		const done = (await action.run((ctx) => run!.set(change, ctx))).kind === "done";
+		if (done && change.rules !== undefined) setWritten(undefined);
+	};
 	const [trust, setTrust] = useState<Trust>();
 	const looking = useAction(run);
 	const look = useEffectEvent(async () => {
+		if (run === undefined) return;
 		const now = await looking.overlap((ctx) => run.trust({}, ctx));
 		if (now.kind === "done") setTrust(now.value);
 	});
@@ -47,72 +76,75 @@ export function SettingsSheet({
 		if (now.kind === "done") setTrust(now.value);
 	};
 	return (
-		<SheetFrame onClose={onClose} title={t("settings")}>
-			<div className={styles.form} data-tung-work-settings="">
-				<RowList>
+		<div className={styles.form} data-tung-work-settings="">
+			<RowList>
+				<SwitchRow
+					checked={settings.asks}
+					data={{ "data-tung-asks": "" }}
+					description={t("asksHint")}
+					disabled={run === undefined}
+					label={t("asks")}
+					onChange={(asks) => void set({ asks })}
+				/>
+				<SwitchRow
+					checked={settings.lands}
+					description={t("landsHint")}
+					disabled={run === undefined}
+					label={t("lands")}
+					onChange={(lands) => void set({ lands })}
+				/>
+				<SwitchRow
+					checked={settings.archives}
+					data={{ "data-tung-archives": "" }}
+					description={t("archivesHint")}
+					disabled={run === undefined}
+					label={t("archives")}
+					onChange={(archives) => void set({ archives })}
+				/>
+				{trust === undefined ? null : (
 					<SwitchRow
-						checked={settings.asks}
-						description={t("asksHint")}
-						label={t("asks")}
-						onChange={(asks) => set({ asks })}
+						checked={trust.on}
+						data={{ "data-tung-trusted": trust.works ? "works" : trust.on ? "rests" : "off" }}
+						description={
+							trust.on && !trust.works
+								? t("managesRests", trust.why.join(", "))
+								: entrust === undefined
+									? t("managesNotYours")
+									: t("managesHint")
+						}
+						disabled={entrust === undefined || giving.pending}
+						label={t("manages")}
+						onChange={(on) => void give(on)}
 					/>
-					<SwitchRow
-						checked={settings.lands}
-						description={t("landsHint")}
-						label={t("lands")}
-						onChange={(lands) => set({ lands })}
-					/>
-					<SwitchRow
-						checked={settings.archives}
-						data={{ "data-tung-archives": "" }}
-						description={t("archivesHint")}
-						label={t("archives")}
-						onChange={(archives) => set({ archives })}
-					/>
-					{trust === undefined ? null : (
-						<SwitchRow
-							checked={trust.on}
-							data={{ "data-tung-trusted": trust.works ? "works" : trust.on ? "rests" : "off" }}
-							description={
-								trust.on && !trust.works
-									? t("managesRests", trust.why.join(", "))
-									: entrust === undefined
-										? t("managesNotYours")
-										: t("managesHint")
-							}
-							disabled={entrust === undefined || giving.pending}
-							label={t("manages")}
-							onChange={(on) => void give(on)}
-						/>
-					)}
-				</RowList>
-				<div className={styles.field}>
-					<span>{t("rules")}</span>
-					<span className={styles.hint}>{t("rulesHint")}</span>
-					<TextArea
-						aria-label={t("rules")}
-						data-tung-work-rules=""
-						maxLength={8_000}
-						onChange={(event) => setRules(event.currentTarget.value)}
-						className={styles.rules}
-						rows={rowsOf(rules)}
-						value={rules}
-					/>
-				</div>
-				<ErrorLine text={action.error ?? giving.error ?? looking.error} />
-				{rules === settings.rules ? null : (
-					<Button
-						className={styles.next}
-						data-studio-ends=""
-						hierarchy="primary"
-						onClick={() => set({ rules })}
-						pending={action.pending}
-					>
-						{t("save")}
-					</Button>
 				)}
+			</RowList>
+			<div className={styles.field}>
+				<span>{t("rules")}</span>
+				<span className={styles.hint}>{t("rulesHint")}</span>
+				<TextArea
+					aria-label={t("rules")}
+					data-tung-work-rules=""
+					disabled={run === undefined}
+					maxLength={8_000}
+					onChange={(event) => setWritten(event.currentTarget.value)}
+					className={styles.rules}
+					rows={rowsOf(rules)}
+					value={rules}
+				/>
 			</div>
-		</SheetFrame>
+			<ErrorLine text={action.error ?? giving.error ?? looking.error} />
+			{rules === settings.rules ? null : (
+				<Button
+					className={styles.next}
+					data-studio-ends=""
+					hierarchy="primary"
+					onClick={() => void set({ rules })}
+					pending={action.pending}
+				>
+					{t("save")}
+				</Button>
+			)}
+		</div>
 	);
 }
 

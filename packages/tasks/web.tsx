@@ -33,6 +33,7 @@ import {
 	WaitingHere,
 	WokeSaid,
 } from "./said-here.tsx";
+import { WORK_SETTINGS } from "./settings.tsx";
 import { FinishedThreads } from "./thread.ts";
 
 export default defineFacet((_host, self) => {
@@ -43,12 +44,13 @@ export default defineFacet((_host, self) => {
 		read: HOME_READ,
 		kinds: [Project],
 	});
-	// The project keeps it for its home: no row and no page of its own.
+	// The project's home shows it: no page of its own but its settings.
 	thingPage(self, TasksKind, {
 		title: messages.message("work"),
 		icon: TaskAltIcon,
 		views: [],
 		configuration: true,
+		settings: WORK_SETTINGS,
 	});
 	for (const tool of ["start", "take"]) toolCard(self, agentTool(TasksKind.name, tool), startCard);
 	toolCard(self, agentTool(TasksKind.name, "need"), needCard);

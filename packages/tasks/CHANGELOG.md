@@ -33,6 +33,7 @@
 - Heavy runs no longer wait for a lock inside a command: a piece without a turn hears so at once and does something else.
 - A piece's card says what a command is about that runs for a while, "Runs tests, 3 min", with Limits on.
 - With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.
+- The settings behind the gear stand in Pi's own Settings of the project too, under *Work*, also where it opens with another view.
 - The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
 - Taking no room is Studio's to do now, by marks on what is quiet. Without Studio that is a grey line each, over the steps Pi draws.

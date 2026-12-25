@@ -144,7 +144,8 @@ that was deleted is no link any more, within a minute or so, and its sheet says 
 5. A session that ends its turn without a word is reminded once. After that it counts as stuck.
 6. Said more after it was done, it works again, and what comes of that is news again.
 
-The gear beside the project's name has the rest: whether you are asked, whether finished work goes on main by itself, and the
+The gear beside the project's name has the rest, and so has Pi's own Settings of the project, under *Work*, whatever view the project
+opens with: whether you are asked, whether finished work goes on main by itself, and the
 rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
 
 ## Good to know
