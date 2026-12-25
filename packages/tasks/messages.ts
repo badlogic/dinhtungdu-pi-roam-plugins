@@ -1,7 +1,7 @@
 // The texts people read.
-import { projectPlugin } from "./plugin.ts";
+import { tasksPlugin } from "./plugin.ts";
 
-export const messages = projectPlugin.messages({
+export const messages = tasksPlugin.messages({
 	en: {
 		tasks: "Tasks",
 		tickRead: "See the tasks",

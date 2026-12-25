@@ -39,7 +39,7 @@ export default defineFacet((host) => {
 					}
 				}, ctx);
 				if (refusal !== undefined)
-					throw invalid("args", `project: ${refusal}`, { message: messages.message("rule", refusal) });
+					throw invalid("args", `tasks: ${refusal}`, { message: messages.message("rule", refusal) });
 				return null;
 			};
 			/** What the change lets begin, begun behind the answer. */
@@ -107,7 +107,7 @@ export default defineFacet((host) => {
 			};
 			const must = async (ctx: Ctx<PiRoamPrincipal>) => {
 				const found = await at(ctx);
-				if (found === undefined) throw invalid("args", "project: this session does no task of a list");
+				if (found === undefined) throw invalid("args", "tasks: this session does no task of a list");
 				return found;
 			};
 			return {
@@ -140,4 +140,4 @@ export default defineFacet((host) => {
 const isOwn = (session: SessionId, principal: PiRoamPrincipal) =>
 	principal.kind === "worker" && principal.session === session;
 const IN = allow({});
-const OUT = deny("project: only the session itself");
+const OUT = deny("tasks: only the session itself");

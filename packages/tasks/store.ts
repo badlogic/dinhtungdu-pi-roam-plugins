@@ -13,7 +13,7 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import type { TasksId } from "./contract.ts";
-import { projectPlugin } from "./plugin.ts";
+import { tasksPlugin } from "./plugin.ts";
 
 const ROW = {
 	session: SessionId,
@@ -23,9 +23,9 @@ const ROW = {
 	task: int(),
 };
 const Row = obj(ROW);
-const Rows = projectPlugin.table("work", { version: 1, columns: ROW, key: ["session"] });
+const Rows = tasksPlugin.table("work", { version: 1, columns: ROW, key: ["session"] });
 
-export const WorkStore = projectPlugin.local("work-store", {
+export const WorkStore = tasksPlugin.local("work-store", {
 	version: 1,
 	params: {},
 	members: {

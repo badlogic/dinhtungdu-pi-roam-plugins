@@ -23,7 +23,7 @@ import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Finished, type Task, TasksId } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { projectPlugin } from "./plugin.ts";
+import { tasksPlugin } from "./plugin.ts";
 import { changed, isAtRest, moved, startable, taskOf } from "./rules.ts";
 import { begun, conflicted, NUDGE, needed, planned, rested } from "./said.ts";
 import { WorkStore } from "./store.ts";
@@ -32,7 +32,7 @@ import { Worktrees } from "./worktrees.ts";
 
 const At = { workspace: WorkspaceId };
 
-export const Crew = projectPlugin.local("crew", {
+export const Crew = tasksPlugin.local("crew", {
 	version: 1,
 	params: { list: TasksId },
 	members: {
@@ -60,7 +60,7 @@ export function goOn(
 			async (ctx) => void (await (await ctx.get(Crew, { list })).go({ workspace, ended }, ctx)),
 			BACKGROUND_CONTEXT,
 		)
-		.catch((error: unknown) => reportError("project: going on", error));
+		.catch((error: unknown) => reportError("tasks: going on", error));
 }
 
 export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
@@ -91,7 +91,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					(await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 						{
 							text,
-							author: { kind: "plugin", plugin: projectPlugin.name, name: "Tasks" },
+							author: { kind: "plugin", plugin: tasksPlugin.name, name: "Tasks" },
 							requestId: id,
 							whenBusy: "followUp",
 						},
@@ -104,7 +104,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			if (lead === null) return;
 			const [state] = await things.archivedOf({ workspaces: [lead] }, ctx);
 			if (state?.archived !== false) return;
-			await tell(lead, text, id, ctx).catch((error: unknown) => reportError("project: telling the lead", error));
+			await tell(lead, text, id, ctx).catch((error: unknown) => reportError("tasks: telling the lead", error));
 		};
 
 		/** Makes a session where the list's sessions belong: beside the list's own when it lives in one. */
@@ -114,13 +114,13 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				return kind === SessionWorkspace.name && parent !== null ? parent : workspace;
 			}, ctx);
 			const { model } = await asServer((server) => nearestDefaults(place, server), ctx);
-			if (model === null) throw invalid("args", "project: no model", { message: messages.message("noModel") });
+			if (model === null) throw invalid("args", "tasks: no model", { message: messages.message("noModel") });
 			const { workspace: made } = await asServer(
 				(server) =>
 					makeWorkspace(
 						things,
 						SessionWorkspace,
-						{ workspace: place, name, input: {}, by: { kind: "plugin", plugin: projectPlugin.name } },
+						{ workspace: place, name, input: {}, by: { kind: "plugin", plugin: tasksPlugin.name } },
 						server,
 					),
 				ctx,
@@ -150,7 +150,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				try {
 					await begin(task, workspace, ctx);
 				} catch (error) {
-					reportError(`project: beginning task ${task.id}`, error);
+					reportError(`tasks: beginning task ${task.id}`, error);
 					const why = error instanceof Error ? error.message : String(error);
 					await update(
 						(value) => ({
@@ -184,7 +184,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			answer: ({ task: id, text }, ctx) =>
 				inTurn(async () => {
 					const { session } = taskOf(now().tasks, id);
-					if (session === null) throw invalid("args", "project", { message: messages.message("notWaiting") });
+					if (session === null) throw invalid("args", "tasks", { message: messages.message("notWaiting") });
 					await tell(session, text, `answer:${crypto.randomUUID()}`, ctx);
 					await update((value) => ({ ...value, tasks: moved(value.tasks, id, "working", "", Date.now()) }), ctx);
 					return null;
@@ -192,7 +192,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			land: ({ workspace, task: id }, ctx) =>
 				inTurn(async () => {
 					const { session, note } = taskOf(now().tasks, id);
-					if (session === null) throw invalid("args", "project", { message: messages.message("notWaiting") });
+					if (session === null) throw invalid("args", "tasks", { message: messages.message("notWaiting") });
 					const landed = await landing(sessionOf(session), ctx);
 					if (landed.kind === "conflict") {
 						await tell(session, conflicted(landed.files), `conflict:${crypto.randomUUID()}`, ctx);

@@ -1,8 +1,8 @@
 // What the sessions are told: a task's own, the lead's, and what comes back to the lead.
 import type { Task } from "./contract.ts";
 
-const FINISH = "tools.tung__project__tasks__finish({ note })";
-const NEED = "tools.tung__project__tasks__need({ question })";
+const FINISH = "tools.tung__tasks__list__finish({ note })";
+const NEED = "tools.tung__tasks__list__need({ question })";
 
 /** A task's first message. `copy`: it works in a copy of the project of its own. */
 export const begun = (
@@ -36,7 +36,7 @@ export const planned = (wish: string, list: string): string => `${wish}
 
 ---
 You lead this. Plan it with the person here, then put the work on the task list (tasks: ${list}) with the \
-\`tung__project__tasks\` tools. Read their instructions first: \`api("tung__project__tasks")\`. Look at the project before you \
+\`tung__tasks__list\` tools. Read their instructions first: \`api("tung__tasks__list")\`. Look at the project before you \
 split it up. Show the person the tasks in a few words and start the list once they agree. Don't do the tasks yourself.`;
 
 /** Told to the lead when a task needs something. */

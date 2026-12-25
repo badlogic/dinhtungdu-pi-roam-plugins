@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "tung.project",
+	"name": "tung.tasks",
 	"version": "0.1.0",
-	"title": "Project",
+	"title": "Tasks",
 	"description": "A list of tasks for a project that Pi works through by itself: a session of its own for each task, several at once, each in its own copy of the project. It lands what is done and says what needs you.",
 	"requires": ["pi.harness", "pi.sessions", "pi.transcript", "tung.worktrees"]
 }

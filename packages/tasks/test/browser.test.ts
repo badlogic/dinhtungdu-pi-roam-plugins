@@ -1,6 +1,6 @@
 // A list of tasks as a person meets it: made in a project, two tasks added and started, each done by a session in its own
 // copy, both changing the same line, both on main at the end. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
-// PROJECT_SHOTS=<folder> keeps screenshots, PROJECT_BESIDE=studio runs it with other plugins on.
+// TASKS_SHOTS=<folder> keeps screenshots, TASKS_BESIDE=studio runs it with other plugins on.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -25,7 +25,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const BESIDE = (process.env.PROJECT_BESIDE?.split(",") ?? []).map((name) => at(`../../${name}/`));
+const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).map((name) => at(`../../${name}/`));
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const group = (state: string) => `[data-tung-tasks-group="${state}"]`;
@@ -36,20 +36,20 @@ const DOES = [
 		command: 'echo "$(git branch --show-current)" >> cart.txt; git add -A; git commit -qm "Change the cart"; sleep 1',
 	}),
 	callAnswer("codemode", {
-		code: 'return await tools.tung__project__tasks__finish({ note: "The cart has a new line." });',
+		code: 'return await tools.tung__tasks__list__finish({ note: "The cart has a new line." });',
 	}),
 	callAnswer("bash", {
 		command:
 			"git fetch -q; git rebase origin/main || { grep -v '^[<=>]' cart.txt > both; mv both cart.txt; git add -A; GIT_EDITOR=true git rebase --continue; }",
 	}),
 	callAnswer("codemode", {
-		code: 'return await tools.tung__project__tasks__finish({ note: "The cart has a new line, next to the other one." });',
+		code: 'return await tools.tung__tasks__list__finish({ note: "The cart has a new line, next to the other one." });',
 	}),
 	"All done.",
 ];
 
 it("works through a list by itself, and lands what two sessions did at once", { skip: BROWSER_SKIP }, async () => {
-	const top = await realpath(await mkdtemp(join(tmpdir(), "project-page-")));
+	const top = await realpath(await mkdtemp(join(tmpdir(), "tasks-page-")));
 	const shop = join(top, "shop");
 	const git = async (cwd: string, ...args: string[]) =>
 		(await promisify(execFile)("git", ["-C", cwd, ...args])).stdout.trim();
@@ -74,9 +74,9 @@ it("works through a list by itself, and lands what two sessions did at once", { 
 	);
 	const { browser, server } = page;
 	const shot = async (name: string) => {
-		if (process.env.PROJECT_SHOTS === undefined) return;
+		if (process.env.TASKS_SHOTS === undefined) return;
 		await new Promise((resolve) => setTimeout(resolve, 900));
-		await browser.screenshot(join(process.env.PROJECT_SHOTS, `${name}.png`));
+		await browser.screenshot(join(process.env.TASKS_SHOTS, `${name}.png`));
 	};
 	try {
 		const project = await server.host.root(async (ctx) => {

@@ -29,7 +29,7 @@ import {
 import { type Task, type TaskState, type TasksId, TasksKind } from "../contract.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const does = (code: string) => callAnswer("codemode", { code: `return await tools.tung__project__tasks__${code};` });
+const does = (code: string) => callAnswer("codemode", { code: `return await tools.tung__tasks__list__${code};` });
 
 let t: TestServer;
 let owner: PagePerson;
@@ -126,7 +126,7 @@ describe("a task's session", () => {
 		assert.match(stuck.note, /without saying how it went/);
 		assert.deepEqual((await lastAsker(stuck.session as WorkspaceId)).author, {
 			kind: "plugin",
-			plugin: "tung.project",
+			plugin: "tung.tasks",
 			name: "Tasks",
 		});
 	});
@@ -146,8 +146,8 @@ it("opens a session that plans; its agent fills and starts the list, and hears w
 	await set([
 		callAnswer("codemode", {
 			code: `
-				const T = "tung__project__tasks__";
-				const list = (await tools.pi__things__workspace__things({ kind: "tung__project__tasks" }))[0].thing;
+				const T = "tung__tasks__list__";
+				const list = (await tools.pi__things__workspace__things({ kind: "tung__tasks__list" }))[0].thing;
 				const { tasks } = await tools[T + "read"]({ tasks: list });
 				if (tasks.length > 0) return await tools[T + "finish"]({ note: "Built." });
 				const { added } = await tools[T + "add"]({ tasks: list, add: [{ title: "Build it", brief: "All of it." }] });

@@ -1,4 +1,4 @@
-// The project's tasks (`tung.project.tasks`): what is to be done, what waits for what, and where each task stands. People
+// The project's tasks (`tung.tasks.list`): what is to be done, what waits for what, and where each task stands. People
 // and agents add tasks and start the list; each task then gets a session of its own. That session says how it ended
 // through `Work`, which only it can reach.
 import {
@@ -23,9 +23,9 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
-import { projectPlugin } from "./plugin.ts";
+import { tasksPlugin } from "./plugin.ts";
 
-export const TasksView = projectPlugin.view("tasks");
+export const TasksView = tasksPlugin.view("list");
 
 /** How many sessions work at once: at most, and until someone says otherwise. */
 export const AT_ONCE_MAX = 8;
@@ -71,7 +71,7 @@ const After = arr(int(), { max: 50 });
 export const NewTask = obj({ title: Title, brief: Brief, after: opt(After) });
 export type NewTask = Static<typeof NewTask>;
 
-export const TasksKind = projectPlugin.thing("tasks", {
+export const TasksKind = tasksPlugin.thing("list", {
 	version: 1,
 	make: { atLeast: editor },
 	input: obj({}),
@@ -123,7 +123,7 @@ export const Finished = union([
 export type Finished = Static<typeof Finished>;
 
 /** The task a session was begun for, for that session's own agents. */
-export const Work = projectPlugin.remote("work", {
+export const Work = tasksPlugin.remote("work", {
 	version: 1,
 	params: { session: SessionId },
 	hostAddress: () => Server(),

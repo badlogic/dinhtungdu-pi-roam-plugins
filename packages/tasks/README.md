@@ -1,4 +1,4 @@
-# Project
+# Tasks
 
 A list of tasks for a project that Pi works through by itself: each task gets a session of its own, in its own copy of the
 project (`tung.worktrees`), several at once.
@@ -24,11 +24,11 @@ its folder.
 
 ## For agents
 
-`tung__project__tasks`: `make`, `read`, `add`, `change`, `remove`, `run`, `answer`, `land`, `done`, `again`. A task's own session
+`tung__tasks__list`: `make`, `read`, `add`, `change`, `remove`, `run`, `answer`, `land`, `done`, `again`. A task's own session
 has `finish` and `need`. A list made in a session starts its sessions beside that one.
 
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` is a copy of what `tung.worktrees` offers other plugins; a test holds the two to each other.
-`PROJECT_SHOTS=<folder>` keeps the browser test's screenshots, `PROJECT_BESIDE=studio` runs it with other plugins on.
+`TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

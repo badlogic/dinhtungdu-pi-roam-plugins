@@ -40,7 +40,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { AT_ONCE_MAX, NewTask, Settings, Task, TasksId, TasksKind, Work } from "./contract.ts";
-import { projectPlugin } from "./plugin.ts";
+import { tasksPlugin } from "./plugin.ts";
 import { conflicted } from "./said.ts";
 
 const FROM = `\`tasks\` from ${agentTool(Workspace.name, "things")} or a make's answer`;
@@ -79,7 +79,7 @@ export default defineFacet((host, self) => {
 			}),
 		],
 	});
-	contribute(host, projectPlugin.id("watch"), (self) => {
+	contribute(host, tasksPlugin.id("watch"), (self) => {
 		const settings = self.registry(SessionSettings);
 		const runtime = self.registry(WorkerRuntime);
 		const busy = self.writable(0);
@@ -89,7 +89,7 @@ export default defineFacet((host, self) => {
 			busy.set(busy.value + 1);
 			void worker
 				.root(async (ctx) => say(await ctx.get(Work, { session }), ctx), BACKGROUND_CONTEXT)
-				.catch((error: unknown) => reportError(`project: ${what}`, error))
+				.catch((error: unknown) => reportError(`tasks: ${what}`, error))
 				.finally(() => busy.set(busy.value - 1));
 		};
 		const isMain = (conversation: Parameters<typeof conversationKey>[0]) => {
@@ -98,7 +98,7 @@ export default defineFacet((host, self) => {
 		};
 		self.contribute(HarnessPlugins, [
 			defineExtension({
-				name: projectPlugin.id("watch"),
+				name: tasksPlugin.id("watch"),
 				hooks: [
 					hook(GenerationTask, {
 						beforeRequest: (_request, api) => {
