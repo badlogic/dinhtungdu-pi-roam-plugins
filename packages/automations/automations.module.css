@@ -1,0 +1,280 @@
+/* The list, one automation and the form. Everything by Elanor's tokens, so it looks as the rest of Pi does, with whatever
+ * plugin changes that; the one colour of its own is the amber of a late run. */
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 46rem;
+	margin-inline: auto;
+	padding: 32px 20px 56px;
+}
+
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.empty {
+	display: grid;
+	gap: 6px;
+	padding-block: 12px;
+}
+
+.cards {
+	container-type: inline-size;
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 12px;
+	padding: 14px 12px 14px 16px;
+	border-radius: var(--semantic-dimension-radius-large);
+	box-shadow: inset 0 0 0 1px
+		var(--semantic-color-border-secondary, color-mix(in oklab, currentColor 14%, transparent));
+}
+
+.words {
+	display: grid;
+	gap: 3px;
+	min-inline-size: 0;
+}
+
+.name {
+	justify-self: start;
+	max-inline-size: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+button.name {
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	button.name:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}
+
+.name:focus-visible,
+.day:focus-visible,
+.input:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.line {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+/* How the last run went: its parts go on the next line whole. */
+.last {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 8px;
+}
+
+.dot {
+	display: inline-block;
+	inline-size: 7px;
+	block-size: 7px;
+	margin-inline-end: 7px;
+	border-radius: 50%;
+	background: currentColor;
+	opacity: 0.5;
+	vertical-align: 1px;
+}
+
+.dot[data-stands="waiting"] {
+	background: light-dark(#1c7a48, #6fd39b);
+	opacity: 1;
+}
+
+.dot[data-stands="running"] {
+	background: light-dark(#1c7a48, #6fd39b);
+	opacity: 1;
+	animation: beat 1.4s ease-in-out infinite;
+}
+
+@keyframes beat {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dot[data-stands="running"] {
+		animation: none;
+	}
+}
+
+.late {
+	padding: 1px 7px;
+	border-radius: 99px;
+	background: color-mix(in oklab, light-dark(#a8620a, #f5b95f) 14%, transparent);
+	color: light-dark(#a8620a, #f5b95f);
+}
+
+.link {
+	display: inline-block;
+	white-space: nowrap;
+	color: var(--semantic-color-text-primary);
+	text-underline-offset: 3px;
+}
+
+.why {
+	color: light-dark(#a8620a, #f5b95f);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.acts {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.card > :nth-child(n + 3) {
+	grid-column: 1 / -1;
+}
+
+/* One by itself, and a run's message. */
+.prompt {
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.page > .prompt {
+	padding-inline: 16px;
+}
+
+.said {
+	display: grid;
+	gap: 4px;
+}
+
+/* The form. */
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-inline-size: 0;
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+}
+
+/* Under the rows it is about. */
+.note {
+	margin-block-start: -8px;
+	padding-inline: 6px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.kinds[class] {
+	inline-size: 100%;
+}
+
+.kinds > * {
+	flex: 1;
+}
+
+.days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.day {
+	min-block-size: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
+
+.day[aria-pressed="true"] {
+	background: var(--semantic-color-text-primary);
+	color: var(--semantic-color-background-canvas, light-dark(#fff, #111));
+	font-weight: 600;
+}
+
+.input {
+	box-sizing: border-box;
+	min-block-size: 36px;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+	/* 16px: a phone's browser zooms into a field with smaller words. */
+	font: var(--semantic-typography-ui-primary);
+	font-size: 16px;
+	font-variant-numeric: tabular-nums;
+}
+
+input.input:not([type]) {
+	text-align: end;
+}
+
+.every {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.save[class] {
+	min-block-size: 44px;
+}
+
+@media (width < 48rem) {
+	.page {
+		padding: 20px 12px 40px;
+	}
+}
+
+/* On a phone, and in a pane beside a conversation: what can be done stands under the words. */
+@container (width < 34rem) {
+	.card {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 14px 12px 10px 14px;
+	}
+
+	.acts {
+		margin-inline-start: -4px;
+	}
+
+	.acts > :last-child {
+		margin-inline-start: auto;
+	}
+}

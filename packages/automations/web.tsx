@@ -1,0 +1,38 @@
+// The automations on the page: the app with all of them, one by itself, a run's message, and the texts.
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { appView, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { homePart } from "@earendil-works/pi-roam/v1/web/home";
+import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { AutomationScreen, AutomationsAppView, VIEW_READ } from "./app.tsx";
+import { AutomationKind, AutomationsApp, AutomationView, SaidEntry } from "./contract.ts";
+import { MakeAutomation } from "./form.tsx";
+import { HOME_TILE } from "./home-tile.tsx";
+import { ClockIcon } from "./icon.tsx";
+import { messages } from "./messages.ts";
+import { RunSaid } from "./said-here.tsx";
+
+export default defineFacet((_host, self) => {
+	appView(self, {
+		id: AutomationsApp,
+		title: messages.message("app"),
+		icon: ClockIcon,
+		component: AutomationsAppView,
+	});
+	thingPage(self, AutomationKind, {
+		title: messages.message("automation"),
+		icon: ClockIcon,
+		views: [
+			{
+				id: AutomationView,
+				title: messages.message("automation"),
+				area: "main",
+				component: AutomationScreen,
+				read: VIEW_READ,
+			},
+		],
+		make: { component: MakeAutomation },
+	});
+	homePart(self, HOME_TILE);
+	entryRenderer(self, SaidEntry, RunSaid);
+	self.contribute(Translations, messages.translations);
+});
