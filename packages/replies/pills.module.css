@@ -15,37 +15,99 @@
 }
 
 /*
- * Coding's invite icon stands in a line of its own over the dock. Alone there (no subagents, names or lock), it moves
- * to the end of the pills' first row, and the list needs no room for that line.
+ * Coding's icons (the agents' Admin with its count, Private's lock, Share) stand in a line of their own over the dock.
+ * It stays one line: a second would lie on the answer's last words, as the list keeps the room of one. The names and
+ * the subagents' bar get shorter instead.
  */
-[data-main-foot]:has(.replies)
-	> :has([data-coding-here]):not(
-		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
-	) {
-	inset-block: 0 auto;
-	block-size: var(--replies-row);
-	padding-block: 0;
+[data-main-foot]:has(.replies) > :has(> [data-coding-here]) {
+	flex-wrap: nowrap;
+
+	& > [data-coding-here]:has([data-coding-here-part="here"]) {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+	}
 }
 
-[data-main-foot]:has(.replies)
-	> :has([data-coding-here]):not(
-		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
-	)::before {
-	content: none;
+/*
+ * With no words among them (no subagents' bar, nobody's name or access) they move to the end of the pills' row, which
+ * keeps exactly their room, and the list needs none for that line. Each icon's room is set here, so the row's is their
+ * sum: the bolt's fits a count of three digits.
+ */
+[data-main-foot]:has(.replies):not(:has([data-subagents-bar], [data-coding-here-part])) {
+	--replies-gap: 0.5rem;
+	--replies-bolt: 3rem;
+	--replies-icon: 1rem;
+	--replies-icons: 0px;
+
+	&:has([data-coding-here]) {
+		--replies-icons: calc(var(--replies-gap) + var(--replies-icon));
+	}
+
+	&:has([data-coding-here-glyph="lock"]) {
+		--replies-icons: calc(2 * (var(--replies-gap) + var(--replies-icon)));
+	}
+
+	&:has([data-coding-here]):has([data-coding-elevated]) {
+		--replies-icons: calc(var(--replies-bolt) + var(--replies-gap) + var(--replies-icon));
+	}
+
+	&:has([data-coding-here-glyph="lock"]):has([data-coding-elevated]) {
+		--replies-icons: calc(var(--replies-bolt) + 2 * (var(--replies-gap) + var(--replies-icon)));
+	}
+
+	& .replies {
+		padding-inline-end: var(--replies-icons);
+	}
+
+	& > :has(> [data-coding-here]) {
+		gap: 0;
+		inset-block: 0 auto;
+		/* Out to the field's edge, where the field hangs out. */
+		inset-inline: auto calc(-1 * var(--transcript-composer-hang-inset, 0px));
+		block-size: var(--replies-row);
+		padding-block: 0;
+	}
+
+	/* No fade: nothing scrolls under them. */
+	& > :has(> [data-coding-here])::before {
+		content: none;
+	}
+
+	& [data-coding-elevated] {
+		justify-content: flex-end;
+		inline-size: var(--replies-bolt);
+		min-block-size: 0;
+		block-size: var(--replies-row);
+		padding: 0;
+	}
+
+	/* The glyph ends on the field's edge, and what shows it is pointed at goes on past it, as far as before the first. */
+	& [data-coding-here] {
+		gap: var(--replies-gap);
+		inline-size: auto;
+		min-inline-size: 0;
+		/* Elanor's is all of the line, which is narrower by what the last one hangs out of it. */
+		max-inline-size: none;
+		block-size: var(--replies-row);
+		min-block-size: 0;
+		margin-inline: 0 calc(-1 * var(--replies-gap));
+		padding-block: 0;
+		padding-inline: var(--replies-gap);
+	}
+
+	/* A finger may miss them by the gaps over and under the row, never by the icon beside. */
+	@media (pointer: coarse) {
+		& :is([data-coding-elevated], [data-coding-here])::after {
+			content: "";
+			position: absolute;
+			inset: -0.5rem 0;
+			inline-size: auto;
+		}
+	}
 }
 
-[data-attach-drop]:has(.replies):not(
-		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
-	)
-	> :has([data-main-foot]) {
+[data-attach-drop]:has(.replies):not(:has([data-subagents-bar], [data-coding-here-part])) > :has([data-main-foot]) {
 	--transcript-dock-overlap: 0px;
-}
-
-[data-main-foot]:has([data-coding-here]):not(
-		:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
-	)
-	.replies {
-	padding-inline-end: 3.5rem;
 }
 
 [data-main-foot] {
@@ -223,16 +285,9 @@
 	color: inherit;
 }
 
-/* A finger needs more height, and a phone has less width to keep for the invite icon. */
+/* A finger needs more height. */
 @media (width < 48rem) {
 	[data-main-foot] {
 		--replies-row: 2rem;
-	}
-
-	[data-main-foot]:has([data-coding-here]):not(
-			:has([data-subagents-bar], [data-coding-here-part], [data-coding-here-glyph="lock"], [data-coding-elevated])
-		)
-		.replies {
-		padding-inline-end: 2rem;
 	}
 }

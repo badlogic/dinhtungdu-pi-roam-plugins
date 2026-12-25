@@ -59,6 +59,12 @@
 	inset-block-end: calc(-1 * var(--semantic-dimension-space-gap-small) + 3px);
 }
 
+/* Who may see the conversation: a square (`parts.module.css`) for one icon, as wide as what is in it with a lock, a name
+ * or a count beside that. */
+:root [data-coding-here]:has([data-coding-here-glyph="lock"], [data-coding-here-part]) {
+	inline-size: auto;
+}
+
 /* Send, once there is something to send, is the one ink button. */
 :root [data-composer-send] {
 	border-radius: 50%;
@@ -223,6 +229,14 @@
 /* As much room under what the composer is set to as over it; more where a phone's own edge asks for it. */
 :root [data-main-foot] {
 	--dock-room: 8px;
+	/* The suggested replies' height here (the replies plugin's), for the icons beside them. */
+	--replies-row: 28px;
+}
+
+@media (width < 48rem) {
+	:root [data-main-foot] {
+		--replies-row: 36px;
+	}
 }
 
 /* The row under the composer: what it is set to starts it, then any plugin's button, then where it works. On one line by

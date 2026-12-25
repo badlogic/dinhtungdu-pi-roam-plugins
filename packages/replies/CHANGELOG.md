@@ -6,3 +6,8 @@
 - A highlighter's mark over the words of the latest answer that matter most: its question, or else its problem or result.
 - The best next step comes first in the row.
 - A drawn answer's own next steps show as the replies, with no model asked; while it waits for a form or a choice, none show.
+
+### Fixed
+
+- The icons for the agents' Admin, Private and Share stand together at the end of the replies' row, level with them and inside the message box's edge, also on a small phone.
+- With names or subagents beside them they stay on one line over the replies, clear of the answer's end.
