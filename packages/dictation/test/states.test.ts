@@ -1,5 +1,5 @@
 // What a person sees and can press in each state of a recording, and that nothing they said is lost by a press or by
-// going elsewhere. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; needs no voice and no whisper.cpp.
+// going elsewhere. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; needs no voice and no model.
 // DICTATION_SHOTS=<folder> keeps pictures, DICTATION_BESIDE=studio runs it with other plugins on.
 import assert from "node:assert/strict";
 import { it } from "node:test";
@@ -81,7 +81,7 @@ it("keeps what couldn't be written down, and lets go of what was dropped", optio
 		await browser.click(MIC);
 		await browser.wait(heard(1));
 		// What couldn't be written down is kept, also as what went wrong is closed.
-		await pretend({ written: { kind: "failed", why: "setup", missing: "whisper.cpp's voice model" } });
+		await pretend({ written: { kind: "failed", why: "setup", missing: "Cohere Transcribe" } });
 		await browser.click(USE);
 		await until("failed");
 		await browser.wait(says("What you said is kept."));

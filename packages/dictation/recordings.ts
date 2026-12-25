@@ -4,16 +4,18 @@
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT, reportError } from "@earendil-works/pi-roam/v1";
-import { AUTO, type Hearing, SetupError } from "./hearing.ts";
+import { type Hearing, SetupError } from "./hearing.ts";
 import type { Left, Written } from "./route.ts";
 import { cutOf, RATE } from "./sound.ts";
 
 /** This much unheard is written down while more is said: longer would be waited for, shorter costs words at the cuts. */
-const AHEAD = 40 * RATE;
+const AHEAD = 24 * RATE;
+/** The model takes 35 seconds at once. */
+const LONGEST = 30 * RATE;
 /** A cut is looked for in the last of it. */
 const NEAR = 12 * RATE;
 /** So many pieces later it is looked whether there is enough. */
-const LOOK = 6;
+const LOOK = 3;
 const KEPT = 48 * 60 * 60_000;
 /** Pieces come every few seconds: none for this long, nobody records any more. */
 const QUIET = 20_000;
@@ -22,11 +24,9 @@ const PLACE = "place";
 /** `<part>-<n>`: a part is one go of the browser's recorder, whose pieces make a file together. */
 const PIECE = /^(\d+)-(\d+)$/;
 
-type Ears = Pick<Hearing, "open" | "write" | "tongue">;
+type Ears = Pick<Hearing, "open" | "write" | "warm">;
 
 type Job = {
-	/** What is spoken, heard in the first seconds; whoever speaks longer may change it, so only for a short one. */
-	tongue: Promise<string>;
 	/** Written down so far, and where that ends. */
 	readonly text: string[];
 	part: number;
@@ -54,15 +54,12 @@ export class Recordings {
 			await writeFile(join(folder, PLACE), place, { mode: 0o600 });
 			void this.#tidy();
 			// The model is read from the disk now, not once somebody waits for it. What is missing is said at the end.
-			void this.#hearing
-				.write(new Int16Array(RATE), "en", join(folder, "first"), BACKGROUND_CONTEXT)
-				.catch(() => {});
+			void this.#hearing.warm(BACKGROUND_CONTEXT).catch(() => {});
 		}
 		const to = join(folder, `${part}-${n}`);
 		// Whole or not at all, as it is read while more come.
 		await writeFile(`${to}.new`, bytes, { mode: 0o600 });
 		await rename(`${to}.new`, to);
-		if (part === 0 && n === 1) this.#job(folder).tongue = this.#first(folder).catch(() => AUTO);
 		// Not at each: all of a part is opened every time.
 		if (n % LOOK === LOOK - 1) this.#go(folder);
 	}
@@ -116,7 +113,6 @@ export class Recordings {
 		let job = this.#jobs.get(folder);
 		if (job === undefined) {
 			job = {
-				tongue: Promise.resolve(AUTO),
 				text: [],
 				part: 0,
 				seconds: 0,
@@ -127,17 +123,6 @@ export class Recordings {
 			this.#jobs.set(folder, job);
 		}
 		return job;
-	}
-
-	async #first(folder: string): Promise<string> {
-		const pieces = await Promise.all(["0-0", "0-1"].map((name) => readFile(join(folder, name))));
-		const sound = join(folder, "tongue");
-		await writeFile(sound, Buffer.concat(pieces));
-		return this.#hearing.tongue(
-			await this.#hearing.open(sound, 0, BACKGROUND_CONTEXT),
-			`${sound}.wav`,
-			BACKGROUND_CONTEXT,
-		);
 	}
 
 	/** Writes down what can be; what comes in meanwhile is looked at after. */
@@ -165,29 +150,25 @@ export class Recordings {
 		for (;;) {
 			const { ended } = job;
 			const pieces = await piecesOf(folder);
-			const last = pieces.at(-1)?.part ?? -1;
-			if (job.part > last) {
+			const latest = pieces.at(-1)?.part ?? -1;
+			if (job.part > latest) {
 				if (!ended) return;
 				const text = job.text.filter((each) => each !== "").join(" ");
 				await writeFile(join(folder, TEXT), text, { mode: 0o600 });
 				job.result = { kind: "written", text };
 				return;
 			}
-			const closed = ended || job.part < last;
+			const closed = ended || job.part < latest;
 			const mine = pieces.filter(({ part }) => part === job.part);
 			const sound = join(folder, "sound");
 			await writeFile(sound, Buffer.concat(await Promise.all(mine.map(({ name }) => readFile(join(folder, name))))));
 			const samples = await this.#hearing.open(sound, job.seconds, BACKGROUND_CONTEXT);
 			if (!closed && samples.length < AHEAD) return;
-			const cut = closed ? samples.length : cutOf(samples, NEAR);
+			const last = closed && samples.length <= LONGEST;
+			const cut = last ? samples.length : cutOf(samples.subarray(0, LONGEST), NEAR);
 			// Less than a tenth of a second says nothing.
-			if (cut > RATE / 10) {
-				const tongue = job.part === 0 && job.seconds === 0 && closed ? await job.tongue : AUTO;
-				job.text.push(
-					await this.#hearing.write(samples.subarray(0, cut), tongue, `${sound}.wav`, BACKGROUND_CONTEXT),
-				);
-			}
-			if (closed) {
+			if (cut > RATE / 10) job.text.push(await this.#hearing.write(samples.subarray(0, cut), BACKGROUND_CONTEXT));
+			if (last) {
 				job.part++;
 				job.seconds = 0;
 			} else job.seconds += cut / RATE;

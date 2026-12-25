@@ -1,24 +1,31 @@
-// The programs that hear, on the machine Pi runs on: ffmpeg opens what a browser recorded, whisper.cpp writes down what is
-// said in it. Nothing leaves the machine.
+// What hears, on the machine Pi runs on: ffmpeg opens what a browser recorded, the model writes down what is said in it.
+// Nothing leaves the machine.
 import { homedir } from "node:os";
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
-import { RATE, samplesOf, tidy, wavOf } from "./sound.ts";
+import { type Files, Model } from "./model.ts";
+import { cutsOf, RATE, samplesOf, silent, spokenIn, wordsIn } from "./sound.ts";
 
 /** Where programs are, also where Pi was started without a person's shell. */
 const PROGRAMS = [...(process.env.PATH ?? "").split(":"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
-const MODELS = process.env.DICTATION_MODELS ?? `${homedir()}/.cache/whisper.cpp`;
-/** The best the machine has, the first of these; any language, found out from what is said. */
-const SPEECH = ["ggml-large-v3-turbo.bin", "ggml-large-v3-turbo-q8_0.bin", "ggml-large-v3-turbo-q5_0.bin"];
-/** Finds where somebody speaks: in silence the other makes up words. */
-const VOICE = "ggml-silero-v5.1.2.bin";
+const MODELS = process.env.DICTATION_MODELS ?? `${homedir()}/.cache/cohere-transcribe`;
+/** The best the machine has, the first of these: the large one, or the small one for a machine with less memory. */
+const MODEL = ["cohere-transcribe-2.0-Q8_0.gguf", "cohere-transcribe-2.0-nano-Q8_0.gguf"];
 
-/** As whisper calls finding it out. */
-export const AUTO = "auto";
-/** Less sure of a language than this, it is found out again from all that was said. */
-const SURE = 0.8;
-
-type Out = { readonly out: string; readonly err: string };
+/**
+ * Where the language changes, the model may leave out all that was said in one of them. Whoever speaks says more words
+ * in a second than this, whoever is written down with fewer is heard again in two halves. What came of it on real
+ * speech is in the README.
+ */
+const WORDS_A_SECOND = 2.7;
+/** The same for a half, once words were found missing: more may be. */
+const WORDS_IN_HALF = 4;
+/** Halves are kept where they have so many words more to say: one more may be the same word heard twice. */
+const MORE = 2;
+/** Halves of halves of halves, and no smaller. */
+const HALVES = 3;
+/** So many places to cut are tried: the quietest breath may be within a sentence. */
+const CUTS = 2;
 
 /** Something isn't installed: `missing`, by the name a person installs it by. */
 export class SetupError extends Error {
@@ -29,15 +36,18 @@ export class SetupError extends Error {
 	}
 }
 
-type Tools = { readonly ffmpeg: string; readonly whisper: string; readonly speech: string; readonly voice: string };
+type Tools = Files & { readonly ffmpeg: string };
+type Say = (samples: Int16Array) => Promise<string>;
 
 export class Hearing {
 	readonly #env: ExecutionEnv;
-	/** One at a time: two would take turns on one processor, and twice the memory. */
-	#line: Promise<unknown> = Promise.resolve();
+	readonly #model: Pick<Model, "say">;
+	readonly #models: string;
 
-	constructor(env: ExecutionEnv) {
+	constructor(env: ExecutionEnv, model: Pick<Model, "say"> = new Model(env), models: string = MODELS) {
 		this.#env = env;
+		this.#model = model;
+		this.#models = models;
 	}
 
 	/** What isn't installed and has to be, if anything. */
@@ -49,6 +59,11 @@ export class Hearing {
 				throw error;
 			},
 		);
+	}
+
+	/** Has the model in memory by the time somebody waits for it. */
+	async warm(context: Context): Promise<void> {
+		await this.#model.say(await this.#tools(context), new Int16Array(RATE / 2), context);
 	}
 
 	/** The samples of the sound in file `from`, from `seconds` in. A recording still going on ends where it ends. */
@@ -66,39 +81,13 @@ export class Hearing {
 		return samplesOf(read.value);
 	}
 
-	/**
-	 * What is said in `samples`, in `tongue` where it is known already: finding it out takes as long as the rest.
-	 * `scratch` is a file to lay them in.
-	 */
-	async write(samples: Int16Array, tongue: string, scratch: string, context: Context): Promise<string> {
-		const { out } = await this.#whisper(samples, ["-l", tongue, "-nt", "-np"], scratch, context);
-		return tidy(out);
-	}
-
-	/** The language spoken in `samples`, as whisper names it, or `auto` where it isn't sure. */
-	async tongue(samples: Int16Array, scratch: string, context: Context): Promise<string> {
-		const { err } = await this.#whisper(samples, ["-l", "auto", "-dl"], scratch, context);
-		const [, tongue, sure] = /auto-detected language: ([a-z]+) \(p = ([\d.]+)\)/.exec(err) ?? [];
-		return tongue !== undefined && Number(sure) > SURE ? tongue : AUTO;
-	}
-
-	#whisper(samples: Int16Array, how: readonly string[], scratch: string, context: Context): Promise<Out> {
-		const turn = this.#line.then(async () => {
-			const { whisper, speech, voice } = await this.#tools(context);
-			const laid = await this.#env.writeFile(scratch, wavOf(samples), context);
-			if (!laid.ok) throw laid.error;
-			// It listens to 30 seconds whatever there is: a short one is told to be short, with room to spare.
-			const frames = Math.max(768, Math.ceil((samples.length / RATE) * 75));
-			const short = frames < 1500 ? ["-ac", String(frames)] : [];
-			const said = await this.#run(
-				[whisper, "-m", speech, "--vad", "-vm", voice, ...how, ...short, "-f", scratch],
-				context,
-			);
-			await this.#env.remove(scratch, { force: true }, context);
-			return said;
-		});
-		this.#line = turn.catch(() => {});
-		return turn;
+	/** What is said in up to 30 seconds of `samples`, in whatever language. */
+	async write(samples: Int16Array, context: Context): Promise<string> {
+		// A microphone that is off has nothing to say, and wakes nobody. The model itself makes nothing out of noise.
+		if (silent(samples)) return "";
+		const files = await this.#tools(context);
+		const say: Say = (some) => this.#model.say(files, some, context);
+		return whole(samples, await say(samples), say, HALVES, WORDS_A_SECOND);
 	}
 
 	async #tools(context: Context): Promise<Tools> {
@@ -108,32 +97,38 @@ export class Hearing {
 					const found = await this.#env.exists(`${place}/${name}`, context);
 					if (place !== "" && found.ok && found.value) return `${place}/${name}`;
 				}
-			throw new SetupError(missing, `dictation: ${names.at(-1)} isn't in ${places.at(-1)}`);
+			throw new SetupError(missing, `dictation: ${names[0]} isn't in ${places.at(-1)}`);
 		};
-		return {
-			ffmpeg: await find("ffmpeg", PROGRAMS, ["ffmpeg"]),
-			whisper: await find("whisper.cpp", PROGRAMS, ["whisper-cli"]),
-			speech: await find("whisper.cpp's model", [MODELS], SPEECH),
-			voice: await find("whisper.cpp's voice model", [MODELS], [VOICE]),
-		};
+		const ffmpeg = await find("ffmpeg", PROGRAMS, ["ffmpeg"]);
+		const server = await find("llama.cpp", PROGRAMS, ["llama-server"]);
+		const text = await find("Cohere Transcribe", [this.#models], MODEL);
+		const sound = await find("Cohere Transcribe", [this.#models], [`mmproj-${text.slice(this.#models.length + 1)}`]);
+		return { ffmpeg, server, text, sound };
 	}
 
-	async #run(argv: readonly string[], context: Context): Promise<Out> {
+	async #run(argv: readonly string[], context: Context): Promise<void> {
 		let out = "";
-		let err = "";
-		const done = await this.#env.exec(
-			argv,
-			{
-				timeout: 10 * 60_000,
-				onOutput: (text, _context, { stream }) => {
-					if (stream === "stdout") out += text;
-					else err += text;
-				},
-			},
-			context,
-		);
+		const onOutput = (text: string) => {
+			out += text;
+		};
+		const done = await this.#env.exec(argv, { timeout: 10 * 60_000, onOutput }, context);
 		if (!done.ok) throw done.error;
-		if (done.value.exitCode !== 0) throw new Error(`dictation: ${argv[0]} failed: ${err.slice(-2000)}`);
-		return { out, err };
+		if (done.value.exitCode !== 0) throw new Error(`dictation: ${argv[0]} failed: ${out.slice(-2000)}`);
 	}
+}
+
+/** `said` is what was made of `samples`; where words are missing, more is made of its halves. */
+async function whole(samples: Int16Array, said: string, say: Say, halves: number, least: number): Promise<string> {
+	const seconds = spokenIn(samples);
+	const words = wordsIn(said);
+	if (halves === 0 || seconds < 1.5 || words / seconds >= least) return said;
+	for (const cut of cutsOf(samples, CUTS)) {
+		const sides = [samples.subarray(0, cut), samples.subarray(cut)] as const;
+		const each = [await say(sides[0]), await say(sides[1])] as const;
+		if (wordsIn(each[0]) + wordsIn(each[1]) < words + MORE) continue;
+		const first = await whole(sides[0], each[0], say, halves - 1, WORDS_IN_HALF);
+		const second = await whole(sides[1], each[1], say, halves - 1, WORDS_IN_HALF);
+		return `${first} ${second}`.trim();
+	}
+	return said;
 }

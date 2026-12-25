@@ -6,15 +6,13 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { SetupError } from "../hearing.ts";
 import { Recordings } from "../recordings.ts";
-import { cutOf, RATE, samplesOf, tidy, wavOf } from "../sound.ts";
+import { cutOf, RATE, samplesOf, silent, spokenIn, wavOf, wordsIn } from "../sound.ts";
 
 const ID = "01a2abe1-f809-4088-897c-76cbb2b6a6f1";
 /** Hears each byte as a second of sound, and says the seconds. */
 const hearing = () => {
 	const wrote: number[] = [];
-	const tongues: string[] = [];
 	return {
-		tongues,
 		wrote,
 		open: async (from: string, seconds: number) => {
 			const { readFile } = await import("node:fs/promises");
@@ -23,9 +21,8 @@ const hearing = () => {
 			for (let n = 0; n < bytes.length; n++) samples.fill((bytes[n] as number) * 100, n * RATE, (n + 1) * RATE);
 			return samples;
 		},
-		tongue: async () => "vi",
-		write: async (samples: Int16Array, tongue: string) => {
-			tongues.push(tongue);
+		warm: async () => {},
+		write: async (samples: Int16Array) => {
 			const said: number[] = [];
 			for (let n = 0; n < samples.length; n += RATE) said.push((samples[n + RATE / 2] ?? 0) / 100);
 			wrote.push(said.length);
@@ -55,27 +52,27 @@ it("writes down every part in order, whatever arrived twice", async () => {
 it("writes down a long one while it goes on, cut where nobody speaks", async () => {
 	const hears = hearing();
 	const { recordings } = await fresh(hears);
-	// Six pieces of eight seconds, quiet for the one at 41.
-	for (let n = 0; n < 6; n++) {
-		const piece = Array.from({ length: 8 }, (_, at) => (n * 8 + at === 41 ? 0 : 1));
+	// Three pieces of ten seconds, quiet for the one at 21.
+	for (let n = 0; n < 3; n++) {
+		const piece = Array.from({ length: 10 }, (_, at) => (n * 10 + at === 21 ? 0 : 1));
 		await recordings.put("ann", ID, 0, n, "here", bytes(...piece));
 	}
 	const until = Date.now() + 3000;
-	while (hears.wrote.length < 2 && Date.now() < until) await new Promise((done) => setTimeout(done, 10));
-	assert.equal(hears.wrote[1], 42, "up to the quiet second, before its end");
-	await recordings.put("ann", ID, 0, 6, "here", bytes(2));
+	while (hears.wrote.length < 1 && Date.now() < until) await new Promise((done) => setTimeout(done, 10));
+	assert.equal(hears.wrote[0], 22, "up to the quiet second, before its end");
+	await recordings.put("ann", ID, 0, 3, "here", bytes(2));
 	const written = await recordings.finish("ann", ID, 5000);
-	assert.equal(written.kind === "written" && written.text.replaceAll(" ", ""), `${"1".repeat(47)}2`);
+	assert.equal(written.kind === "written" && written.text.replaceAll(" ", ""), `${"1".repeat(29)}2`);
 });
 
-it("finds out the language while it is spoken, for a short one alone", async () => {
+it("writes down a long one that waited, no more at once than the model takes", async () => {
 	const hears = hearing();
 	const { recordings } = await fresh(hears);
-	await recordings.put("ann", ID, 0, 0, "here", bytes(1));
-	await recordings.put("ann", ID, 0, 1, "here", bytes(2));
-	await recordings.put("ann", ID, 1, 0, "here", bytes(3));
-	await recordings.finish("ann", ID, 5000);
-	assert.deepEqual(hears.tongues.slice(1), ["vi", "auto"]);
+	// One piece: nothing of it was looked at before its end.
+	await recordings.put("ann", ID, 0, 0, "here", new Uint8Array(100).fill(1));
+	assert.equal((await recordings.finish("ann", ID, 5000)).kind, "written");
+	const all = hears.wrote.reduce((sum, seconds) => sum + seconds, 0);
+	assert.ok(all >= 98 && hears.wrote.every((seconds) => seconds <= 30), `${hears.wrote}`);
 });
 
 it("finds what was left at a place, once nobody says it any more", async () => {
@@ -97,10 +94,10 @@ it("says what is missing, and tries again when asked again", async () => {
 	let missing = true;
 	const { recordings } = await fresh({
 		open: works.open,
-		tongue: works.tongue,
-		write: async (samples, tongue) => {
+		warm: works.warm,
+		write: async (samples) => {
 			if (missing) throw new SetupError("ffmpeg", "no ffmpeg");
-			return works.write(samples, tongue);
+			return works.write(samples);
 		},
 	});
 	await recordings.put("ann", ID, 0, 0, "here", bytes(7));
@@ -109,14 +106,16 @@ it("says what is missing, and tries again when asked again", async () => {
 	assert.deepEqual(await recordings.finish("ann", ID, 5000), { kind: "written", text: "7" });
 });
 
-it("cuts in the quietest breath, and takes the model's remarks off", () => {
+it("cuts in the quietest breath, and knows a voice from none", () => {
 	const samples = new Int16Array(20 * RATE).fill(3000);
 	samples.fill(10, 15 * RATE, 15.5 * RATE);
 	const cut = cutOf(samples, 10 * RATE) / RATE;
 	assert.ok(cut > 15 && cut < 15.5, `${cut}`);
 	assert.deepEqual(samplesOf(wavOf(samples)), samples);
-	assert.equal(
-		tidy(" Fix the\n button. [BLANK_AUDIO]\n (soft music) Then push (now)."),
-		"Fix the button. Then push (now).",
-	);
+	assert.deepEqual(samplesOf(Buffer.from(wavOf(samples))), samples, "as a file is read");
+	samples.fill(10, 0, 5 * RATE);
+	assert.ok(Math.abs(spokenIn(samples) - 14.5) < 0.1, `${spokenIn(samples)}`);
+	assert.equal(spokenIn(new Int16Array(RATE).fill(3000)), 0, "a hum speaks not");
+	assert.deepEqual([silent(new Int16Array(RATE).fill(2)), silent(new Int16Array(RATE).fill(8))], [true, false]);
+	assert.equal(wordsIn("Đổi tên cái nút, don't. 我们去"), 9);
 });

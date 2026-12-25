@@ -1,5 +1,5 @@
 // A page whose microphone and whose server are a test's own: how each state of a recording looks needs no voice, no
-// whisper.cpp and no waiting. `spoken.ts` has the real ones.
+// model and no waiting. `spoken.ts` has the real ones.
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";

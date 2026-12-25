@@ -1,6 +1,6 @@
 // Speaking a message as a person does, on a phone and a desktop: press, speak, press, and the words are in the message.
 // The connection goes and comes back, the phone takes the microphone and gives it back, the page is left and thrown away.
-// Skipped without PI_ROAM_BROWSER_TESTS=1, CHROMIUM_BIN and whisper.cpp; DICTATION_SHOTS=<folder> keeps pictures,
+// Skipped without PI_ROAM_BROWSER_TESTS=1, CHROMIUM_BIN and the README's set-up; DICTATION_SHOTS=<folder> keeps pictures,
 // DICTATION_BESIDE=studio,checks runs it with other plugins on.
 
 import assert from "node:assert/strict";
@@ -124,7 +124,8 @@ it("writes what is said into the message, whatever a phone does meanwhile", opti
 		await browser.wait(`!(${there("[data-tung-dictating]")})`);
 		t.diagnostic(`written down after ${Date.now() - since} ms`);
 		const said = await browser.evaluate<string>(words);
-		assert.match(said, /^Please: .*browser tests/i);
+		assert.match(said, /^Please: .*(button|browser tests)/i);
+		assert.match(said, /cài đặt|kiểm tra/i);
 		await browser.wait(there("[data-composer-send]"));
 		await shoot("phone-after");
 		const [person = ""] = await readdir(RECORDINGS);
@@ -167,7 +168,7 @@ it("keeps what was said for whoever comes back to it, on a desktop", options, as
 		await browser.wait(heard(5));
 		await browser.enter();
 		await browser.wait(`${words}.length > 5`);
-		assert.match(await browser.evaluate<string>(words), /button|settings|browser/i);
+		assert.match(await browser.evaluate<string>(words), /button|settings|browser|cài đặt/i);
 		await browser.wait(`document.activeElement.matches("[data-message]")`);
 
 		// Gone to another session, the microphone is off; back again, what was said waits.
