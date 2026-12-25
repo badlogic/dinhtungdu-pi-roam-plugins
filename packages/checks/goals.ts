@@ -20,7 +20,7 @@ import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { type Goal, type Said, SaidEntry } from "./contract.ts";
-import { Keeper, projectOf, refused, saidOf } from "./keeper.ts";
+import { isIdle, Keeper, projectOf, refused, saidOf } from "./keeper.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
 import { afterFailure, failureOf } from "./rules.ts";
@@ -171,6 +171,13 @@ export function serveGoals(host: FacetHost<PiRoamPrincipal>): void {
 			async (context) => {
 				const { items } = await store.sessions.going.page({}, 200, context);
 				for (const { session } of items) turnEnded(runtime.value, session);
+				// Folders whose commands were taken away before that left nothing.
+				const { items: projects } = await store.projects.all.page({}, 500, context);
+				for (const one of projects)
+					if (isIdle(one, projects)) {
+						const { machine, repository, below } = one;
+						await store.dropProject({ machine, repository, below }, context);
+					}
 			},
 			() => {},
 		);

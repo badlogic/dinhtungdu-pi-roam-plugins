@@ -51,7 +51,7 @@ function Excerpt({
 			{cut ? (
 				<Button
 					aria-expanded={all}
-					className={styles.quiet}
+					className={`${styles.press} ${styles.quiet}`}
 					data-tung-checks-all=""
 					density="compact"
 					hierarchy="tertiary"

@@ -106,6 +106,7 @@ function Standings({
 				)}
 				{going ? null : runs ? (
 					<Button
+						className={styles.press}
 						data-tung-checks-stop=""
 						hierarchy="secondary"
 						onClick={() => void stopping.run((ctx) => checks.stop({}, ctx))}
@@ -117,7 +118,7 @@ function Standings({
 					<>
 						<IconButton
 							aria-label={t("edit")}
-							className={styles.change}
+							className={`${styles.press} ${styles.change}`}
 							data-tung-checks-edit=""
 							hierarchy="tertiary"
 							onClick={onEdit}
@@ -126,6 +127,7 @@ function Standings({
 							<EditIcon />
 						</IconButton>
 						<Button
+							className={styles.press}
 							data-tung-checks-run=""
 							hierarchy={standing === "passed" || standing === "failed" ? "secondary" : "primary"}
 							onClick={() => void running.run((ctx) => checks.run({}, ctx))}

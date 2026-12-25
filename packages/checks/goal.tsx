@@ -27,6 +27,7 @@ export function Going({ checks, goal }: { readonly checks: Checks; readonly goal
 				<Sign of="running" />
 				<h3 className={styles.title}>{t("goingOn")}</h3>
 				<Button
+					className={styles.press}
 					data-tung-goal-stop=""
 					hierarchy="secondary"
 					onClick={() => void action.run((ctx) => checks.stop({}, ctx))}
@@ -165,6 +166,7 @@ function NewGoal({
 			<div className={styles.rounds}>
 				<span className={styles.label}>{t("rounds")}</span>
 				<IconButton
+					className={styles.press}
 					aria-label={t("fewer")}
 					disabled={rounds <= 1}
 					hierarchy="tertiary"
@@ -176,6 +178,7 @@ function NewGoal({
 					{rounds}
 				</span>
 				<IconButton
+					className={styles.press}
 					aria-label={t("more")}
 					disabled={rounds >= ROUNDS_MAX}
 					hierarchy="tertiary"
@@ -187,6 +190,7 @@ function NewGoal({
 			<ErrorLine text={action.error} />
 			<div className={styles.acts}>
 				<Button
+					className={styles.press}
 					data-tung-goal-start=""
 					disabled={text.trim() === ""}
 					hierarchy="primary"

@@ -92,6 +92,15 @@ export function projectOf(
 		.toSorted((a, b) => b.below.length - a.below.length)[0];
 }
 
+/** Whether nothing is lost without `project`: it names no commands, and hides none of a folder above it. */
+export function isIdle(project: Project, projects: readonly Project[]): boolean {
+	const others = projects.filter(
+		({ machine, repository, below }) =>
+			machine !== project.machine || repository !== project.repository || below !== project.below,
+	);
+	return project.commands.length === 0 && project.proposed === null && projectOf(others, project) === undefined;
+}
+
 type Found = Place & { readonly machine: MachineId; readonly git: Checkouts };
 
 export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
@@ -122,6 +131,14 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		const rowOf = async (at: Pick<Live, "machine" | "repository" | "below">, ctx: Context) => {
 			const { items } = await store.projects.all.page({}, 500, ctx);
 			return projectOf(items, at);
+		};
+		/** Keeps what is set for a folder, and nothing of one with nothing set. */
+		const keep = async (row: Project, ctx: Context) => {
+			const { items } = await store.projects.all.page({}, 500, ctx);
+			const { machine, repository, below } = row;
+			await (isIdle(row, items)
+				? store.dropProject({ machine, repository, below }, ctx)
+				: store.putProject(row, ctx));
 		};
 		const lastRun = async (ctx: Context): Promise<Run | null> =>
 			(await store.sessions.one.page({ session }, 1, ctx)).items[0]?.run ?? null;
@@ -262,7 +279,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			use: async ({ commands }, ctx) => {
 				const found = await inWords(find(ctx));
 				const { machine, repository, below } = (await rowOf(found, ctx)) ?? found;
-				await store.putProject({ machine, repository, below, commands, proposed: null }, ctx);
+				await keep({ machine, repository, below, commands, proposed: null }, ctx);
 				await look(ctx);
 				return null;
 			},
@@ -279,7 +296,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			},
 			dismiss: async (_args, ctx) => {
 				const row = await rowOf(await inWords(find(ctx)), ctx);
-				if (row !== undefined) await store.putProject({ ...row, proposed: null }, ctx);
+				if (row !== undefined) await keep({ ...row, proposed: null }, ctx);
 				return null;
 			},
 			standing: async (_args, ctx) => {

@@ -10,6 +10,7 @@
 ### Fixed
 
 - More than 12 commands are refused in words, before they are sent.
+- A folder whose commands are taken away leaves no empty entry behind.
 
 ## [0.1.0]
 

@@ -267,6 +267,34 @@ it("finds the commands of a folder in every worktree, and for a folder below it"
 	assert.equal(at("/none/.git", ""), undefined);
 });
 
+it("keeps nothing of a folder whose commands were taken away, but that they were over those of the folder above", async () => {
+	await begin([]);
+	const kept = () =>
+		t.host.root(
+			async (ctx) => (await (await ctx.get(ChecksStore, {})).projects.all.page({}, 50, ctx)).items,
+			context,
+		);
+	const [row] = await kept();
+	assert.ok(row);
+	await asOwner((checks, ctx) => checks.use({ commands: [] }, ctx));
+	assert.deepEqual(await kept(), []);
+	assert.equal(await standing(), "none");
+	// As it was left before: gone with the next start, and one that says "none here" under commands isn't.
+	const none = { ...row, commands: [], proposed: null };
+	await t.host.root(async (ctx) => {
+		const store = await ctx.get(ChecksStore, {});
+		await store.putProject({ ...none, repository: "/old/.git" }, ctx);
+		await store.putProject(row, ctx);
+		await store.putProject({ ...none, below: "web" }, ctx);
+	}, context);
+	t = await t.restart(context);
+	for (let tries = 0; tries < 50 && (await kept()).length === 3; tries++) await pause(100);
+	assert.deepEqual((await kept()).map(({ repository, below }) => [repository, below]).sort(), [
+		[row.repository, ""],
+		[row.repository, "web"],
+	]);
+});
+
 it("says why there can be none outside a repository", async () => {
 	await writeFile(join(folder.root, "../note.txt"), "");
 	session = await sessionIn(t, owner, join(folder.root, ".."), []);

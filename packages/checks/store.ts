@@ -65,6 +65,7 @@ export const ChecksStore = checksPlugin.local("store", {
 		projects: queries(Project, { all: obj({}) }),
 		sessions: queries(Session, { one: obj({ session: SessionId }), going: obj({}) }),
 		putProject: method(Project),
+		dropProject: method(obj({ machine: str<MachineId>(), repository: str(), below: str() })),
 		putRun: method(obj({ session: SessionId, run: Kept })),
 		putGoal: method(obj({ session: SessionId, goal: nullable(Goal) })),
 		drop: method(obj({ session: SessionId })),
@@ -92,6 +93,11 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			putProject: (row, ctx) =>
 				self.tx(async (tx) => {
 					tx.put(projects, row);
+					return null;
+				}, ctx),
+			dropProject: ({ machine, repository, below }, ctx) =>
+				self.tx(async (tx) => {
+					tx.delete(projects, { machine, repository, below });
 					return null;
 				}, ctx),
 			putRun: ({ session, run }, ctx) =>

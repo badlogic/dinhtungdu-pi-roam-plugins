@@ -59,6 +59,7 @@ export function Setup({
 			<ErrorLine text={many ? t("commandsMany", COMMANDS_MAX) : (action.error ?? looking.error)} />
 			<div className={styles.acts}>
 				<Button
+					className={styles.press}
 					data-tung-checks-use=""
 					disabled={many || (first && named.length === 0)}
 					hierarchy="primary"
@@ -68,7 +69,7 @@ export function Setup({
 					{t(first ? "use" : "save")}
 				</Button>
 				{onDone === undefined ? null : (
-					<Button hierarchy="tertiary" onClick={onDone}>
+					<Button className={styles.press} hierarchy="tertiary" onClick={onDone}>
 						{t("cancel")}
 					</Button>
 				)}
@@ -104,6 +105,7 @@ export function Proposal({
 			<ErrorLine text={action.error} />
 			<div className={styles.acts}>
 				<Button
+					className={styles.press}
 					data-tung-checks-accept=""
 					hierarchy="primary"
 					onClick={() => void action.run((ctx) => checks.use({ commands: [...proposed] }, ctx))}
@@ -112,6 +114,7 @@ export function Proposal({
 					{t("use")}
 				</Button>
 				<Button
+					className={styles.press}
 					data-tung-checks-dismiss=""
 					hierarchy="tertiary"
 					onClick={() => void action.run((ctx) => checks.dismiss({}, ctx))}

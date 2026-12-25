@@ -27,6 +27,9 @@ Pi itself runs a project's checks, such as `npm run check` and `npm test`, so "i
 - A goal waits while the agent's subagents work. Between two tries the session looks done for a moment.
 - Each session runs its own: a pass in one is not one in another.
 - Whoever may choose where a session works may set and run its checks. Not on Windows.
+- The commands belong to the repository's folder on its machine, not to a project of Pi's: every session that works there has the
+  same, in a worktree, in another project or in none. So they are set in the pane and are in no Settings. Whoever may set them can
+  have a session run anything there anyway. A folder whose commands are taken away leaves nothing behind.
 
 Not yet: running them by itself outside a goal, choosing among the commands, or keeping finished work off main while they fail.
 

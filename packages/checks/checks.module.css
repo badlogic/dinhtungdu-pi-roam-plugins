@@ -398,8 +398,7 @@
 		min-block-size: 36px;
 	}
 
-	.pane button[class*="button-module_root"],
-	.proposal button[class*="button-module_root"] {
+	.press[class] {
 		position: relative;
 		min-block-size: 36px;
 	}
@@ -410,8 +409,7 @@
 	}
 
 	.mark[class]::after,
-	.pane button[class*="button-module_root"]::after,
-	.proposal button[class*="button-module_root"]::after {
+	.press[class]::after {
 		content: "";
 		position: absolute;
 		inset: -4px 0;
