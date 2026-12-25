@@ -3,6 +3,13 @@
  * press or read is hidden or moved.
  */
 
+/* What deletes is red with white on it in either scheme: the words on a solid fill are Studio's ink in the dark, as the one
+ * main button there is white. */
+:root [class*="button-module_root"][data-hierarchy="primary"][data-semantic="negative"] {
+	--semantic-color-text-on-primary-fill: #fff;
+	--semantic-color-icon-on-primary-fill: #fff;
+}
+
 /* Buttons: the shape of a row, a tab and a field, at the size of the words around them. The first act is ink, a second
  * a quiet fill. */
 :root [class*="button-module_root"] {
@@ -272,6 +279,19 @@
 			content: none;
 		}
 	}
+}
+
+/* The other answer beside a solid button ("Cancel", "Decline") is of its height and type, and no link. */
+:root
+	[class*="button-module_root"][data-hierarchy="tertiary"]:is(
+		[data-semantic="information"],
+		[data-semantic="neutral"]
+	):not([data-icon-button]):is(
+		:has(~ :is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button])),
+		:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) ~ *
+	) {
+	color: var(--semantic-color-text-primary);
+	font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
 }
 
 /* What acts on a whole list stands under its end, no wider than its words: across it, it would pass for one more row,
