@@ -8,6 +8,7 @@ import {
 	ActionRow,
 	ArrowDownwardIcon,
 	ArrowUpwardIcon,
+	BuildIcon,
 	CallSplitIcon,
 	CheckIcon,
 	ConfirmSheet,
@@ -15,6 +16,7 @@ import {
 	DownloadIcon,
 	EditIcon,
 	ErrorLine,
+	ForumIcon,
 	type Held,
 	HistoryIcon,
 	RowList,
@@ -28,6 +30,7 @@ import {
 import { type ComponentType, type ReactNode, useState } from "react";
 import type { LandAnswer, Look, Now, Worktree } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { failedOf, GoesRow, PullLines, type Step, stepsOf, usePull, useStepName, waits, writtenOf } from "./pull.tsx";
 import styles from "./sheet.module.css";
 
 type Tree = Held<typeof Worktree, readonly []>["plain"];
@@ -97,6 +100,15 @@ const NO_READ = [] as const;
 /** One thing of how the copy stands. */
 type Line = { readonly Icon: ComponentType; readonly says: string };
 
+const STEP_ICONS: Readonly<Record<Step, ComponentType>> = {
+	open: ArrowUpwardIcon,
+	more: ArrowUpwardIcon,
+	update: DownloadIcon,
+	checks: BuildIcon,
+	comments: ForumIcon,
+	merge: CallSplitIcon,
+};
+
 type Conflict = Extract<LandAnswer, { readonly kind: "conflict" }>;
 
 export function TreeSheet({
@@ -128,6 +140,13 @@ export function TreeSheet({
 	const [conflict, setConflict] = useState<Conflict>();
 	const [leaving, setLeaving] = useState(false);
 	const { base } = now;
+	const pulls = look?.pulls === true;
+	const hub = usePull(tree, pulls);
+	const pull = hub.seen?.pull ?? null;
+	const nameOf = useStepName(pull, base);
+	/** The commits that are here and nowhere else, as far as is known. */
+	const own = pull === null || pull.state === "closed" ? (look?.ahead ?? 0) : (hub.seen?.unsent ?? 0);
+	const steps = look === undefined || look.dirty > 0 || hub.seen === undefined ? [] : stepsOf(hub.seen, look.ahead);
 	const lines: readonly Line[] =
 		said !== ""
 			? [{ Icon: CheckIcon, says: said }]
@@ -135,14 +154,21 @@ export function TreeSheet({
 				? [{ Icon: HistoryIcon, says: t("looking") }]
 				: [
 						...(look.dirty > 0 ? [{ Icon: EditIcon, says: t("uncommitted", look.dirty) }] : []),
-						...(look.ahead > 0 ? [{ Icon: ArrowUpwardIcon, says: t("ahead", look.ahead, base) }] : []),
+						...(own > 0 && pull?.state !== "open"
+							? [{ Icon: ArrowUpwardIcon, says: t("ahead", own, base) }]
+							: []),
 						...(look.behind > 0 ? [{ Icon: ArrowDownwardIcon, says: t("behind", look.behind, base) }] : []),
 					];
-	const standing = lines.length === 0 ? [{ Icon: CheckIcon, says: t("clean", base) }] : lines;
+	const standing =
+		lines.length > 0
+			? lines
+			: pull !== null && pull.state !== "merged"
+				? []
+				: [{ Icon: CheckIcon, says: t("clean", base) }];
 	const lost =
-		look === undefined || (look.dirty === 0 && look.ahead === 0)
+		look === undefined || (look.dirty === 0 && own === 0)
 			? undefined
-			: [look.dirty > 0 ? t("uncommitted", look.dirty) : "", look.ahead > 0 ? t("ahead", look.ahead, base) : ""]
+			: [look.dirty > 0 ? t("uncommitted", look.dirty) : "", own > 0 ? t("ahead", own, base) : ""]
 					.filter((line) => line !== "")
 					.join(" ");
 	const land = async () => {
@@ -163,14 +189,45 @@ export function TreeSheet({
 		if (done.value.kind === "conflict") setConflict(done.value);
 		else setSaid(t("updated"));
 		await again();
+		if (pulls) await hub.refresh();
 	};
-	/** Says `words` to the agent as the person, and shows the conversation. */
-	const ask = async (words: string, close: () => void) => {
-		const done = await action.run(async (ctx) =>
-			send?.submit({ parts: [words], whenBusy: "followUp", requestId: uuidv7() }, ctx),
-		);
+	const publish = async () => {
+		setSaid("");
+		const done = await action.run((ctx) => tree.publish({}, ctx));
+		if (done.kind === "done") await Promise.all([again(), hub.refresh()]);
+	};
+	const merge = async () => {
+		if (pull === null) return;
+		const { number, head } = pull;
+		setSaid("");
+		const done = await action.run((ctx) => tree.merge({ number, head }, ctx));
+		if (done.kind === "done") {
+			if (!done.value.merged) setSaid(t("queued", number));
+			else if (!done.value.local) setSaid(t("mergedApart", number, base));
+		}
+		// Refused, it may be because it isn't as it was seen.
+		await Promise.all([again(), hub.refresh()]);
+	};
+	/** Says `words` to the agent as the person, and shows the conversation; `comments`: those in them, new no more. */
+	const ask = async (words: string, close: () => void, comments: string[] = []) => {
+		const done = await action.run(async (ctx) => {
+			await send?.submit({ parts: [words], whenBusy: "followUp", requestId: uuidv7() }, ctx);
+			if (comments.length > 0) await tree.heard({ comments }, ctx);
+		});
 		if (done.kind === "done") close();
 	};
+	const take = async (step: Step, close: () => void) => {
+		if (step === "update") return update();
+		if (step === "merge") return merge();
+		if (step === "open" || step === "more" || pull === null) return publish();
+		if (step === "checks") return ask(t("askChecks", pull.number, failedOf(pull)), close);
+		const comments = pull.comments.map(({ id }) => id);
+		return ask(t("askComments", pull.number, writtenOf(pull)), close, comments);
+	};
+	const can = (step: Step) => send !== undefined || (step !== "checks" && step !== "comments");
+	const doable = steps.filter(can);
+	const first = waits(doable[0], pull) ? undefined : doable[0];
+	const others = doable.filter((step) => step !== first);
 	/** The first of these that there is to do. */
 	const next = (close: () => void) => {
 		const { pending } = action;
@@ -193,6 +250,12 @@ export function TreeSheet({
 					pending={pending}
 				>
 					{t("commit")}
+				</Next>
+			);
+		if (pulls)
+			return first === undefined ? null : (
+				<Next data={{ "data-tung-worktree-step": first }} onPress={() => take(first, close)} pending={pending}>
+					{nameOf(first)}
 				</Next>
 			);
 		if (look.ahead > 0)
@@ -219,14 +282,35 @@ export function TreeSheet({
 								{says}
 							</RowNote>
 						))}
+						{pull === null ? null : <PullLines base={base} pull={pull} unsent={hub.seen?.unsent ?? 0} />}
+						{pulls && hub.seen === undefined && hub.error === undefined ? (
+							<RowNote Icon={HistoryIcon}>{t("asking")}</RowNote>
+						) : null}
 						{conflict === undefined ? null : (
 							<RowNote Icon={WarningIcon}>{t("conflict", conflict.files.join(", "))}</RowNote>
 						)}
 					</div>
-					<ErrorLine text={action.error ?? why} />
+					<ErrorLine text={action.error ?? why ?? hub.error} />
 					{next(close)}
 					<RowList>
-						{look !== undefined && look.dirty === 0 && look.behind > 0 && conflict === undefined ? (
+						{conflict !== undefined
+							? null
+							: others.map((step) => (
+									<ActionRow
+										data={{ "data-tung-worktree-step": step }}
+										disabled={action.pending}
+										Icon={STEP_ICONS[step]}
+										key={step}
+										label={nameOf(step)}
+										onChoose={() => take(step, close)}
+										plain
+									/>
+								))}
+						{look !== undefined &&
+						look.dirty === 0 &&
+						look.behind > 0 &&
+						conflict === undefined &&
+						!steps.includes("update") ? (
 							<ActionRow
 								data={{ "data-tung-worktree-update": "" }}
 								disabled={action.pending}
@@ -236,6 +320,9 @@ export function TreeSheet({
 								plain
 							/>
 						) : null}
+						{look === undefined || look.place === null || !(look.shared || pulls) ? null : (
+							<GoesRow again={again} base={base} place={look.place} />
+						)}
 						<ActionRow
 							danger
 							data={{ "data-tung-worktree-leave": "" }}

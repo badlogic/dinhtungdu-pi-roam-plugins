@@ -9,6 +9,7 @@ import {
 	type FacetHost,
 	type FolderPath,
 	idOf,
+	int,
 	invalid,
 	method,
 	obj,
@@ -16,6 +17,7 @@ import {
 	type Reference,
 	reportError,
 	SessionId,
+	str,
 	ThingsList,
 	Workspace,
 	WorkspaceId,
@@ -28,11 +30,13 @@ import { MachineConnections, type MachineHost, reachMachine } from "@earendil-wo
 import { nearestDefaults, SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Worktrees } from "./contract.server.ts";
-import { LandAnswer, Look, UpdateAnswer } from "./contract.ts";
+import { LandAnswer, Look, Merged, Published, PullLook, UpdateAnswer } from "./contract.ts";
 import { GitError, homeOf, type Repo, Repositories } from "./git.ts";
+import { GitHub, HubError } from "./github.ts";
 import { messages } from "./messages.ts";
 import { newName } from "./names.ts";
 import { worktreesPlugin } from "./plugin.ts";
+import { PullError, Pulls } from "./pulls.ts";
 import { type Tree, TreeStore } from "./store.ts";
 
 const HOUR = 60 * 60_000;
@@ -53,6 +57,10 @@ export const Keeper = worktreesPlugin.local("keeper", {
 		/** `working`: also while the agent works, for its own call. */
 		land: method(obj({ session: SessionId, working: bool() }), LandAnswer),
 		leave: method(ofSession),
+		/** The session's pull request on GitHub, through `gh` on its machine. */
+		pull: method(ofSession, PullLook),
+		publish: method(ofSession, Published),
+		merge: method(obj({ session: SessionId, number: int(), head: str() }), Merged),
 		/** Whether the place's folder is in a repository; with `ready`, gets its spare ready behind the answer. */
 		place: method(obj({ workspace: WorkspaceId, ready: bool() }), obj({ repository: bool() })),
 		/** Before a session's worker starts: a new one's worktree is made, a restored one's put back. Never refuses. */
@@ -101,13 +109,17 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			return all;
 		};
 
+		const envAt = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
+			const on: MachineHost | undefined = await reachMachine(things, keep.value, workspace, machine, context);
+			return on === undefined || on.platform === "windows" ? undefined : on.env;
+		};
 		const machineAt = async (
 			workspace: WorkspaceId,
 			machine: MachineId,
 			context: Context,
 		): Promise<Repositories | undefined> => {
-			const on: MachineHost | undefined = await reachMachine(things, keep.value, workspace, machine, context);
-			return on === undefined || on.platform === "windows" ? undefined : new Repositories(on.env);
+			const env = await envAt(workspace, machine, context);
+			return env === undefined ? undefined : new Repositories(env);
 		};
 		const reached = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
 			const git = await machineAt(workspace, machine, context);
@@ -208,6 +220,18 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (tree === undefined || tree.path === "") throw refused(messages.message("none"));
 			return { tree, git: await reached(session, tree.machine, ctx) };
 		};
+		/** The place whose sessions go one way with this one, and whether that is through pull requests. */
+		const goes = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
+			const place = await parentOf(session, ctx);
+			if (place === null) return { place, pulls: false };
+			return { place, pulls: (await store.ways.one.page({ workspace: place }, 1, ctx)).items[0]?.pulls === true };
+		};
+		/** The way of `tree` through a pull request, its machine reached through `workspace`. */
+		const pullsOf = async (tree: Tree, workspace: WorkspaceId, ctx: Context): Promise<Pulls> => {
+			const env = await envAt(workspace, tree.machine, ctx);
+			if (env === undefined) throw refused(messages.message("unreachable"));
+			return new Pulls(new Repositories(env), new GitHub(env, tree.path), tree);
+		};
 		/** Refused while something in the worktree would be lost or mixed up. */
 		const idle = async (session: SessionId, ctx: Context) => {
 			const working = await asServer(async (server) => {
@@ -227,14 +251,21 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		};
 
 		/** Takes the worktree of a session nobody has open any more away, if its work is on the base. */
-		const clear = async (tree: Tree, workspace: WorkspaceId, context: Context): Promise<void> => {
+		const clear = async (tree: Tree, workspace: WorkspaceId, context: Ctx<PiRoamPrincipal>): Promise<void> => {
 			if (tree.path === "") return;
 			const git = await machineAt(workspace, tree.machine, context);
 			if (git === undefined || !(await git.exists(tree.path, context))) return;
 			const { dirty, ahead } = await git.standing(tree.path, tree.base, context);
-			if (dirty > 0 || ahead > 0) return;
+			if (dirty > 0) return;
+			// Merged on GitHub as one commit, its own are nowhere on the base: only the request knows.
+			if (ahead > 0 && !(await cameBy(tree, workspace, context))) return;
 			await inLine(tree.machine, tree.root, () => git.remove(tree.root, tree.path, tree.branch, context));
 			await git.empty(tree.root, context);
+		};
+		const cameBy = async (tree: Tree, workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> => {
+			const { session } = tree;
+			if ((await store.requests.one.page({ session }, 1, ctx)).items.length === 0) return false;
+			return (await pullsOf(tree, workspace, ctx)).done(ctx).catch(() => false);
 		};
 		const tidy = async (context: Context) => {
 			await asServer(async (ctx) => {
@@ -330,10 +361,14 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const tree = await treeOf(session, ctx);
 				if (tree !== undefined && tree.path !== "") {
 					const git = await reached(session, tree.machine, ctx);
-					const [standing, shared] = await inWords(
-						Promise.all([git.standing(tree.path, tree.base, ctx), git.shared(tree.path, ctx)]),
+					const [standing, shared, way] = await inWords(
+						Promise.all([
+							git.standing(tree.path, tree.base, ctx),
+							git.shared(tree.path, ctx),
+							goes(session, ctx),
+						]),
 					);
-					return { repository: true, shared, ...standing };
+					return { repository: true, shared, ...standing, ...way };
 				}
 				const found = await find(session, await locationOf(session, ctx), ctx);
 				return { ...NOTHING, repository: found !== undefined && !found.repo.linked };
@@ -349,7 +384,12 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				await idle(session, ctx);
 				await inWords(committed(mine, ctx));
 				const { tree, git } = mine;
-				const done = await inWords(inLine(tree.machine, tree.root, () => git.update(tree.path, tree.base, ctx)));
+				const way = (await goes(session, ctx)).pulls ? await pullsOf(tree, session, ctx) : undefined;
+				const done = await inWords(
+					inLine(tree.machine, tree.root, () =>
+						way === undefined ? git.update(tree.path, tree.base, ctx) : way.update(ctx),
+					),
+				);
 				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
 			},
 			land: async ({ session, working }, ctx) => {
@@ -362,6 +402,33 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					inLine(tree.machine, tree.root, () => git.land(tree.root, tree.path, tree.base, ctx)),
 				);
 				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
+			},
+			pull: async ({ session }, ctx) => {
+				const { tree } = await own(session, ctx);
+				const { pull, unsent } = await inWords((await pullsOf(tree, session, ctx)).read(ctx));
+				if (pull === undefined) return { pull: null, unsent };
+				const [heard] = (await store.requests.one.page({ session }, 1, ctx)).items;
+				const old = new Set(heard?.comments.split(" "));
+				return { pull: { ...pull, comments: pull.comments.filter(({ id }) => !old.has(id)) }, unsent };
+			},
+			publish: async ({ session }, ctx) => {
+				await idle(session, ctx);
+				const mine = await own(session, ctx);
+				const { ahead } = await inWords(committed(mine, ctx));
+				if (ahead === 0) throw refused(messages.message("nothing"));
+				const { tree } = mine;
+				const way = await pullsOf(tree, session, ctx);
+				const done = await inWords(inLine(tree.machine, tree.root, () => way.publish(ctx)));
+				await store.hear({ session, comments: [] }, ctx);
+				return done;
+			},
+			merge: async ({ session, number, head }, ctx) => {
+				await idle(session, ctx);
+				const mine = await own(session, ctx);
+				await inWords(committed(mine, ctx));
+				const { tree } = mine;
+				const way = await pullsOf(tree, session, ctx);
+				return inWords(inLine(tree.machine, tree.root, () => way.merge(number, head, ctx)));
 			},
 			leave: async ({ session }, ctx) => {
 				const { tree, git } = await own(session, ctx);
@@ -475,17 +542,21 @@ export function serveHooks(host: FacetHost<PiRoamPrincipal>): void {
 
 type Agent = Reference<typeof AgentKind.contract>;
 
-const NOTHING: Look = { repository: false, shared: false, dirty: 0, ahead: 0, behind: 0 };
+const NOTHING: Look = { repository: false, shared: false, dirty: 0, ahead: 0, behind: 0, place: null, pulls: false };
 
 const refused = (message: ReturnType<typeof messages.message>) =>
 	invalid("args", `worktrees: ${JSON.stringify(message)}`, { message });
 
-/** Git's refusals as the person reads them. */
+/** Git's refusals and GitHub's as the person reads them. */
 async function inWords<T>(work: Promise<T>): Promise<T> {
 	try {
 		return await work;
 	} catch (error) {
-		throw error instanceof GitError ? refused(messages.message("git", error.message)) : error;
+		if (error instanceof GitError) throw refused(messages.message("git", error.message));
+		if (error instanceof PullError) throw refused(messages.message(error.why));
+		if (!(error instanceof HubError)) throw error;
+		const { why, message } = error;
+		throw refused(why === "notGitHub" || why === "github" ? messages.message(why, message) : messages.message(why));
 	}
 }
 

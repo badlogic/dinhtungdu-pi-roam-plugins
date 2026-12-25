@@ -1,6 +1,7 @@
-// Which session has which worktree, where new sessions start in one, and which repositories have a spare. Server code of
-// this plugin only: it checks no caller.
+// Which session has which worktree, where new sessions start in one, how a place's work goes out, and which repositories
+// have a spare. Server code of this plugin only: it checks no caller.
 import {
+	arr,
 	bool,
 	eq,
 	type FacetHost,
@@ -50,9 +51,18 @@ export type Spare = Static<typeof Spare>;
 const PLACE = { workspace: WorkspaceId, on: bool() };
 const Place = obj(PLACE);
 
+const WAY = { workspace: WorkspaceId, pulls: bool() };
+const Way = obj(WAY);
+
+/** A session whose work went out as a pull request, and the comments its agent was sent: their ids, a space between. */
+const REQUEST = { session: SessionId, comments: str() };
+const Request = obj(REQUEST);
+
 const Trees = worktreesPlugin.table("trees", { version: 1, columns: TREE, key: ["session"] });
 const Spares = worktreesPlugin.table("spares", { version: 1, columns: SPARE, key: ["machine", "root"] });
 const Places = worktreesPlugin.table("places", { version: 1, columns: PLACE, key: ["workspace"] });
+const Ways = worktreesPlugin.table("ways", { version: 1, columns: WAY, key: ["workspace"] });
+const Requests = worktreesPlugin.table("requests", { version: 1, columns: REQUEST, key: ["session"] });
 
 export const TreeStore = worktreesPlugin.local("store", {
 	version: 1,
@@ -61,11 +71,15 @@ export const TreeStore = worktreesPlugin.local("store", {
 		trees: queries(Tree, { one: obj({ session: SessionId }), all: obj({}) }),
 		spares: queries(Spare, { all: obj({}) }),
 		places: queries(Place, { one: obj({ workspace: WorkspaceId }) }),
+		ways: queries(Way, { one: obj({ workspace: WorkspaceId }) }),
+		requests: queries(Request, { one: obj({ session: SessionId }) }),
 		put: method(Tree),
 		drop: method(obj({ session: SessionId })),
 		putSpare: method(Spare),
 		dropSpare: method(obj({ machine: str<MachineId>(), root: str() })),
 		putPlace: method(Place),
+		putWay: method(Way),
+		hear: method(obj({ session: SessionId, comments: arr(str()) })),
 	},
 });
 
@@ -74,6 +88,8 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 		const trees = self.table(Trees);
 		const spares = self.table(Spares);
 		const places = self.table(Places);
+		const ways = self.table(Ways);
+		const requests = self.table(Requests);
 		return {
 			trees: self.queries(
 				trees,
@@ -96,6 +112,19 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						query(Places).where((row) => eq(row.workspace, workspace)),
 				},
 			),
+			ways: self.queries(
+				ways,
+				{ map: (row) => ({ ...row }) },
+				{
+					one: ({ workspace }: { workspace: WorkspaceId }) =>
+						query(Ways).where((row) => eq(row.workspace, workspace)),
+				},
+			),
+			requests: self.queries(
+				requests,
+				{ map: (row) => ({ ...row }) },
+				{ one: ({ session }: { session: SessionId }) => query(Requests).where((row) => eq(row.session, session)) },
+			),
 			put: (row, ctx) =>
 				self.tx(async (tx) => {
 					tx.put(trees, row);
@@ -104,6 +133,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			drop: ({ session }, ctx) =>
 				self.tx(async (tx) => {
 					tx.delete(trees, { session });
+					tx.delete(requests, { session });
 					return null;
 				}, ctx),
 			putSpare: (row, ctx) =>
@@ -119,6 +149,17 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			putPlace: (row, ctx) =>
 				self.tx(async (tx) => {
 					tx.put(places, row);
+					return null;
+				}, ctx),
+			putWay: (row, ctx) =>
+				self.tx(async (tx) => {
+					tx.put(ways, row);
+					return null;
+				}, ctx),
+			hear: ({ session, comments }, ctx) =>
+				self.tx(async (tx) => {
+					const before = (await tx.get(requests, { session }))?.comments.split(" ") ?? [];
+					tx.put(requests, { session, comments: [...new Set([...before, ...comments])].join(" ") });
 					return null;
 				}, ctx),
 		};

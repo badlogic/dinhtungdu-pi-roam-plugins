@@ -16,7 +16,7 @@ changelog and tests.
 | [`tung.tour`](packages/tour) | A large change explained as a few steps in the order they make sense, with every changed file in one of them |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |
 | [`tung.visuals`](packages/visuals) | Answers drawn in the reply: tables, charts, cards, tabs and forms, with the whole OpenUI library |
-| [`tung.worktrees`](packages/worktrees) | A copy of the project for each session, ready at once with its dependencies, and one press to put its work on main |
+| [`tung.worktrees`](packages/worktrees) | A copy of the project for each session, ready at once with its dependencies, and one press to put its work on main or in a pull request |
 
 ## Develop
 

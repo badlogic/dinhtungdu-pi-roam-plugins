@@ -1,4 +1,5 @@
-// What the page asks the server for: a session's worktree, and whether new sessions of a place start in one.
+// What the page asks the server for: a session's worktree and its pull request, and what the sessions of a
+// place do: start in a worktree or not, push to main or open a pull request.
 import {
 	arr,
 	bool,
@@ -35,6 +36,10 @@ export const Look = obj({
 	dirty: int(),
 	ahead: int(),
 	behind: int(),
+	/** The place whose sessions go the same way; `null` for a session on its own. */
+	place: nullable(WorkspaceId),
+	/** Finished work there goes out as a pull request, not straight to the base. */
+	pulls: bool(),
 });
 export type Look = Static<typeof Look>;
 
@@ -47,9 +52,58 @@ export const LandAnswer = union([
 ]);
 export type LandAnswer = Static<typeof LandAnswer>;
 
+export const Check = obj({
+	name: str(),
+	state: union([lit("failed"), lit("running"), lit("passed")]),
+	/** Where to read of it; `""`: nowhere. */
+	url: str(),
+});
+export type Check = Static<typeof Check>;
+
+/** What somebody wrote on a pull request; `at`: the file and line it is about, `""` for the whole. */
+export const Comment = obj({ id: str(), by: str(), at: str(), says: str() });
+export type Comment = Static<typeof Comment>;
+
+/** What keeps GitHub from merging a pull request; `""`: nothing does. */
+export const Holds = union([
+	lit(""),
+	lit("draft"),
+	lit("conflict"),
+	lit("changes"),
+	lit("review"),
+	lit("behind"),
+	lit("blocked"),
+	lit("unknown"),
+]);
+export type Holds = Static<typeof Holds>;
+
+export const Pull = obj({
+	number: int(),
+	title: str(),
+	url: str(),
+	/** Its last commit. */
+	head: str(),
+	state: union([lit("open"), lit("merged"), lit("closed")]),
+	holds: Holds,
+	checks: arr(Check),
+	comments: arr(Comment),
+});
+export type Pull = Static<typeof Pull>;
+
+/** The worktree's pull request, its comments those the agent wasn't sent yet, and how many commits it lacks. */
+export const PullLook = obj({ pull: nullable(Pull), unsent: int() });
+export type PullLook = Static<typeof PullLook>;
+
+export const Published = obj({ number: int(), opened: bool() });
+export type Published = Static<typeof Published>;
+
+/** `merged: false`: GitHub does it in its turn. `local`: the main folder has it too. */
+export const Merged = obj({ merged: bool(), local: bool() });
+export type Merged = Static<typeof Merged>;
+
 /** A session's worktree, for whoever may choose where the session works. */
 export const Worktree = worktreesPlugin.remote("worktree", {
-	version: 1,
+	version: 2,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -62,21 +116,31 @@ export const Worktree = worktreesPlugin.remote("worktree", {
 		update: method(obj({}), UpdateAnswer),
 		/** Puts its commits on the base, shared if the repository is. */
 		land: method(obj({}), LandAnswer),
+		/** Asks GitHub for its pull request. */
+		pull: method(obj({}), PullLook),
+		/** Shares its commits, and opens a pull request for them when none is open. */
+		publish: method(obj({}), Published),
+		/** Merges the pull request, if its last commit is still `head`. */
+		merge: method(obj({ number: int(), head: str() }), Merged),
+		/** The agent was sent these comments: they are new no more. */
+		heard: method(obj({ comments: arr(str()) })),
 		/** Moves the session back to the main folder and deletes the worktree with whatever is in it. */
 		leave: method(obj({})),
 	},
 });
 
-/** Whether new sessions of a place start in a worktree, for whoever may start one there. */
+/** Whether new sessions of a place start in a worktree, and how their work goes out, for whoever may start one there. */
 export const Start = worktreesPlugin.remote("start", {
-	version: 1,
+	version: 2,
 	params: { workspace: WorkspaceId },
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { on: bool() },
+	state: { on: bool(), pulls: bool() },
 	methods: {
 		/** Whether the place's folder is in a repository; gets the next worktree ready when they start in one. */
 		look: method(obj({}), obj({ repository: bool() })),
 		set: method(obj({ on: bool() })),
+		/** Whether finished work of the place's sessions goes out as a pull request. */
+		go: method(obj({ pulls: bool() })),
 	},
 });

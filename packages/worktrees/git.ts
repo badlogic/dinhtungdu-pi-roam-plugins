@@ -42,10 +42,13 @@ export type Landed =
 			readonly local: boolean;
 	  };
 
-type Out = { readonly code: number; readonly out: string; readonly err: string };
+/** A commit's subject and the rest of its message. */
+export type Said = { readonly subject: string; readonly body: string };
 
-const QUICK = 30_000;
-const SLOW = 10 * 60_000;
+export type Out = { readonly code: number; readonly out: string; readonly err: string };
+
+export const QUICK = 30_000;
+export const SLOW = 10 * 60_000;
 const ENV = { GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat", LC_ALL: "C" };
 
 /** Clones each pair of arguments, from and to: whole folders at once where the disk can (APFS), else file by file. */
@@ -182,12 +185,20 @@ export class Repositories {
 		return { dirty: status.split("\0").filter((line) => line !== "").length, ahead, behind };
 	}
 
-	/** Puts the worktree's commits on top of the newest `base`. A conflict changes nothing and names its files. */
-	async update(path: string, base: string, context: Context): Promise<Updated> {
+	/**
+	 * Puts the worktree's commits on top of the newest `base`: those after commit `after`, when what came before is on
+	 * the base in another form. A conflict changes nothing and names its files.
+	 */
+	async update(path: string, base: string, context: Context, after?: string): Promise<Updated> {
 		const remote = await this.shared(path, context);
 		if (remote) await this.#must(path, ["fetch", "--quiet", "origin"], context, SLOW);
 		const [onto = base] = (await this.#bases(path, base, context)).toReversed();
-		const done = await this.#git(path, ["rebase", "--quiet", onto], context, SLOW);
+		const done = await this.#git(
+			path,
+			["rebase", "--quiet", ...(after === undefined ? [onto] : ["--onto", onto, after])],
+			context,
+			SLOW,
+		);
 		if (done.code === 0) return { kind: "updated" };
 		const files = (await this.#git(path, ["diff", "--name-only", "--diff-filter=U", "-z"], context)).out
 			.split("\0")
@@ -220,6 +231,73 @@ export class Repositories {
 			}
 			if (!again || !/rejected|fetch first|non-fast-forward/.test(pushed.err)) throw said(pushed);
 		}
+	}
+
+	/**
+	 * Puts the worktree's commits on its own `branch` of the server. Forced only over commits that were this branch's
+	 * before a rebase; `false`, and nothing pushed, when someone else's are there.
+	 */
+	async publish(path: string, branch: string, context: Context): Promise<boolean> {
+		await this.#must(path, ["fetch", "--quiet", "origin"], context, SLOW);
+		const ref = `refs/heads/${branch}`;
+		const listed = await this.#must(path, ["ls-remote", "origin", ref], context, SLOW);
+		const there = listed.split(/\s/)[0] ?? "";
+		const push = (...how: string[]) =>
+			this.#must(path, ["push", "--quiet", ...how, "origin", `HEAD:${ref}`], context, SLOW);
+		if (there === "" || (await this.holds(path, there, context))) await push();
+		else {
+			const own = await this.#must(path, ["reflog", "show", "--format=%H", ref], context);
+			if (!own.split("\n").includes(there)) return false;
+			await push(`--force-with-lease=${ref}:${there}`);
+		}
+		return true;
+	}
+
+	/** Whether the worktree's commit has `commit` in it. */
+	async holds(path: string, commit: string, context: Context): Promise<boolean> {
+		return (await this.#git(path, ["merge-base", "--is-ancestor", commit, "HEAD"], context)).code === 0;
+	}
+
+	/** How many of the worktree's commits neither the base nor `commit`, the last one its `branch` has shared, holds. */
+	async unsent(path: string, base: string, branch: string, commit: string, context: Context): Promise<number> {
+		const known = async () => (await this.#git(path, ["cat-file", "-e", commit], context)).code === 0;
+		if (!(await known()))
+			await this.#git(path, ["fetch", "--quiet", "origin", `refs/heads/${branch}`], context, SLOW);
+		const but = [...(await this.#bases(path, base, context)), ...((await known()) ? [commit] : [])];
+		return Number((await this.#must(path, ["rev-list", "--count", "HEAD", "--not", ...but], context)).trim());
+	}
+
+	/** What the worktree's commits say that the base's newest lacks, oldest first. */
+	async messages(path: string, base: string, context: Context): Promise<Said[]> {
+		const [from = base] = (await this.#bases(path, base, context)).toReversed();
+		const listed = await this.#must(
+			path,
+			["log", "--reverse", "--no-merges", "--format=%s%x00%b%x01", `${from}..HEAD`],
+			context,
+		);
+		return listed
+			.split("\x01")
+			.map((one) => one.trim())
+			.filter((one) => one !== "")
+			.map((one) => {
+				const [subject = "", body = ""] = one.split("\0");
+				return { subject, body: body.trim() };
+			});
+	}
+
+	/** Where the repository's `origin` is, as written and as git reads it; none without one. */
+	async origins(path: string, context: Context): Promise<string[]> {
+		const asked = await Promise.all([
+			this.#git(path, ["config", "--get", "remote.origin.url"], context),
+			this.#git(path, ["remote", "get-url", "origin"], context),
+		]);
+		return asked.filter(({ code }) => code === 0).map(({ out }) => out.trim());
+	}
+
+	/** Moves the main folder's `base` on to the server's newest; whether it is there now. */
+	async follow(root: string, path: string, base: string, context: Context): Promise<boolean> {
+		await this.#must(path, ["fetch", "--quiet", "origin"], context, SLOW);
+		return (await this.#forward(root, path, base, context, `refs/remotes/origin/${base}`)) === undefined;
 	}
 
 	/** Takes the worktree away with its branch, whatever is in it. */
@@ -275,8 +353,14 @@ export class Repositories {
 	}
 
 	/** Moves this machine's `base` on to the worktree's commit, with the folder it is checked out in; why it didn't. */
-	async #forward(root: string, path: string, base: string, context: Context): Promise<GitError | undefined> {
-		const to = (await this.#must(path, ["rev-parse", "HEAD"], context)).trim();
+	async #forward(
+		root: string,
+		path: string,
+		base: string,
+		context: Context,
+		commit = "HEAD",
+	): Promise<GitError | undefined> {
+		const to = (await this.#must(path, ["rev-parse", commit], context)).trim();
 		const listed = await this.#must(root, ["worktree", "list", "--porcelain"], context);
 		const on = listed.split("\n\n").find((one) => one.split("\n").includes(`branch refs/heads/${base}`));
 		const folder = on === undefined ? undefined : /^worktree (.+)$/m.exec(on)?.[1];
@@ -351,26 +435,34 @@ export class Repositories {
 		return this.#run(["git", "-c", "core.quotepath=off", ...args], cwd, context, timeout);
 	}
 
-	async #run(argv: readonly string[], cwd: string, context: Context, timeout: number): Promise<Out> {
-		let out = "";
-		let err = "";
-		const done = await this.#env.exec(
-			argv,
-			{
-				cwd,
-				timeout,
-				env: ENV,
-				onOutput: (text, _context, { stream }) => {
-					if (stream === "stderr") err += text;
-					else out += text;
-				},
-			},
-			context,
-		);
-		if (done.ok) return { code: done.value.exitCode, out, err };
-		context.abortSignal?.throwIfAborted();
-		throw new GitError(done.error.code === "timeout" ? "Git took too long." : done.error.message);
+	#run(argv: readonly string[], cwd: string, context: Context, timeout: number): Promise<Out> {
+		return run(this.#env, argv, { cwd, timeout, env: ENV }, context);
 	}
+}
+
+/** Runs a program on the machine to its end and answers what it wrote. */
+export async function run(
+	on: ExecutionEnv,
+	argv: readonly string[],
+	how: { readonly cwd: string; readonly timeout: number; readonly env: Readonly<Record<string, string>> },
+	context: Context,
+): Promise<Out> {
+	let out = "";
+	let err = "";
+	const done = await on.exec(
+		argv,
+		{
+			...how,
+			onOutput: (text, _context, { stream }) => {
+				if (stream === "stderr") err += text;
+				else out += text;
+			},
+		},
+		context,
+	);
+	if (done.ok) return { code: done.value.exitCode, out, err };
+	context.abortSignal?.throwIfAborted();
+	throw new GitError(done.error.code === "timeout" ? "It took too long." : done.error.message);
 }
 
 /** The ignored entries worth having, none inside another: no logs, no Finder files, and no other tool's worktrees. */

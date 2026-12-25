@@ -28,6 +28,25 @@
 	block-size: 16px;
 }
 
+/* The request's name: a way to GitHub, tall enough for a finger. */
+.link {
+	display: inline-block;
+	margin-block: -8px;
+	padding-block: 8px;
+	color: inherit;
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+	text-decoration-color: var(--semantic-color-text-secondary);
+	text-underline-offset: 3px;
+}
+
+.link > svg {
+	inline-size: 14px;
+	block-size: 14px;
+	vertical-align: -2px;
+	color: var(--semantic-color-icon-secondary);
+}
+
 .next[class] {
 	inline-size: 100%;
 	min-block-size: 40px;

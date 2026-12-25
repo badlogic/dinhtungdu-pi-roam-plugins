@@ -37,6 +37,11 @@ export default defineFacet((host) => {
 				begin: () => toTheEnd(runtime.value, (held, ctx) => held.begin({ session }, ctx)),
 				update: () => toTheEnd(runtime.value, (held, ctx) => held.update({ session }, ctx)),
 				land: () => toTheEnd(runtime.value, (held, ctx) => held.land({ session, working: false }, ctx)),
+				pull: (_args, ctx) => keeper.pull({ session }, ctx),
+				publish: () => toTheEnd(runtime.value, (held, ctx) => held.publish({ session }, ctx)),
+				merge: ({ number, head }) =>
+					toTheEnd(runtime.value, (held, ctx) => held.merge({ session, number, head }, ctx)),
+				heard: ({ comments }, ctx) => store.hear({ session, comments }, ctx),
 				leave: () => toTheEnd(runtime.value, (held, ctx) => held.leave({ session }, ctx)),
 			};
 		},
@@ -57,8 +62,13 @@ export default defineFacet((host) => {
 				[self.liveQuery(store.places.one, { workspace }, { first: 1 })],
 				([{ rows }]) => rows[0]?.on === true,
 			);
+			const pulls = self.derive(
+				[self.liveQuery(store.ways.one, { workspace }, { first: 1 })],
+				([{ rows }]) => rows[0]?.pulls === true,
+			);
 			return {
 				on,
+				pulls,
 				look: async (_args, ctx) => {
 					const place = (await store.places.one.page({ workspace }, 1, ctx)).items[0];
 					return keeper.place({ workspace, ready: place?.on === true }, ctx);
@@ -68,6 +78,7 @@ export default defineFacet((host) => {
 					if (on) await keeper.place({ workspace, ready: true }, ctx);
 					return null;
 				},
+				go: ({ pulls }, ctx) => store.putWay({ workspace, pulls }, ctx),
 			};
 		},
 		{
