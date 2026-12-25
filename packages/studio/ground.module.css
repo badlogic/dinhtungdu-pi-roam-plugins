@@ -44,7 +44,17 @@
 	}
 }
 
-/* The sidebar. */
+/* The sidebar. It starts at the window's top from its first moment: what stands in the title bar keeps off it (`title.tsx`),
+ * which Pi sees only once that is laid out, and until then all sessions stood a row lower. A host's own height counts. */
+:root [data-coding-sidebar] {
+	--title-row-block-size: var(--host-title-row, 0px);
+}
+
+:root [data-coding-sidebar] > [class*="_coding_railContent"] {
+	--host-gap: calc(0 * var(--titlebar-area-height));
+	padding-block-start: var(--host-gap, var(--semantic-dimension-space-padding-x-small));
+}
+
 :root [data-coding-sidebar],
 :root [data-coding-sidebar] > :is([class*="_coding_titleRow"]) {
 	border-inline-end-color: transparent;
@@ -62,6 +72,7 @@
 }
 
 :root [data-coding-splitter] {
+	--title-row-block-size: var(--host-title-row, 0px);
 	background: transparent;
 	margin-inline: calc(-0.5 * var(--studio-gap)) calc(0.5 * var(--studio-gap) - 1px);
 }

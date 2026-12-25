@@ -121,9 +121,8 @@ A picture hid each of these; the number found it.
 
 ## Most likely to be off
 
-- **Open, found today:** with the sidebar hidden, a loading page puts something of 36px over the slim column for 5 to 80 ms, in about one
-  load in four, and all sessions jump down and up. A press in that moment opens the neighbour. In a test that reloads and presses at
-  once this was 16 of 50. The first row also comes 20 to 115 ms after the others. I didn't find what the 36px are.
+- **While a page loads** Pi measures its title bar a frame or two after the sidebar stands: what is laid out from that jumps. All sessions
+  did, by a row, until Studio stopped asking (`studio/ground.module.css`). `test/pages.test.ts` holds it.
 - **Our plugins side by side:** two marks for one spot, in the message box, the row under it and the title bar. Each was tested alone.
 - **What Pi draws and we only colour:** settings pages, plugins, dialogs. Studio finds parts of them by class name, so a new Pi version can
   lose them quietly (a test holds the ones it names).
