@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, ThingsList } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -24,6 +24,9 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
+
+import { type TasksId, TasksKind } from "../contract.ts";
+import { Crew } from "../crew.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
@@ -237,7 +240,20 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		);
 		assert.ok(message - last >= 6, `the message begins ${message - last} under the last words`);
 		await lined("a phone");
+		// What was said about it meanwhile is on it too.
+		await server.host.root(async (ctx) => {
+			const lists = await (
+				await ctx.get(ThingsList, { workspace: project, kind: TasksKind.name, from: "" })
+			).list.watch(ctx);
+			const list = lists.value.rows[0]?.thing as TasksId;
+			await lists.stop();
+			const crew = await ctx.get(Crew, { list });
+			await crew.tell({ workspace: project, task: 1, text: "Google Pay can wait.", by: null }, ctx);
+		}, context);
 		await browser.click(`${group("proposed")} [data-tung-piece] button`);
+		await browser.wait(
+			`document.querySelector("[data-tung-piece-said]")?.textContent.includes("Google Pay can wait.")`,
+		);
 		await browser.wait(there('[data-tung-piece-next="start"]'));
 		await shot("proposal-phone");
 		const start = await browser.box('[data-tung-piece-next="start"]');

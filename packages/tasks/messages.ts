@@ -46,6 +46,7 @@ export const messages = tasksPlugin.messages({
 		// One piece.
 		openSession: "Open its session",
 		told: "What it was told",
+		project: "Conversation:",
 		markDone: "Mark as done",
 		again: "Begin again",
 		remove: "Take it away",

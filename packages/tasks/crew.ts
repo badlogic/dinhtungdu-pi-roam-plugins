@@ -28,8 +28,8 @@ import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/ses
 import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
-import { added, changed, isBig, moved, RuleError, STOPPABLE, startable, taskOf } from "./rules.ts";
-import { begun, conflicted, NUDGE, news, taken } from "./said.ts";
+import { added, changed, isBig, moved, RuleError, STOPPABLE, startable, taskOf, told } from "./rules.ts";
+import { begun, conflicted, NUDGE, news, taken, whole } from "./said.ts";
 import { CONVERSATION, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 import { Worktrees } from "./worktrees.ts";
@@ -43,6 +43,9 @@ const Own = { ...One, session: SessionId };
 
 type Entry = { readonly kind: string; readonly data: unknown };
 type Said = { readonly person: PersonId; readonly name: string } | null;
+
+/** What sets a stopped piece going again without a word of its own. */
+export const GO_ON = "Go on.";
 
 /** How long news is collected before the conversation hears it, so that what happens together is said once. */
 const GATHER = 4_000;
@@ -194,7 +197,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			);
 			const { made: copy } = await worktrees.begin({ session: sessionOf(session) }, ctx);
 			await tell(session, begun(task, { copy, settings: now().settings }), `begin:${session}`, ctx, {
-				entry: { kind: GivenEntry.kind, data: { title: task.title, brief: task.brief } },
+				entry: { kind: GivenEntry.kind, data: { title: task.title, brief: whole(task) } },
 			});
 		};
 		const go = async (workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) => {
@@ -320,10 +323,15 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				}),
 			tell: ({ workspace, task: id, text, by }, ctx) =>
 				inTurn(async () => {
-					const { session } = taskOf(now().tasks, id);
-					// Stopped before it began: it begins, and its words are for later.
-					if (session === null) await update((tasks) => moved(tasks, id, "waiting", "", Date.now()), ctx);
-					else {
+					const { session, state } = taskOf(now().tasks, id);
+					if (session === null) {
+						// Its session gets the words as it begins. A yes it waits for is still the person's to give.
+						const waits = state === "waiting" || state === "proposed";
+						await update((tasks) => {
+							const kept = text === GO_ON ? [...tasks] : told(tasks, id, { text, by: by?.name ?? "" });
+							return waits ? kept : moved(kept, id, "waiting", "", Date.now());
+						}, ctx);
+					} else {
 						await tell(session, text, `tell:${crypto.randomUUID()}`, ctx, { by });
 						await update((tasks) => moved(tasks, id, "working", "", Date.now()), ctx);
 					}

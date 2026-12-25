@@ -52,6 +52,14 @@ export const UNASKED = 2;
 export const TaskState = oneOf("proposed", "waiting", "working", "needs", "review", "stopped", "done");
 export type TaskState = Static<typeof TaskState>;
 
+/** Something said about a piece before its session began, which gets it as it does. */
+export const Word = obj({
+	text: str(),
+	/** The person who said it; `""`: the project's conversation. */
+	by: str(),
+});
+export type Word = Static<typeof Word>;
+
 export const Task = obj({
 	/** Its number in this project. */
 	id: int(),
@@ -70,6 +78,7 @@ export const Task = obj({
 	at: int(),
 	/** How long its session worked on it until then (ms), without the time it waited or stood still. */
 	worked: int(),
+	said: arr(Word),
 });
 export type Task = Static<typeof Task>;
 
@@ -98,6 +107,18 @@ const Words = str({ min: 1, max: 20_000 });
 export const NewTask = obj({ title: Title, brief: Brief, after: opt(After) });
 export type NewTask = Static<typeof NewTask>;
 
+const TaskV3 = obj({
+	id: int(),
+	title: str(),
+	brief: str(),
+	after: arr(int()),
+	state: TaskState,
+	session: nullable(WorkspaceId),
+	note: str(),
+	options: arr(str()),
+	at: int(),
+	worked: int(),
+});
 const TaskV2 = obj({
 	id: int(),
 	title: str(),
@@ -183,7 +204,9 @@ const TasksKindV2 = TasksKindV1.evolve((e) =>
 		}),
 );
 /** Version 3: how long each piece was worked on. */
-export const TasksKind = TasksKindV2.evolve((e) => e.state("tasks", arr(Task)));
+const TasksKindV3 = TasksKindV2.evolve((e) => e.state("tasks", arr(TaskV3)));
+/** Version 4: what was said about a piece before it began. */
+export const TasksKind = TasksKindV3.evolve((e) => e.state("tasks", arr(Task)));
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -216,7 +239,7 @@ export const Overview = obj({
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 5,
+	version: 6,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),

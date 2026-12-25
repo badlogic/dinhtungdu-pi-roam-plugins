@@ -16,7 +16,7 @@ const Stored = obj({
 export type Stored = Static<typeof Stored>;
 
 type V1 = {
-	readonly tasks: readonly (Omit<Task, "options" | "state" | "worked"> & {
+	readonly tasks: readonly (Omit<Task, "options" | "state" | "worked" | "said"> & {
 		readonly state: "waiting" | "working" | "needs" | "review" | "done";
 	})[];
 	readonly settings: { readonly running: boolean; readonly atOnce: number; readonly lands: boolean };
@@ -30,6 +30,7 @@ export const fromV1 = ({ tasks, settings, nudged }: V1): Stored => ({
 		after: [...task.after],
 		options: [],
 		worked: 0,
+		said: [],
 		state:
 			task.state === "waiting"
 				? "proposed"
@@ -43,13 +44,17 @@ export const fromV1 = ({ tasks, settings, nudged }: V1): Stored => ({
 	nudged: [...nudged],
 });
 
-type V2 = Omit<Stored, "tasks"> & { readonly tasks: readonly Omit<Task, "worked">[] };
+type V2 = Omit<Stored, "tasks"> & { readonly tasks: readonly Omit<Task, "worked" | "said">[] };
 
 /** Work of version 2: how long it took so far isn't known. */
-export const fromV2 = (old: V2): Stored => ({ ...old, tasks: old.tasks.map((task) => ({ ...task, worked: 0 })) });
+export const fromV2 = (old: V2): Stored => fromV3({ ...old, tasks: old.tasks.map((task) => ({ ...task, worked: 0 })) });
+
+type V3 = Omit<Stored, "tasks"> & { readonly tasks: readonly Omit<Task, "said">[] };
+
+export const fromV3 = (old: V3): Stored => ({ ...old, tasks: old.tasks.map((task) => ({ ...task, said: [] })) });
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 3,
+	version: 4,
 	schema: Stored,
 	empty: {
 		tasks: [],
@@ -58,5 +63,10 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 		unheard: [],
 		nudged: [],
 	},
-	migrate: (old, from) => (from === 1 ? fromV1(old as unknown as V1) : fromV2(old as unknown as V2)),
+	migrate: (old, from) =>
+		from === 1
+			? fromV1(old as unknown as V1)
+			: from === 2
+				? fromV2(old as unknown as V2)
+				: fromV3(old as unknown as V3),
 });

@@ -1,5 +1,5 @@
 // What a list of tasks allows: what may be begun, what may wait for what. Values in, values out.
-import { type NewTask, type Settings, type Task, type TaskState, UNASKED } from "./contract.ts";
+import { type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./contract.ts";
 
 /** A change the list doesn't allow, in words a person or an agent reads. */
 export class RuleError extends Error {}
@@ -43,6 +43,7 @@ export function added(
 			options: [],
 			at,
 			worked: 0,
+			said: [],
 		}),
 	);
 	const all = [...tasks, ...next];
@@ -71,6 +72,16 @@ export const workedOn = ({ state, at, worked }: Pick<Task, "state" | "at" | "wor
 
 export const moved = (tasks: readonly Task[], id: number, state: TaskState, note: string, at: number): Task[] =>
 	changed(tasks, id, { state, note, at, options: [] });
+
+/** How much can be said to a piece before it begins. */
+const WORDS_MAX = 50;
+
+/** With `word` kept for piece `id`, whose session hasn't begun: it stands as it stood, whoever has yet to say yes. */
+export function told(tasks: readonly Task[], id: number, word: Word): Task[] {
+	const { said } = taskOf(tasks, id);
+	if (said.length >= WORDS_MAX) throw new RuleError(`Piece ${id} has ${WORDS_MAX} messages waiting: begin it first.`);
+	return changed(tasks, id, { said: [...said, word] });
+}
 
 /** Without task `id`; what waited for it no longer does. */
 export function without(tasks: readonly Task[], id: number): Task[] {

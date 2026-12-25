@@ -33,9 +33,16 @@ export function PieceSheet({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
-	const { id: task, state, session, note, brief, title } = piece;
+	const { id: task, state, session, note, brief, title, said } = piece;
 	const next = run === undefined ? undefined : nextOf(state, run, task);
 	const told = brief === title ? "" : brief;
+	// Said before it began: its session gets it with the rest.
+	const since = said.map(({ by, text }, at) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: they are only ever added to.
+		<span className={styles.since} data-tung-piece-said="" key={at}>
+			<strong>{by === "" ? t("project") : `${by}:`}</strong> {text}
+		</span>
+	));
 	return (
 		<RowSheet
 			data={{ "data-tung-piece-sheet": String(task) }}
@@ -51,16 +58,22 @@ export function PieceSheet({
 				return (
 					<div className={styles.sheet}>
 						{note === "" ? null : <RowNote>{note}</RowNote>}
-						{told === "" ? null : session === null ? (
+						{told === "" && since.length === 0 ? null : session === null ? (
 							// Not begun: what it would be is what the person decides on.
 							<RowNote>
-								<span className={styles.brief}>{told}</span>
+								<span className={styles.brief}>
+									{told}
+									{since}
+								</span>
 							</RowNote>
 						) : (
 							<RowNote>
 								<details className={styles.told}>
 									<summary>{t("told")}</summary>
-									<p className={styles.brief}>{told}</p>
+									<p className={styles.brief}>
+										{told}
+										{since}
+									</p>
 								</details>
 							</RowNote>
 						)}

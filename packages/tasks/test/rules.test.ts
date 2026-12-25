@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Task } from "../contract.ts";
 import { added, changed, isBig, moved, RuleError, startable, without, workedOn } from "../rules.ts";
-import { fromV1 } from "../stored.ts";
+import { fromV1, fromV3 } from "../stored.ts";
 
 const ROOM = { atOnce: 2 };
 const list = (...after: number[][]): Task[] =>
@@ -89,4 +89,16 @@ it("reads a list of version 1: nothing in it begins without a yes, and what was 
 	);
 	assert.deepEqual(startable(tasks, settings), []);
 	assert.equal(settings.asks, true);
+});
+
+it("reads work of version 3: nothing was said to its pieces before they began", () => {
+	const { said: _said, ...old } = list([])[0] as Task;
+	const read = fromV3({
+		tasks: [old],
+		settings: { atOnce: 3, lands: true, asks: true, rules: "" },
+		conversation: null,
+		unheard: [],
+		nudged: [],
+	});
+	assert.deepEqual(read.tasks, [{ ...old, said: [] }]);
 });

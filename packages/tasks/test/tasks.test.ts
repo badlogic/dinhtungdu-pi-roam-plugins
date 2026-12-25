@@ -19,7 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, ROOT_MAIN, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
@@ -32,6 +32,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { HomeView, type Task, type TaskState, type TasksId, TasksKind } from "../contract.ts";
+import { Crew } from "../crew.ts";
 import { tasksPlugin } from "../plugin.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -267,6 +268,60 @@ describe("a piece of a project's work", () => {
 		await run((held, ctx) => held.start({ task: null }, ctx));
 		await piece(2, "done");
 		await piece(3, "done");
+	});
+
+	it("keeps what is said to it before it begins, and begins with all of it", async () => {
+		await begin(
+			[
+				step(
+					["First", "Second"],
+					`await tools.bash({ command: "sleep 4" }); ${does('finish({ note: "There." })')}`,
+				),
+				"Done.",
+				"Fine.",
+			],
+			{ atOnce: 1 },
+		);
+		await piece(1, "working");
+		// A person says something, then the conversation; and a stop in between is no reason to lose it.
+		await run((held, ctx) => held.answer({ task: 2, text: "In euro." }, ctx));
+		await run((held, ctx) => held.stop({ task: 2 }, ctx));
+		await piece(2, "stopped");
+		await asServer(async (ctx) => {
+			const crew = await ctx.get(Crew, { list });
+			await crew.tell({ workspace: project, task: 2, text: "Keep it short.", by: null }, ctx);
+		});
+		const waiting = await piece(2, "waiting");
+		assert.equal(waiting.session, null);
+		assert.deepEqual(
+			waiting.said.map(({ text }) => text),
+			["In euro.", "Keep it short."],
+		);
+		assert.notEqual(waiting.said[0]?.by, "", "whose words they are");
+		const done = await piece(2, "done");
+		const heard = await asOwner(async (ctx) => {
+			const held = await ctx.get(AgentConversation, {
+				session: sessionOf(done.session as WorkspaceId),
+				conversation: ROOT_MAIN,
+			});
+			const view = await until(
+				held.view!,
+				(now) => JSON.stringify(now ?? "").includes("Keep it short."),
+				within("its words", ctx),
+			);
+			return JSON.stringify(view);
+		});
+		assert.ok(heard.indexOf("In euro.") >= 0 && heard.indexOf("In euro.") < heard.indexOf("Keep it short."));
+	});
+
+	it("still waits for the person's yes when something is said to it", async () => {
+		await begin([step(["A", "B", "C"], does('finish({ note: "There." })')), "Done.", "Fine.", "Fine."]);
+		await piece(1, "proposed");
+		await run((held, ctx) => held.answer({ task: 1, text: "In euro." }, ctx));
+		await new Promise((resolve) => setTimeout(resolve, 1_000));
+		const still = await piece(1, "proposed");
+		assert.equal(still.session, null);
+		assert.equal(still.said[0]?.text, "In euro.");
 	});
 
 	it("stops, says nothing of it to the conversation, and goes on when told to", async () => {

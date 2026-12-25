@@ -5,13 +5,19 @@ const T = "tools.tung__tasks__list__";
 const FINISH = `${T}finish({ note })`;
 const NEED = `${T}need({ question, options })`;
 
+/** What a piece is to do: its brief, and what was said about it before it began, in the order it was said. */
+export const whole = ({ brief, said }: Pick<Task, "brief" | "said">): string =>
+	said.length === 0
+		? brief
+		: `${brief}\n\nSaid about it since, the last word counts:\n${said.map(({ by, text }) => `- ${by === "" ? "The project's conversation" : by}: ${text}`).join("\n")}`;
+
 /** A piece's first message. `copy`: it works in a copy of the project of its own. */
 export const begun = (
-	{ title, brief }: Pick<Task, "title" | "brief">,
+	task: Pick<Task, "title" | "brief" | "said">,
 	{ copy, settings }: { readonly copy: boolean; readonly settings: Settings },
-): string => `${title}
+): string => `${task.title}
 
-${brief}
+${whole(task)}
 
 ---
 ${closing({ copy, settings })}`;

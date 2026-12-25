@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { added, moved, without } from "../rules.ts";
+import { added, moved, told, without } from "../rules.ts";
 import { begun, leading, standing, taken } from "../said.ts";
 
 const pieces = (count: number) =>
@@ -37,11 +37,29 @@ it("names the newest of those done and counts the rest, so it stays short over t
 
 it("tells a new piece and one gone on with the same way to end, and keeps the project's rules in both", () => {
 	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays." };
-	const both = [begun({ title: "Pay", brief: "Apple Pay." }, { copy: true, settings }), taken("Finish it.", settings)];
+	const both = [
+		begun({ title: "Pay", brief: "Apple Pay.", said: [] }, { copy: true, settings }),
+		taken("Finish it.", settings),
+	];
 	for (const text of both) {
 		assert.match(text, /finish\(\{ note \}\)/);
 		assert.match(text, /Never on Fridays/);
 	}
 	assert.match(both[0] ?? "", /^Pay\n\nApple Pay\./);
 	assert.match(both[1] ?? "", /^Finish it\./);
+});
+
+it("gives a piece what was said about it before it began, in order and by whom, and leaves it as it stood", () => {
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "" };
+	const after = told(told(pieces(1), 1, { text: "In euro.", by: "Ann" }), 1, { text: "Keep it short.", by: "" });
+	assert.equal(after[0]?.state, "proposed");
+	const text = begun(after[0] as (typeof after)[number], { copy: true, settings });
+	const [brief, ann, project] = ["b", "- Ann: In euro.", "- The project's conversation: Keep it short."].map((one) =>
+		text.indexOf(one),
+	);
+	assert.ok((brief ?? -1) >= 0 && (brief ?? 0) < (ann ?? -1) && (ann ?? 0) < (project ?? -1), text);
+	assert.throws(
+		() => Array.from({ length: 60 }).reduce<typeof after>((now) => told(now, 1, { text: "x", by: "" }), after),
+		/messages waiting/,
+	);
 });

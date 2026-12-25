@@ -15,7 +15,7 @@ import {
 import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Conversations, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
-import { Crew, goOn, serveCrew } from "./crew.ts";
+import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
 import { messages } from "./messages.ts";
 import { serveProjects } from "./projects.ts";
 import { moved, RuleError, without } from "./rules.ts";
@@ -33,8 +33,6 @@ async function byTheRules<T>(work: Promise<T>): Promise<T> {
 		throw invalid("args", `tasks: ${error.message}`, { message: messages.message("rule", error.message) });
 	}
 }
-
-const GO_ON = "Go on.";
 
 /** How long an idle session still counts as one that may be gone on with (ms). */
 const LATELY = 30 * 24 * 60 * 60_000;
@@ -61,7 +59,8 @@ export default defineFacet((host) => {
 					change: "refuse",
 				},
 			},
-			2: { state: { tasks: (tasks) => tasks.map(({ worked: _worked, ...task }) => task) } },
+			2: { state: { tasks: (tasks) => tasks.map(({ worked: _worked, said: _said, ...task }) => task) } },
+			3: { state: { tasks: (tasks) => tasks.map(({ said: _said, ...task }) => task) } },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);

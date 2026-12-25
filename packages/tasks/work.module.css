@@ -507,6 +507,17 @@
 	mask-image: linear-gradient(to top, transparent, #000 24px);
 }
 
+/* What was said about it after that, in turn. */
+.since {
+	display: block;
+	margin-block-start: 8px;
+}
+
+.since > strong {
+	color: var(--semantic-color-text-primary);
+	font-weight: 500;
+}
+
 .told > summary {
 	color: var(--semantic-color-text-secondary);
 	cursor: pointer;
