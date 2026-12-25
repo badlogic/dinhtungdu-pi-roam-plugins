@@ -51,7 +51,7 @@ const ROW = `(() => {
 	const model = button.closest("[data-composer-footer]").querySelector("[data-providers-picker]");
 	return { button: words(button), model: words(model) };
 })()`;
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 
 it("gives a new session a worktree, lands its work, and clears it away", { skip: BROWSER_SKIP }, async () => {
 	const top = await realpath(await mkdtemp(join(tmpdir(), "worktrees-page-")));

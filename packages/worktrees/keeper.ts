@@ -405,11 +405,15 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			},
 			pull: async ({ session }, ctx) => {
 				const { tree } = await own(session, ctx);
-				const { pull, unsent } = await inWords((await pullsOf(tree, session, ctx)).read(ctx));
-				if (pull === undefined) return { pull: null, unsent };
+				const way = await pullsOf(tree, session, ctx);
+				const read = await inWords(way.read(ctx).catch(lacking));
+				if ("lacks" in read) return read;
+				const { pull, unsent } = read;
+				if (pull === undefined) return { pull: null, unsent, ...LACKS_NOTHING };
 				const [heard] = (await store.requests.one.page({ session }, 1, ctx)).items;
 				const old = new Set(heard?.comments.split(" "));
-				return { pull: { ...pull, comments: pull.comments.filter(({ id }) => !old.has(id)) }, unsent };
+				const comments = pull.comments.filter(({ id }) => !old.has(id));
+				return { pull: { ...pull, comments }, unsent, ...LACKS_NOTHING };
 			},
 			publish: async ({ session }, ctx) => {
 				await idle(session, ctx);
@@ -546,6 +550,13 @@ const NOTHING: Look = { repository: false, shared: false, dirty: 0, ahead: 0, be
 
 const refused = (message: ReturnType<typeof messages.message>) =>
 	invalid("args", `worktrees: ${JSON.stringify(message)}`, { message });
+
+const LACKS_NOTHING = { lacks: "", host: "" } as const;
+/** What has to be put in place first is an answer, not a failure: the person can do something about it. */
+function lacking(error: unknown): PullLook {
+	if (!(error instanceof HubError) || error.why === "github") throw error;
+	return { pull: null, unsent: 0, lacks: error.why, host: error.message };
+}
 
 /** Git's refusals and GitHub's as the person reads them. */
 async function inWords<T>(work: Promise<T>): Promise<T> {

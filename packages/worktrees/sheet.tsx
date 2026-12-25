@@ -1,6 +1,6 @@
 // A worktree's sheet: how it stands, and the one thing to do next with it.
 import { Button } from "@earendil-works/elanor-react";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
+import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
 import { uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
@@ -15,6 +15,7 @@ import {
 	DeleteIcon,
 	DownloadIcon,
 	EditIcon,
+	ErrorIcon,
 	ErrorLine,
 	ForumIcon,
 	type Held,
@@ -29,8 +30,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, type ReactNode, useState } from "react";
 import type { LandAnswer, Look, Now, Worktree } from "./contract.ts";
+import { GoesRow, GoesSheet, useGoes } from "./goes.tsx";
 import { messages } from "./messages.ts";
-import { failedOf, GoesRow, PullLines, type Step, stepsOf, usePull, useStepName, waits, writtenOf } from "./pull.tsx";
+import { failedOf, PullRow, type Step, stepsOf, usePull, useStepName, waits, writtenOf } from "./pull.tsx";
 import styles from "./sheet.module.css";
 
 type Tree = Held<typeof Worktree, readonly []>["plain"];
@@ -88,9 +90,10 @@ function Next({
 	readonly pending: boolean;
 	readonly onPress: () => void;
 }) {
+	const { t } = useMessages(messages);
 	return (
 		<Button {...data} className={styles.next} onClick={onPress} pending={pending}>
-			{children}
+			{pending ? t("landing") : children}
 		</Button>
 	);
 }
@@ -98,12 +101,13 @@ function Next({
 const NO_READ = [] as const;
 
 /** One thing of how the copy stands. */
-type Line = { readonly Icon: ComponentType; readonly says: string };
+type Line = { readonly Icon: ComponentType; readonly says: string; readonly waits?: boolean };
 
 const STEP_ICONS: Readonly<Record<Step, ComponentType>> = {
 	open: ArrowUpwardIcon,
 	more: ArrowUpwardIcon,
 	update: DownloadIcon,
+	resolve: CallSplitIcon,
 	checks: BuildIcon,
 	comments: ForumIcon,
 	merge: CallSplitIcon,
@@ -144,69 +148,95 @@ export function TreeSheet({
 	const hub = usePull(tree, pulls);
 	const pull = hub.seen?.pull ?? null;
 	const nameOf = useStepName(pull, base);
+	const lacks = hub.seen?.lacks ?? "";
+	const goes = useGoes(look === undefined || !(look.shared || pulls) ? undefined : (look.place ?? undefined));
 	/** The commits that are here and nowhere else, as far as is known. */
 	const own = pull === null || pull.state === "closed" ? (look?.ahead ?? 0) : (hub.seen?.unsent ?? 0);
 	const steps = look === undefined || look.dirty > 0 || hub.seen === undefined ? [] : stepsOf(hub.seen, look.ahead);
-	const lines: readonly Line[] =
-		said !== ""
-			? [{ Icon: CheckIcon, says: said }]
-			: look === undefined
-				? [{ Icon: HistoryIcon, says: t("looking") }]
-				: [
-						...(look.dirty > 0 ? [{ Icon: EditIcon, says: t("uncommitted", look.dirty) }] : []),
-						...(own > 0 && pull?.state !== "open"
-							? [{ Icon: ArrowUpwardIcon, says: t("ahead", own, base) }]
-							: []),
-						...(look.behind > 0 ? [{ Icon: ArrowDownwardIcon, says: t("behind", look.behind, base) }] : []),
-					];
-	const standing =
-		lines.length > 0
-			? lines
-			: pull !== null && pull.state !== "merged"
-				? []
-				: [{ Icon: CheckIcon, says: t("clean", base) }];
+	const asking = pulls && hub.seen === undefined && hub.error === undefined;
+	/** What stands beside the request, or in its place while there is none. */
+	const lines: readonly Line[] = [
+		...(said !== "" ? [{ Icon: CheckIcon, says: said }] : []),
+		...(look === undefined ? [{ Icon: HistoryIcon, says: t("looking") }] : []),
+		...(look !== undefined && look.dirty > 0 ? [{ Icon: EditIcon, says: t("uncommitted", look.dirty) }] : []),
+		...(asking ? [{ Icon: HistoryIcon, says: t("asking") }] : []),
+		...(said === "" && !asking && own > 0 && pull?.state !== "open"
+			? [{ Icon: ArrowUpwardIcon, says: t("ahead", own, base) }]
+			: []),
+		...(said === "" && !asking && look !== undefined && look.behind > 0 && pull?.state !== "open"
+			? [{ Icon: ArrowDownwardIcon, says: t("behind", look.behind, base) }]
+			: []),
+		...(lacks === ""
+			? []
+			: [
+					{
+						Icon: WarningIcon,
+						says:
+							lacks === "ghMissing"
+								? t("needsGh")
+								: lacks === "ghSignedOut"
+									? t("needsSignIn")
+									: t("needsGitHub", hub.seen?.host ?? ""),
+						waits: true,
+					},
+				]),
+		...(conflict === undefined
+			? []
+			: [{ Icon: WarningIcon, says: t("conflict", conflict.files.join(", ")), waits: true }]),
+	];
+	const standing: readonly Line[] =
+		lines.length > 0 || pull !== null ? lines : [{ Icon: CheckIcon, says: t("clean", base) }];
+	const trouble = action.error ?? why ?? hub.error;
 	const lost =
 		look === undefined || (look.dirty === 0 && own === 0)
 			? undefined
 			: [look.dirty > 0 ? t("uncommitted", look.dirty) : "", own > 0 ? t("ahead", own, base) : ""]
 					.filter((line) => line !== "")
 					.join(" ");
-	const land = async () => {
+	/** Does something with the copy and looks at it anew, one press at work until both are through. */
+	const act = <T,>(does: (ctx: Context) => Promise<T>) => {
 		setSaid("");
 		setConflict(undefined);
-		const done = await action.run((ctx) => tree.land({}, ctx));
-		if (done.kind !== "done") return;
-		const { value } = done;
-		if (value.kind === "conflict") setConflict(value);
-		else setSaid(t(!value.pushed ? "landedHere" : value.local ? "landed" : "landedApart", value.commits, base));
-		await again();
+		return action.run(async (ctx) => {
+			try {
+				return await does(ctx);
+			} finally {
+				// Also when it was refused: it may be because it isn't as it was seen.
+				await Promise.all([again(), pulls ? hub.refresh() : undefined]);
+			}
+		});
 	};
-	const update = async () => {
-		setSaid("");
-		setConflict(undefined);
-		const done = await action.run((ctx) => tree.update({}, ctx));
-		if (done.kind !== "done") return;
-		if (done.value.kind === "conflict") setConflict(done.value);
-		else setSaid(t("updated"));
-		await again();
-		if (pulls) await hub.refresh();
+	const land = () =>
+		act(async (ctx) => {
+			const done = await tree.land({}, ctx);
+			if (done.kind === "conflict") setConflict(done);
+			else setSaid(t(!done.pushed ? "landedHere" : done.local ? "landed" : "landedApart", done.commits, base));
+		});
+	const update = () =>
+		act(async (ctx) => {
+			const done = await tree.update({}, ctx);
+			if (done.kind === "conflict") setConflict(done);
+			else setSaid(t("updated"));
+		});
+	/** GitHub says that it conflicts, the copy knows in which files: one press for both. */
+	const resolve = async (close: () => void) => {
+		const done = await act(async (ctx) => {
+			const updated = await tree.update({}, ctx);
+			if (updated.kind === "updated") setSaid(t("updated"));
+			return updated;
+		});
+		if (done.kind === "done" && done.value.kind === "conflict")
+			await ask(t("askResolve", base, done.value.files.join(", ")), close);
 	};
-	const publish = async () => {
-		setSaid("");
-		const done = await action.run((ctx) => tree.publish({}, ctx));
-		if (done.kind === "done") await Promise.all([again(), hub.refresh()]);
-	};
+	const publish = () => act((ctx) => tree.publish({}, ctx));
 	const merge = async () => {
 		if (pull === null) return;
 		const { number, head } = pull;
-		setSaid("");
-		const done = await action.run((ctx) => tree.merge({ number, head }, ctx));
-		if (done.kind === "done") {
-			if (!done.value.merged) setSaid(t("queued", number));
-			else if (!done.value.local) setSaid(t("mergedApart", number, base));
-		}
-		// Refused, it may be because it isn't as it was seen.
-		await Promise.all([again(), hub.refresh()]);
+		await act(async (ctx) => {
+			const done = await tree.merge({ number, head }, ctx);
+			if (!done.merged) setSaid(t("queued", number));
+			else if (!done.local) setSaid(t("mergedApart", number, base));
+		});
 	};
 	/** Says `words` to the agent as the person, and shows the conversation; `comments`: those in them, new no more. */
 	const ask = async (words: string, close: () => void, comments: string[] = []) => {
@@ -218,13 +248,14 @@ export function TreeSheet({
 	};
 	const take = async (step: Step, close: () => void) => {
 		if (step === "update") return update();
+		if (step === "resolve") return resolve(close);
 		if (step === "merge") return merge();
 		if (step === "open" || step === "more" || pull === null) return publish();
 		if (step === "checks") return ask(t("askChecks", pull.number, failedOf(pull)), close);
 		const comments = pull.comments.map(({ id }) => id);
 		return ask(t("askComments", pull.number, writtenOf(pull)), close, comments);
 	};
-	const can = (step: Step) => send !== undefined || (step !== "checks" && step !== "comments");
+	const can = (step: Step) => send !== undefined || !["checks", "comments", "resolve"].includes(step);
 	const doable = steps.filter(can);
 	const first = waits(doable[0], pull) ? undefined : doable[0];
 	const others = doable.filter((step) => step !== first);
@@ -252,6 +283,28 @@ export function TreeSheet({
 					{t("commit")}
 				</Next>
 			);
+		if (lacks === "notGitHub")
+			return goes === undefined ? null : (
+				<Next data={{ "data-tung-worktree-elsewhere": "" }} onPress={() => goes.setOpen(true)} pending={pending}>
+					{t("goesOther")}
+				</Next>
+			);
+		if (lacks !== "")
+			return send === undefined ? null : (
+				<Next
+					data={{ "data-tung-worktree-set-up": "" }}
+					onPress={() => ask(t("askSetUp"), close)}
+					pending={pending}
+				>
+					{t("setUp")}
+				</Next>
+			);
+		if (pulls && hub.seen === undefined)
+			return asking ? null : (
+				<Next data={{ "data-tung-worktree-try": "" }} onPress={() => act(async () => {})} pending={pending}>
+					{t("tryAgain")}
+				</Next>
+			);
 		if (pulls)
 			return first === undefined ? null : (
 				<Next data={{ "data-tung-worktree-step": first }} onPress={() => take(first, close)} pending={pending}>
@@ -270,27 +323,25 @@ export function TreeSheet({
 		<RowSheet
 			data={{ "data-tung-worktree-sheet": "tree" }}
 			Icon={CallSplitIcon}
-			line={t("line", now.branch, base)}
+			line={t("copyOf", base)}
 			onClose={onClose}
 			title={now.name}
 		>
 			{({ close }) => (
 				<div className={styles.body}>
 					<div className={styles.standing} data-tung-worktree-standing="">
-						{standing.map(({ Icon, says }) => (
-							<RowNote Icon={Icon} key={says}>
+						{pull === null ? null : <PullRow base={base} pull={pull} unsent={hub.seen?.unsent ?? 0} />}
+						{standing.map(({ Icon, says, waits = false }) => (
+							<RowNote data={waits ? { "data-waits": "" } : undefined} Icon={Icon} key={says}>
 								{says}
 							</RowNote>
 						))}
-						{pull === null ? null : <PullLines base={base} pull={pull} unsent={hub.seen?.unsent ?? 0} />}
-						{pulls && hub.seen === undefined && hub.error === undefined ? (
-							<RowNote Icon={HistoryIcon}>{t("asking")}</RowNote>
-						) : null}
-						{conflict === undefined ? null : (
-							<RowNote Icon={WarningIcon}>{t("conflict", conflict.files.join(", "))}</RowNote>
+						{trouble === undefined ? null : (
+							<RowNote data={{ "data-trouble": "" }} Icon={ErrorIcon}>
+								<ErrorLine text={trouble} />
+							</RowNote>
 						)}
 					</div>
-					<ErrorLine text={action.error ?? why ?? hub.error} />
 					{next(close)}
 					<RowList>
 						{conflict !== undefined
@@ -320,9 +371,7 @@ export function TreeSheet({
 								plain
 							/>
 						) : null}
-						{look === undefined || look.place === null || !(look.shared || pulls) ? null : (
-							<GoesRow again={again} base={base} place={look.place} />
-						)}
+						{goes === undefined ? null : <GoesRow base={base} goes={goes} />}
 						<ActionRow
 							danger
 							data={{ "data-tung-worktree-leave": "" }}
@@ -332,6 +381,7 @@ export function TreeSheet({
 							onChoose={() => setLeaving(true)}
 						/>
 					</RowList>
+					{goes?.open === true ? <GoesSheet again={again} base={base} goes={goes} /> : null}
 					{leaving ? (
 						<ConfirmSheet
 							act={t("leave")}

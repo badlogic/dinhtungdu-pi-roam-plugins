@@ -3,6 +3,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+	--tung-waits: light-dark(#a8620a, #f5b95f);
 	min-inline-size: 0;
 }
 
@@ -12,14 +13,17 @@
 	color: var(--semantic-color-text-primary);
 }
 
-/* In the rows' own columns: its sign under the sheet's icon, its words under the name. */
+/* In the rows' own columns: its sign under the sheet's icon, its words under the name; a sign beside its first line. */
 .standing > * {
 	gap: var(--semantic-dimension-space-gap-medium);
 }
 
 .standing > * > :has(> svg) {
+	align-self: flex-start;
+	align-items: center;
 	justify-content: center;
 	inline-size: var(--semantic-dimension-size-icon);
+	block-size: 1lh;
 	color: var(--semantic-color-icon-secondary);
 }
 
@@ -28,23 +32,119 @@
 	block-size: 16px;
 }
 
-/* The request's name: a way to GitHub, tall enough for a finger. */
-.link {
-	display: inline-block;
-	margin-block: -8px;
-	padding-block: 8px;
-	color: inherit;
-	overflow-wrap: anywhere;
-	text-decoration: underline;
-	text-decoration-color: var(--semantic-color-text-secondary);
-	text-underline-offset: 3px;
+.standing > [data-waits] > :has(> svg) {
+	color: var(--tung-waits);
 }
 
-.link > svg {
-	inline-size: 14px;
-	block-size: 14px;
-	vertical-align: -2px;
+.standing > [data-trouble] > :has(> svg) {
+	color: var(--semantic-color-text-negative);
+}
+
+.standing [data-error-line] {
+	padding: 0;
+}
+
+/* The request: the whole row a way to GitHub, its sign and how it stands in the colour of how it is. */
+.standing > [data-tung-worktree-mood] {
+	--tung-mood: var(--semantic-color-text-secondary);
+	position: relative;
+	min-block-size: 52px;
+	box-sizing: border-box;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.standing > [data-tung-worktree-mood="well"] {
+	--tung-mood: var(--semantic-color-text-positive);
+}
+
+.standing > [data-tung-worktree-mood="broken"] {
+	--tung-mood: var(--semantic-color-text-negative);
+}
+
+.standing > [data-tung-worktree-mood="waits"] {
+	--tung-mood: var(--tung-waits);
+}
+
+.standing > [data-tung-worktree-mood] > :has(> svg) {
+	align-self: center;
+	color: var(--tung-mood);
+}
+
+.standing > [data-tung-worktree-mood] > * > svg {
+	inline-size: 20px;
+	block-size: 20px;
+}
+
+/* Over the arrows of the rows below. */
+.standing > [data-tung-worktree-mood] > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	margin-inline: calc((var(--semantic-dimension-size-icon) - 16px) / 2);
 	color: var(--semantic-color-icon-secondary);
+}
+
+.standing > [data-tung-worktree-mood]:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+@media (hover: hover) {
+	.standing > [data-tung-worktree-mood]:hover:not(:active) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.pull {
+	display: grid;
+	gap: 1px;
+	color: inherit;
+	text-decoration: none;
+	outline: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.pull::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+
+.pull:focus-visible::after {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.pullTitle,
+.names > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pullTitle {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 500;
+}
+
+.pullStands {
+	color: var(--tung-mood);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Which checks failed, a line each. */
+.names {
+	display: grid;
+	color: var(--semantic-color-text-secondary);
+}
+
+/* What somebody wrote: enough to know it by, all of it is on GitHub. */
+.few {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow-wrap: anywhere;
 }
 
 .next[class] {

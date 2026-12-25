@@ -38,19 +38,21 @@ The branch is the one the project's folder was on when the session began.
 
 ## Or through a pull request
 
-For a project that doesn't push straight to main: in the worktree's sheet, **In this project** → **Open a pull request**. It
+For a project that doesn't push straight to main: in the worktree's sheet, **Finished work** → **Open a pull request**. It
 holds for every session of the project; to change it, a person has to be allowed to start sessions there.
 
 - The sheet's button then pushes the copy's branch and opens the request, with the commits' own words for its title and text.
-- After that the sheet shows its number (press it to see it on GitHub), its checks, new comments and what still holds up the
-  merge, and offers what fits: push newer commits, have the agent fix a failed check, send it the new comments, or merge.
+- After that the sheet shows it as one row, pressed to see it on GitHub: green when it can be merged or is, red when a check
+  failed, amber when it waits on you. Under it stand the failed checks and the new comments, and one button for what fits:
+  push newer commits, have the agent fix a failed check or sort out a conflict, send it the new comments, or merge.
 - **Merge** is there only while GitHub allows it, and merges only what you saw: with a newer commit in the request it says
   so instead. It merges the way the repository is set to, then moves the copy and the project's folder on.
 - After a rebase the branch is pushed with `--force-with-lease`, and only over commits that were this copy's own. When
   someone else added to the branch on GitHub, nothing is pushed and the sheet says so.
 
 It works through GitHub's own program, [`gh`](https://cli.github.com), on the session's machine, as whoever is signed in there
-(`gh auth login`). The sheet says when `gh` is missing or not signed in, or when `origin` isn't on GitHub. A company's own GitHub
+(`gh auth login`). When `gh` is missing or not signed in the sheet says so, and its button has the agent set it up and
+tell you what to do. When `origin` isn't on GitHub, the button leads to pushing instead. A company's own GitHub
 works once `gh` is signed in to it.
 
 What it doesn't do:

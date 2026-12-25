@@ -90,8 +90,15 @@ export const Pull = obj({
 });
 export type Pull = Static<typeof Pull>;
 
-/** The worktree's pull request, its comments those the agent wasn't sent yet, and how many commits it lacks. */
-export const PullLook = obj({ pull: nullable(Pull), unsent: int() });
+/** What has to be there first for pull requests; `""`: it is. */
+export const Lacks = union([lit(""), lit("ghMissing"), lit("ghSignedOut"), lit("notGitHub")]);
+export type Lacks = Static<typeof Lacks>;
+
+/**
+ * The worktree's pull request, its comments those the agent wasn't sent yet, and how many commits it lacks. `host`:
+ * where the repository is when that isn't GitHub, `""` for nowhere.
+ */
+export const PullLook = obj({ pull: nullable(Pull), unsent: int(), lacks: Lacks, host: str() });
 export type PullLook = Static<typeof PullLook>;
 
 export const Published = obj({ number: int(), opened: bool() });
@@ -103,7 +110,7 @@ export type Merged = Static<typeof Merged>;
 
 /** A session's worktree, for whoever may choose where the session works. */
 export const Worktree = worktreesPlugin.remote("worktree", {
-	version: 2,
+	version: 3,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),

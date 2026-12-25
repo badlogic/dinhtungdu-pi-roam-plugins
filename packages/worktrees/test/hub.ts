@@ -9,6 +9,15 @@ export type Kept = {
 	signedIn: boolean;
 	/** The status and conclusion of its one check. */
 	check: "failed" | "running" | "passed";
+	/** Its checks instead of that one and the preview that always passed. */
+	checks?: { name: string; state: "failed" | "running" | "passed" }[] | null;
+	/** What every call ends in, for an error of GitHub's or the network's. */
+	broken?: string;
+	/** How long each answer takes, in ms. */
+	slow?: number;
+	draft?: boolean;
+	/** GitHub's `reviewDecision`; its default goes by `status`. */
+	review?: string | null;
 	/** GitHub's `mergeStateStatus`. */
 	status: string;
 	way: "MERGE" | "SQUASH" | "REBASE";

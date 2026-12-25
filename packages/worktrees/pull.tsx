@@ -1,31 +1,28 @@
-// A worktree's pull request in its sheet: how it stands on GitHub, what to do next with it, and the row that says how
-// a project's finished work goes out.
-import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+// A worktree's pull request in its sheet: how it stands on GitHub, seen at a glance, and what to do next with it.
 import {
 	ArrowUpwardIcon,
-	CheckIcon,
+	CloseIcon,
 	ErrorIcon,
-	ErrorLine,
 	ForumIcon,
 	type Held,
 	HistoryIcon,
-	LinkIcon,
 	OpenInNewIcon,
-	PickRow,
 	RowNote,
 	TaskAltIcon,
 	useAction,
-	useHeld,
 	useMessages,
 	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, useEffect, useEffectEvent, useState } from "react";
-import { type Pull, type PullLook, Start, type Worktree } from "./contract.ts";
+import type { Pull, PullLook, Worktree } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./sheet.module.css";
 
 /** How often GitHub is asked again while it has something running. */
 const AGAIN = 20_000;
+/** As many failed checks are named, and as many of those who wrote. */
+const CHECKS = 3;
+const PEOPLE = 2;
 
 const failed = ({ checks }: Pull) => checks.filter(({ state }) => state === "failed");
 const running = ({ checks }: Pull) => checks.filter(({ state }) => state === "running");
@@ -34,10 +31,12 @@ const running = ({ checks }: Pull) => checks.filter(({ state }) => state === "ru
 export function usePull(tree: Held<typeof Worktree, readonly []>["plain"], on: boolean) {
 	const [seen, setSeen] = useState<PullLook>();
 	const asking = useAction(tree);
-	const again = useEffectEvent(async () => {
+	const ask = async () => {
 		const done = await asking.overlap((ctx) => tree.pull({}, ctx));
 		if (done.kind === "done") setSeen(done.value);
-	});
+		return done.kind === "done";
+	};
+	const again = useEffectEvent(ask);
 	useEffect(() => {
 		if (on) void again();
 	}, [on]);
@@ -51,18 +50,49 @@ export function usePull(tree: Held<typeof Worktree, readonly []>["plain"], on: b
 	return {
 		seen: on ? seen : undefined,
 		error: on ? asking.error : undefined,
-		/** After something was done with it: what was seen holds no more. */
+		pending: asking.pending,
+		/** After something was done with it: what was seen stays until the answer, and goes without one. */
 		refresh: async () => {
-			setSeen(undefined);
-			await again();
+			if (!(await ask())) setSeen(undefined);
 		},
 	};
 }
 
-type Line = { readonly Icon: ComponentType; readonly says: string };
+/** Its colour: it is well, it is broken, it waits on the person; none while it is with others. */
+type Mood = "well" | "broken" | "waits" | "";
+type Standing = { readonly mood: Mood; readonly Icon: ComponentType; readonly says: string };
 
-/** How the request stands, one thing a line, its name first and pressed to see it on GitHub. */
-export function PullLines({
+/** The one thing that counts most about how the request stands. */
+function useStanding(pull: Pull, unsent: number, base: string): Standing {
+	const { t } = useMessages(messages);
+	const [broken, going] = [failed(pull).length, running(pull).length];
+	if (pull.state === "merged") return { mood: "well", Icon: TaskAltIcon, says: t("merged") };
+	if (pull.state === "closed") return { mood: "", Icon: CloseIcon, says: t("closed") };
+	// What GitHub says of it is about older work.
+	if (unsent > 0) return { mood: "", Icon: ArrowUpwardIcon, says: t("unsent", unsent) };
+	if (broken > 0)
+		return { mood: "broken", Icon: ErrorIcon, says: t("checksFailed", broken, failed(pull)[0]?.name ?? "") };
+	if (pull.holds === "conflict") return { mood: "waits", Icon: WarningIcon, says: t("conflicts", base) };
+	if (pull.holds === "changes") return { mood: "waits", Icon: WarningIcon, says: t("changes") };
+	if (pull.holds === "draft") return { mood: "waits", Icon: WarningIcon, says: t("draft") };
+	if (pull.holds === "behind") return { mood: "waits", Icon: WarningIcon, says: t("behindBase", base) };
+	if (going > 0) return { mood: "", Icon: HistoryIcon, says: t("checksRunning", going, pull.checks.length) };
+	if (pull.holds === "blocked") return { mood: "waits", Icon: WarningIcon, says: t("blocked") };
+	if (pull.holds !== "") return { mood: "", Icon: HistoryIcon, says: t(pull.holds) };
+	return { mood: "well", Icon: TaskAltIcon, says: t("ready", pull.checks.length) };
+}
+
+/** Keeps a sign's room, so that the words under others' stand in line with them. */
+const NoSign = () => <svg aria-hidden="true" />;
+
+/** The first of `all`, and how many are left; never "1 more", which takes the room of the one it is. */
+function fewOf<T>(all: readonly T[], most: number): { readonly some: readonly T[]; readonly more: number } {
+	const some = all.length <= most ? all : all.slice(0, most - 1);
+	return { some, more: all.length - some.length };
+}
+
+/** The request as one row, pressed to see it on GitHub; under it what failed and what was written. */
+export function PullRow({
 	pull,
 	unsent,
 	base,
@@ -72,59 +102,55 @@ export function PullLines({
 	readonly base: string;
 }) {
 	const { t } = useMessages(messages);
-	const lines: Line[] = [];
-	if (pull.state === "merged") lines.push({ Icon: TaskAltIcon, says: t("pullMerged") });
-	if (pull.state === "closed") lines.push({ Icon: WarningIcon, says: t("pullClosed") });
-	if (pull.state === "open") {
-		const [broken, going] = [failed(pull), running(pull)];
-		const names = broken.map(({ name }) => name).join(", ");
-		if (unsent > 0) lines.push({ Icon: ArrowUpwardIcon, says: t("unsent", unsent, pull.number) });
-		if (broken.length > 0) lines.push({ Icon: ErrorIcon, says: t("checksFailed", broken.length, names) });
-		if (going.length > 0)
-			lines.push({ Icon: HistoryIcon, says: t("checksRunning", going.length, pull.checks.length) });
-		else if (broken.length === 0 && pull.checks.length > 0)
-			lines.push({ Icon: CheckIcon, says: t("checksPassed", pull.checks.length) });
-		if (pull.comments.length > 0) {
-			const who = [...new Set(pull.comments.map(({ by }) => by))].join(", ");
-			lines.push({ Icon: ForumIcon, says: t("comments", pull.comments.length, who) });
-		}
-		const held =
-			pull.holds === ""
-				? undefined
-				: pull.holds === "conflict"
-					? t("conflicts", base)
-					: pull.holds === "behind"
-						? t("behindBase", base)
-						: t(pull.holds);
-		if (held !== undefined) lines.push({ Icon: pull.holds === "unknown" ? HistoryIcon : WarningIcon, says: held });
-	}
+	const { mood, Icon, says } = useStanding(pull, unsent, base);
+	// One is named in the line above.
+	const broken = mood === "broken" && failed(pull).length > 1 ? fewOf(failed(pull), CHECKS) : undefined;
+	const people = fewOf([...new Set(pull.comments.map(({ by }) => by))], PEOPLE);
+	const who = `${people.some.join(", ")}${people.more === 0 ? "" : ` ${t("andMore", people.more)}`}`;
+	const [comment] = pull.comments;
 	return (
 		<>
-			<RowNote Icon={LinkIcon}>
+			<RowNote data={{ "data-tung-worktree-mood": mood }} end={<OpenInNewIcon />} Icon={Icon}>
 				<a
-					className={styles.link}
+					className={styles.pull}
 					data-tung-worktree-pull={pull.state}
 					href={pull.url}
 					rel="noopener noreferrer"
 					target="_blank"
 				>
-					{t("pullNamed", pull.number, pull.title)} <OpenInNewIcon />
+					<span className={styles.pullTitle}>{pull.title}</span>
+					<span className={styles.pullStands}>{t("numbered", pull.number, says)}</span>
 				</a>
 			</RowNote>
-			{lines.map(({ Icon, says }) => (
-				<RowNote Icon={Icon} key={says}>
-					{says}
+			{broken === undefined ? null : (
+				<RowNote Icon={NoSign}>
+					<span className={styles.names}>
+						{broken.some.map(({ name, url }) => (
+							<span key={`${name} ${url}`}>{name}</span>
+						))}
+						{broken.more === 0 ? null : <span>{t("andMore", broken.more)}</span>}
+					</span>
 				</RowNote>
-			))}
+			)}
+			{pull.state !== "open" || comment === undefined ? null : (
+				<RowNote Icon={ForumIcon}>
+					<span className={styles.few}>
+						{pull.comments.length === 1
+							? t("comment", comment.by, comment.says.trim().replace(/\s+/g, " "))
+							: t("comments", pull.comments.length, who)}
+					</span>
+				</RowNote>
+			)}
 		</>
 	);
 }
 
 /** Something to do with a request. */
-export type Step = "open" | "more" | "update" | "checks" | "comments" | "merge";
+export type Step = "open" | "more" | "update" | "resolve" | "checks" | "comments" | "merge";
 
 /** What there is to do with it, the best first; `ahead`: the commits the base lacks. */
-export function stepsOf({ pull, unsent }: PullLook, ahead: number): Step[] {
+export function stepsOf({ pull, unsent, lacks }: PullLook, ahead: number): Step[] {
+	if (lacks !== "") return [];
 	if (pull === null || pull.state === "closed") return ahead > 0 ? ["open"] : [];
 	// Merged as one commit, the worktree's own still count as new until it is brought up to date.
 	if (pull.state === "merged") return unsent > 0 ? ["open"] : ahead > 0 ? ["update"] : [];
@@ -132,7 +158,8 @@ export function stepsOf({ pull, unsent }: PullLook, ahead: number): Step[] {
 	if (unsent > 0) return ["more", ...comments];
 	const merge: Step[] = pull.holds === "" ? ["merge"] : [];
 	if (failed(pull).length > 0) return ["checks", ...comments, ...merge];
-	if (pull.holds === "conflict" || pull.holds === "behind") return ["update", ...comments];
+	if (pull.holds === "conflict") return ["resolve", ...comments];
+	if (pull.holds === "behind") return ["update", ...comments];
 	return [...comments, ...merge];
 }
 
@@ -143,14 +170,14 @@ export const waits = (step: Step | undefined, pull: Pull | null): boolean =>
 /** What a step is called. */
 export function useStepName(pull: Pull | null, base: string): (step: Step) => string {
 	const { t } = useMessages(messages);
-	const n = pull?.number ?? 0;
 	return (step) => {
 		if (step === "open" || pull === null) return t("open");
-		if (step === "more") return t("more", n);
+		if (step === "more") return t("more", pull.number);
 		if (step === "update") return t("update", base);
-		if (step === "checks") return t("sendChecks");
+		if (step === "resolve") return t("resolve");
+		if (step === "checks") return t("sendChecks", failed(pull).length);
 		if (step === "comments") return t("sendComments", pull.comments.length);
-		return t(failed(pull).length + running(pull).length > 0 ? "mergeAnyway" : "mergePull", n);
+		return failed(pull).length + running(pull).length > 0 ? t("mergeAnyway") : t("merge", base);
 	};
 }
 
@@ -165,40 +192,3 @@ export const writtenOf = ({ comments }: Pull): string =>
 	comments
 		.map(({ by, at, says }) => `${by}${at === "" ? "" : `, on \`${at}\``}:\n${says.trim().replace(/^/gm, "> ")}`)
 		.join("\n\n");
-
-const PULLS = ["pulls"] as const;
-
-/** Whether the project's finished work is pushed or proposed, for whoever may start sessions there. */
-export function GoesRow({
-	place,
-	base,
-	again,
-}: {
-	readonly place: WorkspaceId;
-	readonly base: string;
-	readonly again: () => Promise<void>;
-}) {
-	const { t } = useMessages(messages);
-	const hold = useHeld(Start, { workspace: place }, PULLS);
-	const start = hold.kind === "ready" ? hold.held.plain : undefined;
-	const action = useAction(start);
-	if (hold.kind !== "ready" || start === undefined) return null;
-	return (
-		<>
-			<PickRow
-				data={{ "data-tung-worktree-goes": hold.held.data.pulls === true ? "pull" : "main" }}
-				label={t("goes")}
-				onPick={async (way) => {
-					const done = await action.run((ctx) => start.go({ pulls: way === "pull" }, ctx));
-					if (done.kind === "done") await again();
-				}}
-				options={[
-					{ value: "main", label: t("goesMain", base) },
-					{ value: "pull", label: t("goesPull") },
-				]}
-				value={hold.held.data.pulls === true ? "pull" : "main"}
-			/>
-			<ErrorLine text={action.error} />
-		</>
-	);
-}

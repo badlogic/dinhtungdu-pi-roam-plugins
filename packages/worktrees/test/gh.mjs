@@ -20,9 +20,11 @@ const headOf = (pull) => pull.head ?? git("rev-parse", `refs/heads/${pull.branch
 
 // Several of us run at once: added to, never written anew.
 appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`);
+if (kept.slow) await new Promise((resolve) => setTimeout(resolve, kept.slow));
 const what = args.slice(0, 2).join(" ");
 if (what === "auth status") fail(`You are not logged into any accounts on ${option("--hostname")}`);
 if (!kept.signedIn) fail("To get started with GitHub CLI, please run:  gh auth login", 4);
+if (kept.broken) fail(kept.broken);
 if (args[0] !== "api" && ![option("--repo"), args[2]].includes("github.com/ann/shop")) fail("Could not resolve");
 
 if (what === "pr list")
@@ -39,12 +41,19 @@ else if (what === "pr view") {
 		title: pull.title,
 		url: `https://github.com/ann/shop/pull/${pull.number}`,
 		state: pull.state,
-		isDraft: false,
+		isDraft: kept.draft === true,
 		mergeable: kept.status === "DIRTY" ? "CONFLICTING" : "MERGEABLE",
 		mergeStateStatus: kept.status,
-		reviewDecision: kept.status === "BLOCKED" ? "REVIEW_REQUIRED" : "",
+		reviewDecision: kept.review ?? (kept.status === "BLOCKED" ? "REVIEW_REQUIRED" : ""),
 		headRefOid: headOf(pull),
-		statusCheckRollup: [
+		statusCheckRollup: kept.checks?.map(({ name, state }) => ({
+			__typename: "CheckRun",
+			workflowName: "CI",
+			name,
+			status: state === "running" ? "IN_PROGRESS" : "COMPLETED",
+			conclusion: { failed: "FAILURE", passed: "SUCCESS", running: "" }[state],
+			detailsUrl: "https://github.com/ann/shop/actions/runs/7/job/8",
+		})) ?? [
 			{
 				__typename: "CheckRun",
 				workflowName: "CI",
