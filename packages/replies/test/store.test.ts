@@ -1,4 +1,5 @@
-// What older versions kept is still read: version 1 held the replies alone, version 2 also the words and `point`.
+// What older versions kept is still read: version 1 held the replies alone, version 2 also the words and `point`,
+// version 3 not which answer's own next steps they were.
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,10 +34,15 @@ const [full, empty] = ["1", "2"] as ConversationKey[] as [ConversationKey, Conve
 const replies = ["Commit it"];
 const V1 = obj({ answer: int(), replies: arr(str()) });
 const V2 = obj({ answer: int(), replies: arr(str()), key: nullable(str()), point: bool() });
+const V3 = obj({ answer: int(), replies: arr(str()), key: nullable(str()) });
 
 it("reads the replies version 1 kept", () => reads(1, V1, { answer: 7, replies }, null));
 it("reads the replies version 2 kept", () =>
 	reads(2, V2, { answer: 7, replies, key: "Shall I commit it?", point: false }, "Shall I commit it?"));
+it("reads the replies version 3 kept", () =>
+	reads(3, V3, { answer: 7, replies, key: "Shall I commit it?" }, "Shall I commit it?"));
+it("takes replies without marked words for the answer's own steps, as only those came so", () =>
+	reads(3, V3, { answer: 7, replies, key: null }, null));
 
 /** A store that `version` wrote with `suggested` in it opens with that answer's replies and `key`. */
 async function reads<T>(version: number, schema: Schema<T>, suggested: T, key: string | null) {
@@ -80,8 +86,11 @@ async function reads<T>(version: number, schema: Schema<T>, suggested: T, key: s
 		defineFacet((host) => serveStore(host)),
 		async (host) => {
 			const store = await host.get(Store, {}, context);
-			assert.deepEqual(await store.kept.get(full, context), { suggested: { answer: 7, replies, key } });
-			assert.deepEqual(await store.kept.get(empty, context), { suggested: null });
+			assert.deepEqual(await store.kept.get(full, context), {
+				suggested: { answer: 7, replies, key },
+				stepsOf: key === null ? 7 : null,
+			});
+			assert.deepEqual(await store.kept.get(empty, context), { suggested: null, stepsOf: null });
 		},
 	);
 }
