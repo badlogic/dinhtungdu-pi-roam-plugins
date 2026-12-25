@@ -210,6 +210,13 @@ const made = await server.host.root(async (ctx) => {
 		pi,
 	};
 }, context);
+// Stopped by its id it takes its browser, its server and its folder along: a browser left standing keeps its memory.
+for (const signal of ["SIGTERM", "SIGINT"] as const)
+	process.once(signal, async () => {
+		await page.close(context).catch(() => undefined);
+		await rm(join(FOLDER, ".."), { recursive: true, force: true });
+		process.exit(0);
+	});
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const orders: Record<string, (arg: string) => Promise<unknown>> = {
 	open: async (path) => {
