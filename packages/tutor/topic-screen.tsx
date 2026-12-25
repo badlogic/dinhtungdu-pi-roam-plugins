@@ -1,7 +1,7 @@
 // A topic: its ring, Begin or Continue, each skill with its level and next review, and the latest
 // graded answers. The tutor's notes to itself (`topic.notes`) are its memory, not for the learner: they don't show.
 import { Heading, Text } from "@earendil-works/elanor-react";
-import { type ThingViewProps, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { ChevronRightIcon, type ThingViewProps, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { Answer, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { NoteLine } from "./note-line.tsx";
@@ -27,7 +27,7 @@ export function TopicScreen({ held, thing, workspace }: ThingViewProps<typeof To
 			<div className={styles.top}>
 				<Ring topic={topic} />
 				<div className={styles.about}>
-					<Heading level={1} size={4}>
+					<Heading level={1} size={2}>
 						{name}
 					</Heading>
 					<span className={styles.quiet}>{t(`stage_${stage}`)}</span>
@@ -62,6 +62,7 @@ function AnswerRow({ answer }: { readonly answer: Answer }) {
 		<li>
 			<details className={styles.answer}>
 				<summary>
+					<ChevronRightIcon className={styles.turn} />
 					<span className={styles.quiet}>
 						{t(`grade_${answer.grade}`)} · {answer.skill}
 						{answer.from !== answer.to && ` · ${t("moved", answer.from, answer.to)}`}

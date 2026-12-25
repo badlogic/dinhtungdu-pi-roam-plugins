@@ -20,7 +20,7 @@ export function TutorBar({
 	const links = useLinks();
 	return (
 		<nav className={styles.bar} data-tutor-bar>
-			<ButtonLink hierarchy="tertiary" href={homePath([], TutorApp)}>
+			<ButtonLink className={styles.back} hierarchy="tertiary" href={homePath([], TutorApp)}>
 				<ChevronLeftIcon />
 				{t("toTopics")}
 			</ButtonLink>

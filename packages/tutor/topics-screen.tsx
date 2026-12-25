@@ -1,5 +1,5 @@
-// A tutor workspace's topics as cards, and the sheet that adds one.
-import { Button, Heading, Input, Link, Text, TextArea } from "@earendil-works/elanor-react";
+// A tutor workspace's topics, a row each, and the sheet that adds one.
+import { Button, Heading, Input, Text, TextArea } from "@earendil-works/elanor-react";
 import { compareNames, mayMake, type ThingListRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type TopicId, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
-import { dueSkills, stageOf } from "./rules.ts";
+import { dueSkills, progressOf, stageOf } from "./rules.ts";
 import { StudyButton } from "./study-button.tsx";
 import styles from "./tutor.module.css";
 
@@ -50,45 +50,59 @@ export function TopicsScreen({ workspace }: Pick<WorkspaceViewProps, "workspace"
 			) : rows.length === 0 ? (
 				<Text>{t("noTopics")}</Text>
 			) : (
-				<div className={styles.cards}>
+				<ul className={styles.rows}>
 					{rows.map((row) => (
-						<TopicCard key={row.thing} row={row} workspace={workspace} />
+						<TopicRow key={row.thing} row={row} workspace={workspace} />
 					))}
-				</div>
+				</ul>
 			)}
 		</div>
 	);
 }
 
-function TopicCard({ row, workspace }: { readonly row: ThingListRow; readonly workspace: WorkspaceId }) {
+/** One topic: the row opens its page, the button at its end goes straight on with it. */
+function TopicRow({ row, workspace }: { readonly row: ThingListRow; readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	// The list asked for topics only.
 	const hold = useThing(TopicKind, workspace, row.thing as TopicId, TOPIC);
 	const href = links.href({ kind: "thing", workspace, thing: row.thing });
-	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	if (hold.kind !== "ready") return <div className={styles.card}>{row.name}</div>;
+	if (hold.kind === "failed")
+		return (
+			<li>
+				<ErrorLine text={hold.error} />
+			</li>
+		);
+	if (hold.kind !== "ready") return <li className={styles.row}>{row.name}</li>;
 	const { topic } = hold.held.data;
 	const { learn } = hold.held.can;
 	const due = dueSkills(topic, Date.now()).length;
 	const stage = stageOf(topic);
 	return (
-		<article className={styles.card} data-tutor-topic={row.thing}>
-			<Ring topic={topic} />
-			<div className={styles.about}>
-				<Heading level={2} size={5}>
-					<Link href={href}>{row.name}</Link>
-				</Heading>
+		<li className={styles.row} data-tutor-topic={row.thing}>
+			<Ring small topic={topic} />
+			<div className={styles.words}>
+				<a className={styles.name} href={href}>
+					{row.name}
+				</a>
 				<span className={styles.quiet}>
 					{t(`stage_${stage}`)}
-					{topic.skills.length > 0 && ` · ${t("skills", topic.skills.length)}`}
+					{topic.skills.length > 0 && ` · ${progressOf(topic)}%`}
+					{due > 0 ? ` · ${t("due", due)}` : topic.skills.length > 0 && ` · ${t("skills", topic.skills.length)}`}
 				</span>
-				{due > 0 && <span className={styles.due}>{t("due", due)}</span>}
-				{learn !== undefined && (
-					<StudyButton fresh={stage === "new"} learn={learn} topic={row.thing as TopicId} workspace={workspace} />
-				)}
 			</div>
-		</article>
+			{learn !== undefined && (
+				<div className={styles.act}>
+					<StudyButton
+						fresh={stage === "new"}
+						learn={learn}
+						quiet
+						topic={row.thing as TopicId}
+						workspace={workspace}
+					/>
+				</div>
+			)}
+		</li>
 	);
 }
 

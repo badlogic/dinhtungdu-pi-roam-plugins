@@ -10,3 +10,4 @@
 - The tutor is told once how to teach, not twice, and your phone hears nothing of the note's keeper being done.
 - The tutor teaches by experiments you predict, for a project of yours, and the note keeps your own words.
 - The app's name stands where every app's does, and its topics in the column of the other pages.
+- Topics are rows as in every other list: how far you are, what is due, and Continue at the end. A press on the row opens the topic.

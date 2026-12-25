@@ -1,4 +1,5 @@
-// A topic's skills as a ring: a sector per skill, a band per level from the inside out, the target as a dashed circle.
+// A topic's skills as a ring: a sector per skill, a band per level from the inside out, the target as a dashed circle. Small,
+// in a list's row, it is the bands alone: the words beside it say the rest.
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { Topic } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -10,14 +11,19 @@ const INNER = 20;
 const BAND = 6;
 const GAP = 0.6;
 
-export function Ring({ topic }: { readonly topic: Topic }) {
+export function Ring({ topic, small = false }: { readonly topic: Topic; readonly small?: boolean }) {
 	const { t } = useMessages(messages);
 	const percent = progressOf(topic);
 	// Before the skills are planned, one empty sector stands for them.
 	const levels = topic.skills.length === 0 ? [0] : topic.skills.map((skill) => skill.level);
 	const names = topic.skills.map((skill) => skill.name);
 	return (
-		<svg aria-label={t("ring", percent)} className={styles.ring} role="img" viewBox="-52 -52 104 104">
+		<svg
+			aria-label={t("ring", percent)}
+			className={small ? styles.sign : styles.ring}
+			role="img"
+			viewBox="-52 -52 104 104"
+		>
 			{levels.map((level, sector) =>
 				LEVELS.map((band) => (
 					<path
@@ -27,10 +33,14 @@ export function Ring({ topic }: { readonly topic: Topic }) {
 					/>
 				)),
 			)}
-			<circle className={styles.target} r={INNER + topic.target * BAND - GAP / 2} />
-			<text className={styles.percent} dominantBaseline="central" textAnchor="middle">
-				{`${percent}%`}
-			</text>
+			{small ? null : (
+				<>
+					<circle className={styles.target} r={INNER + topic.target * BAND - GAP / 2} />
+					<text className={styles.percent} dominantBaseline="central" textAnchor="middle">
+						{`${percent}%`}
+					</text>
+				</>
+			)}
 		</svg>
 	);
 }
