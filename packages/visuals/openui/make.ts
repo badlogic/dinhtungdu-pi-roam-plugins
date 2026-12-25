@@ -10,6 +10,12 @@ import { chatLibrary } from "./chat.ts";
 
 const here = (name: string) => new URL(name, import.meta.url);
 
+/** Pi's own parts are the page's, as its React is. */
+const pageParts: Plugin = {
+	name: "page-parts",
+	setup: ({ onResolve }) => onResolve({ filter: /^@earendil-works\// }, ({ path }) => ({ path, external: true })),
+};
+
 /** The page's React for the packages that `require` it, which a module can't. */
 const pageReact: Plugin = {
 	name: "page-react",
@@ -38,7 +44,7 @@ const { metafile } = await build({
 	charset: "utf8",
 	legalComments: "none",
 	define: { "process.env.NODE_ENV": '"production"', "import.meta.env": '{"MODE":"production"}' },
-	plugins: [pageReact],
+	plugins: [pageParts, pageReact],
 	banner: { js: "/* OpenUI (MIT, Thesys Inc.) and what it uses, bundled by make.ts: see ../THIRD_PARTY.md. */" },
 });
 

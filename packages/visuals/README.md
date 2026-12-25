@@ -34,8 +34,13 @@ Pi gives a plugin no part inside an answer. The page finds the answers' code blo
 (`places.ts`) and draws each inside its own block, so nothing in Pi is replaced: with the plugin off, the block is there
 as code. A change in how Pi marks its answers would do the same.
 
-The library itself is in `openui/`: `make.ts` bundles all of it into `library.js` and `library.css`, with Pi's colours and
-type (`theme.ts`), so installing the plugin installs no packages. To take a newer OpenUI, change its version in
+A drawing looks as if Pi had drawn it, with whatever theme is on. `theme.ts` gives OpenUI Pi's tokens: colours, type,
+corners, edges. `parts.module.css` has what no token says, each measure one of Elanor's. The button is Pi's own
+(`openui/button.ts`), since a theme such as [`tung.studio`](../studio) draws buttons by what they are. After a change here,
+look at every part, light and dark: `VISUALS_SHOTS=<folder>`, and once more with `VISUALS_BESIDE=studio`.
+
+The library itself is in `openui/`: `make.ts` bundles all of it into `library.js` and `library.css`, with that
+theme, so installing the plugin installs no packages. To take a newer OpenUI, change its version in
 `package.json`, install, and run `npm run openui`.
 
 An answer is drawn as fast as the model writes it, so what it writes is kept short: `openui/short.ts` adds parts that draw

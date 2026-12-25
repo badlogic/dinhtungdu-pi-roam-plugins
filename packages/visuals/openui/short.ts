@@ -3,6 +3,7 @@
 import { type ComponentRenderProps, defineComponent } from "@openuidev/react-lang";
 import { createContext, createElement, use } from "react";
 import { z } from "zod/v4";
+import { Button } from "./button.ts";
 
 type Props = Record<string, unknown>;
 type Node = { readonly props: Props };
@@ -187,6 +188,7 @@ const everywhere = ["Card.children", "TabItem.content", "SectionItem.content"];
 
 export const SHORT = {
 	components: {
+		override: [Button],
 		// Pi's page shows no pictures from the web.
 		remove: [
 			"Image",

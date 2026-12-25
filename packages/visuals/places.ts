@@ -80,6 +80,8 @@ export function usePlaces(): readonly Place[] {
 				if (host === undefined) {
 					host = document.createElement("div");
 					host.dataset.tungVisualHost = "";
+					// Elanor's word for where running text ends: its room between paragraphs stays out of the parts.
+					host.dataset.textContext = "ui";
 					block.append(host);
 				}
 				block.dataset.tungVisual = "drawn";

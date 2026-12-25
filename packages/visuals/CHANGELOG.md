@@ -14,3 +14,5 @@
 - What the agent is told is one page, a quarter of what it was.
 - A choice made stands alone, and can be made again.
 - Next steps go above the message box where Replies is on.
+- Every part looks like Pi's own, with Studio or without: buttons, fields, ticks, cards, tables, notices, code and charts, by Pi's tokens. On a phone a control is 36 high and answers a finger over 44.
+- Long words in a fact go on to the next line instead of being cut.
