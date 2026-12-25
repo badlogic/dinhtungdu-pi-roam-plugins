@@ -3,10 +3,14 @@
 // takes the microphone away (a call, another app), it is asked for again as the page is looked at, and goes on as the
 // next part of the same recording.
 import { PAGE_SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
-import { type Left, PATH, type Written } from "./route.ts";
+import { type Left, PATH, type Ready, type Written } from "./route.ts";
 
 /** Every so often a piece goes out. */
 const PIECE_MS = 3000;
+/** A microphone that something else has is asked for again so often, while the page is looked at. */
+const AGAIN_MS = 3000;
+/** Quieter than this nobody speaks: the hiss of a microphone alone. */
+const HISS = 0.06;
 /** Speech needs no more, and a phone's connection may be thin. */
 const BITS = 32_000;
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm"];
@@ -18,8 +22,11 @@ export type State =
 	| { readonly kind: "recording"; readonly quiet: boolean }
 	/** Said before and never written down, waiting for a word on it. */
 	| { readonly kind: "left"; readonly seconds: number }
+	/** Not wanted, and still there for as long as a person may think again. */
+	| { readonly kind: "discarded" }
 	| { readonly kind: "writing" }
-	| { readonly kind: "failed"; readonly why: Trouble }
+	/** `kept`: what was said is there for another try. `missing`: what isn't installed. */
+	| { readonly kind: "failed"; readonly why: Trouble; readonly kept: boolean; readonly missing?: string }
 	| { readonly kind: "over" };
 
 type Piece = { readonly part: number; readonly n: number; readonly sound: Blob };
@@ -53,6 +60,8 @@ export class Recording {
 	/** Time heard before now, and since when it is heard. */
 	#before = 0;
 	#since: number | undefined;
+	#asks = false;
+	#voice = false;
 
 	constructor(place: string, id: string = crypto.randomUUID()) {
 		this.place = place;
@@ -65,6 +74,7 @@ export class Recording {
 		const left = answer?.ok ? ((await answer.json()) as Left) : null;
 		if (left === null) return undefined;
 		const recording = new Recording(place, left.id);
+		recording.#before = left.seconds * 1000;
 		recording.#state = { kind: "left", seconds: left.seconds };
 		return recording;
 	}
@@ -79,6 +89,11 @@ export class Recording {
 		return (this.#before + (this.#since === undefined ? 0 : Date.now() - this.#since)) / 1000;
 	}
 
+	/** Whether anybody was heard yet; a locked phone may not let it be known, which counts as heard. */
+	get voice(): boolean {
+		return this.#voice || this.#sound?.state !== "running";
+	}
+
 	/** How loud it is now, 0 to 1. */
 	get level(): number {
 		if (this.#ear === undefined || this.#since === undefined) return 0;
@@ -86,13 +101,28 @@ export class Recording {
 		let sum = 0;
 		for (const sample of this.#samples) sum += sample * sample;
 		// A quiet voice is seen as well as a loud one.
-		return Math.min(1, Math.sqrt(Math.sqrt(sum / this.#samples.length)) * 1.6);
+		const level = Math.min(1, Math.sqrt(Math.sqrt(sum / this.#samples.length)) * 1.6);
+		if (level > HISS) this.#voice = true;
+		return level;
 	}
 
 	async start(): Promise<void> {
-		if (navigator.mediaDevices === undefined) return this.#set({ kind: "failed", why: "insecure" });
+		if (navigator.mediaDevices === undefined) return this.#fail("insecure");
 		document.addEventListener("visibilitychange", this.#looked);
+		void this.#ready();
 		await this.#listen();
+	}
+
+	/** Told before anybody speaks for nothing. An answer that doesn't come stops nobody. */
+	async #ready(): Promise<void> {
+		const answer = await ask("/ready");
+		const missing = answer?.ok ? ((await answer.json()) as Ready).missing : null;
+		if (missing === null || (this.#state.kind !== "asking" && this.#state.kind !== "recording")) return;
+		this.#fail("setup", missing);
+		await this.#hush();
+		this.#waiting.length = 0;
+		await this.#sending;
+		void this.#forget();
 	}
 
 	/** Stops and has it written down. */
@@ -101,13 +131,13 @@ export class Recording {
 		this.#set({ kind: "writing" });
 		await this.#send();
 		// Not taken: it is kept here for another try.
-		if (this.#waiting.length > 0) this.#set({ kind: "failed", why: "broken" });
+		if (this.#state.kind === "writing" && this.#waiting.length > 0) this.#fail("broken");
 		for (;;) {
 			if (this.#state.kind !== "writing") return undefined;
 			const answer = await ask(`/${this.#id}`, { method: "POST" });
 			if (this.#state.kind !== "writing") return undefined;
 			if (refused(answer)) {
-				this.#set({ kind: "failed", why: "broken" });
+				this.#fail("broken");
 				return undefined;
 			}
 			if (answer?.ok !== true) {
@@ -117,14 +147,27 @@ export class Recording {
 			const written = (await answer.json()) as Written;
 			if (written.kind === "written") return written.text;
 			if (written.kind === "failed") {
-				this.#set({ kind: "failed", why: written.why });
+				this.#fail(written.why, written.why === "setup" ? written.missing : undefined);
 				return undefined;
 			}
 		}
 	}
 
+	/** Stops, and nobody wants it: all of it is still there until `drop`. */
+	async discard(): Promise<void> {
+		this.#set({ kind: "discarded" });
+		await this.#hush();
+		await this.#send();
+	}
+
+	/** It waits for a word on it, as if the person came back to it. */
+	keep(): void {
+		this.#set({ kind: "left", seconds: this.seconds });
+	}
+
 	/** Its words are where they belong, or nobody wants them. */
 	drop(): void {
+		if (this.#state.kind === "over") return;
 		void this.#hush();
 		this.#waiting.length = 0;
 		this.#set({ kind: "over" });
@@ -134,12 +177,20 @@ export class Recording {
 
 	/** Nobody sees it any more: no microphone stays on behind a person's back. What was said is found again later. */
 	async leave(): Promise<void> {
+		// What went wrong is no news any more.
+		if (this.#state.kind === "failed") return this.#state.kept ? this.keep() : this.drop();
 		if (this.#state.kind !== "recording" && this.#state.kind !== "asking") return;
 		await this.#hush();
 		// One that never heard anything has nothing to say.
 		if (this.#part < 0) return this.drop();
-		this.#set({ kind: "left", seconds: this.seconds });
+		this.keep();
 		await this.#send();
+	}
+
+	#fail(why: Trouble, missing?: string): void {
+		// Told before it began, or found nowhere: there is nothing to try again with.
+		const kept = this.#state.kind === "writing" && why !== "gone";
+		this.#set({ kind: "failed", why, kept, ...(missing === undefined ? {} : { missing }) });
 	}
 
 	async #forget(): Promise<void> {
@@ -151,6 +202,14 @@ export class Recording {
 	}
 
 	async #listen(): Promise<void> {
+		if (this.#asks) return;
+		this.#asks = true;
+		await this.#open().finally(() => {
+			this.#asks = false;
+		});
+	}
+
+	async #open(): Promise<void> {
 		session("play-and-record");
 		let stream: MediaStream;
 		try {
@@ -158,11 +217,16 @@ export class Recording {
 				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
 			});
 		} catch (error) {
-			// Heard something already: that is kept, and a press finishes it.
-			if (this.#part >= 0) return this.#set({ kind: "recording", quiet: true });
-			const why = (error as DOMException).name === "NotAllowedError" ? "blocked" : "noMicrophone";
+			const blocked = (error as DOMException).name === "NotAllowedError";
+			if (this.#state.kind !== "asking" && this.#state.kind !== "recording") return;
+			// Heard something already: that is kept, a press finishes it, and it goes on once the microphone is free.
+			// Not where a person said no: asked again, they would be asked again.
+			if (this.#part >= 0) {
+				if (!blocked) setTimeout(this.#looked, AGAIN_MS);
+				return this.#set({ kind: "recording", quiet: true });
+			}
 			this.#end();
-			return this.#set({ kind: "failed", why });
+			return this.#fail(blocked ? "blocked" : "noMicrophone");
 		}
 		if (this.#state.kind !== "asking" && this.#state.kind !== "recording") {
 			for (const track of stream.getTracks()) track.stop();

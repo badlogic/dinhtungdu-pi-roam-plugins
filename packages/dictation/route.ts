@@ -5,6 +5,7 @@
 //   POST   <path>/<id>                     it is all there: `Written`, waiting a while for it
 //   DELETE <path>/<id>                     the words are in the message, or nobody wants them
 //   GET    <path>?place=                   `Left`: what was said there and never written down
+//   GET    <path>/ready                    `Ready`: whether this machine can write down anything at all
 import { dictationPlugin } from "./plugin.ts";
 
 export const PATH = dictationPlugin.route("sound");
@@ -15,7 +16,10 @@ export const PIECE_MAX = 1024 * 1024;
 export type Written =
 	| { readonly kind: "working" }
 	| { readonly kind: "written"; readonly text: string }
-	/** `setup`: the machine can't write down what is said: something isn't installed. */
-	| { readonly kind: "failed"; readonly why: "setup" | "gone" | "broken" };
+	/** `missing`: what isn't installed, by the name a person installs it by. */
+	| { readonly kind: "failed"; readonly why: "setup"; readonly missing: string }
+	| { readonly kind: "failed"; readonly why: "gone" | "broken" };
+
+export type Ready = { readonly missing: string | null };
 
 export type Left = { readonly id: string; readonly seconds: number } | null;

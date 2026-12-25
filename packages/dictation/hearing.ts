@@ -20,8 +20,14 @@ const SURE = 0.8;
 
 type Out = { readonly out: string; readonly err: string };
 
-/** Something isn't installed. */
-export class SetupError extends Error {}
+/** Something isn't installed: `missing`, by the name a person installs it by. */
+export class SetupError extends Error {
+	readonly missing: string;
+	constructor(missing: string, message: string) {
+		super(message);
+		this.missing = missing;
+	}
+}
 
 type Tools = { readonly ffmpeg: string; readonly whisper: string; readonly speech: string; readonly voice: string };
 
@@ -32,6 +38,17 @@ export class Hearing {
 
 	constructor(env: ExecutionEnv) {
 		this.#env = env;
+	}
+
+	/** What isn't installed and has to be, if anything. */
+	async missing(context: Context): Promise<string | null> {
+		return this.#tools(context).then(
+			() => null,
+			(error) => {
+				if (error instanceof SetupError) return error.missing;
+				throw error;
+			},
+		);
 	}
 
 	/** The samples of the sound in file `from`, from `seconds` in. A recording still going on ends where it ends. */
@@ -85,19 +102,19 @@ export class Hearing {
 	}
 
 	async #tools(context: Context): Promise<Tools> {
-		const find = async (places: readonly string[], names: readonly string[]) => {
+		const find = async (missing: string, places: readonly string[], names: readonly string[]) => {
 			for (const name of names)
 				for (const place of places) {
 					const found = await this.#env.exists(`${place}/${name}`, context);
 					if (place !== "" && found.ok && found.value) return `${place}/${name}`;
 				}
-			throw new SetupError(`dictation: ${names.at(-1)} isn't in ${places.at(-1)}`);
+			throw new SetupError(missing, `dictation: ${names.at(-1)} isn't in ${places.at(-1)}`);
 		};
 		return {
-			ffmpeg: await find(PROGRAMS, ["ffmpeg"]),
-			whisper: await find(PROGRAMS, ["whisper-cli"]),
-			speech: await find([MODELS], SPEECH),
-			voice: await find([MODELS], [VOICE]),
+			ffmpeg: await find("ffmpeg", PROGRAMS, ["ffmpeg"]),
+			whisper: await find("whisper.cpp", PROGRAMS, ["whisper-cli"]),
+			speech: await find("whisper.cpp's model", [MODELS], SPEECH),
+			voice: await find("whisper.cpp's voice model", [MODELS], [VOICE]),
 		};
 	}
 

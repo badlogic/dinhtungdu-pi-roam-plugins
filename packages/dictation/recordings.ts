@@ -149,7 +149,11 @@ export class Recordings {
 				// Gone meanwhile: nobody wants it any more.
 				if (this.#jobs.get(folder) !== job) return;
 				if (!(error instanceof SetupError)) reportError("dictation: not written down", error, BACKGROUND_CONTEXT);
-				if (job.ended) job.result = { kind: "failed", why: error instanceof SetupError ? "setup" : "broken" };
+				if (!job.ended) return;
+				job.result =
+					error instanceof SetupError
+						? { kind: "failed", why: "setup", missing: error.missing }
+						: { kind: "failed", why: "broken" };
 			})
 			.finally(() => {
 				job.running = undefined;

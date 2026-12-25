@@ -1,7 +1,13 @@
 // The sound a page sends, for whoever is signed in, each person's their own.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Ctx, contribute, defineFacet, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT,
+	type Ctx,
+	contribute,
+	defineFacet,
+	type PiRoamPrincipal,
+} from "@earendil-works/pi-roam/v1";
 import { Http, type HttpRequest, type HttpResponse, NodeExecutionEnv } from "@earendil-works/pi-roam/v1/server";
 import { Hearing } from "./hearing.ts";
 import { dictationPlugin } from "./plugin.ts";
@@ -17,10 +23,8 @@ const DONE: HttpResponse = { kind: "json", value: {} };
 const BAD: HttpResponse = { kind: "error", status: 400 };
 
 export default defineFacet((host) => {
-	const recordings = new Recordings(
-		process.env.DICTATION_FOLDER ?? join(tmpdir(), "pi-dictation"),
-		new Hearing(new NodeExecutionEnv({ cwd: tmpdir() })),
-	);
+	const hearing = new Hearing(new NodeExecutionEnv({ cwd: tmpdir() }));
+	const recordings = new Recordings(process.env.DICTATION_FOLDER ?? join(tmpdir(), "pi-dictation"), hearing);
 	/** `run` for the person who asks; one recording's address is checked, as it names a folder. */
 	const forPerson =
 		(run: (person: string, request: HttpRequest) => Promise<HttpResponse>) =>
@@ -56,6 +60,12 @@ export default defineFacet((host) => {
 						await recordings.drop(person, params.id ?? "");
 						return DONE;
 					}),
+				},
+				[`GET ${PATH}/ready`]: {
+					handler: forPerson(async () => ({
+						kind: "json",
+						value: { missing: await hearing.missing(BACKGROUND_CONTEXT) },
+					})),
 				},
 				[`GET ${PATH}`]: {
 					handler: forPerson(async (person, { query }) => ({

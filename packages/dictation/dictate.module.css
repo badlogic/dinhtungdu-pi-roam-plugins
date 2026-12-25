@@ -16,6 +16,17 @@
 	gap: var(--semantic-dimension-space-gap-medium);
 }
 
+/* What went wrong is as long as it is: the row grows with its words, and the rest is out of it meanwhile. */
+:has(> * > .wrong) > :not(:has(> .wrong)) {
+	display: none;
+}
+
+.bar.wrong {
+	position: relative;
+	flex: 1;
+	min-block-size: 32px;
+}
+
 .bar > button {
 	flex: none;
 }
@@ -40,17 +51,117 @@
 }
 
 .words,
-.nothing {
-	overflow: hidden;
+.said,
+.before {
+	min-inline-size: 0;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Two lines are as high as the row. */
+.words {
+	flex: 1;
+}
+
+.words > [data-error-line] {
+	padding: 0;
+}
+
+.said {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+	white-space: nowrap;
+}
+
+/* What waits leaves Send where it is, as a message may be written meanwhile. The words give way first. */
+.left {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	min-inline-size: 0;
+}
+
+.left > :last-child,
+.offer > time,
+.again {
+	flex: none;
+}
+
+.add,
+.add > * {
+	min-inline-size: 0;
+}
+
+.add[class] {
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.again,
+.said > button,
+.offer {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.offer {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5ch;
+	min-inline-size: 0;
+}
+
+.offer > time {
+	margin-inline-end: 0.5ch;
+	color: var(--semantic-color-text-secondary);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.before {
+	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.words {
-	flex: 1;
-	min-inline-size: 0;
+/* A thumb's size, and a thumb's room to Send: a press beside the microphone must not send. Where another's mark stands
+ * before it, nothing is taken from that. */
+@media (width < 48rem) {
+	.mic,
+	.left {
+		margin-inline-end: 8px;
+	}
+
+	/* Pi gives it 36px there: the message box doesn't grow for it. */
+	.add {
+		margin-block: -2px;
+	}
+
+	.mic::after,
+	.bar > button::after,
+	.left > button::after,
+	.said > button::after {
+		content: "";
+		position: absolute;
+		inset: -6px;
+	}
+
+	/* As low as its words, it takes more from over and under it. */
+	.said > button::after {
+		inset: -13px 0 -13px -6px;
+	}
+
+	.left > :first-child::after {
+		inset-inline-end: 0;
+	}
+
+	.left > :last-child::after {
+		inset-inline-start: 0;
+	}
+
+	:not(button, :empty) + * > .mic::after {
+		inset-inline-start: -2px;
+	}
 }
 
 @media (prefers-reduced-motion: no-preference) {

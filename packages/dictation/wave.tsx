@@ -1,6 +1,6 @@
 // What the microphone hears, as bars that come in at the end and go along, and for how long it has heard.
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./dictate.module.css";
 import { messages } from "./messages.ts";
 import type { Recording } from "./recorder.ts";
@@ -9,6 +9,8 @@ const BAR = 2;
 const STEP = 5;
 /** A bar so often. */
 const EVERY_MS = 70;
+/** Nobody heard for so long from its beginning: the wrong microphone, or a muted one. Later a silence is a person's own. */
+const DEAF_S = 4;
 
 export const clock = (seconds: number) =>
 	`${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -17,6 +19,7 @@ export function Wave({ recording }: { readonly recording: Recording }) {
 	const { t } = useMessages(messages);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const time = useRef<HTMLSpanElement>(null);
+	const [deaf, setDeaf] = useState(false);
 	useEffect(() => {
 		const levels: number[] = [];
 		let last = 0;
@@ -25,11 +28,13 @@ export function Wave({ recording }: { readonly recording: Recording }) {
 			if (at - last < EVERY_MS) return;
 			last = at;
 			if (time.current !== null) time.current.textContent = clock(recording.seconds);
+			const { level } = recording;
+			setDeaf(!recording.voice && recording.seconds > DEAF_S);
 			const on = canvas.current;
 			const pen = on?.getContext("2d");
 			if (on === null || pen === null || pen === undefined) return;
 			const { clientWidth: wide, clientHeight: high } = on;
-			levels.push(recording.level);
+			levels.push(level);
 			if (levels.length > wide / STEP) levels.shift();
 			const sharp = devicePixelRatio;
 			on.width = wide * sharp;
@@ -50,9 +55,13 @@ export function Wave({ recording }: { readonly recording: Recording }) {
 	}, [recording]);
 	return (
 		<>
-			<canvas aria-label={t("recording")} className={styles.wave} ref={canvas} role="img" />
+			{deaf ? (
+				<output className={styles.words}>{t("unheard")}</output>
+			) : (
+				<canvas aria-label={t("recording")} className={styles.wave} ref={canvas} role="img" />
+			)}
 			<span className={styles.time} ref={time}>
-				0:00
+				{clock(recording.seconds)}
 			</span>
 		</>
 	);

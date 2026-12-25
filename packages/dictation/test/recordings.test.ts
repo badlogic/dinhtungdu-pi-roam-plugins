@@ -99,12 +99,12 @@ it("says what is missing, and tries again when asked again", async () => {
 		open: works.open,
 		tongue: works.tongue,
 		write: async (samples, tongue) => {
-			if (missing) throw new SetupError("no whisper");
+			if (missing) throw new SetupError("ffmpeg", "no ffmpeg");
 			return works.write(samples, tongue);
 		},
 	});
 	await recordings.put("ann", ID, 0, 0, "here", bytes(7));
-	assert.deepEqual(await recordings.finish("ann", ID, 5000), { kind: "failed", why: "setup" });
+	assert.deepEqual(await recordings.finish("ann", ID, 5000), { kind: "failed", why: "setup", missing: "ffmpeg" });
 	missing = false;
 	assert.deepEqual(await recordings.finish("ann", ID, 5000), { kind: "written", text: "7" });
 });
