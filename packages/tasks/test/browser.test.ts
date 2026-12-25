@@ -111,6 +111,17 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await new Promise((resolve) => setTimeout(resolve, 900));
 		await browser.screenshot(join(process.env.TASKS_SHOTS, `${name}.png`));
 	};
+	/** Once `selector` stands where it stood for some frames: after the window's size changed, what is in it follows. */
+	const still = (selector: string) =>
+		browser.evaluate(`(async () => {
+			let [last, same] = ["", 0];
+			while (same < 6) {
+				await new Promise((done) => requestAnimationFrame(done));
+				const { top, height } = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect() ?? {};
+				same = last === top + " " + height ? same + 1 : 0;
+				last = top + " " + height;
+			}
+		})()`);
 	try {
 		const { project, own } = await server.host.root(async (ctx) => {
 			const things = await ctx.get(Things, {});
@@ -190,12 +201,16 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		// On a phone one alone is started from its own sheet, whose button stands in sight under however long a brief.
 		await browser.size(PHONE);
 		await shot("home-proposed-phone");
-		// The last words have room for all their lines, and as much under them as the field has elsewhere.
-		const [last, message] = await browser.evaluate<[number, number]>(`(() => {
-			const box = document.querySelector("[data-tung-box]");
-			return [box.querySelector("[data-tung-conversation]"), box.querySelector("[data-message]")].map((each, at) => at === 0 ? each.getBoundingClientRect().bottom : each.getBoundingClientRect().top);
-		})()`);
+		// The conversation is a row to press, in the box's own frame, and the message begins clear under it.
+		await still("[data-tung-conversation]");
+		const [last, message] = await browser.evaluate<[number, number]>(
+			`["[data-tung-box] [data-tung-conversation]", "[data-tung-box] [data-message]"].map((at, n) => { const { top, bottom } = document.querySelector(at).getBoundingClientRect(); return n === 0 ? bottom : top; })`,
+		);
 		assert.ok(message - last >= 6, `the message begins ${message - last} under the last words`);
+		assert.equal(
+			await browser.evaluate(`document.querySelector("[data-tung-conversation]").textContent.endsWith("Open")`),
+			true,
+		);
 		await browser.click(`${group("proposed")} [data-tung-piece] button`);
 		await browser.wait(there('[data-tung-piece-next="start"]'));
 		await shot("proposal-phone");
@@ -206,7 +221,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-piece-sheet]")}`);
 		await browser.size(DESKTOP);
-		await browser.settled('[data-tung-group-act="proposed"]');
+		await still('[data-tung-group-act="proposed"]');
 		await browser.click('[data-tung-group-act="proposed"]');
 		await browser.wait(pieces("needs", 1));
 		await browser.wait(there(`${group("working")} [data-tung-other="${own}"]`));
@@ -229,6 +244,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.wait(`!${there("[data-tung-work-settings]")}`);
 		await browser.size(PHONE);
 		await browser.wait(there('[data-tung-piece-option="Euro"]'));
+		await still('[data-tung-piece-option="Euro"]');
 		await shot("home-needs-phone");
 		// All that can be done about a piece is behind its one button; the project's settings beside its name.
 		await browser.click("[data-tung-piece-more]");

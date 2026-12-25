@@ -12,6 +12,8 @@ export const messages = tasksPlugin.messages({
 		home: "Home",
 		ask: "What do you want to do?",
 		workOn: "Work on",
+		conversation: "Conversation",
+		open: "Open",
 		openConversation: "Open the conversation",
 		thinking: "Working on it…",
 		settings: "How work is done here",

@@ -5,7 +5,6 @@ import { sessionOf, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1"
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import {
-	ChevronRightIcon,
 	ErrorLine,
 	FolderIcon,
 	PiMark,
@@ -21,7 +20,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
-import { Composer, type ComposerPart, TranscriptColumn } from "@earendil-works/pi-roam/v1/web/transcript";
+import { Composer, type ComposerPart, TranscriptColumn, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
 import { doingOf, lastSaid } from "./doing.ts";
@@ -226,9 +225,15 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const header = useMemo(
 		() => (
 			<Last href={href} label={t("openConversation")}>
-				<Face mood={working ? "working" : "asleep"} session={session} size={16} />
-				<span>{said}</span>
-				<ChevronRightIcon />
+				<Face mood={working ? "working" : "asleep"} session={session} />
+				<span className={styles.lastWords}>
+					<span className={styles.name}>{t("conversation")}</span>
+					<span className={styles.line}>
+						{working ? <WorkingMark working /> : null}
+						<span className={styles.said}>{said}</span>
+					</span>
+				</span>
+				<span className={styles.open}>{t("open")}</span>
 			</Last>
 		),
 		[said, href, t, working, session],
