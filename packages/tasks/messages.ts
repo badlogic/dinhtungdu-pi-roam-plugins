@@ -72,6 +72,15 @@ export const messages = tasksPlugin.messages({
 			`Rests while someone who isn't Admin of this project can write in the conversation: ${names}.`,
 		managesNotYours: "An Admin of this project decides this.",
 		// In a conversation.
+		didArchive: (n: number, name: string) => (n === 1 ? `Archived “${name}”` : `Archived ${n} sessions`),
+		didFinish: (n: number, name: string) =>
+			n === 1 ? `Archived “${name}”, finished` : `Archived ${n} finished sessions`,
+		didRestore: (n: number, name: string) =>
+			n === 1 ? `Took “${name}” out of the Archive` : `Took ${n} sessions out of the Archive`,
+		didRename: (was: string, name: string) => `Renamed “${was}” to “${name}”`,
+		didStop: (name: string) => `Stopped “${name}”`,
+		didTell: (name: string) => `Wrote to “${name}”`,
+		undo: "Undo",
 		waitingOnYou: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
 		newsDone: (title: string) => `${title}: done`,
 		newsNeeds: (title: string) => `${title}: has a question`,

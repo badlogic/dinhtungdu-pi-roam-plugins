@@ -17,10 +17,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { Conversations, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
+import { Conversations, type Did, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
-import type { Project } from "./manage.ts";
 import * as manage from "./manage.ts";
+import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
@@ -249,6 +249,7 @@ export default defineFacet((host) => {
 								project,
 								known: await crew.see({ workspace: project }, server),
 								tasks: held.tasks!.value,
+								conversation: held.conversation!.value,
 								leads,
 								crew,
 							},
@@ -257,13 +258,25 @@ export default defineFacet((host) => {
 					}, BACKGROUND_CONTEXT),
 				);
 			};
+			const say = (at: Project, did: Did["did"], found: Parameters<typeof line>[1]) =>
+				note(runtime.value, at.conversation, line(did, found), `did:${crypto.randomUUID()}`);
 			return {
 				sessions: ({ archived }, ctx) => managing(ctx, (at, server) => manage.sessions(at, archived, server)),
-				archive: (given, ctx) => managing(ctx, (at, server) => manage.archive(at, given, server)),
-				restore: ({ sessions }, ctx) => managing(ctx, (at, server) => manage.restore(at, sessions, server)),
+				archive: (given, ctx) =>
+					managing(ctx, async (at, server) => {
+						const { handled, moved } = await manage.archive(at, given, server);
+						say(at, "archived", moved);
+						return handled;
+					}),
+				restore: ({ sessions }, ctx) =>
+					managing(ctx, async (at, server) => {
+						const { handled, moved } = await manage.restore(at, sessions, server);
+						say(at, "restored", moved);
+						return handled;
+					}),
 				rename: (given, ctx) =>
 					managing(ctx, async (at, server) => {
-						await manage.renamed(at, given, server);
+						say(at, "renamed", [await manage.renamed(at, given, server)]);
 						return null;
 					}),
 				answers: (given, ctx) => managing(ctx, (at, server) => manage.answers(at, given, server)),
@@ -273,14 +286,15 @@ export default defineFacet((host) => {
 						// A piece's own way: it is known to work again.
 						if (piece !== undefined)
 							await at.crew.tell({ workspace: at.project, task: piece.id, text, by: null }, server);
-						else await manage.say(at, { session: to, text }, server);
+						else say(at, "told", [await manage.say(at, { session: to, text }, server)]);
 						return null;
 					}),
 				interrupt: ({ session: one }, ctx) =>
 					managing(ctx, async (at, server) => {
 						const piece = at.tasks.find((task) => task.session === one);
 						if (piece !== undefined) await at.crew.stop({ workspace: at.project, task: piece.id }, server);
-						const stopped = await manage.interrupt(at, one, server);
+						const { found, stopped } = await manage.interrupt(at, one, server);
+						if (stopped || piece !== undefined) say(at, "stopped", [found]);
 						return { stopped: stopped || piece !== undefined };
 					}),
 				told: async (_args, ctx) => {

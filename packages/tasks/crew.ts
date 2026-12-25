@@ -26,9 +26,10 @@ import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
+import { line, note } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { Naming } from "./naming.ts";
-import { bringBack, isAtWork, isOpen, liveIn, putAway, sessionIn } from "./places.ts";
+import { bringBack, type Found, isAtWork, isOpen, liveIn, putAway, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
 import {
 	added,
@@ -426,19 +427,21 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					for (const { session } of waiting)
 						if (live.has(session) && (await isAlone(session, ctx))) alone.add(session);
 					const { away, due } = tidied(now(), waiting, { live, alone, now: at });
-					const gone: WorkspaceId[] = [];
+					const gone: Found[] = [];
 					for (const session of due)
 						await asServer(async (server) => {
-							await putAway(await sessionIn(workspace, session, server), server);
-							gone.push(session);
+							const found = await sessionIn(workspace, session, server);
+							await putAway(found, server);
+							gone.push(found);
 						}, ctx).catch((error: unknown) => reportError(`tasks: putting ${session} away`, error));
-					const went = new Set<string>(gone);
+					const went = new Set<string>(gone.map(({ session }) => session));
 					const next = away.map((one) =>
 						one.put && due.includes(one.session) ? { ...one, put: went.has(one.session) } : one,
 					);
 					if (JSON.stringify(next) !== JSON.stringify(now().away))
 						await stored.update((value: Stored) => ({ ...value, away: next }), ctx);
-					return gone;
+					note(runtime.value, now().conversation, line("archived", gone, true), `finished:${at}:${gone.length}`);
+					return gone.map(({ session }) => session);
 				}),
 			again: ({ workspace, task }, ctx) =>
 				inTurn(async () => {

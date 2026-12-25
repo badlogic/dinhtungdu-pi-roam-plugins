@@ -27,8 +27,8 @@ these things in its project without asking, for any session, whoever began it:
 - read what one last answered, write to one, stop one
 - go on with one you began, and change how work is done here
 
-The chat shows no line about any of it, and lines from before are gone from sight. You hear of it when you asked, or when something
-failed and needs you. "Bring it back" takes a session out of the Archive again, as Pi's own Archive does. What it doesn't do:
+Each leaves a line in the conversation, "Archived 3 sessions", with **Undo** where there is a way back (the Archive, a name). The
+line wakes nobody. What it doesn't do:
 
 - **Leave work behind.** A session with uncommitted files, or commits not on the main branch, stays, and it says what is there. So
   does one whose piece is still open. One at work is stopped only when you named it.

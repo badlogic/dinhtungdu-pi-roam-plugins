@@ -1,9 +1,18 @@
 // What a trusted conversation does with its project's sessions, for the person and without asking them: each step is
-// checked against the project here, and leaves nothing in the chat. Nothing in it deletes, shares or gives a role.
-import { type Ctx, type PiRoamPrincipal, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+// checked against the project here, and leaves a line in the conversation. Nothing in it deletes, shares or gives a role.
+import {
+	BACKGROUND_CONTEXT,
+	type Ctx,
+	type PiRoamPrincipal,
+	reportError,
+	sessionOf,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
+import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { type ControlAnswer, SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import type { Handled, Session, Task } from "./contract.ts";
-import { areArchived, bringBack, isAtWork, liveIn, putAway, rename, sessionIn } from "./places.ts";
+import type { Did, Handled, Session, Task } from "./contract.ts";
+import { Lines } from "./lines.ts";
+import { areArchived, bringBack, type Found, isAtWork, liveIn, putAway, rename, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { RuleError } from "./rules.ts";
 import type { Known } from "./stored.ts";
@@ -14,6 +23,7 @@ type Server = Ctx<PiRoamPrincipal>;
 export type Project = {
 	readonly project: WorkspaceId;
 	readonly tasks: readonly Task[];
+	readonly conversation: WorkspaceId | null;
 	/** The sessions the project has seen, those in the Archive among them. */
 	readonly known: readonly Known[];
 	/** Whether a session is a project's conversation, this one's or that of a project in it. */
@@ -26,6 +36,28 @@ const LEADS = "It is a project's conversation.";
 const STOPPING = 15_000;
 
 const words = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Leaves a line in `conversation` about what was done, behind whoever asked. */
+export function note({ host }: Pick<ServerRuntime, "host">, conversation: WorkspaceId | null, did: Did, id: string) {
+	if (conversation === null || did.sessions.length === 0) return;
+	void host
+		.root(
+			async (ctx) =>
+				void (await (await ctx.get(Lines, { session: sessionOf(conversation) })).write({ id, data: did }, ctx)),
+			BACKGROUND_CONTEXT,
+		)
+		.catch((error: unknown) => reportError("tasks: saying what was done", error));
+}
+
+export const line = (
+	did: Did["did"],
+	sessions: readonly (Found & { readonly was?: string })[],
+	finished = false,
+): Did => ({
+	did,
+	finished,
+	sessions: sessions.map(({ session, parent, name, was }) => ({ session, parent, name, was: was ?? "" })),
+});
 
 export async function sessions({ project, tasks, known }: Project, archived: boolean, ctx: Server): Promise<Session[]> {
 	if (!archived) return (await liveIn(project, tasks, ctx)).map(({ parent: _parent, ...session }) => session);
@@ -69,8 +101,8 @@ export async function archive(
 	project: Project,
 	{ sessions, stop }: { readonly sessions: readonly WorkspaceId[]; readonly stop: boolean },
 	ctx: Server,
-): Promise<Handled> {
-	const done: Handled["done"] = [];
+): Promise<{ readonly handled: Handled; readonly moved: readonly Found[] }> {
+	const moved: Found[] = [];
 	const left: Handled["left"] = [];
 	for (const session of new Set(sessions)) {
 		let name = "";
@@ -85,12 +117,12 @@ export async function archive(
 			const why = await keeps(project.tasks, session, ctx);
 			if (why !== undefined) throw new RuleError(why);
 			await putAway(found, ctx);
-			done.push({ session, name: found.name });
+			moved.push(found);
 		} catch (error) {
 			left.push({ session, name, why: words(error) });
 		}
 	}
-	return { done, left };
+	return { handled: { done: moved.map(({ session, name }) => ({ session, name })), left }, moved };
 }
 
 /** Stops the session's agent and sees that it did. */
@@ -103,26 +135,31 @@ async function stopped(session: WorkspaceId, ctx: Server): Promise<void> {
 	throw new RuleError("It was asked to stop and is still at it. Try again in a moment.");
 }
 
-export async function restore({ known }: Project, sessions: readonly WorkspaceId[], ctx: Server): Promise<Handled> {
-	const done: Handled["done"] = [];
+export async function restore(
+	{ known }: Project,
+	sessions: readonly WorkspaceId[],
+	ctx: Server,
+): Promise<{ readonly handled: Handled; readonly moved: readonly Found[] }> {
+	const moved: Found[] = [];
 	const left: Handled["left"] = [];
 	for (const session of new Set(sessions))
 		try {
-			done.push({ session, name: (await bringBack(known, session, ctx)).name });
+			moved.push(await bringBack(known, session, ctx));
 		} catch (error) {
 			left.push({ session, name: "", why: words(error) });
 		}
-	return { done, left };
+	return { handled: { done: moved.map(({ session, name }) => ({ session, name })), left }, moved };
 }
 
 export async function renamed(
 	{ project, leads }: Project,
 	{ session, name }: { readonly session: WorkspaceId; readonly name: string },
 	ctx: Server,
-): Promise<void> {
+): Promise<Found & { readonly was: string }> {
 	const found = await sessionIn(project, session, ctx);
 	if (await leads(session, ctx)) throw new RuleError(LEADS);
 	await rename(found, name, ctx);
+	return { ...found, name, was: found.name };
 }
 
 export async function answers(
@@ -139,8 +176,8 @@ export async function say(
 	{ project, leads }: Project,
 	{ session, text }: { readonly session: WorkspaceId; readonly text: string },
 	ctx: Server,
-): Promise<void> {
-	await sessionIn(project, session, ctx);
+): Promise<Found> {
+	const found = await sessionIn(project, session, ctx);
 	if (await leads(session, ctx)) throw new RuleError(LEADS);
 	await (await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 		{
@@ -151,11 +188,12 @@ export async function say(
 		},
 		ctx,
 	);
+	return found;
 }
 
 export async function interrupt({ project, leads }: Project, session: WorkspaceId, ctx: Server) {
-	await sessionIn(project, session, ctx);
+	const found = await sessionIn(project, session, ctx);
 	if (await leads(session, ctx)) throw new RuleError(LEADS);
 	const { stopped } = await (await ctx.get(SessionControl, { session: sessionOf(session) })).stop({}, ctx);
-	return stopped;
+	return { found, stopped };
 }

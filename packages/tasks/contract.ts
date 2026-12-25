@@ -35,8 +35,8 @@ export type Given = { readonly title: string; readonly brief: string };
 export const GivenEntry = tasksPlugin.entry<Given>("given");
 
 /**
- * What was done with the project's sessions, as conversations hold it from before: none is written any more, and none is
- * shown (`did.tsx`).
+ * What was done with the project's sessions, as a line in its conversation: by the conversation for the person, or, with
+ * `finished`, by the project itself once their work was done. `parent`: where a session is; `was`: its name before.
  */
 export type Did = {
 	readonly did: "archived" | "restored" | "renamed" | "stopped" | "told";
