@@ -10,10 +10,6 @@
 	letter-spacing: -0.006em;
 }
 
-:root [class*="icon-button-module_root"] {
-	border-radius: var(--studio-corner);
-}
-
 :root
 	[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) {
 	min-block-size: 32px;
@@ -61,7 +57,6 @@
 :root [class*="tooltip-module_popup"] {
 	font: 400 var(--studio-text) / 18px var(--semantic-font-family-ui);
 	border: 0;
-	border-radius: var(--studio-corner);
 	background: var(--semantic-color-background-fill-inverse);
 	color: var(--semantic-color-text-on-inverse-fill);
 	box-shadow: var(--studio-lift);
@@ -79,7 +74,6 @@
 	border-color: transparent;
 	border-radius: var(--studio-pane-radius);
 	background: var(--studio-raised);
-	box-shadow: var(--studio-float);
 }
 
 :root :is([class*="modal-module_popup"], [class*="search-dialog-module_popup"]) {
@@ -94,11 +88,6 @@
 :root [class*="menu-module_item"] {
 	min-block-size: 32px;
 	padding-inline: 8px;
-	border-radius: var(--studio-corner);
-}
-
-:root [class*="search-dialog-module_result"] {
-	border-radius: var(--studio-corner);
 }
 
 /* Fields. */
