@@ -1,5 +1,8 @@
 // A Pi whose sessions' agents make the bash calls a test hands them, by Pi's own tool, and what came of them.
 import { execFile } from "node:child_process";
+import { copyFile, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
@@ -35,8 +38,24 @@ export async function running(word: string): Promise<string[]> {
 	return stdout.split("\n").filter((line) => line.includes(word));
 }
 
+/** A plugin that has a session's model say nothing (`mute-worker.ts`): Pi takes none that lies in another's folder. */
+async function mute(): Promise<string> {
+	const folder = await mkdtemp(join(await realpath(tmpdir()), "limits-mute-"));
+	const about = {
+		name: "tung.mute",
+		version: "0.1.0",
+		title: "Mute",
+		description: "For tests.",
+		requires: ["pi.harness"],
+	};
+	await writeFile(join(folder, "plugin.json"), JSON.stringify(about));
+	await copyFile(at("mute-worker.ts"), join(folder, "worker.ts"));
+	return folder;
+}
+
 export async function world(folder: string) {
-	const t = await testServer({ plugins: [at("../"), TEST_MODEL_PROVIDER] }, context);
+	const silent = await mute();
+	const t = await testServer({ plugins: [at("../"), silent, TEST_MODEL_PROVIDER] }, context);
 	const owner = await machineOwner(t, context);
 	const by = { kind: "person", person: owner.person } as const;
 	const asServer = <T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> => t.host.root(fn, context);
@@ -59,13 +78,13 @@ export async function world(folder: string) {
 		asServer(async (ctx) => {
 			const held = await ctx.get(AgentConversation, { session: sessionOf(session), conversation: ROOT_MAIN });
 			const page = (await (held as Any).entries({ limit: 100 }, ctx)) as Any;
-			return JSON.stringify(page);
+			return JSON.stringify(page.items.filter(({ kind }: Any) => kind !== "pi.system"));
 		});
 	return {
 		say,
 		all,
 		/** A session whose agent makes these calls, one a turn, once it is told to. */
-		session: async (name: string, calls: readonly (readonly [tool: string, args: unknown])[]) => {
+		session: async (name: string, calls: readonly (readonly [tool: string, args: unknown])[], words = "Do it.") => {
 			const session = await asServer(async (ctx) => {
 				const things = await ctx.get(Things, {});
 				const pi = await things.pi({}, ctx);
@@ -82,7 +101,7 @@ export async function world(folder: string) {
 				const input = { model, location: { kind: "folder", location: { machine, folder } } } as never;
 				return (await makeWorkspace(things, SessionWorkspace, { workspace: pi, name, input, by }, ctx)).workspace;
 			});
-			await say(session, "Do it.");
+			await say(session, words);
 			return session;
 		},
 		idle: async (session: WorkspaceId, within: number) => {
@@ -94,7 +113,20 @@ export async function world(folder: string) {
 			}
 			throw new Error(`not at rest after ${within} ms: ${(await all(session)).slice(-3_000)}`);
 		},
+		/** Waits until its conversation says `what`. */
+		until: async (session: WorkspaceId, what: RegExp, within: number) => {
+			const from = Date.now();
+			while (!what.test(await all(session))) {
+				if (Date.now() - from > within)
+					throw new Error(`it never said ${what}: ${(await all(session)).slice(-3_000)}`);
+				await pause(100);
+			}
+			return Date.now() - from;
+		},
 		stop: (session: WorkspaceId) => control(session, (held, ctx) => held.stop({}, ctx)),
-		close: () => t.close(context),
+		close: async () => {
+			await t.close(context);
+			await rm(silent, { recursive: true, force: true });
+		},
 	};
 }

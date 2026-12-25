@@ -2,13 +2,22 @@
 // started ends with it. By Pi's own hooks around a tool's call, so nothing rests on a model remembering it.
 import { type Context, contribute, defineFacet, reportError } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { defineExtension, type ExecutionEnv, hook, section, ToolTask } from "@earendil-works/pi-roam/v1/worker";
-import { HarnessPlugins, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Rules } from "./contract.ts";
+import {
+	defineExtension,
+	type ExecutionEnv,
+	GenerationTask,
+	hook,
+	section,
+	ToolTask,
+} from "@earendil-works/pi-roam/v1/worker";
+import { HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import { GivenUp, Rules } from "./contract.ts";
 import { Guard } from "./guard.ts";
 import { limitsPlugin } from "./plugin.ts";
 import { marked } from "./processes.ts";
 import { ended, type Limit, strictest, told, verdictOn } from "./rules.ts";
+import { Runs } from "./runs.ts";
+import { OVERTIME } from "./silence.ts";
 
 const BASH = "bash";
 /** How Pi says that a command's time was up. */
@@ -20,11 +29,32 @@ const pause = (ms: number) => new Promise<undefined>((resolve) => setTimeout(res
 
 export default defineFacet((host) => {
 	host.serve(Rules, { compose: (table) => [...table.values()].map(({ value }) => value) });
+	host.serve(GivenUp, { compose: (table) => [...table.values()].map(({ value }) => value) });
 	contribute(host, limitsPlugin.id("commands"), (self) => {
 		const harness = self.registry(SessionHarness);
 		const rules = self.registry(Rules);
+		const settings = self.registry(SessionSettings);
+		const givenUp = self.registry(GivenUp);
 		const guard = new Guard();
-		const calls = new Map<string, { readonly mark: string; readonly seconds: number }>();
+		const calls = new Map<string, { readonly mark: string; readonly seconds: number; readonly from: number }>();
+		const runs = new Runs(() => harness.value, {
+			isMain: (id) => {
+				const now = settings.value;
+				return now?.known === true && now.main === conversationKey(id);
+			},
+			overdue: (task) => {
+				const one = calls.get(String(task));
+				return one !== undefined && Date.now() - one.from > one.seconds * 1_000 + OVERTIME;
+			},
+			endCommands: () => guard.endAll(),
+			gaveUp: (why) => {
+				for (const hears of givenUp.value) hears(why);
+			},
+		});
+		self.open(
+			async () => runs,
+			(open) => open.close(),
+		);
 
 		const limit = async (context: Context): Promise<Limit> => {
 			const all = await Promise.all(
@@ -50,8 +80,24 @@ export default defineFacet((host) => {
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: limitsPlugin.id("commands"),
-				sections: [section("command-limits", async (_input, context) => told(await limit(context)))],
+				sections: [
+					section("command-limits", async ({ conversationId }, context) => {
+						// Before all else a request needs, such as a summary of what came before.
+						runs.goes(conversationId);
+						return told(await limit(context));
+					}),
+				],
 				hooks: [
+					hook(GenerationTask, {
+						beforeRequest: (_request, api) => {
+							runs.goes(api.conversationId);
+							return undefined;
+						},
+						afterResponse: ({ stopReason }, api) => {
+							if (stopReason !== "aborted" && stopReason !== "error") runs.answered(api.conversationId);
+						},
+						onRunEnd: (_end, api) => runs.over(api.conversationId),
+					}),
 					hook(ToolTask, {
 						beforeTool: async (call, api, context) => {
 							if (call.name !== BASH || typeof call.arguments.command !== "string") return undefined;
@@ -59,7 +105,7 @@ export default defineFacet((host) => {
 							if (verdict.kind === "refused") return { block: verdict.why };
 							const { seconds } = verdict;
 							const mark = `limit:${crypto.randomUUID()}`;
-							calls.set(String(api.taskId), { mark, seconds });
+							calls.set(String(api.taskId), { mark, seconds, from: Date.now() });
 							const env = envOf(api.conversationId, context).catch((error: unknown) => {
 								reportError("limits: reaching the machine", error);
 								return undefined;
@@ -75,8 +121,20 @@ export default defineFacet((host) => {
 						},
 						afterTool: async (_call, result, api) => {
 							const id = String(api.taskId);
+							const hung = runs.why.get(Number(api.taskId));
+							runs.why.delete(Number(api.taskId));
 							const one = calls.get(id);
-							if (one === undefined) return undefined;
+							if (one === undefined)
+								return hung === undefined
+									? undefined
+									: {
+											...result,
+											isError: true,
+											diagnostics: [
+												...(result.diagnostics ?? []),
+												{ severity: "error", code: "limit", message: hung },
+											],
+										};
 							calls.delete(id);
 							const notes = result.diagnostics ?? [];
 							const isOver = notes.some(({ message }) => TIMED_OUT.test(message));

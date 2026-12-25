@@ -57,6 +57,11 @@ export class Guard {
 		this.#all.delete(mark);
 	}
 
+	/** Ends every command that still runs. */
+	async endAll(): Promise<void> {
+		await Promise.all([...this.#all.keys()].map((mark) => this.end(mark)));
+	}
+
 	/** Ends what is left of the command with `mark`, and answers how many processes that were. */
 	async end(mark: string): Promise<number> {
 		const one = this.#all.get(mark);
