@@ -852,7 +852,8 @@
 	color: var(--semantic-color-text-secondary);
 }
 
-.card > .when:last-child {
+.card > .when:last-child,
+.cardNow > .when:last-child {
 	margin-inline-end: 0;
 }
 

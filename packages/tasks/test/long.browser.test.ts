@@ -62,6 +62,18 @@ describe("a command that runs for a while", { concurrency: 2 }, () => {
 					await page.open(`/at/w/${shop.conversation}?app=${CodingApp}`);
 					const card = `document.querySelector('[data-tung-piece="${piece.id}"]')?.textContent ?? ""`;
 					await browser.wait(`(${card}).includes("Working")`);
+					// How long it takes ends where the words of a long command do: at the card's own room.
+					const room = `(() => {
+						const card = document.querySelector('[data-tung-piece="${piece.id}"] > *');
+						const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+						let last;
+						while (texts.nextNode()) last = texts.currentNode;
+						const range = document.createRange();
+						range.selectNodeContents(last);
+						return card.getBoundingClientRect().right - range.getBoundingClientRect().right;
+					})()`;
+					const ends = await browser.evaluate(room);
+					assert.ok(Number(ends) <= 13, `${ends} at the end`);
 					await shot("before");
 					// Three minutes later, for the page alone.
 					const later = "(() => { const now = Date.now; Date.now = () => now() + 190_000; })()";
@@ -73,10 +85,13 @@ describe("a command that runs for a while", { concurrency: 2 }, () => {
 					await browser.wait(`document.querySelector("[data-composer-field]") !== null`);
 					assert.equal(await browser.evaluate(`document.querySelector("${LINE}") === null`), true);
 					const field = `document.querySelector("[data-composer-field]").getBoundingClientRect()`;
-					// The page is there with Studio once it came to rest.
-					await browser.wait(
-						`(async () => { const was = ${field}.top; await new Promise((done) => setTimeout(done, 300)); return ${field}.top === was; })()`,
-					);
+					// With Studio the page glides in.
+					for (let was = Number.NaN, tries = 0; tries < 20; tries++) {
+						const now = Number(await browser.evaluate(`${field}.top`));
+						if (now === was) break;
+						was = now;
+						await new Promise((resolve) => setTimeout(resolve, 200));
+					}
 					const top = await browser.evaluate(`${field}.top`);
 					await browser.evaluate(later);
 					await browser.wait(`document.querySelector("${LINE}")?.textContent === "Runs tests, 3 min"`);
