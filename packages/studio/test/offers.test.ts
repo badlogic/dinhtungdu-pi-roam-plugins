@@ -7,9 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { BROWSER_SKIP, DESKTOP, type OpenedPage, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { StudioHome } from "../plugin.ts";
-import { app, isHome, named, open, sized } from "./pi.ts";
+import { app, FIELD, isHome, named, open, sized } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("What Studio offers in Pi's place", 4);
@@ -162,6 +163,36 @@ it("has Pi's way around at Home", { skip: BROWSER_SKIP }, async () => {
 		await shoot(page, "home-phone");
 		await browser.click("[data-onboarding-show-around]");
 		await browser.wait(`new URLSearchParams(location.search).get("app") === "pi.onboarding.app"`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("has the field go along with a message sent by the person's own key", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(DESKTOP);
+	const { browser } = page;
+	try {
+		await (await page.server.client(page.as, context)).root(async (ctx) => {
+			const keys = { "pi.transcript.send": { add: ["alt+shift+enter"], remove: ["enter"] } };
+			await (await ctx.get(MyPreferences, { key: "pi.commands.keys" })).set!({ version: 1, value: keys }, ctx);
+		}, context);
+		await browser.click(app(StudioHome));
+		await isHome(page);
+		await browser.wait(`document.querySelector("[data-studio-home] [data-coding-start-composer] h2") !== null`);
+		await browser.type(FIELD, "Begun by my own key");
+		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
+		await browser.evaluate(`new MutationObserver((changes) => {
+			for (const { addedNodes } of changes)
+				for (const node of addedNodes) if (node.matches?.("[data-studio-field]")) window.wentAlong = true;
+		}).observe(document.body, { childList: true })`);
+		await browser.evaluate(
+			`document.querySelector("[data-studio-home] [data-message]").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", altKey: true, shiftKey: true, bubbles: true, cancelable: true }))`,
+		);
+		await browser.wait(
+			`document.querySelector("[data-transcript]")?.textContent.includes("Begun by my own key") === true`,
+		);
+		assert.equal(await browser.evaluate("window.wentAlong"), true);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);
