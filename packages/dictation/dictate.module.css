@@ -1,0 +1,66 @@
+/* The recording takes the row's whole room, its ends where Attach and Send were; those wait under it. */
+:has(> * > .bar) {
+	position: relative;
+}
+
+:has(> * > .bar) > * {
+	visibility: hidden;
+}
+
+.bar {
+	position: absolute;
+	inset: 0;
+	visibility: visible;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.bar > button {
+	flex: none;
+}
+
+/* Round, its focus ring too: over what a look in use gives every button. */
+:root .bar.bar > .use.use,
+:root .bar.bar > .use.use::before {
+	border-radius: 50%;
+}
+
+.wave {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: 24px;
+	color: var(--semantic-color-text-primary);
+}
+
+.time {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.words,
+.nothing {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.words {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.words[data-busy] {
+		animation: writes 1.4s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes writes {
+	to {
+		opacity: 0.45;
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.dictation",
+	"version": "0.1.0",
+	"title": "Dictation",
+	"description": "Speak your message instead of typing it: a microphone beside Send. It goes on while a phone is locked or in another app, where the phone allows it, and the machine Pi runs on writes it down itself.",
+	"requires": ["pi.transcript"]
+}

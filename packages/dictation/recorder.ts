@@ -1,0 +1,318 @@
+// The microphone, and what it hears on its way to the server. Every few seconds go out by themselves and are sent until
+// they arrive, so a lost connection, a locked phone or a page that is thrown away costs little or nothing. Where a phone
+// takes the microphone away (a call, another app), it is asked for again as the page is looked at, and goes on as the
+// next part of the same recording.
+import { PAGE_SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
+import { type Left, PATH, type Written } from "./route.ts";
+
+/** Every so often a piece goes out. */
+const PIECE_MS = 3000;
+/** Speech needs no more, and a phone's connection may be thin. */
+const BITS = 32_000;
+const TYPES = ["audio/webm;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm"];
+
+export type Trouble = "blocked" | "noMicrophone" | "insecure" | "setup" | "gone" | "broken";
+export type State =
+	| { readonly kind: "asking" }
+	/** `quiet`: the phone keeps the microphone to itself for now. */
+	| { readonly kind: "recording"; readonly quiet: boolean }
+	/** Said before and never written down, waiting for a word on it. */
+	| { readonly kind: "left"; readonly seconds: number }
+	| { readonly kind: "writing" }
+	| { readonly kind: "failed"; readonly why: Trouble }
+	| { readonly kind: "over" };
+
+type Piece = { readonly part: number; readonly n: number; readonly sound: Blob };
+/** Safari's say in how a page's sound goes with the phone's. */
+type AudioSession = { type: string };
+
+/** Asks the server as the person of this page, whose requests carry their sign-in; `undefined`: no answer came. */
+const ask = (path: string, how: RequestInit = {}): Promise<Response | undefined> =>
+	fetch(`${PATH}${path}`, {
+		...how,
+		headers: { Authorization: `Bearer ${sessionStorage.getItem(PAGE_SIGN_IN_STORAGE)}` },
+	}).catch(() => undefined);
+/** Asked again it would say the same. */
+const refused = (answer: Response | undefined) => answer !== undefined && answer.status >= 400 && answer.status < 500;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+export class Recording {
+	readonly place: string;
+	readonly #id: string;
+	readonly #listeners = new Set<() => void>();
+	readonly #waiting: Piece[] = [];
+	#state: State = { kind: "asking" };
+	#sending: Promise<void> | undefined;
+	#stream: MediaStream | undefined;
+	#recorder: MediaRecorder | undefined;
+	#part = -1;
+	#sound: AudioContext | undefined;
+	#ear: AnalyserNode | undefined;
+	#samples = new Float32Array(1024);
+	#awake: WakeLockSentinel | undefined;
+	/** Time heard before now, and since when it is heard. */
+	#before = 0;
+	#since: number | undefined;
+
+	constructor(place: string, id: string = crypto.randomUUID()) {
+		this.place = place;
+		this.#id = id;
+	}
+
+	/** One that an earlier page began. */
+	static async leftAt(place: string): Promise<Recording | undefined> {
+		const answer = await ask(`?place=${encodeURIComponent(place)}`);
+		const left = answer?.ok ? ((await answer.json()) as Left) : null;
+		if (left === null) return undefined;
+		const recording = new Recording(place, left.id);
+		recording.#state = { kind: "left", seconds: left.seconds };
+		return recording;
+	}
+
+	readonly read = (): State => this.#state;
+	readonly subscribe = (listener: () => void): (() => void) => {
+		this.#listeners.add(listener);
+		return () => this.#listeners.delete(listener);
+	};
+
+	get seconds(): number {
+		return (this.#before + (this.#since === undefined ? 0 : Date.now() - this.#since)) / 1000;
+	}
+
+	/** How loud it is now, 0 to 1. */
+	get level(): number {
+		if (this.#ear === undefined || this.#since === undefined) return 0;
+		this.#ear.getFloatTimeDomainData(this.#samples);
+		let sum = 0;
+		for (const sample of this.#samples) sum += sample * sample;
+		// A quiet voice is seen as well as a loud one.
+		return Math.min(1, Math.sqrt(Math.sqrt(sum / this.#samples.length)) * 1.6);
+	}
+
+	async start(): Promise<void> {
+		if (navigator.mediaDevices === undefined) return this.#set({ kind: "failed", why: "insecure" });
+		document.addEventListener("visibilitychange", this.#looked);
+		await this.#listen();
+	}
+
+	/** Stops and has it written down. */
+	async finish(): Promise<string | undefined> {
+		await this.#hush();
+		this.#set({ kind: "writing" });
+		await this.#send();
+		// Not taken: it is kept here for another try.
+		if (this.#waiting.length > 0) this.#set({ kind: "failed", why: "broken" });
+		for (;;) {
+			if (this.#state.kind !== "writing") return undefined;
+			const answer = await ask(`/${this.#id}`, { method: "POST" });
+			if (this.#state.kind !== "writing") return undefined;
+			if (refused(answer)) {
+				this.#set({ kind: "failed", why: "broken" });
+				return undefined;
+			}
+			if (answer?.ok !== true) {
+				await pause(1500);
+				continue;
+			}
+			const written = (await answer.json()) as Written;
+			if (written.kind === "written") return written.text;
+			if (written.kind === "failed") {
+				this.#set({ kind: "failed", why: written.why });
+				return undefined;
+			}
+		}
+	}
+
+	/** Its words are where they belong, or nobody wants them. */
+	drop(): void {
+		void this.#hush();
+		this.#waiting.length = 0;
+		this.#set({ kind: "over" });
+		void this.#sending?.catch(() => {}).then(() => this.#forget());
+		if (this.#sending === undefined) void this.#forget();
+	}
+
+	/** Nobody sees it any more: no microphone stays on behind a person's back. What was said is found again later. */
+	async leave(): Promise<void> {
+		if (this.#state.kind !== "recording" && this.#state.kind !== "asking") return;
+		await this.#hush();
+		// One that never heard anything has nothing to say.
+		if (this.#part < 0) return this.drop();
+		this.#set({ kind: "left", seconds: this.seconds });
+		await this.#send();
+	}
+
+	async #forget(): Promise<void> {
+		for (let tries = 0; tries < 5; tries++) {
+			const answer = await ask(`/${this.#id}`, { method: "DELETE" });
+			if (answer?.ok) return;
+			await pause(2000);
+		}
+	}
+
+	async #listen(): Promise<void> {
+		session("play-and-record");
+		let stream: MediaStream;
+		try {
+			stream = await navigator.mediaDevices.getUserMedia({
+				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+			});
+		} catch (error) {
+			// Heard something already: that is kept, and a press finishes it.
+			if (this.#part >= 0) return this.#set({ kind: "recording", quiet: true });
+			const why = (error as DOMException).name === "NotAllowedError" ? "blocked" : "noMicrophone";
+			this.#end();
+			return this.#set({ kind: "failed", why });
+		}
+		if (this.#state.kind !== "asking" && this.#state.kind !== "recording") {
+			for (const track of stream.getTracks()) track.stop();
+			return;
+		}
+		this.#stream = stream;
+		const [track] = stream.getAudioTracks();
+		if (track !== undefined) {
+			track.onmute = () => this.#heard(false);
+			track.onunmute = () => this.#heard(true);
+			track.onended = this.#taken;
+		}
+		this.#record(stream);
+		this.#watch(stream);
+		this.#heard(track?.muted !== true);
+		void this.#stayAwake();
+	}
+
+	#record(stream: MediaStream): void {
+		const part = ++this.#part;
+		let n = 0;
+		const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+		const recorder = new MediaRecorder(stream, {
+			audioBitsPerSecond: BITS,
+			...(mimeType === undefined ? {} : { mimeType }),
+		});
+		recorder.ondataavailable = ({ data }) => {
+			if (data.size === 0 || this.#state.kind === "over") return;
+			this.#waiting.push({ part, n: n++, sound: data });
+			void this.#send();
+		};
+		recorder.onerror = this.#taken;
+		this.#recorder = recorder;
+		recorder.start(PIECE_MS);
+	}
+
+	/** For the picture of it alone: a phone may stop this while it is locked, the recorder goes on. */
+	#watch(stream: MediaStream): void {
+		void this.#sound?.close().catch(() => {});
+		this.#sound = new AudioContext();
+		this.#ear = this.#sound.createAnalyser();
+		this.#ear.fftSize = this.#samples.length;
+		this.#sound.createMediaStreamSource(stream).connect(this.#ear);
+		void this.#sound.resume().catch(() => {});
+	}
+
+	#heard(is: boolean): void {
+		if (this.#state.kind !== "asking" && this.#state.kind !== "recording") return;
+		if (is) this.#since ??= Date.now();
+		else this.#stopClock();
+		this.#set({ kind: "recording", quiet: !is });
+	}
+
+	#stopClock(): void {
+		if (this.#since !== undefined) this.#before += Date.now() - this.#since;
+		this.#since = undefined;
+	}
+
+	/** The phone took the microphone away. */
+	readonly #taken = () => {
+		if (this.#state.kind !== "recording") return;
+		void this.#silence();
+		this.#heard(false);
+		if (document.visibilityState === "visible") void this.#listen();
+	};
+
+	/** The page is looked at again. */
+	readonly #looked = () => {
+		if (document.visibilityState !== "visible" || this.#state.kind !== "recording") return;
+		void this.#sound?.resume().catch(() => {});
+		void this.#stayAwake();
+		void this.#send();
+		const live = this.#stream?.getAudioTracks()[0]?.readyState === "live" && this.#recorder?.state === "recording";
+		if (!live) this.#taken();
+	};
+
+	/** The screen doesn't go dark by itself meanwhile; a person may still lock it. */
+	async #stayAwake(): Promise<void> {
+		if (this.#awake?.released === false) return;
+		const awake = await navigator.wakeLock?.request("screen").catch(() => undefined);
+		if (this.#state.kind === "recording") this.#awake = awake;
+		else void awake?.release().catch(() => {});
+	}
+
+	/** Ends the browser's recorder, its last piece on its way. */
+	async #silence(): Promise<void> {
+		const recorder = this.#recorder;
+		const stream = this.#stream;
+		this.#recorder = undefined;
+		this.#stream = undefined;
+		if (recorder !== undefined && recorder.state !== "inactive")
+			await new Promise<void>((done) => {
+				recorder.onstop = () => done();
+				recorder.stop();
+				// A phone that took the microphone may never say so.
+				setTimeout(done, 1500);
+			});
+		for (const track of stream?.getTracks() ?? []) {
+			track.onended = null;
+			track.stop();
+		}
+	}
+
+	async #hush(): Promise<void> {
+		this.#stopClock();
+		this.#end();
+		await this.#silence();
+	}
+
+	#end(): void {
+		document.removeEventListener("visibilitychange", this.#looked);
+		void this.#awake?.release().catch(() => {});
+		void this.#sound?.close().catch(() => {});
+		this.#sound = undefined;
+		this.#ear = undefined;
+		session("auto");
+	}
+
+	/** Sends what waits, one after another, until it is there. */
+	#send(): Promise<void> {
+		this.#sending ??= (async () => {
+			for (let piece = this.#waiting[0]; piece !== undefined; piece = this.#waiting[0]) {
+				const { part, n, sound } = piece;
+				const path = `/${this.#id}/${part}/${n}?place=${encodeURIComponent(this.place)}`;
+				const answer = await ask(path, { method: "PUT", body: sound });
+				if (answer?.ok) {
+					if (this.#waiting[0] === piece) this.#waiting.shift();
+				} else if (refused(answer)) return;
+				else await pause(1000);
+			}
+		})().finally(() => {
+			this.#sending = undefined;
+		});
+		return this.#sending;
+	}
+
+	#set(state: State): void {
+		if (this.#state.kind === "over") return;
+		this.#state = state;
+		for (const listener of this.#listeners) listener();
+	}
+}
+
+/** `play-and-record` keeps an iPhone's microphone on as the page goes to the back; `auto` gives its sound back. */
+function session(type: string): void {
+	const { audioSession } = navigator as { audioSession?: AudioSession };
+	if (audioSession === undefined) return;
+	try {
+		audioSession.type = type;
+	} catch {
+		// An older phone knows no such type: it does as it does.
+	}
+}

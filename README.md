@@ -7,6 +7,7 @@ changelog and tests.
 | --- | --- |
 | [`tung.automations`](packages/automations) | Prompts that run by themselves, once or on a schedule, in a session that keeps its context or in a new one each time |
 | [`tung.checks`](packages/checks) | Pi runs a project's own checks and says whether they pass for the files as they are; with a goal, the agent goes on until they do |
+| [`tung.dictation`](packages/dictation) | A microphone beside Send: speak the message, on a locked phone too where the phone allows it; written down on the machine Pi runs on |
 | [`tung.next`](packages/next) | A hand-drawn arrow at the best thing to press next, anywhere in Pi, whichever plugin it belongs to |
 | [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
 | [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: quote it, discuss it in a new session, copy it, link to it |
