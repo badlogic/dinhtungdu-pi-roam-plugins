@@ -443,11 +443,7 @@
 	text-align: center;
 }
 
-/* Always in sight, however long what is said over it. */
 .next[class] {
-	position: sticky;
-	z-index: 1;
-	inset-block-end: 8px;
 	flex: none;
 	inline-size: 100%;
 	min-block-size: 40px;
@@ -456,13 +452,23 @@
 .rules[class] {
 	field-sizing: content;
 	min-block-size: 7.5rem;
-	max-block-size: 45dvh;
+	max-block-size: 36dvh;
 }
 
 .brief {
 	margin: 0;
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
+}
+
+/* However long: it scrolls in a room of its own, so what can be done about it stays in sight under it. */
+.sheet .brief {
+	display: block;
+	max-block-size: 40dvh;
+	padding-block-end: 20px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	mask-image: linear-gradient(to top, transparent, #000 24px);
 }
 
 .told > summary {

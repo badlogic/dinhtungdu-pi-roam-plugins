@@ -43,6 +43,8 @@ const BRIEF = `Add Apple Pay to the cart, over the card form, so that a person w
 - A payment that is refused goes back to the cart with what was in it, and says why in the bank's words.
 - The card form stays as it is under it, for everyone else.
 Tests: a wallet with a card, one without, a refusal, a change of the address while the sheet is open.
+Look first at how the card form tells the server of a payment: Apple's goes the same way, so that receipts, refunds and the monthly figures need no change. If that can't be, stop and say what stands in the way, with the two ways round it that you see and what each would cost.
+The person who looks after payments reads the change before it goes out. Leave them a few lines on how to try it with a test wallet, and where the keys are kept.
 Not now: Google Pay, saved cards, paying from the product's page.`;
 
 /**
@@ -185,7 +187,9 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.wait(there('[data-tung-piece-next="start"]'));
 		await shot("proposal-phone");
 		const start = await browser.box('[data-tung-piece-next="start"]');
+		const words = await browser.box("[data-tung-piece-sheet] p, [data-tung-piece-sheet] span[class*='brief']");
 		assert.ok(start.y + start.height <= PHONE.height, `Start is in sight: ${start.y}`);
+		assert.ok(start.y >= words.y + words.height, `nothing lies over the words: ${JSON.stringify([words, start])}`);
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-piece-sheet]")}`);
 		await browser.size(DESKTOP);
@@ -198,9 +202,15 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.wait(there("[data-tung-work-settings]"));
 		// The rules' field is as high as they are long, and the sheet still fits the window.
 		await browser.type("[data-tung-work-rules]", `${BRIEF}\n${BRIEF}`);
-		await browser.wait(`document.querySelector("[data-tung-work-rules]").getBoundingClientRect().height > 300`);
+		await browser.wait(`document.querySelector("[data-tung-work-rules]").getBoundingClientRect().height > 250`);
 		const sheet = await browser.box('[role="dialog"]');
 		assert.ok(sheet.y >= 0 && sheet.y + sheet.height <= DESKTOP.height, `the settings fit: ${JSON.stringify(sheet)}`);
+		const over = await browser.evaluate(`(() => {
+			const field = document.querySelector("[data-tung-work-rules]").getBoundingClientRect();
+			const save = [...document.querySelectorAll('[role="dialog"] button')].at(-1).getBoundingClientRect();
+			return save.top - field.bottom;
+		})()`);
+		assert.ok(Number(over) > 0, `Save lies ${over} under the field`);
 		await shot("settings-desktop");
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-work-settings]")}`);
