@@ -1,6 +1,5 @@
 // What a pill over the message box can do of this plugin's, for `tung.replies`: the page's half. The server's says when it
 // fits (`pills.server.ts`).
-import { plugin } from "@earendil-works/pi-roam/v1";
 import { Vcs } from "@earendil-works/pi-roam/v1/vcs";
 import { plugin as onPage, StepsIcon, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
