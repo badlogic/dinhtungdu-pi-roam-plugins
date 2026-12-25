@@ -1,5 +1,6 @@
 // What an agent is doing or last said, in one line, out of its conversation as the page holds it. Plain data: the view
-// is the server's, so everything in it is read as something that may not be there.
+// is the server's, so everything in it is read as something that may not be there. The same file in packages/studio, packages/tasks
+// (a test in each holds them to each other).
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 
 export type Doing =
@@ -16,32 +17,43 @@ const VERBS: Readonly<Record<string, "reading" | "editing" | "running">> = {
 	bash: "running",
 };
 
-/** The newest thing the agent said or called; `undefined` where it did neither yet. */
+/** The newest thing the agent said or called; `undefined` where it did neither since it was last told something. */
 export function doingOf(view: unknown): Doing | undefined {
-	const entries = (view as ConversationView | null)?.entries ?? [];
-	for (const entry of entries.toReversed()) {
-		const message = entry.model?.[0] as { readonly role?: string; readonly content?: unknown } | undefined;
-		if (message?.role === "user") return undefined;
-		if (message?.role !== "assistant" || !Array.isArray(message.content)) continue;
-		for (const part of (message.content as readonly Part[]).toReversed()) {
+	for (const parts of answersOf(view, true))
+		for (const part of parts.toReversed()) {
 			if (part.type === "text" && part.text?.trim()) return { kind: "said", text: plain(part.text) };
 			if (part.type === "toolCall" && part.name !== undefined) return doesOf(part.name, part.arguments);
 		}
-	}
 	return undefined;
+}
+
+/** The newest words the agent said, whatever was said to it since. */
+export function lastSaid(view: unknown): string {
+	for (const parts of answersOf(view, false))
+		for (const part of parts.toReversed()) if (part.type === "text" && part.text?.trim()) return plain(part.text);
+	return "";
+}
+
+/** The agent's messages, newest first; `sinceTold`: only those after what it was last told. */
+function* answersOf(view: unknown, sinceTold: boolean): Generator<readonly Part[]> {
+	const entries = (view as ConversationView | null)?.entries ?? [];
+	for (const entry of entries.toReversed()) {
+		const message = entry.model?.[0] as { readonly role?: string; readonly content?: unknown } | undefined;
+		if (message?.role === "user" && sinceTold) return;
+		if (message?.role === "assistant" && Array.isArray(message.content)) yield message.content as readonly Part[];
+	}
 }
 
 function doesOf(name: string, args: unknown): Doing {
 	if (name === "codemode") return { kind: "script" };
 	const given = (args ?? {}) as { readonly path?: unknown; readonly command?: unknown };
-	const verb = VERBS[name] ?? "using";
 	const what =
 		typeof given.path === "string"
 			? (given.path.split("/").at(-1) ?? given.path)
 			: typeof given.command === "string"
 				? (given.command.split("\n")[0] ?? given.command)
 				: name.replaceAll(/_+/g, " ");
-	return { kind: "does", verb, what: what.slice(0, 120) };
+	return { kind: "does", verb: VERBS[name] ?? "using", what: what.slice(0, 120) };
 }
 
 /** The first words of Markdown, its marks taken off. */
@@ -53,5 +65,5 @@ export function plain(markdown: string): string {
 		.replaceAll(/[*_`~|]+/g, "")
 		.replaceAll(/\s+/g, " ")
 		.trim()
-		.slice(0, 220);
+		.slice(0, 300);
 }

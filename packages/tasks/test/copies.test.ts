@@ -56,3 +56,8 @@ it("has the same quiet line and the same way to end a run unsaid as the automati
 		assert.equal(ours, theirs, file);
 	}
 });
+
+it("reads what an agent does by the same file as Studio", async () => {
+	const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+	assert.equal(await read("../doing.ts"), await read("../../studio/doing.ts"));
+});

@@ -1,5 +1,6 @@
 // The creatures and the one-line readings, as plain data.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { it } from "node:test";
 import { COLORS, creatureOf } from "../creature.ts";
 import { doingOf, plain } from "../doing.ts";
@@ -70,7 +71,7 @@ it("takes the marks off an answer's first words", () => {
 		"Done The drawer opens in one frame.",
 	);
 	assert.equal(plain("a_b `c`"), "ab c");
-	assert.ok(plain("word ".repeat(200)).length <= 220);
+	assert.ok(plain("word ".repeat(200)).length <= 300);
 });
 
 it("knows another app's place by its kind", () => {
@@ -90,4 +91,9 @@ it("calls a terminal by its folder where a shell says more", () => {
 	// Anything else is a program's own name for it.
 	for (const name of ["npm run dev", "zsh", "vim a@b.md", "Terminal 2", "ssh tung@mac"])
 		assert.equal(folderIn(name), undefined);
+});
+
+it("reads what an agent does by the same file as Tasks", async () => {
+	const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+	assert.equal(await read("../doing.ts"), await read("../../tasks/doing.ts"));
 });

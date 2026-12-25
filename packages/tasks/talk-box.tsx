@@ -15,11 +15,11 @@ import {
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionComposer, type SessionComposerHandle, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type Ref, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
-import { doingOf, isByItself, lastSaid } from "./doing.ts";
+import { doingOf, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
 import { messages } from "./messages.ts";
 import { OnHome } from "./on-home.ts";
-import { wordsBy } from "./words-by.ts";
+import { isByItself, wordsBy } from "./words-by.ts";
 import styles from "./work.module.css";
 
 const MAIN = ["main"] as const;

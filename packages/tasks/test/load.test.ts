@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Task } from "../contract.ts";
-import { isByItself } from "../doing.ts";
 import { machineLine, paceOf, type Reading, readingOf } from "../load.ts";
 import { netDue, pieceSays, usualOf, worthALook } from "../report.ts";
 import { added, changed, moved } from "../rules.ts";
+import { isByItself } from "../words-by.ts";
 
 const MINUTE = 60_000;
 const at = (minute: number, load: number, more: Partial<Reading> = {}): Reading => ({
