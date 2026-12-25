@@ -23,6 +23,7 @@ export const messages = claudePlugin.messages({
 		othersHere:
 			"Someone else can write in this session. Claude through the Agent SDK answers only in an owner's own sessions. Choose another model.",
 		signInThere: `Claude Code signs in by itself: run “${SIGN_IN}” in a terminal on the machine Pi runs on.`,
-		noList: "Its models come with Pi: there is nothing to refresh.",
+		noList: "Pi fetches no lists of models here.",
+		listFailed: "The list of models couldn't be fetched. The last one stays.",
 	},
 });

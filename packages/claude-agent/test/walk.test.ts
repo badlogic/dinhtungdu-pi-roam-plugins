@@ -101,13 +101,19 @@ for (const [size, viewport] of [
 			// Its Settings, from Pi's.
 			if (BESIDE.length === 0) {
 				if (size === "phone") await browser.click("[data-coding-rail-open]");
-				// The drawer comes in from the side: pressed where the gear stood a moment ago, nothing opens.
-				const opened = `document.body.innerText.includes("Session defaults")`;
-				for (let tries = 0; tries < 10 && !(await browser.evaluate<boolean>(opened)); tries++) {
-					await browser.settled("[data-coding-pi-settings]");
-					await browser.click("[data-coding-pi-settings]");
-					await new Promise((resolve) => setTimeout(resolve, 700));
-				}
+				// The drawer glides in: a press before it stands still lands on what is beside the gear.
+				await browser.evaluate(`(async () => {
+					let [last, same] = ["", 0];
+					while (same < 20) {
+						await new Promise((next) => requestAnimationFrame(next));
+						const { left, top, width } = document.querySelector("[data-coding-pi-settings]")?.getBoundingClientRect() ?? {};
+						const now = [left, top].join();
+						same = width > 0 && left > 0 && now === last ? same + 1 : 0;
+						last = now;
+					}
+				})()`);
+				await browser.click("[data-coding-pi-settings]");
+				await says("Session defaults");
 				const row = `[...document.querySelectorAll("a, button")].find((e) => e.getBoundingClientRect().width > 0 && e.textContent.trim() === "Claude Agent SDK")`;
 				await browser.wait(`${row} !== undefined`);
 				await browser.evaluate(`${row}.setAttribute("data-row-of-it", "")`);

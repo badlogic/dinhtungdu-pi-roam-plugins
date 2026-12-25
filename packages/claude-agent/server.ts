@@ -3,7 +3,6 @@
 import { tmpdir } from "node:os";
 import {
 	BACKGROUND_CONTEXT,
-	constant,
 	defineFacet,
 	forbidden,
 	invalid,
@@ -19,16 +18,15 @@ import {
 import {
 	DEFAULT_PROMPT_CACHE,
 	type ModelProviderInfo,
-	type ModelsRefreshedAt,
 	PromptCache,
 	type ProviderTypeId,
 } from "@earendil-works/pi-roam/v1/providers";
 import { admitOwner, NodeExecutionEnv, ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { ModelDefinitions, ModelRows, modelRows, setPromptCache } from "@earendil-works/pi-roam/v1/server/providers";
+import { ModelDefinitions, setPromptCache } from "@earendil-works/pi-roam/v1/server/providers";
+import { Offered, serveOffered } from "./catalog.ts";
 import { Finder } from "./claude-code.ts";
 import { ClaudeCode, ClaudeHere, ClaudeProvider } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { models } from "./models.ts";
 import { claudePlugin } from "./plugin.ts";
 import { PROGRAM } from "./program.ts";
 import { isOwner, ownersAlone } from "./whose.ts";
@@ -44,7 +42,6 @@ const Looked = claudePlugin.local("looked", {
 	params: {},
 	members: { claude: ClaudeCode, look: method(obj({}), obj({ claude: ClaudeCode, program: opt(str()) })) },
 });
-const Rows = claudePlugin.local("model-rows", { version: 1, params: {}, members: { rows: ModelRows } });
 const PromptCacheValue = claudePlugin.thingValue(ClaudeProvider, "prompt-cache", {
 	version: 1,
 	schema: PromptCache,
@@ -87,24 +84,13 @@ export default defineFacet((host, self) => {
 		},
 		{ admit: admitOwner },
 	);
-	host.serve(Rows, (_params, object) => {
-		const infos = object.writable<Awaited<ReturnType<typeof models>>["infos"]>([]);
-		object.open(
-			async () => infos.set((await models()).infos),
-			() => {},
-		);
-		return {
-			rows: modelRows(
-				object,
-				object.derive([infos], ([now]) => now),
-			),
-		};
-	});
+	serveOffered(host);
 	thingServer(host, ClaudeProvider, {
 		policy: { restrict: {} },
 		values: [PromptCacheValue],
 		implement: ({ thing, self: object }) => {
 			const looked = object.get(Looked, {});
+			const list = object.get(Offered, {});
 			const runtime = object.registry(ServerRuntime);
 			const promptCache = PromptCacheValue.at(object, thing);
 			return {
@@ -117,7 +103,7 @@ export default defineFacet((host, self) => {
 						status: claude.kind === "signedIn" ? "signedIn" : "signInAgain",
 					}),
 				),
-				models: object.list("models", object.get(Rows, {}).rows).value,
+				models: object.list("models", list.rows).value,
 				authorize: async (_args, ctx) => {
 					const asker = ctx.principal as PiRoamPrincipal | undefined;
 					if (asker?.kind === "worker") {
@@ -142,10 +128,8 @@ export default defineFacet((host, self) => {
 						message: messages.message("signInThere"),
 					});
 				},
-				modelsRefreshedAt: constant<ModelsRefreshedAt>({ kind: "none" }),
-				refreshModels: async () => {
-					throw invalid("args", "claude-agent: no live catalog", { message: messages.message("noList") });
-				},
+				modelsRefreshedAt: object.derive([list.refreshedAt], ([at]) => at),
+				refreshModels: (_args, ctx) => list.refresh({}, ctx),
 				promptCache: promptCache.value,
 				setPromptCache: (change, ctx) => setPromptCache(promptCache, change, ctx),
 			};
@@ -158,7 +142,8 @@ export default defineFacet((host, self) => {
 	self.contribute(ModelDefinitions, [
 		{
 			kind: ClaudeProvider.name,
-			definition: async (_thing, model): Promise<JsonValue | undefined> => (await models()).definitions.get(model),
+			definition: async (_thing, model, ctx) =>
+				((await (await ctx.get(Offered, {})).definition({ model }, ctx)) ?? undefined) as JsonValue | undefined,
 		},
 	]);
 });

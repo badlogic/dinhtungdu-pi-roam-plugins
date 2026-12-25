@@ -35,7 +35,8 @@ Claude Code runs for each conversation, and Pi's loop is the one in charge:
 - A Stop ends the program at once. A program never outlives Pi: a small shell notices when the process that started it is gone.
 
 It is built on Pi's own model provider interface: its kind, `ModelProviderCode`, `ModelDefinitions`, the picker, Session
-defaults, Settings' models list and `+ New`. The list of models, their context sizes and prices are Pi's own of Claude.
+defaults, Settings' models list and `+ New`. The models, their context sizes and prices are
+those that came with Pi, and over them pi.dev's newer list of Claude's, every four hours, as Pi's own provider has it.
 Opus 4.6 and Sonnet 4.6 have 200,000 tokens here: more of it is an extra charge on some plans.
 
 ## Compared with Pi's own provider
