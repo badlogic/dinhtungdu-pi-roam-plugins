@@ -39,12 +39,12 @@ const LOOKED_AT: readonly TaskState[] = ["working", "waiting"];
 const FEW = 5;
 
 export function HomeScreen({ workspace, held }: Pick<WorkspaceViewProps<typeof HOME_READ>, "workspace" | "held">) {
+	// Read at once, not only when the list has come: Pi takes what isn't read in time for not needed, and says so.
+	const { name } = held.data.info;
 	const lists = useThings(workspace, { kind: TasksKind });
 	const list = lists.kind === "ready" ? lists.rows.find((row) => row.from === null) : undefined;
 	if (lists.kind === "failed") return <ErrorLine text={lists.error} />;
-	return list === undefined ? null : (
-		<Work list={list.thing as TasksId} name={held.data.info.name} workspace={workspace} />
-	);
+	return list === undefined ? null : <Work list={list.thing as TasksId} name={name} workspace={workspace} />;
 }
 
 function Work({
