@@ -1,6 +1,6 @@
 // A project's stored work: one value, so a piece's step and what it lets begin are one write.
 import { arr, bool, int, nullable, obj, oneOf, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { Later, Settings, Task, TasksKind } from "./contract.ts";
+import { Later, Look, Settings, Task, TasksKind } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { FRESH } from "./rules.ts";
 
@@ -28,9 +28,22 @@ export const Watch = obj({
 	begun: arr(int()),
 	/** The machine new pieces would work on, while it is too busy for them, else `""`. */
 	busy: str(),
+	/** The last times it looked after the work by itself. */
+	looks: arr(Look),
 });
 export type Watch = Static<typeof Watch>;
-const NOTHING: Watch = { next: 0, why: "", woken: [], mark: "", here: 0, before: 0, heard: 0, begun: [], busy: "" };
+const NOTHING: Watch = {
+	next: 0,
+	why: "",
+	woken: [],
+	mark: "",
+	here: 0,
+	before: 0,
+	heard: 0,
+	begun: [],
+	busy: "",
+	looks: [],
+};
 
 const Stored = obj({
 	tasks: arr(Task),
@@ -102,6 +115,9 @@ type V4 = Omit<V5, "settings" | "trusted" | "away" | "known"> & { readonly setti
 export const fromV4 = (old: V4): Stored =>
 	fromV5({ ...old, settings: { ...old.settings, archives: true }, trusted: true, away: [], known: [] });
 
+type V6 = Omit<Stored, "watch"> & { readonly watch: Omit<Watch, "looks"> };
+export const fromV6 = (old: V6): Stored => ({ ...old, watch: { ...old.watch, looks: [] } });
+
 type V5 = Omit<Stored, "tasks" | "settings" | "again" | "later" | "watch"> & {
 	readonly tasks: readonly TaskV5[];
 	readonly settings: Settings & { readonly atOnce: number };
@@ -118,7 +134,7 @@ export const fromV5 = ({ settings: { atOnce: _atOnce, ...settings }, tasks, ...o
 });
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 6,
+	version: 7,
 	schema: Stored,
 	empty: {
 		tasks: [],
@@ -142,5 +158,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 					? fromV3(old as unknown as V3)
 					: from === 4
 						? fromV4(old as unknown as V4)
-						: fromV5(old as unknown as V5),
+						: from === 5
+							? fromV5(old as unknown as V5)
+							: fromV6(old as unknown as V6),
 });

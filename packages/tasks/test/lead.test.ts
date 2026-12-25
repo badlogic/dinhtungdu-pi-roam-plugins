@@ -2,6 +2,8 @@
 // order what waits, look at what came of it, take it back. On a real server, in real repositories.
 process.env.TASKS_LOOK_MS = "3600000";
 
+process.env.TASKS_GATHER_MS = "3000";
+
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";

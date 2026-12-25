@@ -41,6 +41,7 @@ import {
 	type Task,
 	TasksId,
 	Told,
+	ToldEntry,
 	When,
 	WokeEntry,
 } from "./contract.ts";
@@ -95,7 +96,11 @@ type Said = { readonly person: PersonId; readonly name: string } | null;
 export const GO_ON = "Go on.";
 
 /** How long news is collected before the conversation hears it, so that what happens together is said once. */
-const GATHER = 4_000;
+const GATHER = Number(process.env.TASKS_GATHER_MS ?? 20_000);
+/** A question or a failure waits only this long for others. */
+const GATHER_ASKED = Math.min(GATHER, 4_000);
+/** While the conversation is at work its news waits, at most this long (ms): one answer for all of it. */
+const GATHER_MOST = 5 * 60_000;
 
 /** How many may begin without a word from a person; a test has no time for as many. */
 const MOST = Number(process.env.TASKS_RUNAWAY ?? RUNAWAY);
@@ -236,7 +241,12 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 									: { kind: "person", ...by },
 							requestId: id,
 							whenBusy,
-							...(entry === undefined ? {} : { entry }),
+							// What isn't a person's is for the agent to read: its chat doesn't show it.
+							...(entry !== undefined
+								? { entry }
+								: by === null
+									? { entry: { kind: ToldEntry.kind, data: { text: text.slice(0, 4_000) } } }
+									: {}),
 						},
 						ctx,
 					),
@@ -438,7 +448,11 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			const waits = tasks.filter(({ state }) => state === "waiting").map(({ id }) => id);
 			if (waits.length === 0) return true;
 			await update((all) => waits.reduce((next, id) => moved(next, id, "proposed", "", Date.now()), [...all]), ctx);
-			if (conversation !== null) await tell(conversation, runaway(watch.begun.length), `runaway:${Date.now()}`, ctx);
+			if (conversation !== null) {
+				await tell(conversation, runaway(watch.begun.length), `runaway:${Date.now()}`, ctx, {
+					entry: { kind: WokeEntry.kind, data: { why: "", at: Date.now(), late: 0 } },
+				});
+			}
 			return true;
 		};
 		/** Begins what may; `most`: no more than so many in one go. */
@@ -599,6 +613,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			const { conversation } = now();
 			if (conversation === null || !(await isLive(conversation, ctx))) return;
 			await lookAll(ctx, true);
+			await watching({ looks: [...now().watch.looks, { at: Date.now(), why }].slice(-20) }, ctx);
 			const text = woken({ why, late: late > LATE ? long(late) : "", stands: await standsNow(workspace, at, ctx) });
 			await tell(conversation, text, `wake:${at}`, ctx, {
 				entry: { kind: WokeEntry.kind, data: { why, at: Date.now(), late: late > LATE ? late : 0 } },
@@ -733,7 +748,14 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				if (gathering) return null;
 				gathering = true;
 				try {
-					await new Promise((resolve) => setTimeout(resolve, GATHER));
+					const from = Date.now();
+					const waited = () => Date.now() - from;
+					const asked = () => now().tasks.some(({ id, state }) => state === "needs" && now().unheard.includes(id));
+					while (waited() < (asked() ? GATHER_ASKED : GATHER))
+						await new Promise((resolve) => setTimeout(resolve, 250));
+					const { conversation } = now();
+					while (waited() < GATHER_MOST && (await seeing(conversation, ctx))?.working === true)
+						await new Promise((resolve) => setTimeout(resolve, 1_000));
 				} finally {
 					gathering = false;
 				}
@@ -1229,7 +1251,9 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					at: how?.at ?? task?.at ?? 0,
 					...work,
 					uncommitted: there ? await uncommitted(at, ctx).catch(() => []) : [],
-					checks: live ? await asServer((server) => checksOf(session, server), ctx) : "",
+					checks: live
+						? await asServer((server) => checksOf(session, runtime.value, server).catch(() => ""), ctx)
+						: "",
 					cost: cents(how?.cost ?? task?.cost ?? 0),
 					pictures: task?.pictures ?? [],
 				};

@@ -687,24 +687,27 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* A look at the work by itself, as a quiet line. */
-.woke {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
+/* What isn't the person's to read (`quiet.tsx`) takes no room. No height rather than no row: the list finds the reader's
+ * place by where its rows stand. What is said in the end stands, and a card of new work. */
+:root:root [data-row-key][data-tung-hidden]:not(:has([data-transcript-answer="final"], [data-tung-started])) {
+	block-size: 0;
+	padding-block: 0;
+	overflow: clip;
+	content-visibility: hidden;
 }
 
-/* No message of anyone's: without the bubble, its sender and its time. */
-:root [data-transcript-entry="tung.tasks.woke"] [data-transcript-user] {
+/* What stands of it is no message of anyone's: without the bubble, its sender and its time. */
+:root [data-transcript-user]:has([data-tung-quiet]) {
 	grid-template-areas: "bubble";
 	grid-template-columns: minmax(0, 1fr);
 }
 
-:root [data-transcript-entry="tung.tasks.woke"] [data-transcript-user] > :not(:has(.woke)),
-:root [data-transcript-entry="tung.tasks.woke"] :has(> [data-transcript-drawn]) > :not([data-transcript-drawn]) {
+:root [data-transcript-user]:has([data-tung-quiet]) > :not(:has([data-tung-quiet])),
+:root :has(> [data-transcript-drawn] > [data-tung-quiet]) > :not([data-transcript-drawn]) {
 	display: none;
 }
 
-:root [data-transcript-entry="tung.tasks.woke"] :has(> [data-transcript-drawn]) {
+:root :has(> [data-transcript-drawn] > [data-tung-quiet]) {
 	max-inline-size: none;
 	padding: 0;
 	border: 0;
@@ -712,48 +715,111 @@
 	box-shadow: none;
 }
 
-/* It takes no room while there is anything else to read: neither its line nor the steps of its work, from the first
- * moment on, so nothing moves. What it says in the end is an answer as any. No height rather than no row: the list finds
- * the reader's place by where its rows stand. Where nothing but such looks is loaded, their lines show. */
-:root
-	:has(> [data-row-key] [data-transcript-answer="final"])
-	> [data-row-key]:has(> [data-transcript-entry="tung.tasks.woke"]),
-:root
-	:has(> [data-row-key] [data-transcript-answer="final"])
-	> [data-row-key]:has(> [data-transcript-entry="tung.tasks.woke"])
-	+ [data-row-key]:has([data-transcript-activity]) {
-	block-size: 0;
-	padding-block: 0;
-	overflow: clip;
-	content-visibility: hidden;
+.noted {
+	display: grid;
+	gap: 6px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
 }
 
-.woke > summary {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-block-size: 28px;
-	list-style: none;
-	cursor: pointer;
-}
-
-.woke > summary::-webkit-details-marker {
+.noted:empty {
 	display: none;
 }
 
-.woke > summary > svg {
+/* Beside a question or pictures the lines are what a high Detail level is for. */
+[data-tung-shows] .noted:not([data-tung-all]) {
+	display: none;
+}
+
+.noted .news > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* One line for each piece of work, which changes in place. */
+.cards {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 40px;
+	padding: 6px 12px 6px 10px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 160ms ease;
+}
+
+.card:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) {
+	.card:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.cardName {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cardState {
 	flex: none;
-	inline-size: 16px;
-	block-size: 16px;
-	color: var(--semantic-color-icon-secondary);
+	color: var(--semantic-color-text-secondary);
 }
 
-.woke time {
-	font-variant-numeric: tabular-nums;
+.card > .when:last-child {
+	margin-inline-end: 0;
 }
 
-.woke > p {
-	margin: 0 0 4px 24px;
+[data-state="needs"] > .card > .cardState {
+	color: var(--tung-needs);
+}
+
+/* When it looked after the work by itself, for who wonders. */
+.looksBefore {
+	margin-block-start: 28px;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	padding-inline: var(--tung-row-inset);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.looksBefore > summary {
+	min-block-size: 28px;
+	align-content: center;
+	cursor: pointer;
+}
+
+.looksBefore > ul {
+	display: grid;
+	gap: 4px;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
 	overflow-wrap: anywhere;
 }
 
@@ -815,5 +881,10 @@
 
 	.next[class] {
 		min-block-size: 48px;
+	}
+
+	.card,
+	.looksBefore > summary {
+		min-block-size: 44px;
 	}
 }

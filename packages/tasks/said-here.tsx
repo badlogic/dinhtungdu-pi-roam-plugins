@@ -21,11 +21,13 @@ import type {
 	Label,
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type Given, type News, type TasksId, TasksKind, type Woke } from "./contract.ts";
+import type { ReactNode } from "react";
+import { type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
-import { Pieces, Proposed } from "./pieces.tsx";
+import { Compact, Pieces, Proposed } from "./pieces.tsx";
+import { Quiet, useAll } from "./quiet.tsx";
 import styles from "./work.module.css";
 
 const STARTED = ["tasks", "outlook"] as const;
@@ -86,8 +88,8 @@ function StartedPieces({
 				/>
 			)}
 			{others.length === 0 ? null : (
-				// A question stands with its answers where it was asked, further down.
-				<Pieces all={tasks} busy={outlook.busy} pieces={others} plain run={run} />
+				// It changes in place, so nothing has to be said of it. A question stands where it was asked, further down.
+				<Compact all={tasks} busy={outlook.busy} pieces={others} run={run} />
 			)}
 			<ErrorLine text={action.error} />
 		</div>
@@ -107,21 +109,21 @@ export function GivenSaid({ entry }: EntryRendererProps<Given>) {
 
 type Line = News["lines"][number];
 
-/** The news of some pieces: a line each, with the pictures one made; what waits on the person, as long as it does. */
+/**
+ * The news of some pieces. The agent hears it and says what matters: here stands only a question, as long as it is open,
+ * and the pictures of what is done. With Pi's Detail level high, a line for each.
+ */
 export function NewsSaid({ entry, session }: EntryRendererProps<News>) {
 	const { list, lines } = entry.data;
-	if (lines.length === 0) return null;
 	const where = session as string as WorkspaceId;
-	return (
-		<div className={styles.newsAll} data-tung-news="">
-			{list !== undefined && lines.some(({ what }) => what !== "done") ? (
-				<LiveNews lines={lines} list={list as TasksId} where={where} />
-			) : (
-				lines.map((line) => <NewsLine key={line.title} line={line} where={where} />)
-			)}
-		</div>
+	return list !== undefined && lines.some(({ what }) => what === "needs" || what === "asks") ? (
+		<LiveNews lines={lines} list={list as TasksId} where={where} />
+	) : (
+		<NewsOf asked={NONE} lines={lines} where={where} />
 	);
 }
+
+const NONE: ReadonlyMap<Line, ReactNode> = new Map();
 
 function LiveNews({
 	list,
@@ -135,51 +137,110 @@ function LiveNews({
 	const hold = useThing(TasksKind, where, list, TASKS);
 	const tasks = hold.kind === "ready" ? hold.held.data.tasks : [];
 	const run = hold.kind === "ready" ? hold.held.can.run : undefined;
-	return lines.map((line) => {
-		// As it was asked then: what it asks later stands where that came.
+	const asked = new Map<Line, ReactNode>();
+	for (const line of lines) {
+		// As it was asked then: what it asks later stands where that came. One that failed is the agent's to sort out.
 		const piece = tasks.find(({ id, state, at }) => id === line.task && state === "needs" && at === line.at);
-		return piece === undefined ? (
-			<NewsLine key={line.title} line={line} where={where} />
-		) : (
+		if (piece === undefined || piece.trouble === "failed") continue;
+		asked.set(
+			line,
 			<div className={styles.here} data-tung-asked={piece.id} key={line.title}>
 				<Pieces all={tasks} pieces={[piece]} run={run} />
-			</div>
+			</div>,
 		);
-	});
+	}
+	return <NewsOf asked={asked} lines={lines} where={where} />;
+}
+
+function NewsOf({
+	lines,
+	asked,
+	where,
+}: {
+	readonly lines: readonly Line[];
+	readonly asked: ReadonlyMap<Line, ReactNode>;
+	readonly where: WorkspaceId;
+}) {
+	const { t } = useMessages(messages);
+	const all = useAll();
+	const pictures = lines.filter((line) => (line.pictures?.length ?? 0) > 0);
+	return (
+		<Quiet shows={asked.size + pictures.length > 0} turn>
+			<div className={styles.newsAll} data-tung-news="">
+				<div
+					className={styles.noted}
+					data-tung-all={all ? "" : undefined}
+					data-quiet-line={all && asked.size + pictures.length === 0 ? "" : undefined}
+				>
+					{lines.length === 0 ? <Noted icon={<HistoryIcon />}>{t("woke")}</Noted> : null}
+					{lines.map((line) =>
+						asked.has(line) ? null : <NewsLine key={`${line.title}${line.what}`} line={line} />,
+					)}
+				</div>
+				{lines.map((line) => asked.get(line))}
+				{pictures.map((line) => (
+					<Pictures key={line.title} pictures={line.pictures ?? []} title={line.title} where={where} />
+				))}
+			</div>
+		</Quiet>
+	);
 }
 
 const WORDS = { done: "newsDone", needs: "newsNeeds", failed: "newsFailed", asks: "newsAsks" } as const;
 
-function NewsLine({ line, where }: { readonly line: Line; readonly where: WorkspaceId }) {
+function NewsLine({ line: { title, what, session } }: { readonly line: Line }) {
 	const { t } = useMessages(messages);
-	const { title, what, session, pictures } = line;
+	const icon =
+		session !== undefined ? (
+			<Face done={what === "done"} mood="asleep" session={session} size={16} />
+		) : what === "done" ? (
+			<CheckIcon />
+		) : (
+			<ChatBubbleIcon />
+		);
+	return <Noted icon={icon}>{t(WORDS[what], title)}</Noted>;
+}
+
+/** One small grey line. */
+function Noted({ icon, children }: { readonly icon: ReactNode; readonly children: ReactNode }) {
 	return (
-		<div className={styles.news} data-what={what}>
-			{session !== undefined ? (
-				<Face done={what === "done"} mood="asleep" session={session} size={16} />
-			) : what === "done" ? (
-				<CheckIcon />
-			) : (
-				<ChatBubbleIcon />
-			)}
-			<span>{t(WORDS[what], title)}</span>
-			{pictures === undefined ? null : <Pictures pictures={pictures} title={title} where={where} />}
+		<div className={styles.news}>
+			{icon}
+			<span>{children}</span>
 		</div>
 	);
 }
 
-/** The conversation looked after the work by itself: a line only where nothing else is there to read, and why at a press. */
+/** The conversation looked after the work by itself, or was told something by the project: not the person's to read. */
 export function WokeSaid({ entry }: EntryRendererProps<Woke>) {
 	const { t } = useMessages(messages);
+	const all = useAll();
+	const { why, at } = entry.data;
 	return (
-		<details className={styles.woke} data-tung-woke="">
-			<summary>
-				<HistoryIcon />
-				{t("woke")}
-				<time>{t("clock", entry.data.at)}</time>
-			</summary>
-			<p>{entry.data.why}</p>
-		</details>
+		<Quiet shows={false} turn>
+			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined} data-tung-woke="">
+				<div className={styles.noted}>
+					<Noted icon={<HistoryIcon />}>
+						{t("woke")} · {t("clock", at)}
+						{why === "" ? "" : ` · ${why}`}
+					</Noted>
+				</div>
+			</div>
+		</Quiet>
+	);
+}
+
+/** What the project's conversation said to a piece's session: its agent's to read. What it does about it is its work. */
+export function ToldSaid({ entry }: EntryRendererProps<ToldTo>) {
+	const all = useAll();
+	return (
+		<Quiet shows={false} turn={false}>
+			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined} data-tung-told="">
+				<div className={styles.noted}>
+					<Noted icon={<ChatBubbleIcon />}>{entry.data.text}</Noted>
+				</div>
+			</div>
+		</Quiet>
 	);
 }
 

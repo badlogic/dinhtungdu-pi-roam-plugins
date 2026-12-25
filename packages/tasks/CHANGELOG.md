@@ -22,6 +22,9 @@
 
 ### Changed
 
+- The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
+  pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
+- Pieces that end close together, or while Pi is at work, come to it as one, and it says one thing about them or nothing.
 - Work starts without a press, big work too, in projects there before as well. *Ask before big work* turns asking on.
 
 ### Fixed

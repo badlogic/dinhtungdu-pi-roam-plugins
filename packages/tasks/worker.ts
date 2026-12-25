@@ -317,7 +317,7 @@ function stop(here: Here) {
 function wake(here: Here, hush: () => void) {
 	return defineTool({
 		name: "wake",
-		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word, for when there is nothing to tell the person.`,
+		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word, and the chat shows nothing of it: for a wake-up or news with nothing in it for the person. Alone it leaves the wake-up as it is.`,
 		parameters: obj({
 			minutes: opt(int({ min: 0, max: 60 * 24 * 30 })),
 			at: opt(int({ min: 1 })),
@@ -325,8 +325,13 @@ function wake(here: Here, hush: () => void) {
 			why: opt(str({ max: 2_000 })),
 			quiet: opt(bool()),
 		}),
-		structuredOutputSchema: obj({ next: opt(int()), later: arr(Later) }),
+		structuredOutputSchema: obj({ next: opt(int()), later: opt(arr(Later)) }),
 		execute: async ({ minutes, at, after, why, quiet }, _api, context) => {
+			// Nothing to tell, and the wake-up set before stays.
+			if (quiet === true && minutes === undefined && at === undefined && after === undefined) {
+				hush();
+				return answered({});
+			}
 			const given = minutes === undefined || minutes === 0 ? at : Date.now() + minutes * 60_000;
 			const { next, later } = await act(
 				here,

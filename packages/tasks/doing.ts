@@ -1,6 +1,7 @@
 // What an agent is doing or last said, in one line, out of its conversation as the page holds it. Plain data: the view
 // is the server's, so everything in it is read as something that may not be there.
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
+import { NewsEntry, WokeEntry } from "./contract.ts";
 
 export type Doing =
 	| { readonly kind: "said"; readonly text: string }
@@ -24,6 +25,15 @@ export function doingOf(view: unknown): Doing | undefined {
 			if (part.type === "toolCall" && part.name !== undefined) return doesOf(part.name, part.arguments);
 		}
 	return undefined;
+}
+
+/** Whether what the agent does now, or did last, is about what the project told it: nothing a person waits for. */
+export function isByItself(view: unknown): boolean {
+	const entries = (view as ConversationView | null)?.entries ?? [];
+	const told = entries.findLast(
+		({ model }) => (model?.[0] as { readonly role?: string } | undefined)?.role === "user",
+	);
+	return told?.kind === WokeEntry.kind || told?.kind === NewsEntry.kind;
 }
 
 /** The newest words the agent said, whatever was said to it since. */

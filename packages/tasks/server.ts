@@ -101,6 +101,7 @@ export default defineFacet((host) => {
 			3: { state: { tasks: (tasks) => tasks.map(taskV3), settings: settingsV4 }, methods: SET_AS_IT_IS },
 			4: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV4 }, methods: SET_AS_IT_IS },
 			5: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV5 }, methods: SET_AS_IT_IS },
+			6: { state: { outlook: ({ busy, next }) => ({ busy, next }) } },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
@@ -122,7 +123,12 @@ export default defineFacet((host) => {
 				tasks: () => self.derive([stored.value], ([now]) => now.tasks),
 				settings: () => self.derive([stored.value], ([now]) => now.settings),
 				conversation: () => self.derive([stored.value], ([now]) => now.conversation),
-				outlook: () => self.derive([stored.value], ([{ watch }]) => ({ busy: watch.busy, next: watch.next })),
+				outlook: () =>
+					self.derive([stored.value], ([{ watch }]) => ({
+						busy: watch.busy,
+						next: watch.next,
+						looks: watch.looks,
+					})),
 				trust: (_args, ctx) => trust(ctx),
 				setTrusted: async ({ on }, ctx) => {
 					await stored.update((now: Stored) => ({ ...now, trusted: on }), ctx);

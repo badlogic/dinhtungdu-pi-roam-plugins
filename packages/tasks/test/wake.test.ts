@@ -9,6 +9,8 @@ process.env.TASKS_LOOK_MS = "3600000";
 process.env.TASKS_MACHINE = MACHINE;
 process.env.TASKS_RUNAWAY = "3";
 
+process.env.TASKS_GATHER_MS = "3000";
+
 import assert from "node:assert/strict";
 import { rm, writeFile } from "node:fs/promises";
 import { after, afterEach, beforeEach, describe, it } from "node:test";

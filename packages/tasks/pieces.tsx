@@ -1,7 +1,7 @@
 // The project's work as rows, each as Home shows a session: its face, its name, what it is at and since when. What waits
 // on the person stands out as a card with the answer on it. The project's home and its conversation draw the same ones.
 import { Button, IconButton, Input } from "@earendil-works/elanor-react";
-import type { EpochMs, RequestId } from "@earendil-works/pi-roam/v1";
+import type { EpochMs, MessagesOf, RequestId, Translator } from "@earendil-works/pi-roam/v1";
 import {
 	type Action,
 	ErrorLine,
@@ -90,23 +90,97 @@ export function Pieces({
 	all,
 	run,
 	busy = "",
-	plain: bare = false,
 }: {
 	readonly pieces: readonly Task[];
 	readonly all: readonly Task[];
 	readonly run: Run | undefined;
 	/** The machine that is too busy for those that wait, `""`: none is. */
 	readonly busy?: string;
-	/** Rows alone: what waits on the person has its answers elsewhere. */
-	readonly plain?: boolean;
 }) {
 	return (
 		<ul className={styles.rows}>
 			{pieces.map((piece) => (
-				<Piece all={all} busy={busy} key={piece.id} piece={piece} plain={bare} run={run} />
+				<Piece all={all} busy={busy} key={piece.id} piece={piece} run={run} />
 			))}
 		</ul>
 	);
+}
+
+const SHORT = {
+	proposed: "proposed",
+	waiting: "isWaiting",
+	working: "working",
+	needs: "isAsking",
+	review: "review",
+	stopped: "stopped",
+	done: "done",
+} as const satisfies Record<Task["state"], string>;
+
+/** Pieces in the conversation: one line each, its name and a word for how it is. A press opens its session. */
+export function Compact({
+	pieces,
+	all,
+	run,
+	busy,
+}: {
+	readonly pieces: readonly Task[];
+	readonly all: readonly Task[];
+	readonly run: Run | undefined;
+	readonly busy: string;
+}) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	const [about, setAbout] = useState<number>();
+	const open = pieces.find(({ id }) => id === about);
+	return (
+		<ul className={styles.cards}>
+			{pieces.map((piece) => {
+				const { id, title, state, session, trouble } = piece;
+				const words = (
+					<>
+						<Face done={state === "done"} mood={moodOf(state)} session={session} size={16} />
+						<span className={styles.cardName}>{title}</span>
+						<span className={styles.cardState}>{t(trouble === "failed" ? "isStuck" : SHORT[state])}</span>
+						{state === "working" || state === "done" ? <Worked piece={piece} short /> : null}
+					</>
+				);
+				return (
+					<li data-state={state} data-tung-piece={id} key={id}>
+						{session === null ? (
+							<button className={styles.card} onClick={() => setAbout(id)} type="button">
+								{words}
+							</button>
+						) : (
+							<a className={styles.card} href={links.href({ kind: "workspace", workspace: session })}>
+								{words}
+							</a>
+						)}
+					</li>
+				);
+			})}
+			{open === undefined ? null : (
+				<PieceSheet
+					onClose={() => setAbout(undefined)}
+					piece={open}
+					run={run}
+					{...(open.state === "waiting" ? { line: whyWaits(open, all, busy, t) } : {})}
+				/>
+			)}
+		</ul>
+	);
+}
+
+/** Why a piece waits, in a few words. */
+function whyWaits(
+	{ after, wait }: Task,
+	all: readonly Task[],
+	busy: string,
+	t: Translator<(typeof messages)["namespace"], MessagesOf<typeof messages>>,
+): string {
+	const before = all.filter((one) => after.includes(one.id) && one.state !== "done").map((one) => one.title);
+	if (before.length > 0) return t("waitsFor", before.join(", "));
+	if (wait !== "" && wait !== CALM) return wait;
+	return busy !== "" ? t("busy", busy) : t(wait === CALM ? "calm" : "soon");
 }
 
 /** What waits for the person's yes: one card, and one press for all of it. */
@@ -174,28 +248,23 @@ function Piece({
 	all,
 	run,
 	busy,
-	plain: bare,
 }: {
 	readonly piece: Task;
 	readonly all: readonly Task[];
 	readonly run: Run | undefined;
 	readonly busy: string;
-	readonly plain: boolean;
 }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
 	const [more, setMore] = useState(false);
-	const { id, title, state, session, note, at, wait, trouble, request } = piece;
-	const before = all.filter((one) => piece.after.includes(one.id) && one.state !== "done").map((one) => one.title);
+	const { id, title, state, session, note, at, trouble, request } = piece;
 	const line = (() => {
 		switch (state) {
 			case "working":
 				return session === null ? t("starting") : <DoingLine session={session} working />;
 			case "waiting":
-				if (before.length > 0) return t("waitsFor", before.join(", "));
-				if (wait !== "" && wait !== CALM) return wait;
-				return busy !== "" ? t("busy", busy) : t(wait === CALM ? "calm" : "soon");
+				return whyWaits(piece, all, busy, t);
 			case "proposed":
 				return aboutOf(piece);
 			case "needs":
@@ -204,7 +273,7 @@ function Piece({
 				return note;
 		}
 	})();
-	const waits = !bare && (state === "needs" || state === "review");
+	const waits = state === "needs" || state === "review";
 	return (
 		<li className={waits ? styles.asks : undefined} data-state={state} data-tung-piece={id}>
 			<Row
@@ -266,7 +335,14 @@ function Piece({
 				</div>
 			) : null}
 			<ErrorLine text={action.error} />
-			{more ? <PieceSheet onClose={() => setMore(false)} piece={piece} run={run} /> : null}
+			{more ? (
+				<PieceSheet
+					onClose={() => setMore(false)}
+					piece={piece}
+					run={run}
+					{...(state === "waiting" ? { line: whyWaits(piece, all, busy, t) } : {})}
+				/>
+			) : null}
 		</li>
 	);
 }

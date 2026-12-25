@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Task } from "../contract.ts";
+import { isByItself } from "../doing.ts";
 import { machineLine, paceOf, type Reading, readingOf } from "../load.ts";
 import { netDue, pieceSays, usualOf, worthALook } from "../report.ts";
 import { added, changed, moved } from "../rules.ts";
@@ -120,4 +121,15 @@ describe("a look nobody set", () => {
 		assert.ok(netDue(why, { last: "", woken: [now - 70 * MINUTE, now - MINUTE], now }) !== undefined);
 		assert.equal(netDue([], { last: mark, woken: [], now }), undefined);
 	});
+});
+
+it("says on the project's page nothing of what the conversation does by itself", () => {
+	const entry = (kind: string, role: string) => ({ kind, model: [{ role, content: [] }] });
+	const view = (...kinds: string[]) => ({
+		entries: kinds.map((kind) => entry(kind, kind === "pi.assistant" ? kind.slice(3) : "user")),
+	});
+	assert.equal(isByItself(view("pi.harness.input", "pi.assistant", "tung.tasks.woke", "pi.assistant")), true);
+	assert.equal(isByItself(view("tung.tasks.news")), true);
+	assert.equal(isByItself(view("tung.tasks.woke", "pi.assistant", "pi.harness.input")), false);
+	assert.equal(isByItself(null), false);
 });

@@ -18,6 +18,20 @@ Sessions you begin with **New session** do no piece of this work, until the conv
 in a copy of the project of its own from then on, as a new piece does. What you left uncommitted stays where it was, and its
 session is told so.
 
+## The chat is quiet
+
+A project's conversation holds what you wrote, Pi's short answers, and one card for each piece of work: its name, a word for how it is,
+how long. The card changes in place, and a press opens its session. A question stands there with its answers while it is open, and
+the pictures of what is done.
+
+- **What Pi is told, you don't see**: news of the pieces, its own wake-ups, and the steps it takes about them have no line and no gap,
+  while they go on too. Only what it has to say to you comes of them, as one answer for all that ended close together.
+- **With nothing for you there is nothing**: no answer, nothing unread, no notification. Pi says so by a step of its own, not by words
+  somebody has to guess at.
+- **To see all of it**, raise Pi's own *Detail level* (your settings, Transcript) to 3 or 4. The bottom of the project's page says when
+  Pi looked after the work, and why.
+- In a piece's session what the project's conversation said to it isn't shown either; its work is.
+
 ## What you can say to the conversation
 
 It can do all of this from there, and shows you what comes of it. You can also open a piece's session and talk to it there: it
@@ -41,8 +55,8 @@ answers you, nobody nags it meanwhile, and the conversation hears once it is don
   carries at that moment. While the machine has had far too much to do for minutes, nothing more begins by itself, and goes on one by
   one once that eases. A piece that waits says why: "Your Mac is busy", "After Replies".
 - **It wakes itself** when the next thing should have happened, with no page open and after a restart too. The project's page says when
-  it looks again. A look shows nothing of itself in the
-  chat, only what it has to tell you. Where it set none and a piece shows no sign
+  it looks again. The chat shows nothing
+  of it but what it has to tell you. Where it set none and a piece shows no sign
   of life for 20 minutes, or takes far longer than usual, it is woken all the same, twice an hour at most.
 - **A failure** comes with why, and it sorts out what it can.
 - **A start without end is stopped**: after 40 pieces with no word from you, the next ones wait for your Start and you are told.
@@ -95,6 +109,9 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 - Pi shows its Archive to people alone, so the plugin remembers the sessions it has seen. One put away before it first looked, or
   while it was off, is not in the conversation's list; your own Archive has it.
 - Each piece is a whole session, with what that costs, and the conversation answers each time it hears something.
+- While Pi looks after the work by itself its session still counts as at work: Stop stands in the message field, its mark moves in the
+  sidebar. That is Pi's own and true.
+- Pi keeps what was said as it was: an answer can't be changed later, so a small addition is an answer of its own.
 - Costs are at list price, as Pi counts them, also where a subscription pays.
 - Heavy runs (browser tests, whole test suites) of all sessions take turns by a lock of the system's own, `/tmp/pi-heavy.lock`. Each
   piece is asked to use it; nothing makes it. One runs at a time on a machine.
@@ -121,7 +138,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `crew.ts` does the
-work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
+`worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `detail.ts` copies the
+name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

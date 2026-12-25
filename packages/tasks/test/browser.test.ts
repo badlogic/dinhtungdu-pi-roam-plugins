@@ -1,6 +1,8 @@
 // A project's home as a person meets it: say what is wanted, say yes to the pieces proposed, answer a question with a
 // press, and find it all on main, though the pieces changed the same line. Skipped without PI_ROAM_BROWSER_TESTS=1 and
 // CHROMIUM_BIN; TASKS_SHOTS=<folder> keeps screenshots, TASKS_BESIDE=studio runs it with other plugins on.
+process.env.TASKS_GATHER_MS = "3000";
+
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";

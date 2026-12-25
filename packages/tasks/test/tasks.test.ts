@@ -1,5 +1,7 @@
 // A project's work on a real server with sessions of its own: small work that begins at once, a question, a stop, a
 // session that ends its turn without a word, and the conversation, which hears what matters.
+process.env.TASKS_GATHER_MS = "3000";
+
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

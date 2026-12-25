@@ -24,7 +24,7 @@ import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/
 import { Composer, type ComposerPart, TranscriptColumn, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
-import { doingOf, lastSaid } from "./doing.ts";
+import { doingOf, isByItself, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
 import { messages } from "./messages.ts";
 import { useOthers } from "./others.ts";
@@ -168,6 +168,16 @@ function Work({
 						) : null}
 					</section>
 				))}
+				{outlook.looks.length === 0 ? null : (
+					<details className={styles.looksBefore} data-tung-looks="">
+						<summary>{t("looks")}</summary>
+						<ul>
+							{outlook.looks.toReversed().map(({ at, why }) => (
+								<li key={at}>{t("clockWhy", t("clock", at), why)}</li>
+							))}
+						</ul>
+					</details>
+				)}
 			</TranscriptColumn>
 			{run !== undefined && sheet.isOpen("work-settings") ? (
 				<SettingsSheet entrust={entrust} onClose={() => sheet.close()} run={run} settings={settings} />
@@ -230,7 +240,7 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const view = feed.kind === "ready" ? feed.held.data.view : null;
 	const now = useMemo(() => doingOf(view), [view]);
 	const last = useMemo(() => lastSaid(view), [view]);
-	const working = feed.kind === "ready" && now?.kind !== "said";
+	const working = feed.kind === "ready" && now?.kind !== "said" && !isByItself(view);
 	const said = working ? words(now) : now?.kind === "said" ? now.text : last;
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	// Who writes at once, before the conversation is here, waits for it with their message: it is no error.

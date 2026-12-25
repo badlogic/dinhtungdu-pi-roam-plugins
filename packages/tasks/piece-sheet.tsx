@@ -24,10 +24,13 @@ import styles from "./work.module.css";
 export function PieceSheet({
 	piece,
 	run,
+	line,
 	onClose,
 }: {
 	readonly piece: Task;
 	readonly run: Run | undefined;
+	/** How it stands, where that is more than its state: why it waits. */
+	readonly line?: string;
 	readonly onClose: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -47,7 +50,7 @@ export function PieceSheet({
 		<RowSheet
 			data={{ "data-tung-piece-sheet": String(task) }}
 			Icon={() => <Face mood={moodOf(state)} session={session} size={16} />}
-			line={t(state)}
+			line={line ?? t(state)}
 			onClose={onClose}
 			title={title}
 		>

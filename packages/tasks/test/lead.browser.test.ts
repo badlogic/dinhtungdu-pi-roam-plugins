@@ -2,13 +2,17 @@
 // worked on, answer what pieces ask, see the result with its pictures, and nothing of what the conversation does by itself. On a desktop and on a phone. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; TASKS_SHOTS=<folder>
 // and TASKS_BESIDE=studio as in browser.test.ts.
 process.env.TASKS_LOOK_MS = "3600000";
+process.env.TASKS_GATHER_MS = "4000";
 
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
+import { Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
+import { DetailLevel } from "../detail.ts";
 import { type Call, pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
@@ -113,7 +117,10 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					await begun();
 					await browser.wait(says("I'm on it"));
 					await browser.wait(`document.querySelectorAll("[data-tung-started] [data-tung-piece]").length === 3`);
-					await browser.wait(says(wait));
+					// One card each, a line high, which says by itself how it stands.
+					await browser.wait(
+						`[...document.querySelectorAll("[data-tung-started] [data-tung-piece]")].every((one) => one.getBoundingClientRect().height <= 48)`,
+					);
 					await shot("begun");
 
 					// Said while it works, and read by it at once.
@@ -143,12 +150,17 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					await browser.screenshot(join(w.top, "after.png"));
 					const pictures = [{ path: join(w.top, "after.png"), before: join(w.top, "before.png") }];
 					await w.leave("Add Apple Pay", ["finish", { note: "Apple Pay is in the cart.", pictures }]);
-					// The list still moves to the last answer: a press that met it moving is made again.
-					for (let tries = 0; tries < 5 && (await shop.tasks())[0]?.state === "needs"; tries++) {
-						await browser.click('[data-tung-asked="1"] [data-tung-piece-option="Euro"]');
-						await pause(600);
-					}
+					await browser.evaluate(
+						`document.querySelector('[data-tung-asked="1"] [data-tung-piece-option="Euro"]').click()`,
+					);
 					await browser.wait(`document.querySelectorAll('[data-tung-picture=""] img').length === 2`);
+					// The first card changed in place, and is still the only one of its piece.
+					assert.equal(
+						await browser.evaluate(
+							`document.querySelectorAll('[data-tung-started] [data-tung-piece="1"]').length`,
+						),
+						1,
+					);
 					await browser.wait(says("two taps"));
 					await shot("pictures");
 					const high = await browser.evaluate<number>(
@@ -161,24 +173,39 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					await browser.escape();
 					await browser.wait(`!${there('[role="dialog"] img')}`);
 
-					// By itself, with nothing to tell: nothing of it is seen.
+					// By itself, with nothing to tell: nothing of it is seen, from its first moment to its last.
 					await w.idle(shop.conversation);
-					await w.leave("Shop", ["wake", { minutes: 25, why: "The parcels should be there", quiet: true }]);
+					await end();
+					const seen = () =>
+						browser.evaluate<string>(
+							`(() => { const list = document.querySelector("[data-transcript-scroller]"); return [list.scrollTop, list.scrollHeight, [...list.querySelectorAll("[data-row-key]")].filter((row) => row.getBoundingClientRect().height > 0).length].join(); })()`,
+						);
+					const answered = () =>
+						w.asServer(async (ctx) => {
+							const [facts] = await (await ctx.get(Things, {})).factsOf({ rows: [shop.conversation] }, ctx);
+							return (facts?.summary as { answeredAt: number } | undefined)?.answeredAt;
+						});
+					const [before, read] = [await seen(), await answered()];
+					await browser.evaluate(
+						`(() => { const list = document.querySelector("[data-transcript-scroller]"); const seen = window.moved = new Set(); const look = () => { seen.add([list.scrollTop, list.scrollHeight].join()); requestAnimationFrame(look); }; look(); })()`,
+					);
+					await w.leave(
+						"Shop",
+						["bash", { command: "sleep 2" }],
+						["wake", { minutes: 25, why: "The parcels should be there", quiet: true }],
+					);
 					await shop.crew((crew, ctx) =>
 						crew.wake({ at: Date.now() - 1_000, after: [], why: "Look at the parcels" }, ctx),
 					);
 					await shop.tick();
 					await browser.wait(there("[data-tung-woke]"));
+					await pause(1_000);
+					await shot("wakes");
 					await w.idle(shop.conversation);
-					await end();
-					await browser.wait(there("[data-tung-woke]"));
-					assert.equal(
-						await browser.evaluate(
-							`(() => { const row = document.querySelector("[data-tung-woke]").closest("[data-row-key]"); return [row, row.nextElementSibling].map((one) => one?.getBoundingClientRect().height ?? 0).join(); })()`,
-						),
-						"0,0",
-						"nothing of it in the chat",
-					);
+					await pause(500);
+					assert.equal(await seen(), before, "no row, no gap, and the scroll where it was");
+					assert.equal(await browser.evaluate("window.moved.size"), 1, "nor did it move meanwhile");
+					assert.equal(await answered(), read, "nothing to read");
 					await shot("woke");
 
 					// A request of Pi's own in a piece's session is answered here too.
@@ -208,8 +235,21 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					// The project's page says what waits and why, and when it looks again.
 					await page.open(`/at/w/${shop.workspace}?app=${CodingApp}`);
 					await browser.wait(there("[data-tung-home] [data-tung-next-look]"));
+					await browser.click("[data-tung-looks] summary");
+					await browser.wait(says("Look at the parcels"));
 					await browser.wait(says(wait));
 					await shot("home");
+					// With Pi's Detail level high the chat has all of it, a line each.
+					await w.asOwner(async (ctx) => {
+						const mine = await ctx.get(MyPreferences, { key: DetailLevel.name });
+						await mine.set({ version: DetailLevel.version, value: 3 }, ctx);
+					});
+					await page.open(`/at/w/${shop.conversation}?app=${CodingApp}`);
+					await browser.wait(`document.querySelector("[data-tung-woke]")?.getBoundingClientRect().height > 10`);
+					await end();
+					await shot("detail");
+					await page.open(`/at/w/${shop.workspace}?app=${CodingApp}`);
+					await browser.wait(there("[data-tung-home-settings]"));
 					await browser.click("[data-tung-home-settings]");
 					await browser.wait(there("[data-tung-work-settings]"));
 					assert.equal(await browser.evaluate(says("At once")), false);

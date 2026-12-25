@@ -17,6 +17,9 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
   that", of one that found nothing, down to its "All fine." What runs by itself is quiet in the chat: one line with its name
   and the time, a press for the rest. What brings him nothing takes no room at all, and nothing moves while it goes on
   (`automations/said-here.tsx`, `hidden-turns.ts`).
+- **Tung** wants it as Amp has its lead chat. A project's chat holds three things: what he wrote, short answers, and one
+  card a line high for each piece, which changes in place. What agents tell each other, their steps and wake-ups aren't there. How
+  much shows is Pi's own Detail level: quiet at 1 and 2, all of it at 3 and 4, no switch of ours (`tasks/quiet.tsx`).
 - A quiet line is one line: icon, words and action on one row. **Tung** circled one whose icon, words and Undo stood in three.
   Icon 16 in the words' grey, a long name cut with "…", the action at the row's end, 28 high and 36 to the next
   (`tasks/did.tsx`; its test has names too long for a phone).

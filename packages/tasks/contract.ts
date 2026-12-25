@@ -73,6 +73,10 @@ export const NewsEntry = tasksPlugin.entry<News>("news");
 export type Woke = { readonly why: string; readonly at: number; readonly late: number };
 export const WokeEntry = tasksPlugin.entry<Woke>("woke");
 
+/** What the project's conversation said to a piece's session, as its transcript has it. */
+export type ToldTo = { readonly text: string };
+export const ToldEntry = tasksPlugin.entry<ToldTo>("told");
+
 /** Pages and lists of before had a number of sessions at once, up to 8. */
 const AT_ONCE_WAS = int({ min: 1, max: 8 });
 
@@ -368,9 +372,12 @@ const TasksKindV5 = TasksKindV4.evolve(
 	{ for: { entrust: "people" }, atLeast: { entrust: admin } },
 );
 /** What the page says beside the pieces: a machine too busy for more (its name, or `""`), and the next look (`0`: none). */
-export const Outlook = obj({ busy: str(), next: int() });
+const Outlook = obj({ busy: str(), next: int() });
+/** A look at the work the conversation had by itself: when (epoch ms), and why. */
+export const Look = obj({ at: int(), why: str() });
+const OutlookV7 = obj({ busy: str(), next: int(), looks: arr(Look) });
 /** Version 6: no number of sessions at once, and what holds a piece back. */
-export const TasksKind = TasksKindV5.evolve((e) =>
+const TasksKindV6 = TasksKindV5.evolve((e) =>
 	e
 		.state("tasks", arr(Task))
 		.state("settings", Settings)
@@ -378,6 +385,8 @@ export const TasksKind = TasksKindV5.evolve((e) =>
 		.addState("outlook", Outlook)
 		.changeTick("read", { gives: ["tasks", "settings", "conversation", "outlook"] }),
 );
+/** Version 7: when the conversation looked after the work by itself, which its chat doesn't say. */
+export const TasksKind = TasksKindV6.evolve((e) => e.state("outlook", OutlookV7));
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 

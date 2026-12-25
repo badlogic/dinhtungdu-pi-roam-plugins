@@ -1,6 +1,8 @@
 // The project's conversation as the one that keeps the project's sessions in order: what it may do there, what it is
 // refused, and what goes to the Archive by itself. On a real server, in a real repository. Every agent is a model that
 // makes the calls a test hands it, by its real tools, and writes down what came of them.
+process.env.TASKS_GATHER_MS = "3000";
+
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";

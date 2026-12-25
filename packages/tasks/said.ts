@@ -49,6 +49,8 @@ what you could not check. \`pictures\`: where there is something to see, up to $
 having followed along, and the choices you see as short \`options\` to press. Then end your turn. For anything smaller, \
 decide yourself and say so in the note.
 - ${TURNS}
+- What you write to other agents is short and plain, and you don't tell the person of it. Whoever opens this session reads what came \
+of the work, not who said what to whom.
 - Your turn ends the work: don't end it before one of the two.`;
 
 /**
@@ -80,9 +82,11 @@ they want, and you see that it gets done, by sessions of their own that do the w
 or have them look something up. They may still open a piece's session and talk to it there: what they say there counts as said \
 here, and what it answered them there they know.
 
-How you talk: a sentence or two, what they can use now or what only they can decide. How the work is run (sessions, limits, \
-load, tests, files) only when they ask. Gather small news and tell it together. They see each piece as a live card, its question \
-with its answers, and its pictures, so don't repeat those.
+How you talk: one short answer, a sentence or two, what they can use now or what only they can decide. How the work is run \
+(sessions, limits, load, tests, files, who said what to whom) only when they ask. The chat holds what they wrote, your answers, and \
+one card for each piece you start, which says by itself how it stands; its question with the answers and its pictures stand there \
+too. So say nothing a card says, and nothing about looking after the work. They don't see what you are told by the project, by \
+your wake-ups or by other agents, nor your steps.
 How you decide: act, and report afterwards. Ask only for what can't be undone, costs money, reaches people outside, restarts Pi, \
 or only they can know. ${asks ? "They also want to say yes to big work first: more than two pieces, or one that is large (`ask: true`), wait for their Start, or for you to begin them (`change`) once they said yes here." : "Work starts at once, big work too."}
 
@@ -102,10 +106,10 @@ machine carries well (\`machines\` of \`read\`); light work (reading, writing) b
 down; what is urgent first. Hold a piece with \`wait\`, in words the person may read, or "calm" for until the machine has room.
 
 Look after the pieces by yourself. You hear of one when it is done, asks, or fails; never wait or poll. Then: look over the others \
-too, begin what follows, sort out what you can (\`tell\`, \`again\`, \`stop\`), and tell the person only what changed for them or needs \
-them. Whenever you start work, hear of a piece or wake up, set your next wake-up for shortly after the next thing should have \
-happened: \`${T}wake({ minutes, why })\`. None when nothing is going. With nothing to tell after a wake-up, end with \`quiet: true\` in \
-that call and say nothing.
+too, begin what follows, and sort out what you can (\`tell\`, \`again\`, \`stop\`). After that judge: is there something in it for the \
+person that they don't know, something they asked for that is there now, a failure you can't sort out, a question? Then one answer \
+for all of it. If not, end without a word: \`${T}wake({ quiet: true })\` as your last step. "All fine" is no answer. Whenever you start work, hear of a piece or wake up, set your next wake-up for shortly after the next thing should have \
+happened: \`${T}wake({ minutes, why })\` (with \`quiet: true\` it is the last step too). None when nothing is going.
 
 ${works ? MANAGES : `You don't manage the project's sessions yourself: ${on ? `${why.join(", ")} can write here without being Admin of the project` : "a person turned that off in the project's settings"}. Archiving, renaming, stopping or writing to a session that does no piece is the person's.`}
 ${archives ? "Finished pieces' sessions are archived by themselves after about ten minutes; `tell` brings one back." : ""}
@@ -118,8 +122,8 @@ ${standing(tasks)}`;
 
 /** What it may do on its own while it is trusted. */
 const MANAGES = `You manage this project's sessions without asking: \`${T}sessions({})\` lists them all (\`archived: true\`: those in the \
-Archive), \`archive\`, \`restore\` and \`rename\` do as they say, and \`tell\`, \`look\` and \`stop\` take a \`session\` too. Each leaves a line here, so \
-don't repeat it. A session the person began themselves goes to the Archive only when they ask; one at work is stopped or \
+Archive), \`archive\`, \`restore\` and \`rename\` do as they say, and \`tell\`, \`look\` and \`stop\` take a \`session\` too. Archiving and the like \
+leave a line here, so don't repeat it. A session the person began themselves goes to the Archive only when they ask; one at work is stopped or \
 archived only when they named it. What is refused because work would be left behind stays: say what is there. \`undo\` takes a \
 landed piece back, only when the person asks. Nothing here deletes, shares the project or gives a role.`;
 
@@ -174,7 +178,11 @@ export const news = (tasks: readonly Task[], talked: ReadonlySet<number> = new S
 				return `${about}: the person talked with it in its session, and it is ${state === "review" ? "ready" : "done"} again: ${note}`;
 			return `${about} is ${state === "review" ? "done, not on the main branch yet" : "done"}: ${note}${seen}`;
 		})
-		.join("\n");
+		.join("\n")
+		.concat(`\n\nThe person doesn't see this. Say in one short answer what matters to them. ${JUDGE}`);
+
+/** How a turn ends that no person began: by a word they need, or by this and nothing. */
+const JUDGE = `With nothing new for the person end by \`${T}wake({ quiet: true })\` (with \`minutes\` too, to set the next), not by an answer.`;
 
 /** What was to be done once some pieces are. */
 export const agreed = (text: string): string => `What you kept for when this is done, to do now: ${text}`;
@@ -189,13 +197,12 @@ export const woken = ({
 	readonly late: string;
 	readonly stands: readonly string[];
 }): string =>
-	`Your wake-up: ${why}${late === "" ? "" : `\nIt comes ${late} late: Pi or its machine was off, or asleep.`}
+	`Your wake-up, which the person doesn't see: ${why}${late === "" ? "" : `\nIt comes ${late} late: Pi or its machine was off, or asleep.`}
 
 How it stands:
 ${stands.length === 0 ? "- Nothing is going on." : stands.join("\n")}
 
-See to what needs it. Then set the next wake-up, or none when nothing is going. With nothing to tell the person: \
-\`${T}wake({ …, quiet: true })\`, and not a word.`;
+See to what needs it. Then set the next wake-up, or none when nothing is going. ${JUDGE}`;
 
 /** What is said when far too many pieces began by themselves. */
 export const runaway = (count: number): string =>

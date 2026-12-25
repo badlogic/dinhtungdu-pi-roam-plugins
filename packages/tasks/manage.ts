@@ -10,7 +10,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import type { Did, Handled, Session, Task, Told, When } from "./contract.ts";
+import { type Did, type Handled, type Session, type Task, type Told, ToldEntry, type When } from "./contract.ts";
 import { delivered } from "./deliver.ts";
 import { Lines } from "./lines.ts";
 import { areArchived, bringBack, type Found, isAtWork, liveIn, putAway, rename, sessionIn } from "./places.ts";
@@ -173,8 +173,9 @@ export async function say(
 	if (await leads(session, ctx)) throw new RuleError(LEADS);
 	const control = await ctx.get(SessionControl, { session: sessionOf(session) });
 	const author = { kind: "plugin", plugin: tasksPlugin.name, name: "Project" } as const;
+	const entry = { kind: ToldEntry.kind, data: { text: text.slice(0, 4_000) } };
 	const requestId = `say:${crypto.randomUUID()}`;
-	const send = (whenBusy: "steer" | "followUp") => control.send({ text, author, requestId, whenBusy }, ctx);
+	const send = (whenBusy: "steer" | "followUp") => control.send({ text, author, requestId, whenBusy, entry }, ctx);
 	return { found, told: await delivered(session, when, send, ctx) };
 }
 

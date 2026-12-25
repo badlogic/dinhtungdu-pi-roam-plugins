@@ -15,6 +15,7 @@ import {
 	str,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 
 const ofSession = obj({ session: SessionId });
 const Result = obj({
@@ -25,7 +26,8 @@ const Result = obj({
 	took: int(),
 });
 
-export const Checks = plugin("tung.checks").local("checks", {
+const CHECKS = "tung.checks";
+export const Checks = plugin(CHECKS).local("checks", {
 	version: 1,
 	params: {},
 	members: {
@@ -46,24 +48,23 @@ const WORDS = {
 	running: "are running",
 } as const;
 
-/** How long an answer may take (ms): where the plugin isn't on none ever comes, as it is waited for. */
-const WITHIN = 2_000;
-
-/** How the project's checks stand in `session`, in words; `""` where the plugin isn't on. */
-export async function checksOf(session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<string> {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const asked = async () =>
-		WORDS[(await (await ctx.get(Checks, {})).standing({ session: sessionOf(session) }, ctx)).standing];
-	try {
-		return await Promise.race([
-			asked(),
-			new Promise<string>((resolve) => {
-				timer = setTimeout(() => resolve(""), WITHIN);
-			}),
-		]);
-	} catch {
-		return "";
-	} finally {
-		clearTimeout(timer);
-	}
+/**
+ * How the project's checks stand in `session`, in words; `""` where the plugin isn't on: that is asked of Pi first, as
+ * one that isn't there would be waited for.
+ */
+export async function checksOf(
+	session: WorkspaceId,
+	{ plugins }: Pick<ServerRuntime, "plugins">,
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<string> {
+	const there = plugins
+		.rows()
+		.all.some(
+			({ manifest, verdict, switch: turned }) =>
+				manifest?.name === CHECKS &&
+				verdict.kind === "chosen" &&
+				(turned?.kind === "required" || turned?.on === true),
+		);
+	if (!there) return "";
+	return WORDS[(await (await ctx.get(Checks, {})).standing({ session: sessionOf(session) }, ctx)).standing];
 }
