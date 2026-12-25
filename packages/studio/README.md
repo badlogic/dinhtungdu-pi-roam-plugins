@@ -57,7 +57,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
-| Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`; `sender.tsx` is Pi's line once more, where it stays): it stands in the message, so a few rules make its bubble a line. Which take no room and which stand together is read from the rows (`quiet-runs.ts`), as only the page knows what every plugin drew in them. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
+| Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`; `sender.tsx` is Pi's line once more, where it stays): it stands in the message, so a few rules make its bubble a line. Which rows take no room and which lines stand together are rules of their own (`quiet-rules.ts`), over what is read from the rows on the page (`quiet-rows.ts`), as only the page knows what every plugin drew in them. Nothing else of ours looks at the chat's rows. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
 
@@ -96,10 +96,23 @@ out of the list, or gives them back, tells so by an event on the document, `tung
 **A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are not on Home and never the
 one that needs the person here. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
-A plugin that draws its own entries in a chat can have a quiet line of its own: it marks the line's element `data-quiet-line`, and
-unfolds it by a button with `aria-expanded`. Its row then takes no room while Pi's Detail level is low, and joins the others in a
-row at a high one, so the mark is for a row that holds nothing else. `data-quiet-line="stays"` keeps it at every level. What it
-draws without the mark stays as it draws it, and stands by itself.
+**How calm a chat is, is Studio's to say.** A plugin that draws in a chat says by a mark on its own element, from its first
+drawing on, how quiet that is, and does nothing else for it: it looks at no other row and needs no setting. "At a quiet level"
+is Pi's Detail level at Answers only or Standard.
+
+| Mark | On | What it does |
+| --- | --- | --- |
+| `data-quiet-line=""` | A line that is news and nothing more, in a row that holds nothing else, unfolded by a button with `aria-expanded` | Its row takes no room at a quiet level, and joins the others in a row at a high one |
+| `data-quiet-line="stays"` | The same | It is there at every level |
+| `data-quiet-turn=""` | Anything a plugin draws in a message to the agent (an input with an entry of its own) | At a quiet level the message takes no room, nor what the agent does about it, up to the next message |
+| `data-quiet-turn="always"` | The same | So at every level |
+| `data-quiet-keeps=""` | Something drawn in such a message, or among that work, that the person has to see: work begun, pictures, a question | It is there all the same. A quiet line beside it in the same message still goes |
+| `data-quiet-steps=""` | A hidden element anywhere in a session's view | At a quiet level that session has no lines of the agent's steps, only the sign that it works |
+| `data-quiet-earlier=""` | A link, `hidden`, in a quiet turn's message, to what was said before it | Shown where the list, which draws about a hundred rows, has nothing but such turns. Without one, their lines show then |
+
+These always stay in a quiet turn, too: what people wrote, final answers, failures, Pi's own request cards, any other entry that
+is no message, and all of a turn somebody came to by a link or a search. What carries no mark stays as its plugin draws it. With
+Studio off the marks do nothing: draw a message so that it looks right as a line of its own, over the steps Pi draws.
 
 ## Changing it
 

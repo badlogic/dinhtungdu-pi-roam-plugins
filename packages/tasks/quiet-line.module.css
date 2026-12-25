@@ -1,10 +1,10 @@
-/* A quiet line (`quiet-line.tsx`), as the automations' runs are: Pi draws it as someone's message, in a bubble under
- * their name. */
-:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] > .quietLine) {
+/* A quiet line (`quiet-line.tsx`). The same file in packages/automations, packages/tasks. Pi draws the message it stands in as someone's, in
+ * a bubble under their name: here it is the line alone. */
+:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] .line) {
 	display: block;
 }
 
-:root:root [data-transcript-user] > :has(> [data-transcript-drawn] > .quietLine) {
+:root:root [data-transcript-user] > :has(> [data-transcript-drawn] .line) {
 	max-inline-size: none;
 	padding: 0;
 	border-radius: 0;
@@ -12,18 +12,18 @@
 	scale: none;
 }
 
-:root:root :has(> [data-transcript-drawn] > .quietLine) > :not([data-transcript-drawn]) {
+:root:root :has(> [data-transcript-drawn] .line) > :not([data-transcript-drawn]) {
 	display: none;
 }
 
-.quietHead {
+.head {
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	min-inline-size: 0;
 }
 
-.quietPress {
+.press {
 	position: relative;
 	display: flex;
 	align-items: center;
@@ -43,50 +43,50 @@
 }
 
 /* It answers a finger past its edges. */
-.quietPress::after,
-.quietWay::after {
+.press::after,
+.way::after {
 	content: "";
 	position: absolute;
 	inset: -8px;
 }
 
-.quietPress > svg {
+.press > svg {
 	flex: none;
 	inline-size: 16px;
 	block-size: 16px;
 	color: inherit;
 }
 
-.quietPress > svg:first-child {
+.press > svg:first-child {
 	margin-inline-end: 8px;
 }
 
-.quietPress > svg:last-child {
+.press > svg:last-child {
 	margin-inline-start: 4px;
 	transition: rotate 160ms ease;
 }
 
-.quietPress[aria-expanded="true"] > svg:last-child {
+.press[aria-expanded="true"] > svg:last-child {
 	rotate: 180deg;
 }
 
-.quietWords {
+.words {
 	min-inline-size: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-.quietTime {
+.after {
 	flex: none;
 	font-variant-numeric: tabular-nums;
 }
 
-.quietTime > time[class] {
+.after > time[class] {
 	color: inherit;
 	font: inherit;
 }
 
-.quietWay {
+.way {
 	position: relative;
 	flex: none;
 	margin-inline-start: auto;
@@ -97,24 +97,24 @@
 }
 
 @media (hover: hover) {
-	.quietPress:hover {
+	.press:hover {
 		color: var(--semantic-color-text-primary);
 	}
 
-	.quietWay:hover {
+	.way:hover {
 		text-decoration: underline;
 	}
 }
 
-:is(.quietPress, .quietWay):focus-visible {
+:is(.press, .way):focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: 2px;
 }
 
-.quietTold {
+.told {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 12px;
+	gap: 8px;
 	margin-block: 4px;
 	padding: 10px 12px;
 	border-radius: var(--semantic-dimension-radius-medium);
@@ -127,7 +127,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.quietPress > svg:last-child {
+	.press > svg:last-child {
 		transition: none;
 	}
 }

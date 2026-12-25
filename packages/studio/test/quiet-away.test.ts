@@ -8,11 +8,13 @@ import { BROWSER_SKIP, DESKTOP, PHONE, type Viewport } from "@earendil-works/pi-
 import { openThread, THREAD } from "./thread.ts";
 
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** The rows that take no room; one with something that always stays in sight is marked too, and stands. */
+const AWAY = '[data-studio-no-room]:not(:has([data-transcript-answer="final"], [data-quiet-keeps=""]))';
 /** What is there to read, also of rows out of sight, and nothing that takes no room. */
 const SEEN = `(() => {
 	const texts = document.createTreeWalker(document.querySelector("[data-transcript]") ?? document.head, NodeFilter.SHOW_TEXT);
 	let seen = "";
-	while (texts.nextNode()) if (!texts.currentNode.parentElement.closest("[data-studio-no-room]") && texts.currentNode.parentElement.checkVisibility()) seen += texts.currentNode.data;
+	while (texts.nextNode()) if (!texts.currentNode.parentElement.closest(${JSON.stringify(AWAY)}) && texts.currentNode.parentElement.checkVisibility()) seen += texts.currentNode.data;
 	return seen;
 })()`;
 const BRIEF = "Go on with the shop where the last one stopped.";
@@ -67,7 +69,7 @@ const walk = (viewport: Viewport) => {
 			assert.ok(!calm.includes(BRIEF));
 			assert.deepEqual(
 				await browser.evaluate(
-					`[...document.querySelectorAll("[data-studio-no-room]")].map((row) => row.getBoundingClientRect().height).filter((high) => high !== 0)`,
+					`[...document.querySelectorAll(${JSON.stringify(AWAY)})].map((row) => row.getBoundingClientRect().height).filter((high) => high !== 0)`,
 				),
 				[],
 			);
@@ -111,7 +113,7 @@ const walk = (viewport: Viewport) => {
 
 			// The link to one of them shows it, whole, and no other.
 			const [link] = await browser.evaluate<string[]>(`(() => {
-				const row = [...document.querySelectorAll("[data-studio-no-room]")].find((one) => one.textContent.includes("reviewer finished"));
+				const row = [...document.querySelectorAll(${JSON.stringify(AWAY)})].find((one) => one.textContent.includes("reviewer finished"));
 				const entry = row.dataset.scrollAnchor.replace("entry:", "");
 				const conversation = document.querySelector("[data-transcript]").dataset.transcript;
 				return [location.pathname + "/-/~c/" + conversation + "/~entry/" + entry + location.search];
@@ -120,10 +122,15 @@ const walk = (viewport: Viewport) => {
 			await browser.wait(`${SEEN}.includes("Not checked: a cart with more than forty rows")`);
 			assert.ok(!(await seen()).includes("Checks finished"));
 
-			// Raised in Pi, the level brings them all back as lines, at once.
+			// Raised in Pi, the level brings them all back as lines, at once, but one that is quiet at every level.
 			await thread.detail(3);
 			await browser.wait(`${SEEN}.includes("updates") || ${SEEN}.includes("Checks finished")`);
-			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-no-room]")`), null);
+			assert.equal(
+				await browser.evaluate(
+					`document.querySelector('[data-studio-no-room]:not(:has([data-quiet-turn="always"]))')`,
+				),
+				null,
+			);
 			await thread.detail(1);
 			await browser.wait(`!${SEEN}.includes("Checks finished") && !${SEEN}.includes("updates")`);
 			assert.deepEqual(browser.errors, []);

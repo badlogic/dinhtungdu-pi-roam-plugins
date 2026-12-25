@@ -123,6 +123,7 @@ export const messages = tasksPlugin.messages({
 		cardShowing: "Showing the result",
 		woke: "Looked after the work",
 		waits: "waiting",
+		attachesNothing: "The project's work attaches no files.",
 		open: "Open",
 		long: (seconds: number) => {
 			const minutes = Math.floor(seconds / 60);

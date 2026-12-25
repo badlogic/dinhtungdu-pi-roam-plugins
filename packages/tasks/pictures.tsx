@@ -57,6 +57,7 @@ export function Pictures({ shown }: { readonly shown: readonly Shown[] }) {
 			<div
 				className={styles.pictures}
 				data-many={tiles.length > SIDE_BY_SIDE ? "" : undefined}
+				data-quiet-keeps=""
 				data-tung-pictures={tiles.length}
 			>
 				{tiles.map((tile) => (

@@ -1,12 +1,10 @@
-// One quiet line in a conversation: what it is about and the time, unfolded by a press to the whole of it. It looks as
-// the automations' runs and, with Studio on, every message that isn't a person's. `data-quiet-line` says so to Studio,
-// which makes one line of several in a row.
-import { Message } from "@earendil-works/elanor-react";
-import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { ExpandMoreIcon, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
-import type { EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
+// One quiet line in a conversation, for a plugin that draws its own message there: what it is and the time, unfolded by a
+// press to the whole of it, without the bubble Pi has around a message. It looks the same with Studio and without it;
+// how quiet it is beside others is Studio's to say, by the marks in its README ("For other plugins"). It knows no plugin.
+// The same file in packages/automations, packages/tasks, and so is its style sheet: a plugin's build takes nothing from a
+// folder beside it, and a test in each holds them to each other.
+import { ExpandMoreIcon } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useId, useState } from "react";
-import { messages } from "./messages.ts";
 import styles from "./quiet-line.module.css";
 
 /** The lines unfolded: they stay so while the page is open, also once their conversation is left and back. */
@@ -15,63 +13,61 @@ const unfolded = new Set<string>();
 export function QuietLine({
 	icon,
 	words,
-	committed,
-	session,
+	after,
+	id: known,
 	way,
-	mark,
 	stays = false,
+	mark,
 	children,
 }: {
 	readonly icon: ReactNode;
+	/** What it is, cut where there is no room for it. */
 	readonly words: string;
-	readonly committed: EntryRendererProps<never>["committed"];
-	readonly session: string;
-	/** The session it is about. */
-	readonly way?: string | undefined;
-	readonly mark: Readonly<Record<`data-${string}`, string>>;
-	/** It has its line at every Detail level, where others take no room at a low one. */
+	/** The time, and what else is always there to read. */
+	readonly after: ReactNode;
+	/** What it is known by in the whole of Pi; none while it waits to be sent. */
+	readonly id: string | undefined;
+	/** Where its session is, at the line's end once it is unfolded. */
+	readonly way?: { readonly href: string; readonly text: string } | undefined;
+	/** It has its line at every Detail level. */
 	readonly stays?: boolean;
+	/** Marks on the line, the plugin's own and Studio's. */
+	readonly mark?: Readonly<Record<`data-${string}`, string | undefined>>;
+	/** The whole of it. */
 	readonly children: ReactNode;
 }) {
-	const { t } = useMessages(messages);
-	const links = useLinks();
 	const id = useId();
-	const key = committed === undefined ? undefined : `${session}:${committed.id}`;
-	const [open, setOpen] = useState(key !== undefined && unfolded.has(key));
+	const [open, setOpen] = useState(known !== undefined && unfolded.has(known));
 	const press = () => {
-		if (key !== undefined) unfolded[open ? "delete" : "add"](key);
+		if (known !== undefined) unfolded[open ? "delete" : "add"](known);
 		setOpen(!open);
 	};
 	return (
-		<div className={styles.quietLine} data-quiet-line={stays ? "stays" : ""} {...mark}>
-			<div className={styles.quietHead}>
+		<div className={styles.line} data-quiet-line={stays ? "stays" : ""} {...mark}>
+			<div className={styles.head}>
 				<button
 					aria-controls={open ? id : undefined}
 					aria-expanded={open}
-					className={styles.quietPress}
+					className={styles.press}
 					onClick={press}
 					type="button"
 				>
 					{icon}
-					<span className={styles.quietWords}>{words}</span>
-					<span className={styles.quietTime}>
+					<span className={styles.words}>{words}</span>
+					<span className={styles.after}>
 						{" · "}
-						{committed === undefined ? t("waits") : <Message.Time />}
+						{after}
 					</span>
 					<ExpandMoreIcon />
 				</button>
 				{open && way !== undefined ? (
-					<a
-						className={styles.quietWay}
-						data-tung-way=""
-						href={links.href({ kind: "workspace", workspace: way as WorkspaceId })}
-					>
-						{t("open")}
+					<a className={styles.way} href={way.href}>
+						{way.text}
 					</a>
 				) : null}
 			</div>
 			{open ? (
-				<div className={styles.quietTold} id={id}>
+				<div className={styles.told} id={id}>
 					{children}
 				</div>
 			) : null}

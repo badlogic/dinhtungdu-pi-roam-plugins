@@ -16,10 +16,11 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - **Tung:** "Do schedule quietly", of a run whose whole prompt stood in the chat; "This is the noise I mentioned. Don't want
   that", of one that found nothing, down to its "All fine." What runs by itself is quiet in the chat: one line with its name
   and the time, a press for the rest. What brings him nothing takes no room at all, and nothing moves while it goes on
-  (`automations/said-here.tsx`, `hidden-turns.ts`).
+  (`automations/said-here.tsx` marks it, `studio/quiet-rules.ts` says what takes no room).
 - **Tung** wants it as Amp has its lead chat. A project's chat holds three things: what he wrote, short answers, and one
   card a line high for each piece, which changes in place. What agents tell each other, their steps and wake-ups aren't there. How
-  much shows is Pi's own Detail level: quiet at 1 and 2, all of it at 3 and 4, no switch of ours (`tasks/quiet.tsx`).
+  much shows is Pi's own Detail level: quiet at 1 and 2, all of it at 3 and 4, no switch of ours, and Studio alone decides it: a
+  plugin only marks what it draws (Studio's README, "For other plugins").
 - A quiet line is one line: icon, words and action on one row. **Tung** circled one whose icon, words and Undo stood in three.
   Icon 16 in the words' grey, a long name cut with "…", the action at the row's end, 28 high and 36 to the next
   (`tasks/did.tsx`; its test has names too long for a phone).
@@ -123,8 +124,8 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   who and in a few words what, " · " and the time, a chevron. A press unfolds the whole of it under the line in a soft box, with
   "Open" at the line's end as the way to its session; a second folds it. Several in a row are one, "4 updates". What a session was
   begun with has its line at every level. What needs the person, a question, an approval or a failure, is never one and always
-  shows. Studio does it for messages (`studio/quiet.tsx`); a plugin that draws its own looks the same (`tasks/quiet-line.tsx`,
-  `automations/said-here.tsx`) and marks it `data-quiet-line`. **Ours**, seen in Amp: its lead's chat holds what the person wrote,
+  shows. Studio does it for messages (`studio/quiet.tsx`); a plugin that draws its own has the same file
+  for it (`quiet-line.tsx` in `tasks` and `automations`), marked `data-quiet-line`. **Ours**, seen in Amp: its lead's chat holds what the person wrote,
   answers without a box and a card for each thread, and an ordinary one a stretch of work as "Worked for 6 minutes".
 - **What takes long (ours)** (`limits/long-run.tsx`): from a minute on, what it is about and how long, "Runs tests, 3 min": on a card in the
   place of its state, in a session on the row over the message field where Coding has its icons at the other end. It is laid over

@@ -6,6 +6,7 @@
 
 ### Changed
 
+- That the chat shows nothing of a quiet run is Studio's to do now. Without Studio it is one quiet line, as any run, over the steps Pi draws, and still ends without a word.
 - In a session a run is one quiet line, its automation's name and the time, and "late" where it was. A press unfolds the prompt. Runs already there show the same way, and with Studio they take no room but at a high Detail level of Pi's. It stays unfolded while the page is open.
 - The list is one quiet row each: its name, when it runs next and how the last run went. A press opens the run's session, "…" has the rest.
 - The form asks what, when and where, and says it back over its button: "Weekdays at 09:00, first tomorrow". The name comes from the first words (Change gives another), and the most runs a day shows only for Hourly.

@@ -35,6 +35,7 @@
 - With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.
 - The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
+- Taking no room is Studio's to do now, by marks on what is quiet. Without Studio that is a grey line each, over the steps Pi draws.
 - Pieces that end close together, or while Pi is at work, come to it as one, and it says one thing about them or nothing.
 - Work starts without a press, big work too, in projects there before as well. *Ask before big work* turns asking on.
 - Pictures are made small as they are kept, and cleared away after four weeks. They come with the answer, no longer before it.
@@ -46,6 +47,8 @@
 - *Show more* under the finished pieces stands on the edge of the headings.
 - A piece whose model gave no answer is told as a failure, with why, and not taken for one a person stopped.
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
+- What a person writes while the conversation looks after the work by itself is answered also when news of the pieces came after it,
+  and a turn in which something failed no longer ends without a word. A turn that is to end so does, over a restart too.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
 - A picture that can't be used is said to its session, which gives another, instead of being left out unseen.
 - A piece asked about its own question no longer loses it: the card stays until it is answered.

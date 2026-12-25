@@ -9,6 +9,7 @@ import styles from "./automations.module.css";
 import type { Nothing } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { ownZone, useMoments } from "./moments.ts";
+import line from "./quiet-line.module.css";
 
 export function Nothings({ runs }: { readonly runs: readonly Nothing[] }) {
 	const { t } = useMessages(messages);
@@ -22,7 +23,7 @@ export function Nothings({ runs }: { readonly runs: readonly Nothing[] }) {
 			<button
 				aria-controls={open ? id : undefined}
 				aria-expanded={open}
-				className={styles.runLine}
+				className={line.press}
 				data-automation-nothings-unfold=""
 				onClick={() => setOpen(!open)}
 				type="button"

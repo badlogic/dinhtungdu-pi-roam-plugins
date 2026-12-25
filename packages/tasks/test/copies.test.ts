@@ -12,7 +12,6 @@ import {
 import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
 import { Checks } from "../checks.ts";
 import { NewsEntry, WokeEntry } from "../contract.ts";
-import { DetailLevel } from "../detail.ts";
 import { LimitRules, Silences } from "../limits.ts";
 import { ORIGINS, Origins } from "../notify.ts";
 import { ArchiveHolds, OffAtFirst, SessionLines } from "../replies.ts";
@@ -49,21 +48,11 @@ it("tells Notify by the registry it declares, and whom an answer to each of its 
 	assert.deepEqual(of(WokeEntry.kind), { waits: false, asks: false, fails: true });
 });
 
-it("has the same way to end a run unsaid as the automations", async () => {
-	for (const file of ["hush.ts"]) {
+it("has the same quiet line and the same way to end a run unsaid as the automations", async () => {
+	for (const file of ["quiet-line.tsx", "quiet-line.module.css", "hush.ts"]) {
 		const [ours, theirs] = await Promise.all(
 			["../", "../../automations/"].map((folder) => readFile(new URL(folder + file, import.meta.url), "utf8")),
 		);
 		assert.equal(ours, theirs, file);
 	}
-});
-
-it("reads the Detail level as Pi's transcript declares it", async () => {
-	const pis = await readFile(
-		new URL("../../../node_modules/@earendil-works/pi-roam/plugins/transcript/detail.ts", import.meta.url),
-		"utf8",
-	);
-	const declared = /preference<Detail>\("detail", (\{[\s\S]*?\})\);/.exec(pis)?.[1]?.replace(/\s+/g, " ");
-	assert.equal(declared, "{ version: 1, schema: oneOf(1, 2, 3, 4), default: 2, }");
-	assert.equal(DetailLevel.name, "pi.transcript.detail");
 });

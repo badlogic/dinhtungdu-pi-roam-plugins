@@ -11,7 +11,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { BROWSER_SKIP, openPage, owner, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { DetailLevel } from "../detail.ts";
+import { DetailLevel } from "../../studio/detail.ts";
 import { pause, pluginsWith, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");

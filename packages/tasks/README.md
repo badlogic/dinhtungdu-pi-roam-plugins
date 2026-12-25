@@ -25,9 +25,11 @@ how long. The card changes in place, and a press opens its session. A question s
 changed on screen comes as pictures with the answer about it.
 
 - **What Pi is told, you don't see**: news of the pieces, its own wake-ups, and the steps it takes about them have no line and no gap,
-  while they go on too. Only what it has to say to you comes of them, as one answer for all that ended close together.
+  while they go on too, with [Studio](../studio) on. Only what it has to say to you comes of them, as one answer for all that ended close together.
 - **With nothing for you there is nothing**: no answer, nothing unread, no notification. Pi says so by a step of its own, not by words
   somebody has to guess at.
+- **Without Studio** each of these is one grey line, over the steps Pi draws: the plugin only marks what it draws as quiet, and how
+  calm a chat is, is Studio's to say.
 - **To see all of it**, raise Pi's own *Detail level* (your settings, Transcript) to 3 or 4. The bottom of the project's page says when
   Pi looked after the work, and why.
 - In a piece's session what the project's conversation said to it isn't shown either; its work is.
@@ -183,8 +185,10 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
-session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `detail.ts` copies the
-name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
+session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `quiet-line.tsx`, its
+style sheet and `hush.ts`, by which a turn ends without a word, are the same files in [`packages/automations`](../automations), held by
+a test too. What is quiet carries the marks in Studio's README. `crew.ts` does the work, `clock.ts` has it looked after, `load.ts`,
+`turns.ts` and `report.ts` decide by numbers handed in.
 Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
 processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.

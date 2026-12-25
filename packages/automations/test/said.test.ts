@@ -21,7 +21,7 @@ process.env.AUTOMATIONS_LOOK_MS = "300";
 const FINE = "All fine.";
 const SCRIPT = [FINE, "The shop is up.", callAnswer("bash", { command: "sleep 6" }), FINE, FINE];
 const NAME = "Look after the threads";
-const LINE = "[data-automation-unfold]";
+const LINE = "[data-automation-said] button[aria-expanded]";
 
 const walk = (viewport: Viewport, studio: boolean) => {
 	const name = `${viewport.phone ? "phone" : "desktop"}${studio ? "-studio" : ""}`;
@@ -132,8 +132,8 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			assert.equal(seen.shown, 1);
 
 			// A press shows all it was told, a second one puts it away.
-			await browser.click(`[data-automation-said="late"] ${LINE}`);
-			await browser.wait(there(`[data-automation-said="late"] ${LINE}[aria-expanded="true"]`));
+			await browser.click(`[data-automation-said="late"] button`);
+			await browser.wait(there(`[data-automation-said="late"] button[aria-expanded="true"]`));
 			const told = await browser.evaluate<string>(
 				`document.querySelector('[data-automation-said="late"]').textContent`,
 			);
@@ -144,8 +144,8 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			);
 			await browser.evaluate(`document.querySelector('[data-automation-said="late"]').scrollIntoView()`);
 			await look("unfolded");
-			await browser.click(`[data-automation-said="late"] ${LINE}`);
-			await browser.wait(`!${there(`${LINE}[aria-expanded="true"]`)}`);
+			await browser.click(`[data-automation-said="late"] button`);
+			await browser.wait(`!${there(`[data-automation-said] button[aria-expanded="true"]`)}`);
 
 			// While another run is at work it waits, and says so.
 			await run(session, { ends: false });

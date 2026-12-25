@@ -1,14 +1,16 @@
-// A quiet run in its chat, looked at frame by frame while it goes on: with nothing new it is never there, nothing moves
-// and the session stays read; with news its answer alone is; a failure is seen. What isn't shown is found from the
-// automation, and a chat with nothing but such runs for days still leads to what was said before. Skipped without
+// A quiet run in its chat with Studio on, looked at frame by frame while it goes on: with nothing new it is never there,
+// nothing moves and the session stays read; with news its answer alone is; a failure is seen. What isn't shown is found from the automation, and a chat with nothing but such runs for days still leads to what
+// was said before. Without Studio it is a line as any run, over the steps Pi draws. Skipped without
 // PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; AUTOMATIONS_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
 import { BACKGROUND_CONTEXT as context, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { BROWSER_SKIP, callAnswer, DESKTOP, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
+import { DetailLevel } from "../../studio/detail.ts";
 import { type AutomationId, AutomationKind } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { Store } from "../store.ts";
@@ -23,8 +25,8 @@ const WORK = callAnswer("bash", { command: "sleep 1" });
 const TALK = Array.from({ length: 24 }, (_, at) => `${at + 1}. The cart was looked at from every side.`).join("\n\n");
 const NEWS = "Two new errors, both in the cart.";
 const NAME = "Look after the threads";
-/** What of the conversation is seen: each row with a height, by its first words. */
-const SEEN = `[...document.querySelectorAll("[data-transcript] [data-row-key]")].filter((row) => row.getBoundingClientRect().height > 0).map((row) => row.dataset.rowKey === "edge" ? "edge" : row.innerText.slice(0, 40))`;
+/** What of the conversation is seen: each row with a height and in sight, by its first words. */
+const SEEN = `[...document.querySelectorAll("[data-transcript] [data-row-key]")].filter((row) => row.getBoundingClientRect().height > 0 && row.checkVisibility({ opacityProperty: true })).map((row) => row.dataset.rowKey === "edge" ? "edge" : row.innerText.slice(0, 40))`;
 /** Writes down, at every frame, what is seen and where the last answer stands, wherever that differs by more than
  * the pixel Pi's list rounds away on an iPhone as any run begins. */
 const FILM = `(() => {
@@ -106,14 +108,14 @@ async function open(t: TestContext, viewport: Viewport, studio: boolean, script:
 		}, context);
 	const go = (at: WorkspaceId) => page.open(`/at/w/${at}?app=${CodingApp}`);
 	const seen = () => browser.evaluate<string[]>(SEEN);
-	return { ...shop, session, other, thing, run, say, go, seen, close };
+	return { ...shop, session, other, run, say, go, seen, close };
 }
 
-const walk = (viewport: Viewport, studio: boolean) => {
-	const name = `${viewport.phone ? "phone" : "desktop"}${studio ? "-studio" : ""}`;
+const walk = (viewport: Viewport) => {
+	const name = `${viewport.phone ? "phone" : "desktop"}-studio`;
 	it(`is seen only by what it brings, on a ${name}`, { skip: BROWSER_SKIP, timeout: 90_000 }, async (t) => {
 		const script = [TALK, WORK, NOTHING, WORK, NOTHING, NOTHING, WORK, NEWS, ""];
-		const { page, shot, app, session, other, run, say, go, seen, close } = await open(t, viewport, studio, script);
+		const { page, shot, app, session, other, run, say, go, seen, close } = await open(t, viewport, true, script);
 		const { browser, server } = page;
 		const look = async (what: string) => {
 			await browser.wait(STILL);
@@ -126,10 +128,7 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			await browser.wait(STILL);
 			const before = await seen();
 			// The phone with Studio stands for an iPhone.
-			assert.equal(
-				await browser.evaluate(there("[data-transcript-scroller][data-reversed]")),
-				viewport.phone && studio,
-			);
+			assert.equal(await browser.evaluate(there("[data-transcript-scroller][data-reversed]")), viewport.phone);
 			await look("before");
 
 			// Read at its end, then further up: not one frame shows or moves anything.
@@ -151,10 +150,7 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			await browser.wait(there("[data-coding-session]"));
 			await run();
 			await new Promise((resolve) => setTimeout(resolve, 700));
-			const unread = studio
-				? `document.body.textContent.includes("Needs you")`
-				: there('[data-session-mark="unread"]');
-			assert.equal(await browser.evaluate(unread), false, "still read");
+			assert.equal(await browser.evaluate(`document.body.textContent.includes("Needs you")`), false, "still read");
 			await go(session);
 			await browser.wait(`document.querySelector("[data-transcript-answer-foot]") !== null`);
 			assert.deepEqual(await seen(), before, "opened anew it isn't there either");
@@ -196,6 +192,47 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			await browser.wait(`document.querySelectorAll("[data-transcript-answer-foot]").length === 2`);
 			// The failed one, as soon as the page knows that it failed.
 			await browser.wait(`${SEEN}.filter((row) => row.includes("${NAME}")).length === 1`);
+
+			// Pi's Detail level brings none of it back.
+			await (await server.client(page.as, context)).root(async (ctx) => {
+				await (await ctx.get(MyPreferences, { key: DetailLevel.name })).set({ version: 1, value: 3 }, ctx);
+			}, context);
+			await browser.wait(`!document.documentElement.hasAttribute("data-studio-quiet")`);
+			assert.equal((await seen()).filter((row) => row.includes(NAME)).length, 1);
+			assert.deepEqual(browser.errors, []);
+			assert.deepEqual(server.errors, []);
+		} finally {
+			await close();
+		}
+	});
+};
+
+/** By itself, with no Studio beside it. */
+const plain = (viewport: Viewport) => {
+	const name = viewport.phone ? "phone" : "desktop";
+	it(`is a line over its steps without Studio, on a ${name}`, { skip: BROWSER_SKIP, timeout: 60_000 }, async (t) => {
+		const script = ["The cart is in order.", WORK, NOTHING, WORK, NEWS];
+		const { page, shot, session, other, run, say, go, seen, close } = await open(t, viewport, false, script);
+		const { browser, server } = page;
+		try {
+			await say("How is the cart?");
+			assert.equal(await run(), "done");
+			await go(other);
+			await browser.wait(there("[data-coding-session]"));
+			assert.equal(await browser.evaluate(there('[data-session-mark="unread"]')), false, "still read");
+			await go(session);
+			await browser.wait(`${SEEN}.some((row) => row.includes("${NAME}"))`);
+			await browser.wait(STILL);
+			const nothing = (await seen()).slice(-2);
+			assert.match(nothing[0] ?? "", /^Look after the threads\s+· \d\d:\d\d$/);
+			assert.match(nothing[1] ?? "", /Ran a command/, "Pi's own line of its steps");
+			assert.equal(await browser.evaluate(`document.body.innerText.includes("Show earlier messages")`), false);
+			await shot(`plain-nothing-${name}`);
+			assert.equal(await run(), "done");
+			await browser.wait(`${SEEN}.at(-1).startsWith("${NEWS}")`);
+			assert.match((await seen()).at(-3) ?? "", /^Look after the threads\s+· \d\d:\d\d$/);
+			await browser.wait(STILL);
+			await shot(`plain-news-${name}`);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {
@@ -221,12 +258,12 @@ const days = () =>
 					if (at !== 29) continue;
 					await go(session);
 					await browser.wait(`${SEEN}.some((row) => row.includes("The cart was looked at"))`);
-					assert.equal(await browser.evaluate(there("[data-automation-earlier-here]")), false);
+					assert.equal(await browser.evaluate(there("[data-studio-earlier]")), false);
 				}
 				await go(session);
-				await browser.wait(there("[data-automation-earlier-here] [data-automation-earlier]"));
+				await browser.wait(there("[data-studio-earlier] [data-automation-earlier]"));
 				await shot("hidden-days");
-				await browser.click("[data-automation-earlier-here] [data-automation-earlier]");
+				await browser.click("[data-studio-earlier] [data-automation-earlier]");
 				await browser.wait(`${SEEN}.some((row) => row.includes("The cart was looked at"))`);
 				await browser.wait(STILL);
 				await shot("hidden-days-before");
@@ -238,6 +275,9 @@ const days = () =>
 	);
 
 describe("a quiet run", { concurrency: 2 }, () => {
-	for (const viewport of [PHONE, DESKTOP]) for (const studio of [false, true]) walk(viewport, studio);
+	for (const viewport of [PHONE, DESKTOP]) {
+		walk(viewport);
+		plain(viewport);
+	}
 	days();
 });

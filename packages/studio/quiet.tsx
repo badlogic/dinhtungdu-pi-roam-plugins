@@ -28,7 +28,7 @@ import { DetailLevel, showsAll } from "./detail.ts";
 import { plain } from "./doing.ts";
 import { messages } from "./messages.ts";
 import styles from "./quiet.module.css";
-import { leaveRuns, onRuns, runsShown, setQuiet, threadOf, watchRuns } from "./quiet-runs.ts";
+import { leaveRows, onRuns, runsShown, setQuiet, threadOf, watchRows } from "./quiet-rows.ts";
 import { Named } from "./sender.tsx";
 
 type Sender = SenderLineProps["sender"];
@@ -76,11 +76,11 @@ function QuietLine({ sender }: { readonly sender: Quiet }) {
 		setOpen(key !== undefined && unfolded.has(key));
 		// Before the list measures its rows, not only before they are painted: one that shrinks after leaves its end.
 		if (drawn) at.removeAttribute("data-quiet-line");
-		watchRuns(at);
+		watchRows(at);
 	}, []);
 	const drawn = around !== undefined && around.words === undefined;
 	useLayoutEffect(() => {
-		if (around !== undefined && line.current !== null) watchRuns(line.current);
+		if (around !== undefined && line.current !== null) watchRows(line.current);
 	}, [around]);
 	useLayoutEffect(() => {
 		if (open && line.current !== null) bringInSight(line.current);
@@ -217,14 +217,14 @@ export function QuietRuns() {
 		return () => document.documentElement.removeAttribute("data-studio-quiet");
 	}, [quiet]);
 	useEffect(() => {
-		// Lines a plugin draws beside any message say by this that they are there (`quiet.module.css`).
+		// What a plugin marks beside any message says by this that it is there (`quiet.module.css`).
 		const came = ({ animationName, target }: AnimationEvent) => {
-			if (animationName.endsWith("studio-quiet-here") && target instanceof Element) watchRuns(target);
+			if (animationName.endsWith("studio-quiet-here") && target instanceof Element) watchRows(target);
 		};
 		document.addEventListener("animationstart", came);
 		return () => {
 			document.removeEventListener("animationstart", came);
-			leaveRuns();
+			leaveRows();
 		};
 	}, []);
 	return runs.map(({ key, place, count, time, shown, press }) =>

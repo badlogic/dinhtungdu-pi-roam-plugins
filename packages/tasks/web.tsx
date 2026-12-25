@@ -20,6 +20,7 @@ import { HOME_READ, HomeScreen } from "./home-screen.tsx";
 import { ConversationIsTheProject, OPEN_CONVERSATION } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { QuietSteps } from "./quiet-steps.tsx";
 import { DecisionRequest } from "./request.ts";
 import {
 	DecidedSaid,
@@ -32,7 +33,6 @@ import {
 	WaitingHere,
 	WokeSaid,
 } from "./said-here.tsx";
-import { StepsAway } from "./steps-away.ts";
 import { FinishedThreads } from "./thread.ts";
 
 export default defineFacet((_host, self) => {
@@ -66,8 +66,8 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, WokeEntry, WokeSaid);
 	entryRenderer(self, ToldEntry, ToldSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
+	composerPart(self, { slot: "attach", part: tasksPlugin.id("quiet-steps"), component: QuietSteps });
 	pageHold(self, ConversationIsTheProject);
-	pageHold(self, StepsAway);
 	pageHold(self, FinishedThreads);
 	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
 	self.contribute(Translations, messages.translations);

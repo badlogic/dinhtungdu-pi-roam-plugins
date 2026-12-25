@@ -79,7 +79,7 @@ export const messages = automationsPlugin.messages({
 		same: (name: string) => `In ${name}`,
 		limit: "Runs a day at most",
 		quiet: "Quiet",
-		quietWhy: "The chat shows it only when there is something new",
+		quietWhy: "It says something only when there is something new",
 		isQuiet: "quiet",
 		save: "Save",
 		make: "Make",

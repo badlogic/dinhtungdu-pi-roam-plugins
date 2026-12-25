@@ -13,11 +13,11 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
-import { DetailLevel } from "../detail.ts";
+import { DetailLevel } from "../../studio/detail.ts";
 import { faults } from "./faults.ts";
 import { type Call, pause, pluginsWith, stepIn, world } from "./world.ts";
 
-const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
+const BESIDE = (process.env.TASKS_BESIDE ?? "studio").split(",").filter((name) => name !== "");
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const SAID = [

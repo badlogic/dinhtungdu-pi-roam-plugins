@@ -739,30 +739,18 @@
 	object-fit: contain;
 }
 
-/* What isn't the person's to read (`quiet.tsx`) takes no room. No height rather than no row: the list finds the reader's
- * place by where its rows stand. What is said in the end stands, a card of new work, and pictures of what is done. */
-:root:root
-	[data-row-key][data-tung-hidden]:not(
-		:has([data-transcript-answer="final"], [data-tung-started], [data-tung-pictures])
-	) {
-	block-size: 0;
-	padding-block: 0;
-	overflow: clip;
-	content-visibility: hidden;
-}
-
-/* What stands of it is no message of anyone's: without the bubble, its sender and its time. */
-:root [data-transcript-user]:has([data-tung-quiet]) {
+/* What isn't the person's to read is no message of anyone's: without the bubble, its sender and its time. */
+:root [data-transcript-user]:has(.newsAll) {
 	grid-template-areas: "bubble";
 	grid-template-columns: minmax(0, 1fr);
 }
 
-:root [data-transcript-user]:has([data-tung-quiet]) > :not(:has([data-tung-quiet])),
-:root :has(> [data-transcript-drawn] > [data-tung-quiet]) > :not([data-transcript-drawn]) {
+:root [data-transcript-user]:has(.newsAll) > :not(:has(.newsAll)),
+:root :has(> [data-transcript-drawn] > .newsAll) > :not([data-transcript-drawn]) {
 	display: none;
 }
 
-:root :has(> [data-transcript-drawn] > [data-tung-quiet]) {
+:root :has(> [data-transcript-drawn] > .newsAll) {
 	max-inline-size: none;
 	padding: 0;
 	border: 0;
@@ -776,15 +764,6 @@
 	gap: 6px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
-}
-
-.noted:empty {
-	display: none;
-}
-
-/* Beside a question the lines are what a high Detail level is for. */
-[data-tung-shows] .noted:not([data-tung-all]) {
-	display: none;
 }
 
 .noted .news > span {

@@ -1,5 +1,7 @@
 // The project's work inside a conversation: the pieces a start split off as live cards, what a piece was told and the
-// news of the others in few words, and the way back to what waits on the person.
+// news of the others in few words, and the way back to what waits on the person. What isn't the person's to read is a grey
+// line, and marked for Studio, which has it take no room (`data-quiet-…`: its README, "For other plugins").
+import { Message } from "@earendil-works/elanor-react";
 import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -32,7 +34,6 @@ import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import { Compact, Pieces, Proposed } from "./pieces.tsx";
 import { unpacked } from "./proof.ts";
-import { Quiet, useAll } from "./quiet.tsx";
 import { QuietLine } from "./quiet-line.tsx";
 import { WayBack } from "./way-back.tsx";
 import styles from "./work.module.css";
@@ -105,7 +106,7 @@ function StartedPieces({
 		});
 	const others = pieces.filter(({ state }) => state !== "proposed");
 	return (
-		<div className={styles.here} data-tung-started="">
+		<div className={styles.here} data-quiet-keeps="" data-tung-started="">
 			{proposed.length === 0 ? null : (
 				<Proposed
 					all={tasks}
@@ -127,13 +128,14 @@ function StartedPieces({
 
 /** A piece's first message: its own words, not what every session is told. Whoever opens the session has its name above. */
 export function GivenSaid({ entry, committed, session }: EntryRendererProps<Given>) {
+	const { t } = useMessages(messages);
 	const { title, brief } = entry.data;
 	return (
 		<QuietLine
-			committed={committed}
+			after={committed === undefined ? t("waits") : <Message.Time />}
 			icon={<TaskAltIcon />}
+			id={committed === undefined ? undefined : `${session}:${committed.id}`}
 			mark={{ "data-tung-given": "" }}
-			session={session}
 			stays
 			words={title}
 		>
@@ -145,8 +147,8 @@ export function GivenSaid({ entry, committed, session }: EntryRendererProps<Give
 type Line = News["lines"][number];
 
 /**
- * The news of some pieces. The agent hears it and says what matters: here stands only a question, as long as it is open.
- * With Pi's Detail level high, a line for each.
+ * The news of some pieces: a line for each. The agent hears it and says what matters, so with Studio only a question
+ * stands here, as long as it is open.
  */
 export function NewsSaid({ entry, session }: EntryRendererProps<News>) {
 	const { list, lines } = entry.data;
@@ -180,7 +182,7 @@ function LiveNews({
 		if (decision !== undefined) {
 			asked.set(
 				line,
-				<div className={styles.here} data-tung-asked={decision.task} key={decision.id}>
+				<div className={styles.here} data-quiet-keeps="" data-tung-asked={decision.task} key={decision.id}>
 					<DecisionCard by id={decision.id} list={list} where={where} />
 				</div>,
 			);
@@ -191,7 +193,7 @@ function LiveNews({
 		if (piece === undefined || piece.trouble === "failed") continue;
 		asked.set(
 			line,
-			<div className={styles.here} data-tung-asked={piece.id} key={line.title}>
+			<div className={styles.here} data-quiet-keeps="" data-tung-asked={piece.id} key={line.title}>
 				<Pieces all={tasks} pieces={[piece]} run={run} />
 			</div>,
 		);
@@ -201,23 +203,19 @@ function LiveNews({
 
 function NewsOf({ lines, asked }: { readonly lines: readonly Line[]; readonly asked: ReadonlyMap<Line, ReactNode> }) {
 	const { t } = useMessages(messages);
-	const all = useAll();
+	const news = lines.filter((line) => !asked.has(line));
 	return (
-		<Quiet shows={asked.size > 0} turn>
-			<div className={styles.newsAll} data-tung-news="">
-				<div
-					className={styles.noted}
-					data-tung-all={all ? "" : undefined}
-					data-quiet-line={all && asked.size === 0 ? "" : undefined}
-				>
+		<div className={styles.newsAll} data-quiet-turn="" data-tung-news="">
+			{news.length === 0 && lines.length > 0 ? null : (
+				<div className={styles.noted} data-quiet-line="">
 					{lines.length === 0 ? <Noted icon={<HistoryIcon />}>{t("woke")}</Noted> : null}
-					{lines.map((line) =>
-						asked.has(line) ? null : <NewsLine key={`${line.title}${line.what}`} line={line} />,
-					)}
+					{news.map((line) => (
+						<NewsLine key={`${line.title}${line.what}`} line={line} />
+					))}
 				</div>
-				{lines.map((line) => asked.get(line))}
-			</div>
-		</Quiet>
+			)}
+			{lines.map((line) => asked.get(line))}
+		</div>
 	);
 }
 
@@ -249,51 +247,42 @@ function Noted({ icon, children }: { readonly icon: ReactNode; readonly children
 /** The conversation looked after the work by itself, or was told something by the project: not the person's to read. */
 export function WokeSaid({ entry }: EntryRendererProps<Woke>) {
 	const { t } = useMessages(messages);
-	const all = useAll();
 	const { why, at } = entry.data;
 	return (
-		<Quiet shows={false} turn>
-			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined} data-tung-woke="">
-				<div className={styles.noted}>
-					<Noted icon={<HistoryIcon />}>
-						{t("woke")} · {t("clock", at)}
-						{why === "" ? "" : ` · ${why}`}
-					</Noted>
-				</div>
+		<div className={styles.newsAll} data-quiet-line="" data-quiet-turn="" data-tung-woke="">
+			<div className={styles.noted}>
+				<Noted icon={<HistoryIcon />}>
+					{t("woke")} · {t("clock", at)}
+					{why === "" ? "" : ` · ${why}`}
+				</Noted>
 			</div>
-		</Quiet>
+		</div>
 	);
 }
 
 /** What the project's conversation said to a piece's session: its agent's to read. What it does about it is its work. */
 export function ToldSaid({ entry }: EntryRendererProps<ToldTo>) {
-	const all = useAll();
 	return (
-		<Quiet shows={false} turn={false}>
-			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined} data-tung-told="">
-				<div className={styles.noted}>
-					<Noted icon={<ChatBubbleIcon />}>{entry.data.text}</Noted>
-				</div>
+		<div className={styles.newsAll} data-quiet-line="" data-tung-told="">
+			<div className={styles.noted}>
+				<Noted icon={<ChatBubbleIcon />}>{entry.data.text}</Noted>
 			</div>
-		</Quiet>
+		</div>
 	);
 }
 
 /** The answer to a decision as who asked hears it: its card says it already. */
 export function DecidedSaid({ entry }: EntryRendererProps<Decided>) {
 	const { t } = useMessages(messages);
-	const all = useAll();
 	const { question, answer } = entry.data;
 	return (
-		<Quiet shows={false} turn={false}>
-			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined}>
-				<div className={styles.noted}>
-					<Noted icon={<CheckIcon />}>
-						{question} · {answer === "" ? t("leftToPi") : answer}
-					</Noted>
-				</div>
+		<div className={styles.newsAll} data-quiet-line="">
+			<div className={styles.noted}>
+				<Noted icon={<CheckIcon />}>
+					{question} · {answer === "" ? t("leftToPi") : answer}
+				</Noted>
 			</div>
-		</Quiet>
+		</div>
 	);
 }
 

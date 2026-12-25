@@ -1,7 +1,7 @@
 // A decision as a person meets it in the project's chat: a card with its answers, talked about without deciding, found
 // again when it is out of sight, answered with one press, folded to a line, changed; and the same one on the project's
 // page and in the Inbox. On a desktop and on a phone. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
-// TASKS_SHOTS=<folder>, TASKS_BESIDE=studio and TASKS_SCHEME=light|dark as in the others.
+// TASKS_SHOTS=<folder>, TASKS_BESIDE=studio (on by itself) and TASKS_SCHEME=light|dark as in the others.
 process.env.TASKS_LOOK_MS = "3600000";
 process.env.TASKS_GATHER_MS = "3000";
 
@@ -15,7 +15,7 @@ import type { Decision } from "../contract.ts";
 import { faults } from "./faults.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
-const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
+const BESIDE = (process.env.TASKS_BESIDE ?? "studio").split(",").filter((name) => name !== "");
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 /** Whether any of it can be seen in the window. */

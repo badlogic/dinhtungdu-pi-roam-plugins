@@ -1,7 +1,8 @@
 // A run in its session. What runs by itself is quiet there: one line with the automation's name and the time, which a
-// press unfolds to what it was told. A quiet automation's isn't shown at all (`hidden-turns.ts`).
+// press unfolds to what it was told. A quiet automation's says more to Studio, which then shows nothing of it but what it
+// brings (`data-quiet-…`: its README, "For other plugins").
 import { drawnInput } from "@earendil-works/pi-roam/v1/harness";
-import { ExpandMoreIcon, useMessages, useThing } from "@earendil-works/pi-roam/v1/web";
+import { useMessages, useThing } from "@earendil-works/pi-roam/v1/web";
 import {
 	type EntryRendererProps,
 	type Label,
@@ -9,13 +10,12 @@ import {
 	TranscriptEntryLink,
 	type TranscriptEntryLinkProps,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useId, useLayoutEffect, useRef, useState } from "react";
 import styles from "./automations.module.css";
 import { type AutomationId, AutomationKind, type Quiet, type Said } from "./contract.ts";
-import { hideTurn } from "./hidden-turns.ts";
 import { ClockIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { ownZone, useMoments } from "./moments.ts";
+import { QuietLine } from "./quiet-line.tsx";
 
 export function RunSaid(props: EntryRendererProps<Said>) {
 	const { quiet } = props.entry.data;
@@ -24,7 +24,7 @@ export function RunSaid(props: EntryRendererProps<Said>) {
 
 const NOW = ["now"] as const;
 
-/** One that isn't shown, unless it failed. */
+/** One that is seen by what it brings alone, unless it failed. */
 function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly quiet: Quiet }) {
 	const { session, conversation } = props;
 	const { t } = useMessages(messages);
@@ -32,11 +32,8 @@ function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly qui
 	const now = hold.kind === "ready" ? hold.held.data.now : undefined;
 	const failed = now?.failures.includes(quiet.id) === true;
 	const after = now?.nothings[0]?.after ?? null;
-	const root = useRef<HTMLDivElement>(null);
-	// Before the first paint, and before the list measures itself: it is never seen, nor made room for.
-	useLayoutEffect(() => (root.current === null ? undefined : hideTurn(root.current, failed)), [failed]);
 	return (
-		<div data-automation-quiet-run="" ref={root}>
+		<div data-automation-quiet-run="" data-quiet-turn="always">
 			{after === null ? null : (
 				<TranscriptEntryLink
 					conversation={conversation}
@@ -44,7 +41,7 @@ function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly qui
 					session={session}
 				>
 					{(href) => (
-						<a className={styles.earlier} data-automation-earlier="" href={href}>
+						<a className={styles.earlier} data-automation-earlier="" data-quiet-earlier="" hidden href={href}>
 							{t("earlier")}
 						</a>
 					)}
@@ -55,37 +52,39 @@ function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly qui
 	);
 }
 
-/** The lines unfolded: they stay so while the page is open, also once their session is left and back. */
-const unfolded = new Set<string>();
-
 function Run({ entry, committed, session, failed = false }: EntryRendererProps<Said> & { readonly failed?: boolean }) {
 	const { t } = useMessages(messages);
+	return (
+		<Line
+			failed={failed}
+			id={committed === undefined ? undefined : `${session}:${committed.id}`}
+			name={nameOf(entry.data, committed) ?? t("automation")}
+			run={entry.data}
+			sent={committed?.model?.[0]?.timestamp}
+		/>
+	);
+}
+
+function Line({
+	name,
+	run: { prompt, due, late },
+	sent,
+	id,
+	failed,
+}: {
+	readonly name: string;
+	readonly run: Pick<Said, "prompt" | "due" | "late">;
+	readonly sent: number | undefined;
+	readonly id: string | undefined;
+	readonly failed: boolean;
+}) {
+	const { t } = useMessages(messages);
 	const moments = useMoments();
-	const key = committed === undefined ? undefined : `${session}:${committed.id}`;
-	const [open, setOpen] = useState(key !== undefined && unfolded.has(key));
-	const press = () => {
-		if (key !== undefined) unfolded[open ? "delete" : "add"](key);
-		setOpen(!open);
-	};
-	const id = useId();
-	const { prompt, due, late } = entry.data;
-	const sent = committed?.model?.[0]?.timestamp;
 	const was = due === null ? t("saidNow") : late ? t("saidLate", moments.at(ownZone(), due)) : null;
 	return (
-		// Studio makes one line of several in a row; one that failed stands by itself.
-		<div className={styles.run} data-automation-said={late ? "late" : ""} data-quiet-line={failed ? undefined : ""}>
-			<button
-				aria-controls={open ? id : undefined}
-				aria-expanded={open}
-				className={styles.runLine}
-				data-automation-unfold=""
-				onClick={press}
-				type="button"
-			>
-				<ClockIcon />
-				<span className={styles.runName}>{nameOf(entry.data, committed) ?? t("automation")}</span>
-				<span className={styles.runTime}>
-					{" · "}
+		<QuietLine
+			after={
+				<>
 					{sent === undefined ? t("saidWaits") : moments.brief(sent)}
 					{late ? ` · ${t("late")}` : ""}
 					{failed ? (
@@ -94,16 +93,16 @@ function Run({ entry, committed, session, failed = false }: EntryRendererProps<S
 							<span className={styles.runFailed}>{t("runFailed")}</span>
 						</>
 					) : null}
-				</span>
-				<ExpandMoreIcon />
-			</button>
-			{open ? (
-				<div className={styles.runTold} id={id}>
-					{was === null ? null : <p className={styles.quiet}>{was}</p>}
-					<p className={styles.prompt}>{prompt}</p>
-				</div>
-			) : null}
-		</div>
+				</>
+			}
+			icon={<ClockIcon />}
+			id={id}
+			mark={{ "data-automation-said": late ? "late" : "", "data-quiet-keeps": failed ? "" : undefined }}
+			words={name}
+		>
+			{was === null ? null : <p className={styles.quiet}>{was}</p>}
+			<p className={styles.prompt}>{prompt}</p>
+		</QuietLine>
 	);
 }
 

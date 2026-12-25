@@ -2,8 +2,7 @@
  * plugin changes that; the one colour of its own is the amber of a run that failed. */
 .page,
 .alone,
-.about,
-.run {
+.about {
 	--tung-needs: light-dark(#a8620a, #f5b95f);
 }
 
@@ -141,6 +140,7 @@
 .failed,
 .why,
 .runFailed {
+	--tung-needs: light-dark(#a8620a, #f5b95f);
 	color: var(--tung-needs);
 }
 
@@ -314,146 +314,12 @@
 	font-weight: 500;
 }
 
-/* A run in its session: Pi draws it as someone's message, in a bubble under their name. What runs by itself is quiet
- * there instead, one line of its own. */
-:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] .run) {
-	display: block;
-}
-
-:root:root [data-transcript-user] > :has(> [data-transcript-drawn] .run) {
-	max-inline-size: none;
-	padding: 0;
-	border-radius: 0;
-	background: none;
-	scale: none;
-}
-
-:root:root :has(> [data-transcript-drawn] .run) > :not([data-transcript-drawn]) {
-	display: none;
-}
-
-.runLine {
-	position: relative;
-	display: flex;
-	align-items: center;
-	max-inline-size: 100%;
-	min-block-size: 28px;
-	padding: 0;
-	border: 0;
-	border-radius: var(--semantic-dimension-radius-small);
-	background: none;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
-	text-align: start;
-	white-space: pre;
-	cursor: pointer;
-	-webkit-tap-highlight-color: transparent;
-}
-
-/* It answers a finger past its edges. */
-.runLine::after {
-	content: "";
-	position: absolute;
-	inset: -8px;
-}
-
-.runLine > svg {
-	flex: none;
-	inline-size: 16px;
-	block-size: 16px;
-	color: inherit;
-}
-
-.runLine > svg:first-child {
-	margin-inline-end: 8px;
-}
-
-.runLine > svg:last-child {
-	margin-inline-start: 4px;
-	transition: rotate 160ms ease;
-}
-
-.runLine[aria-expanded="true"] > svg:last-child {
-	rotate: 180deg;
-}
-
-.runName {
-	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.runTime {
-	flex: none;
-	font-variant-numeric: tabular-nums;
-}
-
-@media (hover: hover) {
-	.runLine:hover {
-		color: var(--semantic-color-text-primary);
-	}
-}
-
-.runLine:focus-visible {
-	outline: 2px solid var(--semantic-color-focus-ring);
-	outline-offset: 2px;
-}
-
-/* What it was told, under the name it stands for. */
-.runTold {
-	display: grid;
-	gap: 8px;
-	margin-block: 4px;
-	padding: 10px 12px;
-	border-radius: var(--semantic-dimension-radius-medium);
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-primary);
-	-webkit-user-select: text;
-	user-select: text;
-}
-
-.runTold > .quiet {
-	font: var(--semantic-typography-ui-secondary);
-}
-
-/* The turn of a quiet run (`hidden-turns.ts`) but for what it says in the end. It keeps its place in the list with no
- * height, rather than none at all: the list finds the reader's row by where the rows stand. */
-:root:root [data-row-key][data-automation-hidden]:not(:has([data-transcript-answer="final"])) {
-	block-size: 0;
-	padding-block: 0;
-	overflow: clip;
-	content-visibility: hidden;
-}
-
-/* The way to what was said before, where only hidden turns are drawn. */
+/* A run's line in its session (`quiet-line.tsx`) has more under it than its words. */
 .earlier {
-	display: none;
-}
-
-:root:root [data-automation-earlier-here] .runLine {
-	display: none;
-}
-
-/* Pi's own words for it, which can't be pressed. */
-[data-row-key="edge"]:has(~ [data-automation-earlier-here]) {
-	visibility: hidden;
-}
-
-:root:root [data-automation-earlier-here] .earlier {
-	display: block;
-	inline-size: fit-content;
-	margin-inline: auto;
 	padding: 12px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.runLine > svg:last-child {
-		transition: none;
-	}
 }
 
 /* The form: what, when, where, and what that comes to over its button. */
