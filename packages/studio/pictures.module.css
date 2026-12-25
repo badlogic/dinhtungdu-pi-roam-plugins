@@ -5,7 +5,9 @@
 
 /* On the message's own side, as its bubble under it: a tall picture leaves no empty bubble beside it. */
 .shelf {
-	--tall: min(24rem, 50dvh);
+	/* A glance is enough here, a press shows it all: no more than about a third of a phone's screen. */
+	--tall: min(17rem, 36dvh);
+	--slim: 7rem;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
@@ -32,7 +34,8 @@
 
 /* Several stand side by side, as high as each other. */
 .shelf:has(> :nth-child(2)) {
-	--tall: 13rem;
+	--tall: min(11rem, 28dvh);
+	--slim: 4.5rem;
 }
 
 .shelf:has([data-studio-picture=""]) {
@@ -74,13 +77,18 @@
 }
 
 .picture[data-studio-picture=""] {
-	inline-size: min(26rem, var(--tall) * var(--ratio), var(--wide));
+	inline-size: min(22rem, var(--tall) * var(--ratio), var(--wide));
+	/* One far taller than wide (a whole page) would be a sliver: it shows its top. */
+	min-inline-size: min(var(--slim), var(--wide));
+	max-block-size: var(--tall);
 }
 
 .picture > img {
 	display: block;
 	inline-size: 100%;
 	block-size: 100%;
+	object-fit: cover;
+	object-position: top;
 }
 
 /* Its chip, for whoever reads or copies the words. */

@@ -337,12 +337,14 @@ it("shows a picture that was sent over the bubble of its words", { skip: BROWSER
 		const wide = await send(400, 200, "too much space?");
 		assert.deepEqual(
 			[wide.size, wide.over, wide.side, wide.chip, wide.named, wide.bubble],
-			[[400, 200], true, 0, 1, true, true],
+			[[352, 176], true, 0, 1, true, true],
 		);
-		// A tall one stands whole, and makes the bubble under it no wider than its words and their time need.
+		// A tall one stands whole and no higher than a glance needs, and makes the bubble under it no wider than its words and their time need.
 		const tall = await send(390, 844, "tight?");
-		assert.deepEqual([tall.size, tall.over, tall.side], [[177, 384], true, 0]);
+		assert.deepEqual([tall.size, tall.over, tall.side], [[126, 272], true, 0]);
 		assert.ok(tall.spare < 110, `${tall.spare} beside the words`);
+		// A whole page's picture is no sliver: it shows its top.
+		assert.deepEqual((await send(400, 4000, "long")).size, [112, 272]);
 		// By itself it needs no bubble.
 		assert.equal((await send(300, 600, "")).bubble, false);
 		// A press is one on its chip: Pi's own full screen.
