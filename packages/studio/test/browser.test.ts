@@ -612,11 +612,11 @@ it(
 			// Any view: Pi leaves its room to it, and Changes, a document and most plugins' take none.
 			assert.equal(await margin("Changes", "*"), 16);
 			assert.equal(await margin("Files", '[class*="_rows_list"]'), 16);
-			// Its rows stand out of the margin, off the screen's edge all the same.
+			// Its box begins where all else in the view does.
 			const rows = await browser.evaluate<number[]>(
 				`(() => { const { left, right } = document.querySelector('[data-coding-view] [class*="_rows_list"]').getBoundingClientRect(); return [left, innerWidth - right].map(Math.round); })()`,
 			);
-			assert.deepEqual(rows, [8, 8]);
+			assert.deepEqual(rows, [16, 16]);
 			assert.equal(await margin("Terminals", "[data-terminals-pane]"), 0);
 			assert.deepEqual(browser.errors, []);
 		} finally {
