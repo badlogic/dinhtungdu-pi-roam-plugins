@@ -54,3 +54,13 @@
 		padding-block: 8px;
 	}
 }
+
+/* While a phone's keyboard is up the row makes room for the words being written: Pi hides its own parts of it then and
+ * leaves a plugin's, and this one is no help in writing. With nothing else in the row, the row goes too. */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	[data-keyboard-up]:has([data-composer-field]:focus-within) .button[class],
+	[data-keyboard-up]:has([data-composer-field]:focus-within)
+		[data-composer-footer]:has(.button):not(:has(> span > :not(.button))) {
+		display: none;
+	}
+}
