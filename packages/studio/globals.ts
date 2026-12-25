@@ -1,10 +1,9 @@
 // What is Pi's own and no app's: the requests its agents wait on, and its settings. Both are places of their own, one
 // press from every page. Pi has its Settings outside any app; its Inbox it draws in Coding alone, whose sidebar is no
 // part of it, so it is shown without (`places.module.css`).
-import { PI_WORKSPACE, RequestInbox } from "@earendil-works/pi-roam/v1";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { formatNumber, PI_WORKSPACE, RequestInbox } from "@earendil-works/pi-roam/v1";
+import { CodingApp, messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import {
-	homePath,
 	InboxIcon,
 	redirect,
 	SettingsIcon,
@@ -17,13 +16,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { type ComponentType, useEffect, useLayoutEffect, useState } from "react";
-import { messages } from "./messages.ts";
+import { INBOX, inboxPath, SETTINGS, settingsPath } from "./addresses.ts";
 
 export type GlobalPlace = "inbox" | "settings";
-
-/** The Inbox's piece of Coding's address, and its Settings face's. */
-const INBOX = "~inbox";
-const SETTINGS = "~settings";
 
 /** Which of them the page shows. */
 export function useGlobalPlace(): GlobalPlace | undefined {
@@ -48,7 +43,7 @@ const INFO = ["info"] as const;
 
 /** Those the reader has: a person's Inbox, and Pi's Settings for whoever is present there. */
 export function useGlobals(): readonly Global[] {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(piMessages);
 	const now = useGlobalPlace();
 	const pi = useWorkspace(PI_WORKSPACE, INFO);
 	const info = pi.kind === "ready" ? pi.held.data.info : undefined;
@@ -57,10 +52,10 @@ export function useGlobals(): readonly Global[] {
 	const inbox: Global = {
 		id: "inbox",
 		title: t("inbox"),
-		label: waiting === 0 ? t("inbox") : t("inboxCount", waiting),
+		label: waiting === 0 ? t("inbox") : t("inboxCount", formatNumber(waiting), waiting === 1),
 		waiting,
 		Icon: InboxIcon,
-		path: homePath([INBOX], CodingApp),
+		path: inboxPath(),
 		now: now === "inbox",
 	};
 	return [
@@ -80,8 +75,6 @@ export function useGlobals(): readonly Global[] {
 			: []),
 	];
 }
-
-const settingsPath = (pi: string) => `/w/${pi}/settings`;
 
 const REVISION = ["revision"] as const;
 

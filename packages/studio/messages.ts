@@ -1,26 +1,15 @@
-// The texts people read.
+// The texts people read, but for what Pi says too: that is said in Pi's own words (`messages` of its Coding, its
+// transcript and its layout), which are there in every language of Pi's.
 import { studioPlugin } from "./plugin.ts";
 
 export const messages = studioPlugin.messages({
 	en: {
-		home: "Home",
 		goHome: "Go home, and back",
 		apps: "Apps",
 		goTo: "Go to",
 		you: (name: string) => `${name}: profile and settings`,
 		profile: "Profile",
 		nextWaiting: "Go to the next session that needs you",
-		newSession: "New session",
-		newProject: "New project",
-		newAny: "New Thing…",
-		newMore: "More to make",
-		archive: "Archive",
-		rail: "Sessions and projects",
-		settings: "Settings",
-		inbox: "Inbox",
-		inboxCount: (n: number) => `Inbox, ${n} waiting`,
-		collapse: "Hide the sidebar",
-		expand: "Show the sidebar",
 		// What the list shows, and what a press on it does.
 		shownNone: "Sessions only",
 		shownContent: "With documents",
@@ -35,7 +24,6 @@ export const messages = studioPlugin.messages({
 		earlier: "Earlier",
 		more: "Show more",
 		open: "Open",
-		closeView: (title: string) => `Close ${title}`,
 		thinking: "Thinking",
 		reading: (what: string) => `Reading ${what}`,
 		editing: (what: string) => `Editing ${what}`,
@@ -46,10 +34,8 @@ export const messages = studioPlugin.messages({
 		quietFrom: (name: string) => `Message from ${name}`,
 		quietDone: (name: string) => `${name} finished`,
 		quietStopped: (name: string) => `${name} stopped`,
-		quietFailed: (name: string) => `${name} · failed`,
 		quietNote: "Note to the agent",
 		quietWaits: "waiting",
 		quietUpdates: (n: number) => `${n} updates`,
-		someone: "Someone",
 	},
 });

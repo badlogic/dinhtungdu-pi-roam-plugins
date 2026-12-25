@@ -26,9 +26,9 @@ export const sized = (viewport: Viewport) => (viewport === PHONE ? "a phone" : "
 export const card = (id: string) => `[data-studio-card="${id}"]`;
 
 /** A Pi with a project, a session that slept off and one whose second answer the person hasn't seen. */
-export async function open(viewport: Viewport) {
+export async function open(viewport: Viewport, beside: readonly string[] = [], leaveOut = ["onboarding"]) {
 	const page = await openPage(
-		{ plugins: PLUGINS, leaveOut: ["onboarding"], as: owner, viewport, colorScheme: "light" },
+		{ plugins: [...PLUGINS, ...beside], leaveOut, as: owner, viewport, colorScheme: "light" },
 		context,
 	);
 	const { browser, server } = page;

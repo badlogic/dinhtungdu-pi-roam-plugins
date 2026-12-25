@@ -74,7 +74,7 @@ export type Shown = {
 };
 
 const LINE = "[data-quiet-line]";
-const AWAY = "data-studio-away";
+const AWAY = "data-studio-no-room";
 const TUCKED = "data-studio-tucked";
 const IN_RUN = "data-studio-in-run";
 const PLACE = "data-studio-run";

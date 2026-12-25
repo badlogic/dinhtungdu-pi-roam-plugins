@@ -32,4 +32,8 @@
 
 ### Changed
 
+- New's menu offers whatever any plugin has Pi offer there, and is a sheet on a phone.
+- A phone's tabs go by keys and are read out as tabs, the one shown is brought in sight, and three and more can be closed together. Things that can't be loaded say so.
+- What Pi says too is said in Pi's words, in the person's language.
+- The field goes along with a message sent by whichever key a person gave Send, and stays where Enter is a new line.
 - Holding Send, and what waits over the message field, are a plugin of their own now: Queue (`tung.queue`).

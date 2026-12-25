@@ -1,11 +1,9 @@
 // The apps to go to, for the title bar and a phone's dock.
 import { Apps, homePath, navigate, useLinkHref, useMessageText, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
+import { PI_HOME } from "./addresses.ts";
 import { useApps } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
-
-/** Pi's own Home, which ours stands in for. */
-const PI_HOME = "pi.home.app";
 
 /** The apps in the order they are offered, Home first, each with where it was left. */
 export function useSwitch() {

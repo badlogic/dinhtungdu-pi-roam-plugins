@@ -1,10 +1,12 @@
 // The studio on the page: the look (style sheets), and the parts of Pi's it draws its own way, each a token Pi offers.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import { appView, Components, command, componentOf, PiMark, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingScreenTitle, RailFootView, RailView, SessionStripView } from "@earendil-works/pi-roam/v1/web/coding";
 import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
 import { SenderLine, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
+import { AnswerFootAsked } from "./answer-foot.ts";
 import { StudioBar } from "./bar.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
 import { Face } from "./creature.tsx";
@@ -18,9 +20,9 @@ import { KeyboardMark } from "./keyboard.ts";
 import { messages } from "./messages.ts";
 import "./parts.module.css";
 import "./places.module.css";
+import { HomeStandIn } from "./home-stand-in.ts";
 import { TerminalNames } from "./names.ts";
 import { Pictures } from "./pictures.tsx";
-import { HomeStandIn } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { QuietRuns, QuietSender } from "./quiet.tsx";
 import { StudioRail } from "./rail.tsx";
@@ -50,7 +52,7 @@ export default defineFacet((_host, self) => {
 	// Not listed: where a person picks an app, Pi's own Home is the one there is, and it leads here (`places.ts`).
 	appView(self, {
 		id: StudioHome,
-		title: messages.message("home"),
+		title: piMessages.message("home"),
 		icon: PiHome,
 		component: HomeView,
 		listed: false,
@@ -65,5 +67,6 @@ export default defineFacet((_host, self) => {
 	pageHold(self, TerminalNames);
 	pageHold(self, Pictures);
 	pageHold(self, QuietRuns);
+	pageHold(self, AnswerFootAsked);
 	self.contribute(Translations, messages.translations);
 });

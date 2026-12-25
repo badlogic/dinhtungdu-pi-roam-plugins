@@ -1,6 +1,5 @@
 // Which sessions are Coding's, and the place each is in by name. A place of a kind another plugin made, where that
-// plugin has an app of its own (Tutor's), is that app's: its sessions show there and nowhere here, as Coding's own
-// sidebar leaves them out.
+// plugin has an app of its own that is listed (Tutor's), is that app's: its sessions show there and nowhere here.
 import { Pi } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { Apps, type Destination, useRegistry, useTargetNames } from "@earendil-works/pi-roam/v1/web";

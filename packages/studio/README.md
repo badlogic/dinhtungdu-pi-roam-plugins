@@ -41,8 +41,8 @@ A simpler Pi to go around in, and a calmer one to look at.
   out of the page.
 - **What you work in lies as panes on a quiet ground.** Any plugin's view or app gets a pane, colours and corners.
 
-Another app's sessions stay in that app: a place made by a plugin with an app of its own (Tutor's) is not listed here,
-as Coding's sidebar leaves it out.
+Another app's sessions stay in that app: those in a place made by a plugin with an app of its own (Tutor's) are not on Home,
+and don't ask for the person here.
 
 Pi's own Home shows until there is a first session, as it sets a new Pi up; then this one stands in for it. Turning the
 plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left.
@@ -57,7 +57,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
-| Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`): it stands in the message, so a few rules make its bubble a line. Which take no room and which stand together is read from the rows (`quiet-runs.ts`), as only the page knows what every plugin drew in them. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
+| Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`; `sender.tsx` is Pi's line once more, where it stays): it stands in the message, so a few rules make its bubble a line. Which take no room and which stand together is read from the rows (`quiet-runs.ts`), as only the page knows what every plugin drew in them. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
 
@@ -77,6 +77,10 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 A class name is no promised API, nor is a data attribute: `test/names.test.ts` fails, by the name, when an update renames one the
 look leans on (`PI_ROAM_AT=<folder of @earendil-works/pi-roam>` asks another Pi). Until it is fixed, that part looks as Pi draws it.
 
+What is drawn in place of Pi's offers what Pi's does, in Pi's words where Pi has them, so it follows the person's language: New's
+menu has every kind a plugin has Pi recommend (`Recommended`), and a phone's tabs are tabs to a keyboard and a screen reader. Pi's
+own addresses are in `addresses.ts` alone.
+
 ## For other plugins
 
 Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
@@ -88,6 +92,9 @@ to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's o
 
 **The sidebar's sessions**, beside the page while it is hidden, are those whose rows are drawn. A plugin whose style takes rows
 out of the list, or gives them back, tells so by an event on the document, `tung-sidebar-relisted`, as nothing else says it.
+
+**A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are not on Home and never the
+one that needs the person here. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
 A plugin that draws its own entries in a chat can have a quiet line of its own: it marks the line's element `data-quiet-line`, and
 unfolds it by a button with `aria-expanded`. Its row then takes no room while Pi's Detail level is low, and joins the others in a

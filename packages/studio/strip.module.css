@@ -38,9 +38,18 @@
 .views {
 	display: flex;
 	flex: none;
+	align-items: center;
 	gap: 4px;
 	padding: 10px 12px 6px;
+}
+
+.list[class] {
+	flex: 1;
+	gap: 4px;
+	min-inline-size: 0;
+	border: 0;
 	overflow-x: auto;
+	overscroll-behavior-x: contain;
 	scrollbar-width: none;
 }
 
@@ -52,24 +61,42 @@
 	color: var(--semantic-color-text-secondary);
 }
 
-.view > button:first-child {
+.press[class] {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	min-block-size: 38px;
 	max-inline-size: 12rem;
+	margin: 0;
 	padding: 0 13px;
-	border: 0;
-	background: none;
 	color: inherit;
 	font: 500 14px / 20px var(--semantic-font-family-ui);
 	letter-spacing: -0.006em;
 }
 
-.view > button:first-child > span:first-child {
+/* Elanor's line under a tab: here the one in use has a ground. */
+.press[class]::after {
+	content: none;
+}
+
+.press[class]:focus-visible {
+	border-radius: inherit;
+	outline-offset: -2px;
+}
+
+.title {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.view[data-coding-pending] .title {
+	font-style: italic;
+}
+
+.end {
+	display: inline-flex;
+	flex: none;
 }
 
 .view[data-active] {
@@ -82,7 +109,7 @@
 	padding-block-start: 0;
 }
 
-.view[data-active] > button:first-child:not(:last-child) {
+.view[data-active] > .press:not(:last-child) {
 	padding-inline-end: 4px;
 }
 

@@ -3,26 +3,32 @@
 // is awake in it), New at the top, and one lifted card that glides to the row in use.
 import { Button, IconButton } from "@earendil-works/elanor-react";
 import type { KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
+import { CodingApp, Project, messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	ActionRow,
 	AddIcon,
 	AddThing,
 	ArchiveIcon,
-	FolderIcon,
-	homePath,
 	Menu,
 	MoreHorizIcon,
 	navigate,
+	Recommended,
+	RowList,
+	RowSheet,
 	useAction,
+	useKindIcon,
 	useMessages,
 	useMessageText,
+	useNames,
 	useNarrowViewport,
 	usePageView,
 	usePopup,
+	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type ComponentType, Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { NEW, startPath } from "./addresses.ts";
 import { MOOD_WORDS, moodOf, useAwake } from "./awake.ts";
 import { CreatureTile, EmptyTile } from "./creature.tsx";
 import { useGlide } from "./glide.ts";
@@ -30,10 +36,11 @@ import { useListed } from "./listed.ts";
 import { messages } from "./messages.ts";
 import styles from "./rail.module.css";
 
+type LevelFacts = Extract<ReturnType<RailModel["source"]["useFacts"]>, { readonly kind: "ready" }>["value"];
 type RowLook = ReturnType<RailModel["look"]>;
 
 export function StudioRail({ model }: { readonly model: RailModel }) {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(piMessages);
 	const text = useMessageText();
 	const nav = useRef<HTMLElement>(null);
 	const card = useGlide(nav);
@@ -147,7 +154,7 @@ const LOADING = { kind: "loading" } as const;
 
 /** Archive, at once: Pi's own of the row's menu, which a right click still has whole. It comes back from the Archive. */
 function PutAway({ row, menus }: { readonly row: RailRow; readonly menus: RailModel["menus"] }) {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(piMessages);
 	const action = useAction();
 	const [asked, setAsked] = useState(false);
 	const levels = menus.levelsOf(row);
@@ -191,28 +198,51 @@ function WhoIsInside({ place }: { readonly place: WorkspaceId }) {
 	);
 }
 
-const start = (place: WorkspaceId) => navigate(homePath(["~new", place], CodingApp));
+const start = (place: WorkspaceId) => navigate(startPath(place));
 
 /** Whether the page is where a session begins, in no project: New's own screen. */
 function useAtStart(): boolean {
 	const page = usePageView();
 	if (page.kind !== "app" || page.app.id !== CodingApp) return false;
 	const [piece] = page.piece;
-	return piece === "~new" ? page.piece[1] === page.path[0]?.workspace : piece === undefined && page.focus === null;
+	return piece === NEW ? page.piece[1] === page.path[0]?.workspace : piece === undefined && page.focus === null;
 }
 
-/** New session, the first row of the list and drawn as one, with what else can be made in its menu. */
+/** What New's menu offers: a kind Pi recommends here, or all there is (`undefined`). */
+type Makes = { readonly kind: KindName | undefined; readonly title: string; readonly Icon: ComponentType };
+
+/** The kinds any plugin has Pi recommend at the list's root, those the person may make: as Pi's own New lists them. */
+function useMakes(facts: LevelFacts | undefined): readonly Makes[] {
+	const { t } = useMessages(piMessages);
+	const recommended = useRegistry(Recommended);
+	const names = useNames();
+	const iconOf = useKindIcon();
+	const kinds = new Set<KindName>();
+	for (const { app, kinds: these } of facts === undefined ? [] : (recommended?.get(facts.kind) ?? []))
+		if (app === undefined || app === CodingApp)
+			// A session has the row itself.
+			for (const { name } of these)
+				if (name !== SessionWorkspace.name && facts?.makes.includes(name)) kinds.add(name);
+	const titleOf = (kind: KindName) => (kind === Project.name ? t("newProject") : t("newKind", names.kind(kind)));
+	return [
+		...[...kinds].map((kind) => ({ kind, title: titleOf(kind), Icon: iconOf(kind) })),
+		{ kind: undefined, title: t("newAny"), Icon: AddIcon },
+	];
+}
+
+/** New session, the first row of the list and drawn as one, with what else can be made behind its dots. */
 function New({ model }: { readonly model: RailModel }) {
-	const { t } = useMessages(messages);
-	const popup = usePopup();
+	const { t } = useMessages(piMessages);
 	const [adding, setAdding] = useState<{ readonly kind: KindName | undefined }>();
 	const atStart = useAtStart();
 	const answer = model.source.useFacts(model.root);
 	const facts = answer.kind === "ready" ? answer.value : undefined;
 	const instead = useMemo(() => new Map([[SessionWorkspace.name, start]]), []);
+	const makes = useMakes(facts);
+	const narrow = useNarrowViewport();
 	if (!model.offersAny(facts)) return null;
 	const sessions = facts?.makes.includes(SessionWorkspace.name) === true;
-	const projects = facts?.makes.includes(Project.name) === true;
+	const More = narrow ? MoreSheet : MoreMenu;
 	return (
 		<div className={styles.new} data-in-use={atStart ? "" : undefined} data-studio-new="">
 			<Button
@@ -224,35 +254,7 @@ function New({ model }: { readonly model: RailModel }) {
 			>
 				<span data-coding-new-label="">{t("newSession")}</span>
 			</Button>
-			<Menu.Root popup={popup}>
-				<Menu.Trigger
-					render={
-						<IconButton
-							aria-label={t("newMore")}
-							className={styles.newMore}
-							data-coding-new-more=""
-							density="compact"
-							hierarchy="tertiary"
-						/>
-					}
-				>
-					<MoreHorizIcon />
-				</Menu.Trigger>
-				<Menu.Portal>
-					<Menu.Positioner align="end" sideOffset={6}>
-						<Menu.Popup data-coding-new-menu="">
-							{projects ? (
-								<Menu.Item closeOnClick icon={<FolderIcon />} onClick={() => setAdding({ kind: Project.name })}>
-									{t("newProject")}
-								</Menu.Item>
-							) : null}
-							<Menu.Item closeOnClick icon={<AddIcon />} onClick={() => setAdding({ kind: undefined })}>
-								{t("newAny")}
-							</Menu.Item>
-						</Menu.Popup>
-					</Menu.Positioner>
-				</Menu.Portal>
-			</Menu.Root>
+			<More makes={makes} onChoose={setAdding} />
 			{adding === undefined ? null : (
 				<AddThing
 					instead={instead}
@@ -264,5 +266,88 @@ function New({ model }: { readonly model: RailModel }) {
 				/>
 			)}
 		</div>
+	);
+}
+
+type MoreProps = { readonly makes: readonly Makes[]; readonly onChoose: (made: Makes) => void };
+
+/** The dots at New's end. */
+function MoreButton(props: Partial<ComponentProps<typeof IconButton>>) {
+	const { t } = useMessages(piMessages);
+	return (
+		<IconButton
+			{...props}
+			aria-label={t("newMore")}
+			className={styles.newMore}
+			data-coding-new-more=""
+			density="compact"
+			hierarchy="tertiary"
+		>
+			<MoreHorizIcon />
+		</IconButton>
+	);
+}
+
+function MoreMenu({ makes, onChoose }: MoreProps) {
+	const popup = usePopup();
+	return (
+		<Menu.Root popup={popup}>
+			<Menu.Trigger render={<MoreButton />} />
+			<Menu.Portal>
+				<Menu.Positioner align="end" sideOffset={6}>
+					<Menu.Popup data-coding-new-menu="">
+						{makes.map((made) => (
+							<Menu.Item
+								closeOnClick
+								data-coding-new-entry={made.kind ?? "any"}
+								icon={<made.Icon />}
+								key={made.kind ?? "any"}
+								onClick={() => onChoose(made)}
+							>
+								{made.title}
+							</Menu.Item>
+						))}
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
+	);
+}
+
+/** On a phone, a sheet as Pi's. What makes a thing opens once it has gone. */
+function MoreSheet({ makes, onChoose }: MoreProps) {
+	const { t } = useMessages(piMessages);
+	const [open, setOpen] = useState(false);
+	const chosen = useRef<Makes>(undefined);
+	const ended = () => {
+		setOpen(false);
+		if (chosen.current !== undefined) onChoose(chosen.current);
+		chosen.current = undefined;
+	};
+	return (
+		<>
+			<MoreButton onClick={() => setOpen(true)} />
+			{open ? (
+				<RowSheet data={{ "data-coding-new-menu": "" }} Icon={AddIcon} line={null} onClose={ended} title={t("new")}>
+					{({ close }) => (
+						<RowList>
+							{makes.map((made) => (
+								<ActionRow
+									data={{ "data-coding-new-entry": made.kind ?? "any" }}
+									Icon={made.Icon}
+									key={made.kind ?? "any"}
+									label={made.title}
+									onChoose={() => {
+										chosen.current = made;
+										close();
+									}}
+									plain
+								/>
+							))}
+						</RowList>
+					)}
+				</RowSheet>
+			) : null}
+		</>
 	);
 }

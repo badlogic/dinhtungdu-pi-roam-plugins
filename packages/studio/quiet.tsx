@@ -23,20 +23,13 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type SenderLineProps, useOpenConversation } from "@earendil-works/pi-roam/v1/web/transcript";
-import {
-	type MouseEvent as Press,
-	type RefObject,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type MouseEvent as Press, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DetailLevel, showsAll } from "./detail.ts";
 import { plain } from "./doing.ts";
 import { messages } from "./messages.ts";
 import styles from "./quiet.module.css";
 import { leaveRuns, onRuns, runsShown, setQuiet, threadOf, watchRuns } from "./quiet-runs.ts";
+import { Named } from "./sender.tsx";
 
 type Sender = SenderLineProps["sender"];
 type Quiet = Exclude<Sender, { readonly kind: "person" }>;
@@ -212,42 +205,6 @@ function senderIn(entries: readonly EntryRecord[], number: string): SessionId | 
 	return author?.kind === "agent" ? author.session : undefined;
 }
 
-/** Who sent it over the message, as Pi has it: a person, one that failed, and what a plugin draws itself. */
-function Named({ sender, mark }: { readonly sender: Sender; readonly mark?: RefObject<HTMLDivElement | null> }) {
-	const { t } = useMessages(messages);
-	const open = useOpenConversation();
-	if (sender.kind === "person")
-		return <Message.Sender data-transcript-sender="person">{sender.name ?? t("someone")}</Message.Sender>;
-	const failed = sender.kind === "subagent" && sender.outcome === "failed";
-	const name = sender.kind === "agent" ? sender.title : failed ? t("quietFailed", sender.name) : sender.name;
-	const Icon = sender.kind === "plugin" ? ShapesIcon : SmartToyIcon;
-	return (
-		<Message.Sender data-transcript-sender={sender.kind} ref={mark}>
-			<Icon aria-hidden />
-			{sender.kind === "subagent" && open !== undefined ? (
-				<button className={styles.named} onClick={() => open(sender.conversation)} type="button">
-					{name}
-				</button>
-			) : (
-				name
-			)}
-		</Message.Sender>
-	);
-}
-
-/** What in an answer has a press of its own. */
-const PRESSED = "a, button, input, textarea, select, label, summary, img, [role], [tabindex]";
-
-/** A finger's press on an answer shows what stands under it (Copy, Quote, the time), and a second one puts it away. */
-function askFoot(event: MouseEvent): void {
-	if ((event as PointerEvent).pointerType === "mouse" || !(event.target instanceof Element)) return;
-	const answer = event.target.closest<HTMLElement>('[data-transcript-answer="final"]');
-	const own = event.target.closest(PRESSED);
-	if (answer === null || (own !== null && answer !== own && answer.contains(own))) return;
-	if (getSelection()?.isCollapsed === false) return;
-	answer.closest("[data-row-key]")?.toggleAttribute("data-studio-asked");
-}
-
 /** Over each run of quiet lines, how many they are: one line in their place until it is pressed. */
 export function QuietRuns() {
 	const { t } = useMessages(messages);
@@ -259,10 +216,6 @@ export function QuietRuns() {
 		document.documentElement.toggleAttribute("data-studio-quiet", quiet);
 		return () => document.documentElement.removeAttribute("data-studio-quiet");
 	}, [quiet]);
-	useEffect(() => {
-		document.addEventListener("click", askFoot);
-		return () => document.removeEventListener("click", askFoot);
-	}, []);
 	useEffect(() => {
 		// Lines a plugin draws beside any message say by this that they are there (`quiet.module.css`).
 		const came = ({ animationName, target }: AnimationEvent) => {

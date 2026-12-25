@@ -90,6 +90,13 @@ const walk = (viewport: Viewport) =>
 					"Archived “Try the old checkout in Safari”",
 				])
 					assert.ok(before.includes(words), words);
+				// Who failed is said in Pi's words, and leads to its conversation.
+				assert.deepEqual(
+					await browser.evaluate(
+						`[...document.querySelectorAll('[data-transcript-sender="subagent"] [data-transcript-sender-open]')].some((way) => /^Open .+ · failed$/.test(way.getAttribute("aria-label")))`,
+					),
+					true,
+				);
 				await shoot("folded");
 
 				// A press shows the whole of it in its place, with nothing left to show more of, and the way to its session.

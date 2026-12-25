@@ -12,7 +12,7 @@ const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const SEEN = `(() => {
 	const texts = document.createTreeWalker(document.querySelector("[data-transcript]") ?? document.head, NodeFilter.SHOW_TEXT);
 	let seen = "";
-	while (texts.nextNode()) if (!texts.currentNode.parentElement.closest("[data-studio-away]") && texts.currentNode.parentElement.checkVisibility()) seen += texts.currentNode.data;
+	while (texts.nextNode()) if (!texts.currentNode.parentElement.closest("[data-studio-no-room]") && texts.currentNode.parentElement.checkVisibility()) seen += texts.currentNode.data;
 	return seen;
 })()`;
 const BRIEF = "Go on with the shop where the last one stopped.";
@@ -67,7 +67,7 @@ const walk = (viewport: Viewport) => {
 			assert.ok(!calm.includes(BRIEF));
 			assert.deepEqual(
 				await browser.evaluate(
-					`[...document.querySelectorAll("[data-studio-away]")].map((row) => row.getBoundingClientRect().height).filter((high) => high !== 0)`,
+					`[...document.querySelectorAll("[data-studio-no-room]")].map((row) => row.getBoundingClientRect().height).filter((high) => high !== 0)`,
 				),
 				[],
 			);
@@ -111,7 +111,7 @@ const walk = (viewport: Viewport) => {
 
 			// The link to one of them shows it, whole, and no other.
 			const [link] = await browser.evaluate<string[]>(`(() => {
-				const row = [...document.querySelectorAll("[data-studio-away]")].find((one) => one.textContent.includes("reviewer finished"));
+				const row = [...document.querySelectorAll("[data-studio-no-room]")].find((one) => one.textContent.includes("reviewer finished"));
 				const entry = row.dataset.scrollAnchor.replace("entry:", "");
 				const conversation = document.querySelector("[data-transcript]").dataset.transcript;
 				return [location.pathname + "/-/~c/" + conversation + "/~entry/" + entry + location.search];
@@ -123,7 +123,7 @@ const walk = (viewport: Viewport) => {
 			// Raised in Pi, the level brings them all back as lines, at once.
 			await thread.detail(3);
 			await browser.wait(`${SEEN}.includes("updates") || ${SEEN}.includes("Checks finished")`);
-			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-away]")`), null);
+			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-no-room]")`), null);
 			await thread.detail(1);
 			await browser.wait(`!${SEEN}.includes("Checks finished") && !${SEEN}.includes("updates")`);
 			assert.deepEqual(browser.errors, []);

@@ -124,7 +124,7 @@ export function StudioTab({ tab, index, tabs, actions }: PaneTabProps) {
 						{tab.title}
 					</span>
 				</Tabs.Tab>
-				{tab.unseen ? <span aria-hidden="true" className={styles.unseen} /> : null}
+				{tab.unseen ? <span aria-label={t("unseen")} className={styles.unseen} role="img" /> : null}
 				{tab.closable ? (
 					<IconButton
 						aria-label={t("close", tab.title)}

@@ -1,6 +1,8 @@
 // A session on a phone. Its name is the bar's title, and a press on it lists what is in the session: the views open,
 // and what can be opened. Tabs show only once there is more than the conversation to go between.
-import { IconButton } from "@earendil-works/elanor-react";
+import { IconButton, Tabs } from "@earendil-works/elanor-react";
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import {
 	ActionRow,
 	AddIcon,
@@ -8,9 +10,11 @@ import {
 	CheckIcon,
 	ChoiceRow,
 	CloseIcon,
+	ErrorLine,
 	KeyboardArrowDownIcon,
 	RowHeading,
 	RowList,
+	RowNote,
 	RowSheet,
 	useKindIcon,
 	useMessages,
@@ -18,10 +22,10 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { CodingScreenTitleProps, SessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
-import { useRef, useState } from "react";
+import { PaneTabMenu } from "@earendil-works/pi-roam/v1/web/layout";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { useMood } from "./awake.ts";
 import { CreatureTile } from "./creature.tsx";
-import { messages } from "./messages.ts";
 import { useShownSession } from "./shown.ts";
 import styles from "./strip.module.css";
 import { useCodingSession } from "./title.tsx";
@@ -35,7 +39,8 @@ const INFO = ["info"] as const;
 
 export function StudioStrip({ tabs }: { readonly tabs: SessionTabs }) {
 	const session = useCodingSession();
-	const held = useWorkspace(session, INFO);
+	const shown = useShownSession();
+	const held = useWorkspace(shown, INFO);
 	const mood = useMood(session);
 	const [open, setOpen] = useState(false);
 	const name = held.kind === "ready" ? held.held.data.info.name : "";
@@ -58,61 +63,115 @@ export function StudioStrip({ tabs }: { readonly tabs: SessionTabs }) {
 					}
 				/>
 			) : null}
-			{tabs.views.length > 1 ? <Views tabs={tabs} /> : null}
-			{open ? <Inside name={name} onClose={() => setOpen(false)} tabs={tabs} /> : null}
+			{tabs.views.length > 1 || session === undefined ? (
+				// In another app's page the bar is that app's: what the name opens there is behind a +.
+				<Views onAdd={session === undefined ? () => setOpen(true) : undefined} tabs={tabs} />
+			) : null}
+			{open ? <Inside name={name} onClose={() => setOpen(false)} session={shown} tabs={tabs} /> : null}
 		</>
 	);
 }
 
-function Views({ tabs }: { readonly tabs: SessionTabs }) {
-	const { t } = useMessages(messages);
+/** Fewer than these are closed by their own ×: with more, all but one can be closed at once. */
+const MANY = 3;
+
+const inSight = (tab: Element | null | undefined) => tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+
+/** The tabs in one row that scrolls: as Pi's, for whoever listens to the page and for the keys. */
+function Views({ tabs, onAdd }: { readonly tabs: SessionTabs; readonly onAdd: (() => void) | undefined }) {
+	const { t } = useMessages(piMessages);
+	const row = useRef<HTMLDivElement>(null);
+	useNewestInSight(row, tabs);
 	return (
 		<div className={styles.views} data-coding-strip="">
-			{tabs.views.map((view) => (
-				<span
-					className={styles.view}
-					data-active={view.shown ? "" : undefined}
-					data-coding-chip={view.pane}
-					key={view.pane}
-				>
-					<button
-						aria-current={view.shown ? "true" : undefined}
-						onClick={() => tabs.show(view.pane)}
-						onDoubleClick={() => tabs.keep(view.pane)}
-						type="button"
+			<Tabs.List aria-label={t("views")} className={styles.list} ref={row}>
+				{tabs.views.map((view) => (
+					<span
+						className={styles.view}
+						data-active={view.shown ? "" : undefined}
+						data-coding-chip={view.pane}
+						data-coding-pending={view.pending ? "" : undefined}
+						key={view.pane}
 					>
-						<span>{view.title}</span>
-						{view.unseen ? <span aria-hidden="true" className={styles.unseen} /> : null}
-					</button>
-					{view.shown && view.closable ? (
-						<IconButton
-							aria-label={t("closeView", view.title)}
-							className={styles.close}
-							data-coding-chip-close={view.pane}
-							onClick={() => tabs.close([view.pane])}
+						<Tabs.Tab
+							className={styles.press}
+							onClick={({ currentTarget }) =>
+								view.shown ? inSight(currentTarget.parentElement) : tabs.show(view.pane)
+							}
+							onDoubleClick={() => tabs.keep(view.pane)}
+							value={view.pane}
 						>
-							<CloseIcon />
-						</IconButton>
-					) : null}
+							<span className={styles.title}>{view.title}</span>
+							{view.unseen ? <span aria-label={t("unseen")} className={styles.unseen} role="img" /> : null}
+						</Tabs.Tab>
+						{view.shown && view.closable ? (
+							<IconButton
+								aria-label={t("closeView", view.title)}
+								className={styles.close}
+								data-coding-chip-close={view.pane}
+								// The second tap of a double one, which keeps the tab, may meet the × that came under it.
+								onClick={({ detail }) => (detail > 1 ? tabs.keep(view.pane) : tabs.close([view.pane]))}
+							>
+								<CloseIcon />
+							</IconButton>
+						) : null}
+					</span>
+				))}
+			</Tabs.List>
+			{onAdd === undefined ? null : (
+				<IconButton
+					aria-haspopup="dialog"
+					aria-label={t("addView")}
+					className={styles.end}
+					data-coding-add=""
+					onClick={onAdd}
+				>
+					<AddIcon />
+				</IconButton>
+			)}
+			{tabs.views.length < MANY ? null : (
+				<span className={styles.end}>
+					<PaneTabMenu onClose={tabs.close} onShow={tabs.show} shown={tabs.shown} tabs={tabs.views} />
 				</span>
-			))}
+			)}
 		</div>
 	);
+}
+
+/** Brings the tab shown in sight, and one that came with something new, also as titles come; a person's own scrolling stays. */
+function useNewestInSight(row: RefObject<HTMLElement | null>, { views, shown }: SessionTabs): void {
+	const seen = useRef<readonly string[]>(undefined);
+	const all = views.map(({ pane }) => pane).join("\n");
+	const unseen = views.flatMap((view) => (view.unseen ? [view.pane] : []));
+	const fresh = unseen.findLast((pane) => seen.current?.includes(pane) === false);
+	useLayoutEffect(() => {
+		seen.current = unseen;
+	});
+	// biome-ignore lint/correctness/useExhaustiveDependencies: which tabs there are moves it, not what they say of themselves.
+	useLayoutEffect(() => {
+		const list = row.current;
+		const target = list?.querySelector(`[data-coding-chip="${CSS.escape(fresh ?? shown)}"]`);
+		if (!list || !target) return;
+		const resized = new ResizeObserver(() => inSight(target));
+		for (const tab of list.children) resized.observe(tab);
+		return () => resized.disconnect();
+	}, [all, shown, unseen.join("\n")]);
 }
 
 /** What is in the session: a press goes there, once the sheet has gone. */
 function Inside({
 	name,
+	session,
 	tabs,
 	onClose,
 }: {
 	readonly name: string;
+	readonly session: WorkspaceId | undefined;
 	readonly tabs: SessionTabs;
 	readonly onClose: () => void;
 }) {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(piMessages);
 	const iconOf = useKindIcon();
-	const session = useShownSession();
 	const mood = useMood(session);
 	const then = useRef<(() => void) | undefined>(undefined);
 	const things = tabs.things.kind === "ready" ? tabs.things.rows : [];
@@ -167,6 +226,10 @@ function Inside({
 								<ActionRow Icon={AddIcon} label={t("newAny")} onChoose={go(tabs.make)} plain />
 							)}
 						</RowList>
+						{tabs.things.kind === "loading" ? <RowNote>{t("loading")}</RowNote> : null}
+						{tabs.things.kind === "failed" ? (
+							<ErrorLine text={`${t("thingsFailed")} ${tabs.things.error}`} />
+						) : null}
 					</>
 				);
 			}}

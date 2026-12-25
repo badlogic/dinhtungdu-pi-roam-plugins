@@ -2,6 +2,7 @@
 // Settings and the Inbox are no part of it (`globals.ts`), but where a host's own bar has no room for them. With the sidebar hidden, the slim column left of it keeps its sessions as their creatures, so going from one to
 // another never needs the sidebar back.
 import { IconButton, Sidebar, Tooltip } from "@earendil-works/elanor-react";
+import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import { DockToRightIcon, InboxIcon, SettingsIcon, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { RailFootModel } from "@earendil-works/pi-roam/v1/web/coding";
@@ -15,6 +16,7 @@ import { IN_CODING } from "./whereabouts.ts";
 
 export function StudioFoot({ model }: { readonly model: RailFootModel }) {
 	const { t } = useMessages(messages);
+	const { t: pi } = useMessages(piMessages);
 	const { frame, things } = model;
 	const hosts = useSharedPhoneBar();
 	const settings = hosts ? model.settings : undefined;
@@ -37,16 +39,16 @@ export function StudioFoot({ model }: { readonly model: RailFootModel }) {
 			)}
 			{settings === undefined ? null : (
 				<button
-					aria-label={t("settings")}
+					aria-label={pi("settings")}
 					aria-pressed={settings.pressed}
 					className={styles.settings}
 					data-coding-pi-settings={settings.pressed ? "on" : "off"}
 					onClick={settings.toggle}
-					title={collapsed ? t("settings") : undefined}
+					title={collapsed ? pi("settings") : undefined}
 					type="button"
 				>
 					<SettingsIcon />
-					{collapsed ? null : <span>{t("settings")}</span>}
+					{collapsed ? null : <span>{pi("settings")}</span>}
 				</button>
 			)}
 			{inbox === undefined ? null : (
@@ -68,12 +70,12 @@ export function StudioFoot({ model }: { readonly model: RailFootModel }) {
 			{frame.kind === "sidebar" ? (
 				<Sidebar.Trigger
 					aria-expanded={!collapsed}
-					aria-label={t(collapsed ? "expand" : "collapse")}
+					aria-label={pi(collapsed ? "expandRail" : "collapseRail")}
 					// biome-ignore lint/a11y/useValidAriaValues: Elanor's default toggle state is left out; `aria-expanded` says it.
 					aria-pressed={undefined}
 					className={styles.icon}
 					data-coding-rail-collapse=""
-					title={t(collapsed ? "expand" : "collapse")}
+					title={pi(collapsed ? "expandRail" : "collapseRail")}
 				>
 					<DockToRightIcon aria-hidden="true" />
 				</Sidebar.Trigger>
@@ -104,7 +106,7 @@ function Layers({ lit }: { readonly lit: 1 | 2 | 3 }) {
  * The sidebar's sessions without their names: the same ones, in the same order. The name is a hover away.
  */
 function Sessions() {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(piMessages);
 	const links = useLinks();
 	const here = useShownSession();
 	const listed = useListedSessions();
