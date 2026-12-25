@@ -260,6 +260,18 @@
 	}
 }
 
+/* The field stands on the keyboard by its own room alone (`--dock-room` is counted with it). */
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) [data-main-foot] {
+	--dock-room: var(--semantic-dimension-space-padding-small);
+}
+
+/* Nor over it who may see the conversation (`keyboard.ts`). Its room stays, so nothing that is read moves. */
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"])
+	[data-main-foot]
+	:is([data-coding-here], [data-coding-elevated]) {
+	visibility: hidden;
+}
+
 /* The Inbox is a place of its own (`globals.ts`): the page it is drawn in keeps its sessions to itself. */
 :root[data-studio-alone] :is([data-coding-sidebar], [data-coding-splitter], [data-coding-rail-open]) {
 	display: none;

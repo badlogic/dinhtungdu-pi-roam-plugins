@@ -13,8 +13,23 @@
 	user-select: none;
 }
 
-.dock[hidden] {
+/* While a phone's keyboard is up (`keyboard.ts`) it makes way for what is written. Where the keyboard lies over the page
+ * it goes down behind it, and the field follows without a jump; where the page itself is shorter, all moves at once. */
+:root[data-studio-keyboard="beside"] .dock {
 	display: none;
+}
+
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="left"]) .dock {
+	overflow: clip;
+	transition:
+		block-size var(--studio-quick),
+		visibility var(--studio-quick);
+}
+
+:root[data-studio-keyboard="over"] .dock {
+	visibility: hidden;
+	block-size: 0;
+	padding: 0;
 }
 
 /* Home lies on the ground itself: what goes on under its edge fades into it. */
@@ -28,13 +43,15 @@
 	pointer-events: none;
 }
 
-/* The dock keeps the phone's own edge clear, so the page over it needn't. */
-:root [data-frame]:has(> .dock:not([hidden])) > main {
+/* The dock keeps the phone's own edge clear, so the page over it needn't; the keyboard does it for all of the page. */
+:root [data-frame]:has(> .dock) > main,
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) body {
 	--safe-area-inset-bottom: 0px;
 }
 
 /* What Pi says at the window's foot, over the dock. */
-:root:has(.dock:not([hidden])) [class*="_failure_notices_notices"] {
+:root:not([data-studio-keyboard="over"], [data-studio-keyboard="beside"]):has(.dock)
+	[class*="_failure_notices_notices"] {
 	padding-block-end: 46px;
 }
 
@@ -141,6 +158,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	:root[data-studio-keyboard] .dock,
 	.tab,
 	.tab::before {
 		transition: none;

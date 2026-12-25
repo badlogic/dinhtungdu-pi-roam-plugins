@@ -15,7 +15,8 @@ node test/walk/crawl.cjs phone 1 2
 SCHEME=dark LOOK=1 WALK_OUT=/tmp/pi-walk/dark node test/walk/crawl.cjs phone 0 2   # pictures only
 node test/walk/flaws.cjs phone                       # what was found, and what is left to press by hand
 node test/walk/faint.cjs                             # icons under 3 to 1, light and dark
-node test/walk/fingers.cjs                           # swipes, a hold, the keyboard, on its side
+node test/walk/fingers.cjs                           # swipes, a hold, Android's keyboard, on its side
+node test/walk/keyboard.cjs                          # an iPhone's keyboard, imitated: what is left over it, Safari and Chrome
 kill $(cat /tmp/pi-walk/pid)                         # by its id, never by a name
 ```
 

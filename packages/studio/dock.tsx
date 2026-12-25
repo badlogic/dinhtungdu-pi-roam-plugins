@@ -7,7 +7,6 @@ import { type ComponentType, type CSSProperties, type MouseEvent, useEffect, use
 import { GoHome } from "./commands.ts";
 import styles from "./dock.module.css";
 import { useGlobals } from "./globals.ts";
-import { useKeyboardTakesRoom } from "./keyboard.ts";
 import { messages } from "./messages.ts";
 import { StudioHome } from "./plugin.ts";
 import { useSwitch } from "./switch.ts";
@@ -28,7 +27,6 @@ export function Dock() {
 	const { apps, toggle } = useSwitch();
 	const href = useLinkHref();
 	const inbox = useGlobals().find((each) => each.id === "inbox");
-	const typing = useKeyboardTakesRoom();
 	const list = useRef<HTMLDivElement>(null);
 	useCommand(GoHome, toggle);
 	const places = apps.map(({ id, title, Icon, href, now }) => ({
@@ -55,7 +53,7 @@ export function Dock() {
 	}, [now, between.length]);
 	const cells: CSSProperties & Record<`--${string}`, number> = { "--places": between.length + 2 };
 	return (
-		<nav aria-label={t("goTo")} className={styles.dock} data-studio-dock="" hidden={typing} style={cells}>
+		<nav aria-label={t("goTo")} className={styles.dock} data-studio-dock="" style={cells}>
 			{home === undefined ? null : <Tab place={home} />}
 			<div className={styles.apps} data-studio-dock-apps="" ref={list}>
 				{between.map((place) => (

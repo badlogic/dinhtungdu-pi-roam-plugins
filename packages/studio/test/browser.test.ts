@@ -581,14 +581,6 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 			return { scrolls: apps.scrollWidth > apps.clientWidth, ends: ends(), wide: document.documentElement.scrollWidth > innerWidth };
 		})()`);
 		assert.deepEqual(along, { scrolls: true, ends: [64, 64], wide: false });
-
-		// A keyboard that takes room from the page takes the dock's.
-		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);
-		await stands("Coding");
-		await browser.size({ ...PHONE, height: PHONE.height - 320 });
-		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height === 0`);
-		await browser.size(PHONE);
-		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height > 0`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);
