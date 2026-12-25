@@ -17,6 +17,7 @@ import {
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { repliesPlugin } from "./plugin.ts";
 import { TASKS, WorkStore } from "./tasks.ts";
+import { isThere } from "./there.ts";
 
 /** At most as many, more than anyone has projects. */
 const MAX = 1_000;
@@ -41,16 +42,6 @@ export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(Projects, (_params, self) => {
 		const runtime = self.registry(ServerRuntime);
 		const all = self.writable<All>([]);
-		/** Whether Tasks is in this Pi and on: waiting for it where it isn't would be reported as a fault. */
-		const isThere = () =>
-			runtime.value.plugins
-				.rows()
-				.all.some(
-					({ manifest, verdict, switch: turned }) =>
-						manifest?.name === TASKS &&
-						verdict.kind === "chosen" &&
-						(turned?.kind === "required" || turned?.on === true),
-				);
 		let stop: (() => void) | undefined;
 		/** Follows what Tasks tells, until `stop`. Resolves once it is known. */
 		const follow = async (context: Context): Promise<void> => {
@@ -87,7 +78,7 @@ export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
 		self.open(
 			async (context) => {
 				try {
-					if (isThere()) await follow(context);
+					if (isThere(runtime.value, TASKS)) await follow(context);
 				} catch (error) {
 					stop?.();
 					throw error;
@@ -98,7 +89,7 @@ export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
 		// Tasks installed, removed, or turned on or off meanwhile.
 		const plugins = self.follow((observer, context) => runtime.value.plugins.discovery(observer, context));
 		self.on(plugins, async (_call, context) => {
-			if (!isThere()) {
+			if (!isThere(runtime.value, TASKS)) {
 				stop?.();
 				all.set([]);
 			} else if (stop === undefined) await follow(context);

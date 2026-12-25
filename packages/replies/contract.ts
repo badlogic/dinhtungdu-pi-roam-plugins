@@ -72,3 +72,13 @@ export const SessionChoice = repliesPlugin.remote("session-choice", {
 		set: method(obj({ person: PersonId, on: bool() })),
 	},
 });
+
+/** Where a session stands beside what was said in it, for its own worker: a line for each thing known. */
+export const Thread = repliesPlugin.remote("thread", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {},
+	methods: { standing: method(obj({}), arr(str())) },
+});

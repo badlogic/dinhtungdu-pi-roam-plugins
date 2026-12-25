@@ -7,6 +7,14 @@ reply goes into the message box, after what is already there, and letting go put
 a mouse and with a finger. With a mouse there is a quicker way too: over the arrow it turns into a pencil, and a press
 there edits.
 
+They also help you run the thread, not only answer it. The plugin knows **where the thread stands** and **what its agent can
+do here**, so a pill can do in one press what you would otherwise do by hand:
+
+- A finished thread gets "Archive this session", or "Put it on main, then archive this session" while its work is still in a
+  copy of its own. While a question, a request or a failure is open, nothing offers to end it.
+- What runs elsewhere gets "Check the build again in an hour" (with [`tung.automations`](../automations)), side work a session or a piece of its own (with
+  [`tung.tasks`](../tasks)), and so on with whatever plugins you have on.
+
 The pills are one row that scrolls sideways, the best next step first. They go away when the agent starts working again.
 
 A **highlight**, drawn as with a marker, shows the words of the latest answer that matter most: the question it leaves
@@ -39,6 +47,12 @@ session on Claude Opus), so the conversation goes to no other company. It reads 
 answers, newest first, up to about 24,000 characters: no tool calls, no files, not what subagents wrote. So requests
 from earlier in the conversation count, also those from before a compaction.
 
+- It also reads what the agent can do here, each plugin's tools by their names and in the plugin's own words, so a new plugin
+  counts at once. And where the thread stands: its name, its part in the project's work, and what isn't committed or on the
+  main branch, as [`tung.worktrees`](../worktrees) knows it. A plugin that is off or slow is left out.
+- It names what is still open before it suggests anything, and what ends the thread is dropped by the plugin itself, not
+  by the model, while anything is.
+- It doesn't know of your other sessions, so it never says which of them waits on you. An answer that brings its own next steps shows those alone.
 - When nothing is cheaper, or the provider has a configuration of its own (an address, headers or models you set), the
   session's own model writes them.
 - That is one extra model request per answer (none for a drawn one that brings its next steps or waits for you), also in sessions nobody has open, but none where

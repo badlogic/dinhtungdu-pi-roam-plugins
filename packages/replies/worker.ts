@@ -38,8 +38,9 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted, type Turn } from "./ask.ts";
+import { abilities } from "./can.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
-import { Replies, SessionChoice, type Suggested } from "./contract.ts";
+import { Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
 import { type Offered, offeredIn } from "./drawn.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
@@ -117,10 +118,15 @@ export default defineFacet((host) => {
 			try {
 				const { turns, said } = await turnsUpTo(api, answer, context);
 				if (!(await choice((held, ctx) => held.wanted({ said }, ctx), context))) return;
-				const chosen = (await (await durable.conversation(api.conversationId, context))?.agent(context))?.model;
+				const agent = await (await durable.conversation(api.conversationId, context))?.agent(context);
+				const chosen = agent?.model;
 				if (!chosen || turns.at(-1)?.by !== "agent") return;
-				const { session, host: worker } = runtime.value;
 				const own = api.models.getModel(chosen.provider, chosen.modelId);
+				// The replies do without it, should it fail.
+				const { session, host: worker } = runtime.value;
+				const standing = worker
+					.root(async (ctx) => (await ctx.get(Thread, { session })).standing({}, ctx), context)
+					.catch(() => []);
 				const asked: Callable | undefined =
 					(await cheapModel(
 						{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
@@ -131,11 +137,12 @@ export default defineFacet((host) => {
 					(own && { models: api.models, model: own });
 				if (asked === undefined) return;
 				const { models, model } = asked;
+				const around = { thread: await standing, can: abilities(agent) };
 				const message = await models.completeSimple(
 					model,
 					{
 						systemPrompt: INSTRUCTIONS,
-						messages: [{ role: "user", content: quoted(turns), timestamp: Date.now() }],
+						messages: [{ role: "user", content: quoted(turns, around), timestamp: Date.now() }],
 					},
 					// Asked once: nothing would read a cache entry.
 					{ signal, cacheRetention: "none" },

@@ -1,9 +1,18 @@
 // The replies on the server: what each person has chosen for their sessions, and what a session's worker asks of it.
-import { allow, constant, defineFacet, deny, invalid } from "@earendil-works/pi-roam/v1";
+import {
+	allow,
+	constant,
+	defineFacet,
+	deny,
+	invalid,
+	type PiRoamPrincipal,
+	type SessionId,
+} from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { CHOICES_MAX, Choices, isWanted, offFor, serveChoices } from "./choices.ts";
-import { MyChoice, ProjectConversations, SessionChoice } from "./contract.ts";
+import { MyChoice, ProjectConversations, SessionChoice, Thread } from "./contract.ts";
 import { Projects, serveProjects } from "./projects.ts";
+import { standingOf } from "./thread.ts";
 
 export default defineFacet((host) => {
 	serveProjects(host);
@@ -47,13 +56,24 @@ export default defineFacet((host) => {
 			};
 		},
 		{
-			admit: ({ session }, principal) =>
-				constant(
-					principal.kind === "worker" && principal.session === session
-						? IN
-						: deny("replies: only the session itself"),
-				),
+			admit: ({ session }, principal) => constant(isOwn(session, principal) ? IN : OUT),
 		},
 	);
+	host.serve(
+		Thread,
+		({ session }, _principal, _admitted, self) => {
+			const runtime = self.registry(ServerRuntime);
+			return {
+				standing: (_args, ctx) =>
+					runtime.value.host.root((server) => standingOf(session, runtime.value, server), ctx),
+			};
+		},
+		{ admit: ({ session }, principal) => constant(isOwn(session, principal) ? IN : OUT) },
+	);
 });
+
+/** Only the session's own worker. */
+const isOwn = (session: SessionId, principal: PiRoamPrincipal) =>
+	principal.kind === "worker" && principal.session === session;
 const IN = allow({});
+const OUT = deny("replies: only the session itself");

@@ -83,7 +83,7 @@ const say = async (who: PagePerson | Extract<InputAuthor, { kind: "plugin" }>) =
 		assert.ok(tries < 200, "the agent answers");
 		await pause(50);
 	}
-	await pause(500);
+	await pause(1_000);
 };
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const answers = () =>

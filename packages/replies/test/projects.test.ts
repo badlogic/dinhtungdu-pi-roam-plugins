@@ -53,6 +53,7 @@ import { Choices, offFor, RowsV1, serveChoices } from "../choices.ts";
 import { MyChoice, Replies } from "../contract.ts";
 import { repliesPlugin } from "../plugin.ts";
 import { WorkStore } from "../tasks.ts";
+import { standingOf } from "../thread.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 /** What the test model answers each request for replies. */
@@ -141,7 +142,7 @@ const say = async (session: SessionId) => {
 		assert.ok(tries < 200, "the agent answers");
 		await pause(50);
 	}
-	await pause(500);
+	await pause(1_000);
 	return asAnn(async (ctx) => {
 		const held = await ctx.get(Replies, { session, conversation: ROOT_CONVERSATION as ConversationKey });
 		assert.ok(held.suggested, "Ann may write there");
@@ -203,6 +204,22 @@ describe("the replies in a project's conversation", () => {
 		assert.equal(await say(conversation), null);
 	});
 
+	it("know where a thread stands, also while Tasks is off", async () => {
+		const close = JSON.stringify({ open: [], close: "Archive this session", replies: [], key: null });
+		const { conversation, own } = await begin([close, "Done."]);
+		const runtime = (await server().host.registry(ServerRuntime, context)).value;
+		const [lead, session] = await asServer((ctx) =>
+			Promise.all([standingOf(conversation, runtime, ctx), standingOf(own, runtime, ctx)]),
+		);
+		assert.match(lead.join(), /called "Shop".*one lasting conversation/);
+		assert.match(session.join(), /called "Dark mode".*Nothing of its work is left/);
+		assert.deepEqual(await say(own), ["Archive this session"]);
+		await tasks(false);
+		const from = Date.now();
+		assert.deepEqual(await asServer((ctx) => standingOf(own, runtime, ctx)), session);
+		assert.ok(Date.now() - from < 2_000, "nothing waits for what isn't there");
+	});
+
 	it("are turned on by the agent, for the person who asks", async () => {
 		const { conversation } = await begin([LIST, turns(true), "They are on.", "Done."]);
 		assert.equal(await say(conversation), null);
@@ -232,7 +249,7 @@ describe("the replies in a project's conversation", () => {
 			await until(server().plugins, ({ dirty }) => dirty.length > 0, within("the edit", ctx));
 			const { record } = await server().apply(context);
 			assert.match(JSON.stringify(record.steps), /"host":"server","failed":\[\]/);
-			await pause(500);
+			await pause(1_000);
 			assert.ok(
 				seen.every((now) => now.join() === conversation),
 				JSON.stringify(seen),

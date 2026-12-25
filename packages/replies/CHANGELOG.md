@@ -8,6 +8,7 @@
 - A drawn answer's own next steps show as the replies, with no model asked; while it waits for a form or a choice, none show.
 - Suggested replies can be turned off for one conversation, in its menu in the sidebar or by telling the agent; no model is asked there then.
 - In a project's own conversation suggested replies are off until a person turns them on there.
+- The replies help run the thread too: they end a finished one, look again later or start side work, by what the agent's plugins can do and where the work stands.
 
 ### Fixed
 
