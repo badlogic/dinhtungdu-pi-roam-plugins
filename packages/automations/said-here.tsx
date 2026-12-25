@@ -11,7 +11,7 @@ import {
 	type TranscriptEntryLinkProps,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import styles from "./automations.module.css";
-import { type AutomationId, AutomationKind, type Quiet, type Said } from "./contract.ts";
+import { type AutomationId, AutomationKind, type Failed, type Quiet, type Said } from "./contract.ts";
 import { ClockIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { ownZone, useMoments } from "./moments.ts";
@@ -24,13 +24,13 @@ export function RunSaid(props: EntryRendererProps<Said>) {
 
 const NOW = ["now"] as const;
 
-/** One that is seen by what it brings alone, unless it failed. */
+/** One that is seen by what it brings alone. One that failed has a line of its own, but for those of before. */
 function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly quiet: Quiet }) {
 	const { session, conversation } = props;
 	const { t } = useMessages(messages);
 	const hold = useThing(AutomationKind, session, quiet.thing as AutomationId, NOW);
 	const now = hold.kind === "ready" ? hold.held.data.now : undefined;
-	const failed = now?.failures.includes(quiet.id) === true;
+	const failed = quiet.told !== true && now?.failures.includes(quiet.id) === true;
 	const after = now?.nothings[0]?.after ?? null;
 	return (
 		<div data-automation-quiet-run="" data-quiet-turn="always">
@@ -65,18 +65,27 @@ function Run({ entry, committed, session, failed = false }: EntryRendererProps<S
 	);
 }
 
+/** A quiet run that failed: the one line there is of it. */
+export function RunFailed({ entry, committed, session }: EntryRendererProps<Failed>) {
+	const { name, at, why } = entry.data;
+	const id = committed === undefined ? undefined : `${session}:${committed.id}`;
+	return <Line failed id={id} name={name} run={entry.data} sent={at} why={why} />;
+}
+
 function Line({
 	name,
 	run: { prompt, due, late },
 	sent,
 	id,
 	failed,
+	why = "",
 }: {
 	readonly name: string;
 	readonly run: Pick<Said, "prompt" | "due" | "late">;
 	readonly sent: number | undefined;
 	readonly id: string | undefined;
 	readonly failed: boolean;
+	readonly why?: string;
 }) {
 	const { t } = useMessages(messages);
 	const moments = useMoments();
@@ -101,6 +110,7 @@ function Line({
 			words={name}
 		>
 			{was === null ? null : <p className={styles.quiet}>{was}</p>}
+			{why === "" ? null : <p className={styles.quiet}>{why}</p>}
 			<p className={styles.prompt}>{prompt}</p>
 		</QuietLine>
 	);

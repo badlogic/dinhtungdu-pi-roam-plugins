@@ -43,8 +43,22 @@ export type Said = {
 	/** Which run it is, where that is quiet: it may end without an answer, and the chat shows nothing of its work. */
 	readonly quiet?: Quiet;
 };
-export type Quiet = { readonly thing: string; readonly id: string };
+export type Quiet = {
+	readonly thing: string;
+	readonly id: string;
+	/** Should it fail, a line of its own says so (`FailedEntry`); older ones only their automation knows. */
+	readonly told?: true;
+};
 export const SaidEntry = automationsPlugin.entry<Said>("run");
+
+/** A quiet run that failed, in its session: the chat has it itself, whatever becomes of the automation. */
+export type Failed = Pick<Said, "prompt" | "due" | "late"> & {
+	readonly name: string;
+	/** When it was told what to do. */
+	readonly at: number;
+	readonly why: string;
+};
+export const FailedEntry = automationsPlugin.entry<Failed>("failed");
 
 export const Prompt = str({ min: 1, max: 20_000 });
 export const Zone = str({ min: 1, max: 100 });

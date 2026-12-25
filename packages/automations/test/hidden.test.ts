@@ -1,5 +1,6 @@
 // A quiet run in its chat with Studio on, looked at frame by frame while it goes on: with nothing new it is never there,
-// nothing moves and the session stays read; with news its answer alone is; a failure is seen. What isn't shown is found from the automation, and a chat with nothing but such runs for days still leads to what
+// nothing moves and the session stays read; with news its answer alone is; a failure is seen, also once its automation is
+// gone. What isn't shown is found from the automation, and a chat with nothing but such runs for days still leads to what
 // was said before. Without Studio it is a line as any run, over the steps Pi draws. Skipped without
 // PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; AUTOMATIONS_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
@@ -108,14 +109,19 @@ async function open(t: TestContext, viewport: Viewport, studio: boolean, script:
 		}, context);
 	const go = (at: WorkspaceId) => page.open(`/at/w/${at}?app=${CodingApp}`);
 	const seen = () => browser.evaluate<string[]>(SEEN);
-	return { ...shop, session, other, run, say, go, seen, close };
+	return { ...shop, session, other, thing, run, say, go, seen, close };
 }
 
 const walk = (viewport: Viewport) => {
 	const name = `${viewport.phone ? "phone" : "desktop"}-studio`;
 	it(`is seen only by what it brings, on a ${name}`, { skip: BROWSER_SKIP, timeout: 90_000 }, async (t) => {
 		const script = [TALK, WORK, NOTHING, WORK, NOTHING, NOTHING, WORK, NEWS, ""];
-		const { page, shot, app, session, other, run, say, go, seen, close } = await open(t, viewport, true, script);
+		const { page, shot, app, session, other, thing, run, say, go, seen, close } = await open(
+			t,
+			viewport,
+			true,
+			script,
+		);
 		const { browser, server } = page;
 		const look = async (what: string) => {
 			await browser.wait(STILL);
@@ -193,12 +199,26 @@ const walk = (viewport: Viewport) => {
 			// The failed one, as soon as the page knows that it failed.
 			await browser.wait(`${SEEN}.filter((row) => row.includes("${NAME}")).length === 1`);
 
-			// Pi's Detail level brings none of it back.
+			// Pi's Detail level brings none of it back, and the failed one stands by what the chat has of it alone.
+			const calm = await seen();
 			await (await server.client(page.as, context)).root(async (ctx) => {
 				await (await ctx.get(MyPreferences, { key: DetailLevel.name })).set({ version: 1, value: 3 }, ctx);
 			}, context);
 			await browser.wait(`!document.documentElement.hasAttribute("data-studio-quiet")`);
 			assert.equal((await seen()).filter((row) => row.includes(NAME)).length, 1);
+			await server.host.root(async (ctx) => {
+				await (await ctx.get(Things, {})).remove({ thing }, ctx);
+			}, context);
+			await go(session);
+			await browser.wait(`document.querySelectorAll("[data-transcript-answer-foot]").length === 2`);
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			assert.deepEqual(
+				(await seen()).filter((row) => row.includes(NAME)).map((row) => row.replace(/\s+· .*/s, "")),
+				[NAME],
+				"one is left of the five",
+			);
+			assert.equal((await seen()).length, calm.length);
+			await look("gone");
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {

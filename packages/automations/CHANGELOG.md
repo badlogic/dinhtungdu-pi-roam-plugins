@@ -3,6 +3,7 @@
 ### Added
 
 - Quiet, a switch for an automation in a session, off for new ones, which agents can set too: the chat shows nothing at all of a run that brings nothing new, and the session stays read. News shows as its answer alone, a failure as its line. The runs not shown are found under "…" in the list.
+- Pi's own Settings of an automation show its plan and change it.
 
 ### Changed
 
@@ -14,6 +15,9 @@
 
 ### Fixed
 
+- A quiet run that failed keeps its line in the chat when its automation is deleted, or has had twenty more that failed.
+- Of two automations due together in one session, one that failed is no longer told as done, nor one that is done as failed.
+- What went wrong is said in Pi's words for it, not by a code.
 - Back closes the form of a change instead of leaving the app.
 - Once begins with a time still to come, and a Pi without a project says what is missing.
 

@@ -31,6 +31,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { AutomationId, AutomationKind, Beside, Change, Limit, Prompt, State, Zone } from "./contract.ts";
 import { hush, nothingNew } from "./nothing-new.ts";
+import { serveOutcome } from "./outcome.worker.ts";
 import { dayIn, timeIn, When } from "./when.ts";
 
 const INSTRUCTIONS = `Prompts that run by themselves, for "every morning", "in an hour" or "each Monday". \`when\` is one of \
@@ -46,7 +47,8 @@ const FROM = `\`automation\` from ${agentTool(AutomationKind.name, "list")} or a
 
 type Here = SessionObjects["here"];
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	serveOutcome(host);
 	thingTools(self, AutomationKind, {
 		description:
 			"Automations: prompts that run by themselves, once, daily, on weekdays or every so often, here or in a new session each time.",

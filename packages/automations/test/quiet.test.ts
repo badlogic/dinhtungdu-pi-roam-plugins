@@ -168,6 +168,45 @@ describe("a run in a session", () => {
 		assert.deepEqual(await answers(), ["Hello you."]);
 	});
 
+	/** Several take their turns in it, all due at once; how each went. */
+	const together = (names: readonly string[]) =>
+		asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const store = await ctx.get(Store, {});
+			const by = { kind: "person", person: owner.person } as const;
+			const input = { prompt: "Look.", when: { kind: "daily", time: "09:00" }, zone: "UTC" } as const;
+			const all: AutomationId[] = [];
+			for (const name of names) {
+				const made = { workspace: chosen, name, input, by };
+				const { thing } = await makeThing(things, AutomationKind, made, ctx);
+				all.push(thing);
+				const at = Date.now();
+				await store.take({ thing, id: `${thing}:${at}`, at, byHand: true }, ctx);
+				const read = async () => (await store.rows.one.page({ thing }, 1, ctx)).items[0]?.now;
+				// The next one is sent after it, while it is at work.
+				while (!(await read())?.running?.sent) await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+			return Promise.all(
+				all.map(async (thing) => {
+					for (;;) {
+						const last = (await store.rows.one.page({ thing }, 1, ctx)).items[0]?.now.last;
+						if (last) return last.how;
+						await new Promise((resolve) => setTimeout(resolve, 50));
+					}
+				}),
+			);
+		});
+
+	it("tells how each went of two that are due together, also of the same name", async () => {
+		await begin([callAnswer("bash", { command: "sleep 2" }), "The shop is up.", ""]);
+		assert.deepEqual(await together(["Shop", "Shop"]), ["done", "failed"]);
+	});
+
+	it("tells one that failed from the next one that answered", async () => {
+		await begin([callAnswer("bash", { command: "sleep 2" }), "", "The shop is up."]);
+		assert.deepEqual(await together(["Night", "Shop"]), ["failed", "done"]);
+	});
+
 	it("shows a quiet one that failed", async () => {
 		await begin([""]);
 		const { how, why } = await ran(true);

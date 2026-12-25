@@ -4,13 +4,13 @@ import { appView, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AutomationScreen, AutomationsAppView, VIEW_READ } from "./app.tsx";
-import { AutomationKind, AutomationsApp, AutomationView, SaidEntry } from "./contract.ts";
-import { MakeAutomation } from "./form.tsx";
+import { AutomationKind, AutomationsApp, AutomationView, FailedEntry, SaidEntry } from "./contract.ts";
+import { AutomationSettings, MakeAutomation, SETTINGS_READ } from "./form.tsx";
 import { HOME_TILE } from "./home-tile.tsx";
 import { ClockIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { NOTHING_NEW } from "./said.ts";
-import { nothingNewCard, RunSaid } from "./said-here.tsx";
+import { nothingNewCard, RunFailed, RunSaid } from "./said-here.tsx";
 
 export default defineFacet((_host, self) => {
 	appView(self, {
@@ -32,9 +32,11 @@ export default defineFacet((_host, self) => {
 			},
 		],
 		make: { component: MakeAutomation },
+		settings: { component: AutomationSettings, read: SETTINGS_READ },
 	});
 	homePart(self, HOME_TILE);
 	entryRenderer(self, SaidEntry, RunSaid);
+	entryRenderer(self, FailedEntry, RunFailed);
 	toolCard(self, agentTool(AutomationKind.name, NOTHING_NEW), nothingNewCard);
 	self.contribute(Translations, messages.translations);
 });

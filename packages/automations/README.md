@@ -14,9 +14,10 @@ Prompts that run by themselves: a report every morning, a check every hour, a re
 - **In the chat** a run is one quiet line, "Look after the threads · 13:45". A press unfolds what it was told.
 - **Quiet**, for checks in a session that mostly find nothing: a run that brings nothing new ends without a word, and the session
   stays as read as it was. With [Studio](../studio) on, the chat shows nothing at all of it, not while it goes on and not after:
-  with news its answer alone is there, and one that failed is one line. The runs with
+  with news its answer alone is there, and one that failed is one line, which stays when the automation is deleted. The runs with
   nothing new are under **…** in the list, "Nothing new today at 13:58": a press opens the chat at one. Without Studio such a run
   is its line as any other, over the steps Pi draws.
+- **Pi's own Settings** of an automation have its plan too, to change there.
 
 ## Good to know
 
@@ -50,6 +51,9 @@ Prompts that run by themselves: a report every morning, a check every hour, a re
 month ends, daylight saving and long sleeps. The server looks at what is due every 5 seconds and stores a run as taken, with the
 next time already set, before it begins. Every step after that can be done again: the message has the run's own id, and a session
 made just before a stop is found by its name. So a restart of Pi or a reload of the plugin loses no run and repeats none.
+
+How a run went is read from what Pi keeps of its own message (`outcome.worker.ts`), so two that are due together in one session
+are never taken for each other. What fails in a quiet one is written into the chat as an entry of its own.
 
 A quiet run's agent ends with a tool instead of an answer (`nothing-new.ts`, by `hush.ts`), so nothing makes the session unread and
 nothing is guessed from what it writes. The tool is refused, and the run answers as usual, where the turn isn't a quiet

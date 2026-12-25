@@ -20,9 +20,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { callerKey, makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
-import { SessionControl, type SessionSummary, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { AutomationId, SaidEntry } from "./contract.ts";
 import { inWords } from "./messages.ts";
+import { sayFailed, wentIn } from "./outcome.ts";
 import { automationsPlugin } from "./plugin.ts";
 import { BEGINS_WITHIN, ENDS_WITHIN, type How, isDue } from "./rules.ts";
 import { sessionName, told } from "./said.ts";
@@ -134,7 +135,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					author: { kind: "plugin", plugin: automationsPlugin.name, name },
 					entry: {
 						kind: SaidEntry.kind,
-						data: { name, prompt, due, late, ...(quiet ? { quiet: { thing, id } } : {}) },
+						data: { name, prompt, due, late, ...(quiet ? { quiet: { thing, id, told: true } } : {}) },
 					},
 					requestId: id,
 					whenBusy: "followUp",
@@ -146,26 +147,14 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 
 		/** How the run under way went; `undefined` while it goes on. */
 		const outcome = async (
-			{ session, at, nothing }: { readonly session: WorkspaceId; readonly at: number; readonly nothing: boolean },
+			{ id, session }: { readonly id: string; readonly session: WorkspaceId },
 			ctx: Ctx<PiRoamPrincipal>,
 		): Promise<{ readonly how: How; readonly why: string } | undefined> => {
 			if (!(await isLive(session, ctx))) return { how: "stopped", why: inWords("noSession") };
-			const control = await ctx.get(SessionControl, { session: sessionOf(session) });
-			const { state, answers } = await control.answer({ entries: 100 }, ctx);
-			if (state === "working") return undefined;
-			const since = answers.filter((answer) => answer.at >= at);
-			const own = since.some(({ author }) => author?.kind === "plugin" && author.plugin === automationsPlugin.name);
-			if (own) return { how: "done", why: "" };
-			const [facts] = await things.factsOf({ rows: [session] }, ctx);
-			const summary = facts?.summary as Partial<SessionSummary> | null | undefined;
-			// The session's row is a moment behind its worker.
-			if (summary?.run === "busy") return undefined;
-			if (summary?.run === "failed") return { how: "failed", why: summary.reason ?? inWords("noAnswer") };
-			if (summary?.run === "stopped") return { how: "stopped", why: "" };
-			// It said so itself: that no answer came is what a quiet run is for.
-			if (nothing) return { how: "done", why: "" };
-			// Someone wrote to it before it was done, and it answered them.
-			return since.length > 0 ? { how: "done", why: "" } : { how: "failed", why: inWords("noAnswer") };
+			const { went, why } = await wentIn(session, id, ctx);
+			if (went === "on") return undefined;
+			if (went === "silent") return { how: "failed", why: inWords("noAnswer") };
+			return { how: went === "gone" ? "stopped" : went, why };
 		};
 
 		const step = async (thing: AutomationId, ctx: Ctx<PiRoamPrincipal>): Promise<void> => {
@@ -180,7 +169,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			}
 			const running = row?.now.running;
 			if (row === undefined || running === null || running === undefined) return;
-			const { id, at, session, sent, nothing } = running;
+			const { id, at, session, sent } = running;
 			const end = (how: How, why: string) => store.end({ thing, id, how, why: why.slice(0, 500) }, ctx);
 			if (sent === null) {
 				try {
@@ -194,12 +183,20 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return;
 			}
 			if (session === null) return;
-			const went = await outcome({ session, at, nothing: nothing !== null }, ctx).catch((error: unknown) => {
+			const went = await outcome({ id, session }, ctx).catch((error: unknown) => {
 				if (now - sent < ENDS_WITHIN) throw error;
 				return undefined;
 			});
-			if (went !== undefined) await end(went.how, went.why);
-			else if (now - sent >= ENDS_WITHIN) await end("failed", inWords("neverEnded"));
+			const over =
+				went ?? (now - sent >= ENDS_WITHIN ? { how: "failed" as const, why: inWords("neverEnded") } : undefined);
+			if (over === undefined) return;
+			// Before it is stored as over, so that a stop between the two says it again: it is written once. A session that
+			// can't be written in any more keeps no run from its end.
+			if (over.how === "failed")
+				await sayFailed(session, id, over.why.slice(0, 500), ctx).catch((error: unknown) =>
+					reportError("automations: saying that a run failed", error),
+				);
+			await end(over.how, over.why);
 		};
 		/** To its end, whoever asked: a page may close and the plugin may be on its way out. */
 		const stepAlone = async (thing: AutomationId) => {
