@@ -1,0 +1,68 @@
+/* What a held Send shows while an agent works: a ring round it that fills, and what it will do in a word over the finger.
+ * Not at once, as a tap is no hold. */
+.sign {
+	position: fixed;
+	z-index: 1000;
+	pointer-events: none;
+	animation: hold-shows 120ms ease-out 130ms backwards;
+}
+
+.ring {
+	position: absolute;
+	inset: -4px;
+	fill: none;
+	stroke-width: 2;
+	rotate: -90deg;
+	overflow: visible;
+}
+
+.ring circle {
+	stroke: var(--semantic-color-border-secondary);
+}
+
+.ring circle + circle {
+	stroke: var(--semantic-color-text-primary);
+	stroke-dasharray: 1;
+	stroke-linecap: round;
+	animation: hold-fills calc(var(--hold) - 130ms) linear 130ms backwards;
+}
+
+.word {
+	position: absolute;
+	inset-inline-end: -4px;
+	inset-block-end: calc(100% + var(--lift));
+	padding: 5px 10px;
+	border-radius: var(--studio-corner);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-primary-fill);
+	font-size: var(--studio-text);
+	font-weight: 500;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+/* Held, it is a button and no text to select. */
+:root [data-composer-send] {
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+	touch-action: manipulation;
+}
+
+@keyframes hold-shows {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes hold-fills {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ring circle + circle {
+		animation: none;
+	}
+}

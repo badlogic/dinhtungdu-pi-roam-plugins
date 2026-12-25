@@ -24,3 +24,4 @@
 - On a phone a button in a card, a form or a dialog looks 36 high and answers a finger over 44; one that ends a sheet from edge to edge stays large.
 - The slim column leaves out what a plugin takes out of the list, also on a page that opens with it.
 - Home says a session's project only where its name doesn't say it already.
+- Send, held, queues the message until the agent is done, by finger or mouse; a tap sends it as ever.

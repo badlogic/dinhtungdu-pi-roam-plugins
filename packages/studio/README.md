@@ -28,6 +28,11 @@ A simpler Pi to go around in, and a calmer one to look at.
   that row, with its name. With less motion asked for, it is simply there.
 - **One thing moves, the one that was used.** A message that begins a session takes its field along, from the middle of the
   page down to the conversation, and the creature stays put.
+- **Tap Send, or hold it.** A tap does what it does in Pi: while an agent works, the message goes into the work under way.
+  Held for half a second it is queued instead, and waits until Pi is done; a ring fills round the arrow, with the word,
+  and moving off before it is full does nothing. With no agent at work both send. Holding Stop stops nobody. Where a
+  person took Pi's key for Queue away, a long press opens Pi's own menu, which has it. A finger's long press no longer
+  opens that menu otherwise: to send to people, press the chat button; a right click has all of it.
 - **New session is the next of them**: the first row, with a creature's tile that is still empty.
 - **What lies over the page moves**, any plugin's too: a sheet comes up from the edge and goes back down, a dialog comes
   out of the page.
@@ -49,6 +54,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
+| Send, held | Any press can be held (`hold.ts`). Pi has no call to queue for a plugin, so the field gets the key of Pi's own Queue, whichever it is (`queue.ts`). Whether an agent works is told by a part in the composer's `attach` slot that attaches nothing, the one place in every composer of a session that takes no room (`send-hold.tsx`) |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
 

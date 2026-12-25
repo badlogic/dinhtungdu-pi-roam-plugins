@@ -42,5 +42,9 @@ export const messages = studioPlugin.messages({
 		running: (what: string) => `Running ${what}`,
 		using: (what: string) => `Using ${what}`,
 		script: "Running a script",
+		// Send, held.
+		queue: "Queue",
+		holdToQueue: "Hold to queue: it waits until Pi is done.",
+		attachesNothing: "Studio attaches no files",
 	},
 });

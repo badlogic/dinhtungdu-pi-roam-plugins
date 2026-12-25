@@ -64,6 +64,8 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; th
 
 - He looks at it on a phone (Safari and Chrome), in light and dark. **Settled:** 390–420px wide, nothing scrolls sideways.
 - 44px to press. A row is one press as a whole; the rest of what it can do is behind one "…", which opens a sheet.
+- **Tung:** "Tap for default behavior, hold for the secondary one." A tap does the usual, a hold (450ms) the second thing,
+  with a small sign while it is held and nothing done when the finger leaves it (Send: `packages/studio/hold.ts`).
 - Nothing by hover alone: what a desktop shows under the pointer a phone has in the sheet.
 - The bar at the foot (46px) is Pi's: Home, apps, Inbox. Put nothing there. The row under the message field has room for the
   model and one or two short things: add nothing without need.
