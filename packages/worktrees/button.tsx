@@ -1,0 +1,121 @@
+// The button in the message box's row. Before a session: whether new ones here start in a worktree. In a session: its
+// worktree's name, or the way into one. Nothing where there is no repository.
+import { Button } from "@earendil-works/elanor-react";
+import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { CallSplitIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useEffect, useEffectEvent, useState } from "react";
+import styles from "./button.module.css";
+import { type Look, Start, Worktree } from "./contract.ts";
+import { messages } from "./messages.ts";
+import { MoveSheet, TreeSheet } from "./sheet.tsx";
+
+export function WorktreeButton({ where }: ComposerButtonProps) {
+	const { workspace, session, conversation } = where;
+	if (session === undefined) return <StartSwitch key={workspace} workspace={workspace} />;
+	return conversation === undefined ? null : (
+		<SessionButton conversation={conversation} key={session} session={session} />
+	);
+}
+
+const ON = ["on"] as const;
+
+function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
+	const { t } = useMessages(messages);
+	const hold = useHeld(Start, { workspace }, ON);
+	const start = hold.kind === "ready" ? hold.held.plain : undefined;
+	const on = hold.kind === "ready" && hold.held.data.on;
+	const [offered, setOffered] = useState(false);
+	const looking = useAction(start);
+	const action = useAction(start);
+	const look = useEffectEvent(async () => {
+		// The answer also gets the next worktree ready, while the person writes.
+		const done = await looking.overlap((ctx) => start!.look({}, ctx));
+		if (done.kind === "done") setOffered(done.value.repository);
+	});
+	const ready = start !== undefined;
+	useEffect(() => {
+		if (ready) void look();
+	}, [ready]);
+	if (start === undefined || !offered) return null;
+	return (
+		<>
+			<Button
+				aria-pressed={on}
+				className={styles.button}
+				data-tung-worktree-start={on ? "on" : "off"}
+				density="compact"
+				hierarchy="tertiary"
+				iconStart={<CallSplitIcon />}
+				onClick={() => void action.run((ctx) => start.set({ on: !on }, ctx))}
+				title={t(on ? "startOn" : "startOff")}
+			>
+				{t("worktree")}
+			</Button>
+			<ErrorLine text={action.error} />
+		</>
+	);
+}
+
+const NOW = ["now"] as const;
+
+function SessionButton({
+	session,
+	conversation,
+}: {
+	readonly session: SessionId;
+	readonly conversation: ConversationKey;
+}) {
+	const { t } = useMessages(messages);
+	const hold = useHeld(Worktree, { session }, NOW);
+	const tree = hold.kind === "ready" ? hold.held.plain : undefined;
+	const now = hold.kind === "ready" ? (hold.held.data.now ?? null) : undefined;
+	const [open, setOpen] = useState(false);
+	const [seen, setSeen] = useState<Look>();
+	const looking = useAction(tree);
+	const look = useEffectEvent(async () => {
+		const done = await looking.overlap((ctx) => tree!.look({}, ctx));
+		if (done.kind === "done") setSeen(done.value);
+	});
+	const name = now?.name ?? "";
+	const known = tree !== undefined && now !== undefined;
+	// Asked again when the session moves in or out of a worktree, and each time the sheet opens.
+	useEffect(() => {
+		if (known && (name === "" || open)) void look();
+	}, [known, name, open]);
+	if (tree === undefined || now === undefined) return null;
+	if (name === "" && seen?.repository !== true) return null;
+	const close = () => setOpen(false);
+	return (
+		<>
+			<Button
+				aria-haspopup="dialog"
+				aria-label={name === "" ? t("move") : `${t("worktree")}: ${name}`}
+				className={styles.button}
+				data-tung-worktree={name}
+				density="compact"
+				hierarchy="tertiary"
+				iconStart={<CallSplitIcon />}
+				onClick={() => setOpen(true)}
+				title={name === "" ? t("move") : t("line", now?.branch ?? "", now?.base ?? "")}
+			>
+				{name !== "" ? name : now === null ? null : t("failed")}
+			</Button>
+			{!open ? null : now === null || name === "" ? (
+				<MoveSheet onClose={close} problem={now?.problem ?? ""} tree={tree} />
+			) : (
+				<TreeSheet
+					again={look}
+					conversation={conversation}
+					look={seen}
+					now={now}
+					onClose={close}
+					session={session}
+					tree={tree}
+					why={looking.error}
+				/>
+			)}
+		</>
+	);
+}

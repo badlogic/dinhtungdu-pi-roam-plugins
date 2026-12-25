@@ -1,0 +1,22 @@
+/* As quiet as the model's name beside it, and on one line with it. */
+.button {
+	align-items: center;
+	max-inline-size: 11rem;
+	min-block-size: 34px;
+	padding-inline: 6px;
+	border-radius: 6px;
+	color: inherit;
+	font-size: 14px;
+	opacity: 0.7;
+	white-space: nowrap;
+}
+
+.button:hover,
+.button[aria-pressed="true"],
+.button[data-tung-worktree]:not([data-tung-worktree=""]) {
+	opacity: 1;
+}
+
+.button[aria-pressed="true"] {
+	background: color-mix(in oklab, currentColor 12%, transparent);
+}

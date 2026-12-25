@@ -1,0 +1,450 @@
+// What makes, lands and clears away the worktrees, one thing at a time in each repository. Server code of this plugin
+// only: it checks no caller, and acts as the server.
+import {
+	BACKGROUND_CONTEXT,
+	bool,
+	type Context,
+	type Ctx,
+	contribute,
+	type FacetHost,
+	type FolderPath,
+	idOf,
+	invalid,
+	method,
+	obj,
+	type PiRoamPrincipal,
+	type Reference,
+	reportError,
+	SessionId,
+	ThingsList,
+	Workspace,
+	WorkspaceId,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
+import type { Location } from "@earendil-works/pi-roam/v1/harness";
+import { ServerRuntime, Things, type WorkerRunner, WorkerRunnerWraps } from "@earendil-works/pi-roam/v1/server";
+import { MachineConnections, type MachineHost, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
+import { nearestDefaults, SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
+import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
+import { LandAnswer, Look, UpdateAnswer } from "./contract.ts";
+import { GitError, homeOf, type Repo, Repositories } from "./git.ts";
+import { messages } from "./messages.ts";
+import { newName } from "./names.ts";
+import { worktreesPlugin } from "./plugin.ts";
+import { type Tree, TreeStore } from "./store.ts";
+
+const HOUR = 60 * 60_000;
+/** How often worktrees nobody needs any more are looked for. */
+const TIDY = HOUR;
+/** A spare nobody took for this long is taken away. */
+const SPARE_KEPT = 7 * 24 * HOUR;
+
+const ofSession = obj({ session: SessionId });
+
+export const Keeper = worktreesPlugin.local("keeper", {
+	version: 1,
+	params: {},
+	members: {
+		look: method(ofSession, Look),
+		begin: method(ofSession),
+		update: method(ofSession, UpdateAnswer),
+		land: method(ofSession, LandAnswer),
+		leave: method(ofSession),
+		/** Whether the place's folder is in a repository; with `ready`, gets its spare ready behind the answer. */
+		place: method(obj({ workspace: WorkspaceId, ready: bool() }), obj({ repository: bool() })),
+		/** Before a session's worker starts: a new one's worktree is made, a restored one's put back. Never refuses. */
+		starting: method(ofSession),
+		/** Takes away what nobody needs any more: archived sessions' worktrees with nothing left in them, old spares. */
+		tidy: method(obj({})),
+		/** The session is gone for good. */
+		gone: method(ofSession),
+	},
+});
+
+/** A session's folder in a repository, and what reaches it. */
+type Found = { readonly at: Location; readonly git: Repositories; readonly repo: Repo };
+
+export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
+	host.serve(Keeper, (_params, self) => {
+		const store = self.get(TreeStore, {});
+		const things = self.get(Things, {});
+		const keep = self.registry(MachineConnections);
+		const runtime = self.registry(ServerRuntime);
+		const lines = new Map<string, Promise<unknown>>();
+
+		const asServer = <T>(run: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>, context: Context) =>
+			runtime.value.host.root(run, context);
+		/** One after another in each repository: two gits at once trip over each other's locks. */
+		const inLine = <T>(machine: MachineId, root: string, run: () => Promise<T>): Promise<T> => {
+			const key = `${machine}\n${root}`;
+			const turn = (lines.get(key) ?? Promise.resolve()).then(run);
+			const settled = turn.catch(() => {});
+			lines.set(key, settled);
+			void settled.then(() => {
+				if (lines.get(key) === settled) lines.delete(key);
+			});
+			return turn;
+		};
+		const treeOf = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) =>
+			(await store.trees.one.page({ session }, 1, ctx)).items[0];
+		const allTrees = async (ctx: Ctx<PiRoamPrincipal>) => {
+			const all: Tree[] = [];
+			let after: string | undefined;
+			do {
+				const page = await store.trees.all.page({}, 200, ctx, after === undefined ? undefined : { after });
+				all.push(...page.items);
+				after = page.next;
+			} while (after !== undefined);
+			return all;
+		};
+
+		const machineAt = async (
+			workspace: WorkspaceId,
+			machine: MachineId,
+			context: Context,
+		): Promise<Repositories | undefined> => {
+			const on: MachineHost | undefined = await reachMachine(things, keep.value, workspace, machine, context);
+			return on === undefined || on.platform === "windows" ? undefined : new Repositories(on.env);
+		};
+		const reached = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
+			const git = await machineAt(workspace, machine, context);
+			if (git === undefined) throw refused(messages.message("unreachable"));
+			return git;
+		};
+
+		/** What `run` reads or does with the session's agent thing. */
+		const withAgent = <T>(
+			session: SessionId,
+			run: (agent: Agent, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
+			context: Context,
+		): Promise<T> =>
+			asServer(async (ctx) => {
+				const listed = await (
+					await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" })
+				).list.watch(ctx);
+				const row = listed.value.rows[0];
+				await listed.stop();
+				const thing = row === undefined ? undefined : idOf(AgentKind, row);
+				if (thing === undefined) throw new Error(`worktrees: ${session} has no agent`);
+				return run(await ctx.get(AgentKind.contract, { workspace: session, thing }), ctx);
+			}, context);
+		/** Where the session's main conversation works. */
+		const locationOf = (session: SessionId, context: Context) =>
+			withAgent(
+				session,
+				async (agent, ctx) => {
+					const settings = await agent.settings.watch(ctx);
+					const own = settings.value.rows.find((row) => row.conversation === agent.main.value)?.location;
+					await settings.stop();
+					return own === undefined ? agent.location.value : own;
+				},
+				context,
+			);
+		const move = (session: SessionId, { machine, folder }: Location, context: Context) =>
+			withAgent(
+				session,
+				async (agent, ctx) => {
+					const main = agent.main.value;
+					await withTicks(agent, "configure")?.moveLocation(
+						{ ...(main === null ? {} : { conversation: main }), location: { machine, folder } },
+						ctx,
+					);
+				},
+				context,
+			);
+
+		const find = async (session: SessionId, at: Location | null, context: Context): Promise<Found | undefined> => {
+			if (at === null) return undefined;
+			const git = await machineAt(session, at.machine, context);
+			const repo = await git?.find(at.folder, context);
+			return git === undefined || repo === undefined ? undefined : { at, git, repo };
+		};
+
+		/** The next worktree of the repository, made behind whoever took the last one; the deleting too. */
+		const refill = (git: Repositories, workspace: WorkspaceId, machine: MachineId, root: string): void => {
+			const context = BACKGROUND_CONTEXT;
+			void inLine(machine, root, async () => {
+				await git.prepare(root, context);
+				await asServer((ctx) => store.putSpare({ machine, root, workspace, usedAt: Date.now() }, ctx), context);
+			})
+				.then(() => git.empty(root, context))
+				.catch((error: unknown) => reportError("worktrees: getting the next one ready", error));
+		};
+
+		const begin = async (session: SessionId, { at, git, repo }: Found, ctx: Ctx<PiRoamPrincipal>) => {
+			if (repo.linked) throw refused(messages.message("already"));
+			const { root } = repo;
+			const base = await git.branch(root, ctx);
+			if (base === undefined) throw refused(messages.message("noBranch"));
+			const taken = new Set((await allTrees(ctx)).map(({ name }) => name));
+			const name = newName(taken);
+			const tree: Tree = {
+				session,
+				machine: at.machine,
+				root,
+				path: `${homeOf(root)}/${name}`,
+				name,
+				branch: `pi/${name}`,
+				base,
+				home: at.folder,
+				problem: "",
+			};
+			await inLine(at.machine, root, () => git.make(root, tree.path, tree.branch, ctx));
+			// Kept before the session moves: a crash between the two leaves a worktree that is known.
+			await store.put(tree, ctx);
+			const folder = repo.below === "" ? tree.path : `${tree.path}/${repo.below}`;
+			await move(session, { machine: at.machine, folder: folder as FolderPath }, ctx);
+			refill(git, (await parentOf(session, ctx)) ?? session, at.machine, root);
+		};
+		const parentOf = (session: SessionId, context: Context) =>
+			asServer(async (ctx) => (await ctx.get(Workspace, { workspace: session })).info.value.parent, context);
+
+		/** The session's worktree with its git; refused without one. */
+		const own = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
+			const tree = await treeOf(session, ctx);
+			if (tree === undefined || tree.path === "") throw refused(messages.message("none"));
+			return { tree, git: await reached(session, tree.machine, ctx) };
+		};
+		/** Refused while something in the worktree would be lost or mixed up. */
+		const settled = async (session: SessionId, { tree, git }: Awaited<ReturnType<typeof own>>, ctx: Context) => {
+			const working = await asServer(async (server) => {
+				const place = await server.get(Workspace, { workspace: session });
+				const activity = await place.activity?.watch(server);
+				if (activity === undefined) return false;
+				const { attention } = activity.value;
+				await activity.stop();
+				return attention === "working";
+			}, ctx);
+			if (working) throw refused(messages.message("working"));
+			const standing = await git.standing(tree.path, tree.base, ctx);
+			if (standing.dirty > 0) throw refused(messages.message("dirty", standing.dirty));
+			return standing;
+		};
+
+		/** Takes the worktree of a session nobody has open any more away, if its work is on the base. */
+		const clear = async (tree: Tree, workspace: WorkspaceId, context: Context): Promise<void> => {
+			if (tree.path === "") return;
+			const git = await machineAt(workspace, tree.machine, context);
+			if (git === undefined || !(await git.exists(tree.path, context))) return;
+			const { dirty, ahead } = await git.standing(tree.path, tree.base, context);
+			if (dirty > 0 || ahead > 0) return;
+			await inLine(tree.machine, tree.root, () => git.remove(tree.root, tree.path, tree.branch, context));
+			await git.empty(tree.root, context);
+		};
+		const tidy = async (context: Context) => {
+			await asServer(async (ctx) => {
+				const pi = await things.pi({}, ctx);
+				const trees = await allTrees(ctx);
+				const archived = await things.archivedOf({ workspaces: trees.map(({ session }) => session) }, ctx);
+				const away = new Set(archived.filter((one) => one.archived).map(({ workspace }) => workspace as string));
+				for (const tree of trees)
+					if (away.has(tree.session))
+						await clear(tree, pi, ctx).catch((error: unknown) =>
+							reportError(`worktrees: clearing away ${tree.path}`, error),
+						);
+				for (const spare of (await store.spares.all.page({}, 200, ctx)).items) {
+					if (Date.now() - spare.usedAt < SPARE_KEPT) continue;
+					const git = await machineAt(spare.workspace, spare.machine, ctx).catch(() => undefined);
+					if (git === undefined) continue;
+					await inLine(spare.machine, spare.root, () => git.spend(spare.root, ctx));
+					await store.dropSpare({ machine: spare.machine, root: spare.root }, ctx);
+					await git.empty(spare.root, ctx);
+				}
+			}, context);
+		};
+		self.open(
+			async (context) => {
+				const pass = () =>
+					void tidy(context).catch((error: unknown) => {
+						if (!context.abortSignal?.aborted) reportError("worktrees: tidying up", error);
+					});
+				const first = setTimeout(pass, 60_000);
+				const timer = setInterval(pass, TIDY);
+				return { first, timer };
+			},
+			({ first, timer }) => {
+				clearTimeout(first);
+				clearInterval(timer);
+			},
+		);
+
+		const starting = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
+			const tree = await treeOf(session, ctx);
+			if (tree !== undefined) {
+				if (tree.path === "") return;
+				const git = await reached(session, tree.machine, ctx);
+				// Cleared away while the session was archived.
+				if (!(await git.exists(tree.path, ctx)))
+					await inLine(tree.machine, tree.root, () => git.restore(tree.root, tree.path, tree.branch, ctx));
+				return;
+			}
+			const place = await parentOf(session, ctx);
+			if (place === null || !(await isOn(place, ctx))) return;
+			const fresh = await withAgent(
+				session,
+				async (agent, server) => {
+					const conversations = await agent.conversations.watch(server);
+					const { rows } = conversations.value;
+					await conversations.stop();
+					return rows.length === 0;
+				},
+				ctx,
+			);
+			if (!fresh) return;
+			const at = await locationOf(session, ctx);
+			const found = await find(session, at, ctx);
+			if (found === undefined || found.repo.linked) return;
+			try {
+				await begin(session, found, ctx);
+			} catch (error) {
+				// The session starts all the same, in the main folder, and says so.
+				const problem = error instanceof GitError ? error.message : wordsOf(error);
+				const { at, repo } = found;
+				await store.put(
+					{
+						session,
+						machine: at.machine,
+						root: repo.root,
+						path: "",
+						name: "",
+						branch: "",
+						base: "",
+						home: at.folder,
+						problem,
+					},
+					ctx,
+				);
+				reportError(`worktrees: ${session} starts without one`, error);
+			}
+		};
+		const isOn = async (workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
+			(await store.places.one.page({ workspace }, 1, ctx)).items[0]?.on === true;
+
+		return {
+			look: async ({ session }, ctx) => {
+				const tree = await treeOf(session, ctx);
+				if (tree !== undefined && tree.path !== "") {
+					const git = await reached(session, tree.machine, ctx);
+					const [standing, shared] = await inWords(
+						Promise.all([git.standing(tree.path, tree.base, ctx), git.shared(tree.path, ctx)]),
+					);
+					return { repository: true, shared, ...standing };
+				}
+				const found = await find(session, await locationOf(session, ctx), ctx);
+				return { ...NOTHING, repository: found !== undefined && !found.repo.linked };
+			},
+			begin: async ({ session }, ctx) => {
+				const found = await find(session, await locationOf(session, ctx), ctx);
+				if (found === undefined) throw refused(messages.message("noRepository"));
+				await inWords(begin(session, found, ctx));
+				return null;
+			},
+			update: async ({ session }, ctx) => {
+				const mine = await own(session, ctx);
+				await inWords(settled(session, mine, ctx));
+				const { tree, git } = mine;
+				const done = await inWords(inLine(tree.machine, tree.root, () => git.update(tree.path, tree.base, ctx)));
+				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
+			},
+			land: async ({ session }, ctx) => {
+				const mine = await own(session, ctx);
+				const { ahead } = await inWords(settled(session, mine, ctx));
+				if (ahead === 0) throw refused(messages.message("nothing"));
+				const { tree, git } = mine;
+				const done = await inWords(
+					inLine(tree.machine, tree.root, () => git.land(tree.root, tree.path, tree.base, ctx)),
+				);
+				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
+			},
+			leave: async ({ session }, ctx) => {
+				const { tree, git } = await own(session, ctx);
+				await move(session, { machine: tree.machine, folder: tree.home }, ctx);
+				await store.drop({ session }, ctx);
+				await inWords(inLine(tree.machine, tree.root, () => git.remove(tree.root, tree.path, tree.branch, ctx)));
+				void git
+					.empty(tree.root, BACKGROUND_CONTEXT)
+					.catch((error: unknown) => reportError("worktrees: deleting one", error));
+				return null;
+			},
+			place: async ({ workspace, ready }, ctx) => {
+				const { location } = await asServer((server) => nearestDefaults(workspace, server), ctx);
+				if (location?.kind !== "folder") return { repository: false };
+				const { machine, folder } = location.location;
+				const git = await machineAt(workspace, machine, ctx);
+				const repo = await git?.find(folder, ctx);
+				if (git === undefined || repo === undefined || repo.linked) return { repository: false };
+				if (ready) refill(git, workspace, machine, repo.root);
+				return { repository: true };
+			},
+			starting: async ({ session }, ctx) => {
+				await starting(session, ctx).catch((error: unknown) =>
+					reportError(`worktrees: before ${session} starts`, error),
+				);
+				return null;
+			},
+			tidy: async (_args, ctx) => {
+				await tidy(ctx);
+				return null;
+			},
+			gone: async ({ session }, ctx) => {
+				const tree = await treeOf(session, ctx);
+				if (tree === undefined) return null;
+				await clear(tree, await things.pi({}, ctx), ctx).catch((error: unknown) =>
+					reportError(`worktrees: clearing away ${tree.path}`, error),
+				);
+				await store.drop({ session }, ctx);
+				return null;
+			},
+		};
+	});
+}
+
+/** The hooks on what Pi does with sessions: before one's worker starts, and after one is removed. */
+export function serveHooks(host: FacetHost<PiRoamPrincipal>): void {
+	contribute(host, worktreesPlugin.id("hooks"), (self) => {
+		const keeper = self.get(Keeper, {});
+		const runtime = self.registry(ServerRuntime);
+		self.contribute(SessionRemoved, async (session, ctx) => {
+			await keeper.gone({ session }, ctx);
+		});
+		self.contribute(
+			WorkerRunnerWraps,
+			(inner): WorkerRunner => ({
+				start: async (address, context) => {
+					// The agent's first step reads its folder: it has to be the right one by then.
+					await runtime.value.host.root(
+						(ctx) => keeper.starting({ session: address.params.session }, ctx),
+						context,
+					);
+					return inner.start(address, context);
+				},
+				stop: (session) => inner.stop(session),
+				retry: (session) => inner.retry(session),
+				remove: (session, context) => inner.remove(session, context),
+				stored: (context) => inner.stored(context),
+				state: () => inner.state(),
+				pids: () => inner.pids(),
+				reload: (context) => inner.reload(context),
+			}),
+		);
+	});
+}
+
+type Agent = Reference<typeof AgentKind.contract>;
+
+const NOTHING: Look = { repository: false, shared: false, dirty: 0, ahead: 0, behind: 0 };
+
+const refused = (message: ReturnType<typeof messages.message>) =>
+	invalid("args", `worktrees: ${JSON.stringify(message)}`, { message });
+
+/** Git's refusals as the person reads them. */
+async function inWords<T>(work: Promise<T>): Promise<T> {
+	try {
+		return await work;
+	} catch (error) {
+		throw error instanceof GitError ? refused(messages.message("git", error.message)) : error;
+	}
+}
+
+const wordsOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

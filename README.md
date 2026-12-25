@@ -12,6 +12,7 @@ changelog and tests.
 | [`tung.titles`](packages/titles) | Short session titles, written by a cheap model after the first answer and checked after the second |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |
 | [`tung.visuals`](packages/visuals) | Answers drawn in the reply: tables, charts, cards, tabs and forms, with the whole OpenUI library |
+| [`tung.worktrees`](packages/worktrees) | A copy of the project for each session, ready at once with its dependencies, and one press to put its work on main |
 
 ## Develop
 

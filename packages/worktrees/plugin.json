@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.worktrees",
+	"version": "0.1.0",
+	"title": "Worktrees",
+	"description": "Gives a session its own copy of the project, ready at once with its dependencies, so sessions never edit the same files. One press puts the finished work on the main branch.",
+	"requires": ["pi.environments", "pi.files", "pi.harness", "pi.sessions", "pi.transcript"]
+}
