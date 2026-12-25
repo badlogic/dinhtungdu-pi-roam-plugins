@@ -43,3 +43,6 @@
 - The words on a red button can be read in the dark.
 - Home has a session whose question waits under Needs you, by what it asks.
 - The sidebar's sessions stay where they are while a page loads: for a moment all stood a row lower.
+- The bar keeps all its places in a tablet's window and a turned phone's, and the person's name whole beside "1 plugin changed".
+- What a press unfolds at the foot of the sidebar comes in sight, and the list fades into its ground there, no more into white.
+- An act in words, such as Undo or Close, is ink; blue is where a link leads.

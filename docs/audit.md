@@ -14,7 +14,7 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | A page's name had four looks: Automations and Tutor wrote it large at four different edges, Inbox and Plugins small beside a picture in a box, each at another height | 2 | Inbox, Plugins, Automations, Tutor | One name, one place | fixed: `studio/parts.module.css`, `automations`, `tutor`; held by `studio/test/pages.test.ts` |
 | Four widths of a page's column on a desktop, so the name jumps from app to app | 2 | the same | the same | fixed: 640 of words everywhere |
 | The words on a red button are dark in the dark scheme | 1 | every red button, an answer's too | Contrast | fixed once in `studio/parts.module.css`, held by the same test |
-| "Decline", "Cancel" beside a solid button are blue, as a link, and on a desktop larger than it | 2 | requests, sheets, dialogs | Blue is links, focus and what is on | fixed: ink, the button's height and type |
+| "Decline", "Cancel" beside a solid button, and "Undo" and "Close" by themselves, are blue, as a link; on a desktop the first are larger than the button | 2 | requests, sheets, dialogs | Blue is links, focus and what is on | fixed: ink, and beside a button its height and type |
 | The tab that is shown is told by a grey line alone, its words as light as the other's | 2 | Inbox, wherever Elanor's tabs are | One thing stands out | fixed: ink on ink's line |
 | The edge of a small button in a row is cut off above, below and at its end | 3 | "Check now", Settings | | fixed |
 | All sessions of the sidebar, also in its slim column, stand a row lower for up to 80 ms while a page loads, so a press opens the neighbour | 1 | every page of Coding on a desktop | Nothing jumps | fixed: `studio/ground.module.css`. Pi gives the sidebar the title bar's room until it has measured that it is free |
@@ -25,13 +25,13 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 | Screen | Part | Mark |
 | --- | --- | --- |
-| Home: message box, Needs you, Working, Earlier, none at all, its menus | 1 | open |
-| Desktop bar: the apps, Inbox, Settings, the name, "Needs you", "1 plugin changed" | 1 | open |
-| Phone's foot and the person's menu | 1 | open |
-| Sidebar: rows, folds, "…", Pinned, Archive, the layers switch; the phone's drawer; the slim column | 1 | open |
+| Home: message box, Needs you, Working, Earlier, none at all, its menus | 1 | fixed, see below |
+| Desktop bar: the apps, Inbox, Settings, the name, "Needs you", "1 plugin changed" | 1 | fixed, see below |
+| Phone's foot and the person's menu | 1 | fixed, see below |
+| Sidebar: rows, folds, "…", Pinned, Archive, the layers switch; the phone's drawer; the slim column | 1 | fixed, see below |
 | Inbox: waiting, history, empty, one opened, "…" | 1 | fixed, see below |
-| Search: nothing, hits, none, the "…" of a hit | 1 | open |
-| Sheets, menus and dialogs in general | 1 | open |
+| Search: nothing, hits, none, the "…" of a hit | 1 | fine, but for what is below |
+| Sheets, menus and dialogs in general | 1 | fine, but for what is below |
 | A session: nothing said, working, long answer, question, failed, card, picture, drawn answer, replies, quiet lines, steps, text selected | 2 | open |
 | Under the message box: model, Worktree, where, context, cost, attach, checks' mark | 2 | open |
 | Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | open |
@@ -70,6 +70,25 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | What | Bad | Mark |
 | --- | --- | --- |
 | The Inbox's count is white on coral, 2.9 to 1, and smaller than any other type | 2 | fixed: ink, 12 |
+| The ring round the person's circle is square | 3 | fixed |
+
+**The desktop's bar:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| In a turned phone (932) and a tablet (1024) its end is cut off: no Settings, no person, sometimes no Inbox | 1 | fixed: only the app in use says its name there; held at 768, 932, 1024 and 1180 |
+| With "1 plugin changed" the person's name is "Tu…" at 1304 wide | 2 | fixed: Pi's cap of half the bar is lifted |
+
+**The sidebar:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| Archive, or a project at its foot, unfolds under the edge: only a chevron turns | 2 | fixed: its rows come in sight (`studio/opened.ts`) |
+| A long list fades to white over its foot, on the grey ground | 2 | fixed |
+| A session whose question waits is asleep there, while Home has it awake | 3 | left: Pi's rows don't say it, and each would have to ask the Inbox. Its count in the bar says so |
+
+**Sheets, menus and Search:** pressed, opened and closed by finger, Escape and Back, in light and dark, at 420 and 1304: fine but for what is above.
+A sheet of the Inbox is closed after a reload (3, left: Pi keeps which one was open on the page alone).
 
 **Inbox**, all in `studio/inbox.module.css` over Pi's own list, held by `studio/test/pages.test.ts`:
 

@@ -285,16 +285,23 @@
 	}
 }
 
-/* The other answer beside a solid button ("Cancel", "Decline") is of its height and type, and no link. */
+/* An act in words alone ("Undo", "Close") is ink: blue is where a link leads. By no weight at all, so whoever gives one of
+ * these a colour of its own keeps it. */
+:where(
+		button[class*="button-module_root"][data-hierarchy="tertiary"]:is(
+				[data-semantic="information"],
+				[data-semantic="neutral"]
+			):not([data-icon-button])
+	) {
+	color: var(--semantic-color-text-primary);
+}
+
+/* The other answer beside a solid button ("Cancel", "Decline") is of its height and type. */
 :root
-	[class*="button-module_root"][data-hierarchy="tertiary"]:is(
-		[data-semantic="information"],
-		[data-semantic="neutral"]
-	):not([data-icon-button]):is(
+	[class*="button-module_root"][data-hierarchy="tertiary"]:not([data-icon-button]):is(
 		:has(~ :is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button])),
 		:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) ~ *
 	) {
-	color: var(--semantic-color-text-primary);
 	font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
 }
 
