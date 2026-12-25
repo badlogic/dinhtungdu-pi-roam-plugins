@@ -285,6 +285,21 @@
 	color: inherit;
 }
 
+/* What a press does by itself has its own sign, bare: nothing is sent. */
+.sign {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.sign svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	color: inherit;
+}
+
 /* A finger needs more height. */
 @media (width < 48rem) {
 	[data-main-foot] {

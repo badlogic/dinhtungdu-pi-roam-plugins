@@ -1,8 +1,13 @@
 # Replies
 
-When the agent has answered, shows what you will likely say next as pills above the message box: answers to its questions, next steps, and earlier requests still open.
+When the agent has answered, shows the best next steps as pills above the message box: answers to its questions, next steps, earlier requests still open, and what can simply be done.
 
-**Press** a pill to send it, exactly as it says. **Hold** it for a moment to edit it first: the
+A pill is one of two kinds, side by side in one row:
+
+- **Words**, with the send arrow: what you will likely say next. A press sends them.
+- **An action**, with a sign of its own: a press does it at once. Nothing is said in the chat, no model is asked, and it costs nothing. **Archive** puts a finished session away, by your own rights and as Pi's menu does; "Archived · Undo" at the top brings it back.
+
+**Press** words to send them, exactly as they say. **Hold** it for a moment to edit it first: the
 reply goes into the message box, after what is already there, and letting go puts the cursor there. It is the same with
 a mouse and with a finger. With a mouse there is a quicker way too: over the arrow it turns into a pencil, and a press
 there edits.
@@ -10,7 +15,7 @@ there edits.
 They also help you run the thread, not only answer it. The plugin knows **where the thread stands** and **what its agent can
 do here**, so a pill can do in one press what you would otherwise do by hand:
 
-- A finished thread gets "Archive this session", or "Put it on main, then archive this session" while its work is still in a
+- A finished thread gets **Archive**, or the words "Put it on main, then archive this session" while its work is still in a
   copy of its own. While a question, a request or a failure is open, nothing offers to end it.
 - What runs elsewhere gets "Check the build again in an hour" (with [`tung.automations`](../automations)), side work a session or a piece of its own (with
   [`tung.tasks`](../tasks)), and so on with whatever plugins you have on.
@@ -50,6 +55,9 @@ from earlier in the conversation count, also those from before a compaction.
 - It also reads what the agent can do here, each plugin's tools by their names and in the plugin's own words, so a new plugin
   counts at once. And where the thread stands: its name, and what other plugins say of it, such as its part in a project's
   work or what isn't on the main branch. One that is off or slow is left out.
+- Of the actions it is told only those that fit the session now, and picks by their ids. Whether one may be done is never
+  the model's to say: the server looks again as the row comes up, as you come back to the page, and at the press. What would
+  be refused isn't there: without the right to archive, while something works, with work that would be left behind.
 - It names what is still open before it suggests anything, and what ends the thread is dropped by the plugin itself, not
   by the model, while anything is.
 - It doesn't know of your other sessions, so it never says which of them waits on you. An answer that brings its own next steps shows those alone.
@@ -74,8 +82,13 @@ plugin is off that waits unread.
 | | Where | What to contribute |
 | --- | --- | --- |
 | `SessionLines` | `contract.server.ts`, server | `{ lines(session, ctx) }`: a plain sentence for each thing you know of where a session stands, for the model that suggests |
+| `SessionActions` | `contract.server.ts`, server | a list of `{ id, says, ends?, idle?, fits(session, ctx) }`: what a press can do in a session, when it is the next step (for the model), and whether it could be done now |
+| `PillActions` | `contract.web.ts`, the page | the other half, by the same `id`: `{ id, title, icon, use(where) }`, a hook that answers what the press does as the person, or `undefined`. It may answer words to show, and an Undo |
+| `ArchiveHolds` | `contract.server.ts`, server | `{ holds(session, ctx) }`: whether something keeps the session out of the Archive |
 | `OffAtFirst` | `contract.server.ts`, server | a live list of `{ session, row? }`: sessions where the replies are off until a person turns them on. `row`: the place whose sidebar row stands for the session |
 | `AnswerOffers` | `contract.worker.ts`, a session's worker | `{ offers(answer) }`: the next steps your language in an answer brings (`steps`), and whether it waits for the person (`asks`) |
+
+An action is nothing that can't be undone, costs money or reaches other people, unless what it opens asks first.
 
 On the page, `data-tung-next-steps` says where an answer's own next steps are; the nearest one holds, and only this plugin
 sets it. `"taken"` on a conversation (`[data-transcript]`): they have their place over its message box, or the person wants none, so leave

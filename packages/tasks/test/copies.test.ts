@@ -4,14 +4,18 @@ import { it } from "node:test";
 import { Checks as TheirChecks } from "../../checks/contract.server.ts";
 import { Rules, Silences as TheirSilences } from "../../limits/contract.ts";
 import { Origins as TheirOrigins } from "../../notify/contract.worker.ts";
-import { SessionLines as TheirLines, OffAtFirst as TheirOff } from "../../replies/contract.server.ts";
+import {
+	ArchiveHolds as TheirHolds,
+	SessionLines as TheirLines,
+	OffAtFirst as TheirOff,
+} from "../../replies/contract.server.ts";
 import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
 import { Checks } from "../checks.ts";
 import { NewsEntry, WokeEntry } from "../contract.ts";
 import { DetailLevel } from "../detail.ts";
 import { LimitRules, Silences } from "../limits.ts";
 import { ORIGINS, Origins } from "../notify.ts";
-import { OffAtFirst, SessionLines } from "../replies.ts";
+import { ArchiveHolds, OffAtFirst, SessionLines } from "../replies.ts";
 import { Worktrees } from "../worktrees.ts";
 
 it("declares the worktrees' and the checks' contracts as they do", () => {
@@ -23,11 +27,13 @@ it("declares the worktrees' and the checks' contracts as they do", () => {
 });
 
 it("tells Replies by the registries it declares", () => {
-	assert.deepEqual([SessionLines, OffAtFirst], [TheirLines, TheirOff]);
+	assert.deepEqual([SessionLines, OffAtFirst, ArchiveHolds], [TheirLines, TheirOff, TheirHolds]);
 	// Held by the types, both ways: a changed shape doesn't pass the check.
 	const [lines, off]: [TheirLines, TheirOff] = [{ lines: async () => [] }, []];
 	const [ours, ourOff]: [SessionLines, OffAtFirst] = [lines, off];
 	const _back: [TheirLines, TheirOff] = [ours, ourOff];
+	const holds: TheirHolds = { holds: async () => true };
+	const _same: TheirHolds = holds satisfies ArchiveHolds;
 });
 
 it("tells Notify by the registry it declares, and whom an answer to each of its entries is for", () => {

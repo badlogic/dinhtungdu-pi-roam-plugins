@@ -2,6 +2,7 @@
 import {
 	allow,
 	constant,
+	contribute,
 	defineFacet,
 	deny,
 	invalid,
@@ -9,14 +10,21 @@ import {
 	type SessionId,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { CHOICES_MAX, Choices, isWanted, offFor, serveChoices } from "./choices.ts";
-import { OffAtFirst, SessionLines } from "./contract.server.ts";
-import { MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
+import { CHOICES_MAX, Choices, isWanted, maySend, offFor, serveChoices } from "./choices.ts";
+import { ArchiveHolds, OffAtFirst, SessionActions, SessionLines } from "./contract.server.ts";
+import { Fitting, MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
+import { archive, fittingIn } from "./fitting.ts";
+import { repliesPlugin } from "./plugin.ts";
 import { standingOf } from "./thread.ts";
 
 export default defineFacet((host) => {
 	host.serve(SessionLines, { compose: (table) => table.map(({ value }) => value) });
 	host.serve(OffAtFirst, { compose: (table) => table.flatMap(({ value }) => value) });
+	host.serve(SessionActions, { compose: (table) => table.flatMap(({ value }) => value) });
+	host.serve(ArchiveHolds, { compose: (table) => table.map(({ value }) => value) });
+	contribute(host, repliesPlugin.id("archive"), (self) => {
+		self.contribute(SessionActions, [archive(self.registry(ArchiveHolds))]);
+	});
 	serveChoices(host);
 	host.serve(
 		MyChoice,
@@ -73,6 +81,26 @@ export default defineFacet((host) => {
 			};
 		},
 		{ admit: ({ session }, principal) => constant(isOwn(session, principal) ? IN : OUT) },
+	);
+	host.serve(
+		Fitting,
+		({ session }, principal, _admitted, self) => {
+			const actions = self.registry(SessionActions);
+			const runtime = self.registry(ServerRuntime);
+			return {
+				now: (_args, ctx) =>
+					runtime.value.host.root(async (server) => {
+						const to = principal.kind === "person" ? "press" : "suggest";
+						if (principal.kind === "person" && !(await maySend(session, principal.person, server))) return [];
+						const fit = await fittingIn(session, actions.value, to, server);
+						return fit.map(({ id, says, ends }) => ({ id, says, ends: ends === true }));
+					}, ctx),
+			};
+		},
+		{
+			admit: ({ session }, principal) =>
+				constant(principal.kind === "person" || isOwn(session, principal) ? IN : OUT),
+		},
 	);
 });
 

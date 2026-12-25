@@ -2,7 +2,7 @@
 // conversation is never finished and has the replies off at first, and that another does one piece. With that plugin off
 // nothing reads it.
 //
-// A copy of `SessionLines` and `OffAtFirst` in packages/replies/contract.server.ts, as a plugin's build takes nothing
+// A copy of `SessionLines`, `ArchiveHolds` and `OffAtFirst` in packages/replies/contract.server.ts, as a plugin's build takes nothing
 // from a folder beside it. `test/copies.test.ts` holds the two to each other.
 import {
 	type Ctx,
@@ -19,6 +19,8 @@ import { CONVERSATION, WorkStore } from "./store.ts";
 const replies = plugin("tung.replies");
 export type SessionLines = { lines(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<readonly string[]> };
 export const SessionLines = replies.registry<SessionLines, readonly SessionLines[]>("session-lines", { version: 1 });
+export type ArchiveHolds = { holds(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> };
+export const ArchiveHolds = replies.registry<ArchiveHolds, readonly ArchiveHolds[]>("archive-holds", { version: 1 });
 export type OffAtFirst = readonly { readonly session: SessionId; readonly row?: WorkspaceId }[];
 export const OffAtFirst = replies.registry<OffAtFirst, OffAtFirst>("off-at-first", { version: 1 });
 
@@ -36,6 +38,10 @@ export function tellReplies(host: FacetHost<PiRoamPrincipal>): void {
 				const [row] = (await store.rows.one.page({ session }, 1, ctx)).items;
 				return row === undefined ? [] : [row.task === CONVERSATION ? LASTING : PIECE];
 			},
+		});
+		self.contribute(ArchiveHolds, {
+			holds: async (session, ctx) =>
+				(await store.rows.one.page({ session }, 1, ctx)).items[0]?.task === CONVERSATION,
 		});
 		self.contribute(
 			OffAtFirst,

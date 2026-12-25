@@ -102,7 +102,11 @@ const suggested = async () =>
 	(await t.client(ann, context)).root(async (ctx) => {
 		const held = await ctx.get(Replies, { session, conversation: main });
 		assert.ok(held.suggested, "Ann may write there");
-		return (await until(held.suggested, () => true, within("the replies", ctx)))?.replies ?? null;
+		return (
+			(await until(held.suggested, () => true, within("the replies", ctx)))?.steps.map((step) =>
+				step.kind === "say" ? step.text : step.action,
+			) ?? null
+		);
 	}, context);
 
 /** Turns on Pi's own look into a session, off at first: what its models were asked for stands in there. */

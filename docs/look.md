@@ -51,6 +51,7 @@ What he disliked, and what replaced it:
 | A house for Home: "I like the pie icon" | Pi's mark |
 | "I thought I said I don't like this row?" (a row for the project's conversation in the sidebar) | None: the project is the conversation. Its own row is marked while that is open |
 | "Hold the project line to go straight into the convo. Tap goes to project home" | So it is, with a finger and a mouse: the row presses in a little, and opens before the finger lifts. The same in words in the row's menu |
+| "Archive should be an action, not a prompt." "I don't want to limit a pill to just a prompt, it can be a good next action as well" (a pill that sent "Archive this session") | What can simply be done is done by the press, with a sign of its own in place of the send arrow and one word. Words for the agent keep the arrow. Both in one row, the best first |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values
@@ -135,6 +136,7 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   (18rem, a third of a phone's screen at most), corner 14, one hairline over their edge, 8 between. "Before" and "After" under them and
   no other word, no file name. Large at a press in Pi's own viewer, swiped through. A video is its still with a play mark of 40, plays in
   its place at a press, silent, and is large at a second. They keep their room before they are loaded; one that is gone takes none.
+- **Done (ours)** (`replies/done.tsx`): what a press did, where it leaves nothing to see: a word and **Undo**, at the top of the page for seven seconds, longer under the mouse. Not where the result shows by itself.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).

@@ -1,7 +1,7 @@
 // What this plugin tells `tung.replies` of a session, for whoever suggests a person's next words: whether ending it would
-// leave work behind. With that plugin off nothing reads it.
+// leave work behind, which also keeps it out of the Archive there. With that plugin off nothing reads it.
 //
-// A copy of `SessionLines` in packages/replies/contract.server.ts, as a plugin's build takes nothing from a folder beside
+// A copy of `SessionLines` and `ArchiveHolds` in packages/replies/contract.server.ts, as a plugin's build takes nothing from a folder beside
 // it. `test/replies.test.ts` holds the two to each other.
 import {
 	type Ctx,
@@ -14,10 +14,11 @@ import {
 import { Worktrees } from "./contract.server.ts";
 import { worktreesPlugin } from "./plugin.ts";
 
+const replies = plugin("tung.replies");
 export type SessionLines = { lines(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<readonly string[]> };
-export const SessionLines = plugin("tung.replies").registry<SessionLines, readonly SessionLines[]>("session-lines", {
-	version: 1,
-});
+export const SessionLines = replies.registry<SessionLines, readonly SessionLines[]>("session-lines", { version: 1 });
+export type ArchiveHolds = { holds(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> };
+export const ArchiveHolds = replies.registry<ArchiveHolds, readonly ArchiveHolds[]>("archive-holds", { version: 1 });
 
 /** What is left in a session's copy, as a sentence. */
 export const leftBehind = ({ dirty, ahead }: { readonly dirty: number; readonly ahead: number }): string =>
@@ -30,6 +31,12 @@ export function tellReplies(host: FacetHost<PiRoamPrincipal>): void {
 		const worktrees = self.get(Worktrees, {});
 		self.contribute(SessionLines, {
 			lines: async (session, ctx) => [leftBehind(await worktrees.standing({ session }, ctx))],
+		});
+		self.contribute(ArchiveHolds, {
+			holds: async (session, ctx) => {
+				const { dirty, ahead } = await worktrees.standing({ session }, ctx);
+				return dirty > 0 || ahead > 0;
+			},
 		});
 	});
 }

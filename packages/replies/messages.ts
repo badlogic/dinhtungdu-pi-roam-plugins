@@ -8,5 +8,8 @@ export const messages = repliesPlugin.messages({
 		edit: "Edit before sending",
 		on: "On",
 		off: "Off",
+		archive: "Archive",
+		archived: "Archived",
+		undo: "Undo",
 	},
 });

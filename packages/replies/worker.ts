@@ -39,7 +39,7 @@ import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted } from "./ask.ts";
 import { abilities } from "./can.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
-import { Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
+import { Fitting, Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
 import { AnswerOffers, type Offered, offeredIn } from "./contract.worker.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
@@ -138,6 +138,9 @@ export default defineFacet((host) => {
 				const standing = worker
 					.root(async (ctx) => (await ctx.get(Thread, { session })).standing({}, ctx), context)
 					.catch(() => []);
+				const pressable = worker
+					.root(async (ctx) => (await ctx.get(Fitting, { session })).now({}, ctx), context)
+					.catch(() => []);
 				const asked: Callable | undefined =
 					(await cheapModel(
 						{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
@@ -147,7 +150,8 @@ export default defineFacet((host) => {
 					(own && { models: api.models, model: own });
 				if (asked === undefined) return;
 				const { models, model } = asked;
-				const around = { thread: await standing, can: abilities(agent) };
+				const press = await pressable;
+				const around = { thread: await standing, can: abilities(agent), press };
 				const message = await models.completeSimple(
 					model,
 					{
@@ -165,11 +169,10 @@ export default defineFacet((host) => {
 				if (controller.signal.aborted) return;
 				if (message.stopReason !== "stop")
 					throw new Error(message.errorMessage ?? `the model ended with ${message.stopReason}`);
-				const given = askedIn(textOf(message.content));
+				const given = askedIn(textOf(message.content), press);
 				if (given === undefined) throw new Error("the model answered no list");
 				const { key } = given;
-				if (given.replies.length > 0 || key !== null)
-					put(conversation, { answer, replies: [...given.replies], key });
+				if (given.steps.length > 0 || key !== null) put(conversation, { answer, steps: [...given.steps], key });
 			} catch (error) {
 				if (!controller.signal.aborted) reportError("replies: asking for replies", error, BACKGROUND_CONTEXT);
 			} finally {
@@ -200,7 +203,11 @@ export default defineFacet((host) => {
 			}
 			if (controller.signal.aborted) return;
 			if (offered !== undefined && offered.steps.length > 0)
-				put(conversation, { answer, replies: [...offered.steps], key: null }, answer);
+				put(
+					conversation,
+					{ answer, steps: offered.steps.map((text) => ({ kind: "say", text })), key: null },
+					answer,
+				);
 			else if (offered?.asks !== true) await ask(conversation, answer, api);
 		};
 

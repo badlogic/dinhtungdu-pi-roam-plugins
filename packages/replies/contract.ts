@@ -4,6 +4,7 @@ import {
 	arr,
 	bool,
 	int,
+	lit,
 	method,
 	nullable,
 	obj,
@@ -13,16 +14,21 @@ import {
 	SessionId,
 	type Static,
 	str,
+	union,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { repliesPlugin } from "./plugin.ts";
 
+/** A next step: words to send to the agent, or an action a press does by itself (`contract.server.ts`), by its id. */
+export const Step = union([obj({ kind: lit("say"), text: str() }), obj({ kind: lit("do"), action: str() })]);
+export type Step = Static<typeof Step>;
+
 /**
- * What is suggested on one answer (`answer`: its entry's id): the replies, each a whole message, the best next
- * step first; the words of the answer to mark (`key`, as its Markdown has them).
+ * What is suggested on one answer (`answer`: its entry's id): the next steps, the best first; the words of the answer
+ * to mark (`key`, as its Markdown has them).
  */
-export const Suggested = obj({ answer: int(), replies: arr(str()), key: nullable(str()) });
+export const Suggested = obj({ answer: int(), steps: arr(Step), key: nullable(str()) });
 export type Suggested = Static<typeof Suggested>;
 
 /**
@@ -30,7 +36,7 @@ export type Suggested = Static<typeof Suggested>;
  * (its entry's id) whose own next steps are the replies, or were before the agent went on. For people with Send.
  */
 export const Replies = repliesPlugin.remote("replies", {
-	version: 4,
+	version: 5,
 	params: { session: SessionId, conversation: ConversationKey },
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
@@ -84,4 +90,14 @@ export const Thread = repliesPlugin.remote("thread", {
 	admission: obj({}),
 	state: {},
 	methods: { standing: method(obj({}), arr(str())) },
+});
+
+/** The actions that may be done in a session now, for its own worker and for people who may write there. */
+export const Fitting = repliesPlugin.remote("fitting", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {},
+	methods: { now: method(obj({}), arr(obj({ id: str(), says: str(), ends: bool() }))) },
 });

@@ -10,22 +10,29 @@ import {
 	type PiRoamPrincipal,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { Suggested } from "./contract.ts";
+import { type Step, Suggested } from "./contract.ts";
+import { ARCHIVE } from "./ids.ts";
 import { repliesPlugin } from "./plugin.ts";
 
 const Kept = obj({ suggested: nullable(Suggested), stepsOf: nullable(int()) });
 
+const stepOf = (text: string): Step =>
+	text === "Archive this session" ? { kind: "do", action: ARCHIVE } : { kind: "say", text };
+
 export const KeptReplies = repliesPlugin.document("kept", {
 	schema: Kept,
-	version: 4,
+	version: 5,
 	// Version 1 held the replies alone, version 2 also whether to point at the first (`point`), version 3 no `stepsOf`: an
-	// answer's own steps came without words to mark.
-	migrate: (old) => {
-		const { suggested } = old as { suggested: (Pick<Suggested, "answer" | "replies"> & Partial<Suggested>) | null };
+	// answer's own steps came without words to mark. Up to version 4 each was words to send, Archive too.
+	migrate: (old, from) => {
+		const { suggested, stepsOf } = old as {
+			suggested: { answer: number; replies: string[]; key?: string | null } | null;
+			stepsOf?: number | null;
+		};
 		const key = suggested?.key ?? null;
 		return {
-			suggested: suggested && { answer: suggested.answer, replies: suggested.replies, key },
-			stepsOf: suggested && key === null ? suggested.answer : null,
+			suggested: suggested && { answer: suggested.answer, steps: suggested.replies.map(stepOf), key },
+			stepsOf: from === 4 ? (stepsOf ?? null) : suggested && key === null ? suggested.answer : null,
 		};
 	},
 	keyed: true,

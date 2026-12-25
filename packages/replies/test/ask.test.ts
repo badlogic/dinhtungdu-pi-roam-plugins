@@ -26,12 +26,18 @@ it("reads the answer, fenced or not, and leaves out what is no reply", () => {
 \`\`\`json
 {"key": " Shall I  commit it?", "replies": ["→ Commit  it", "Commit it", "", "${"z".repeat(100)}", 3, null, "Test {phone} first"]}
 \`\`\``;
-	const given = { key: "Shall I commit it?", replies: ["Commit it", "Test {phone} first"] };
+	const given = {
+		key: "Shall I commit it?",
+		steps: [
+			{ kind: "say", text: "Commit it" },
+			{ kind: "say", text: "Test {phone} first" },
+		],
+	} as const;
 	assert.deepEqual(askedIn(answer), given);
-	assert.deepEqual(askedIn('{"replies": []}'), { key: null, replies: [] });
+	assert.deepEqual(askedIn('{"replies": []}'), { key: null, steps: [] });
 	assert.equal(askedIn("I can't say."), undefined);
 	assert.equal(askedIn('{"key": "Shall I?"}'), undefined);
-	assert.equal(askedIn(JSON.stringify({ replies: ["a", "b", "c", "d", "e", "f"] }))?.replies.length, REPLIES_MAX);
+	assert.equal(askedIn(JSON.stringify({ replies: ["a", "b", "c", "d", "e", "f"] }))?.steps.length, REPLIES_MAX);
 	assert.equal(askedIn(JSON.stringify({ key: "k".repeat(KEY_MAX + 1), replies: [] }))?.key, null);
 });
 

@@ -1,7 +1,8 @@
-// The replies above the message box: a press sends one as the pill says it, a hold writes it into the box to
-// edit, and so does a mouse's press on the arrow, a pencil while the mouse is on it.
+// The next steps above the message box, in one row. Words: a press sends them as the pill says them, a hold writes them
+// into the box to edit, and so does a mouse's press on the arrow, a pencil while the mouse is on it. An action, with its
+// own icon and no arrow: a press does it, and there is nothing to edit.
 import { Chip } from "@earendil-works/elanor-react";
-import { type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT, type Context, type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -12,11 +13,15 @@ import {
 	useAction,
 	useHeld,
 	useMessages,
+	useMessageText,
+	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type TouchEvent, useCallback, useEffect, useRef, useState } from "react";
 import { focusAboveKeyboard } from "./above-keyboard.ts";
-import { MyChoice, Replies, type Suggested } from "./contract.ts";
+import { Fitting, MyChoice, Replies, type Suggested } from "./contract.ts";
+import { type PillAction, PillActions, type Where } from "./contract.web.ts";
+import { say } from "./done.tsx";
 import { KeyMark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import { useTakesNextSteps } from "./next-steps.ts";
@@ -51,24 +56,40 @@ function Suggestions({
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	useTakesNextSteps(session, conversation, send === undefined ? undefined : off ? "off" : stepsOf);
 	if (!suggested || send === undefined) return null;
-	return <Pills conversation={conversation} key={suggested.answer} send={send} suggested={suggested} {...writes} />;
+	return (
+		<Pills
+			conversation={conversation}
+			key={suggested.answer}
+			send={send}
+			session={session}
+			suggested={suggested}
+			{...writes}
+		/>
+	);
 }
 
 function Pills({
+	session,
 	conversation,
 	suggested,
 	send,
 	insert,
 	focus,
 }: Writes & {
+	readonly session: SessionId;
 	readonly conversation: ConversationKey;
 	readonly suggested: Suggested;
 	readonly send: Access<typeof AgentConversation, "send">;
 }) {
-	const { replies, key: words } = suggested;
+	const { steps, key: words } = suggested;
 	const { t } = useMessages(messages);
 	const action = useAction(send);
 	const [sent, setSent] = useState(false);
+	const actions = useRegistry(PillActions);
+	const fitting = useFitting(
+		session,
+		steps.some(({ kind }) => kind === "do"),
+	);
 	const row = useRef<HTMLDivElement>(null);
 	if (sent) return null;
 	const focusByTouch = () => {
@@ -81,7 +102,8 @@ function Pills({
 		if (done.kind === "done") setSent(true);
 	};
 	const mark = words === null ? null : <KeyMark conversation={conversation} words={words} />;
-	if (replies.length === 0) return mark;
+	// Not one after the other: the row would move under the finger.
+	if (steps.length === 0 || fitting.ids === undefined) return mark;
 	return (
 		<div className={styles.replies} data-tung-replies="" ref={row}>
 			{mark}
@@ -95,18 +117,108 @@ function Pills({
 					if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
 				}}
 			>
-				{replies.map((reply) => (
-					<Pill
-						focus={focus}
-						focusByTouch={focusByTouch}
-						key={reply}
-						reply={reply}
-						send={() => submit(reply)}
-						write={() => insert(reply)}
-					/>
-				))}
+				{steps.map((step) => {
+					if (step.kind === "say")
+						return (
+							<Pill
+								focus={focus}
+								focusByTouch={focusByTouch}
+								key={`say ${step.text}`}
+								reply={step.text}
+								send={() => submit(step.text)}
+								write={() => insert(step.text)}
+							/>
+						);
+					const action = fitting.ids?.includes(step.action) ? actions?.get(step.action) : undefined;
+					return action === undefined ? null : (
+						<ActionPill
+							action={action}
+							key={`do ${step.action}`}
+							stillFits={fitting.look}
+							where={{ session, conversation }}
+						/>
+					);
+				})}
 			</fieldset>
 		</div>
+	);
+}
+
+/**
+ * The actions that may be done in `session` now, looked at as the row comes, as the person comes back to the page, and
+ * by `look`, at a press. `ids` is `undefined` until it is known, `wanted: false`: there is none to know of.
+ */
+function useFitting(session: SessionId, wanted: boolean) {
+	const hold = useHeld(Fitting, wanted ? { session } : undefined, NO_READ);
+	const now = hold.kind === "ready" ? hold.held.plain.now : undefined;
+	const [ids, setIds] = useState<readonly string[] | undefined>(wanted ? undefined : []);
+	const look = useCallback(
+		async (context: Context = BACKGROUND_CONTEXT): Promise<readonly string[]> => {
+			const fit = now === undefined ? [] : (await now({}, context)).map(({ id }) => id);
+			setIds(fit);
+			return fit;
+		},
+		[now],
+	);
+	useEffect(() => {
+		if (now === undefined) return;
+		const again = () => {
+			if (document.visibilityState === "visible") look().catch(() => setIds([]));
+		};
+		again();
+		document.addEventListener("visibilitychange", again);
+		return () => document.removeEventListener("visibilitychange", again);
+	}, [now, look]);
+	return { ids, look };
+}
+
+function ActionPill({
+	action: { id, title, icon: Icon, use: useIt },
+	where,
+	stillFits,
+}: {
+	readonly action: PillAction;
+	readonly where: Where;
+	readonly stillFits: (context: Context) => Promise<readonly string[]>;
+}) {
+	const text = useMessageText();
+	const run = useIt(where);
+	const action = useAction(undefined);
+	const there = useRef(true);
+	useEffect(() => {
+		there.current = true;
+		return () => {
+			there.current = false;
+		};
+	}, []);
+	if (run === undefined) return null;
+	const press = () =>
+		action.run(async (context) => {
+			// It goes by itself where it no longer fits.
+			if (!(await stillFits(context)).includes(id)) return;
+			try {
+				const done = await run(context);
+				if (done !== undefined) say({ done });
+			} catch (error) {
+				if (there.current) throw error;
+				say({ failed: error });
+			}
+		});
+	return (
+		<>
+			<Chip.Root
+				className={styles.pill}
+				data-tung-action={id}
+				render={<button disabled={action.pending} onClick={() => void press()} type="button" />}
+				variant="soft"
+			>
+				<span className={styles.sign}>
+					<Icon />
+				</span>
+				<Chip.Label>{text(title)}</Chip.Label>
+			</Chip.Root>
+			<ErrorLine text={action.error} />
+		</>
 	);
 }
 

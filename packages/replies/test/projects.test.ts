@@ -146,7 +146,11 @@ const say = async (session: SessionId) => {
 	return asAnn(async (ctx) => {
 		const held = await ctx.get(Replies, { session, conversation: ROOT_CONVERSATION as ConversationKey });
 		assert.ok(held.suggested, "Ann may write there");
-		return (await until(held.suggested, () => true, within("the replies", ctx)))?.replies ?? null;
+		return (
+			(await until(held.suggested, () => true, within("the replies", ctx)))?.steps.map((step) =>
+				step.kind === "say" ? step.text : step.action,
+			) ?? null
+		);
 	});
 };
 const choose = (session: SessionId, on: boolean) =>
@@ -201,7 +205,7 @@ describe("the replies in a project's conversation", () => {
 	});
 
 	it("know where a thread stands, also while Tasks is off", async () => {
-		const close = JSON.stringify({ open: [], close: "Archive this session", replies: [], key: null });
+		const close = JSON.stringify({ open: [], close: null, replies: [], key: null });
 		const { conversation, own } = await begin([close, "Done."]);
 		const standing = async (session: SessionId) => {
 			const known = (await server().host.registry(SessionLines, context)).value;
@@ -210,7 +214,10 @@ describe("the replies in a project's conversation", () => {
 		const [lead, session] = await Promise.all([standing(conversation), standing(own)]);
 		assert.match(lead.join(), /called "Shop".*one lasting conversation/);
 		assert.match(session.join(), /called "Dark mode".*Nothing of its work is left/);
-		assert.deepEqual(await say(own), ["Archive this session"]);
+		assert.deepEqual(await say(own), ["tung.replies.archive"]);
+		// A project's conversation is never over, whatever the model says.
+		await choose(conversation, true);
+		assert.equal(await say(conversation), null);
 		await turn("tasks", false);
 		const from = Date.now();
 		assert.deepEqual(await standing(own), session);

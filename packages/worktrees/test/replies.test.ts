@@ -1,14 +1,16 @@
 // What Replies hears of a session's copy, and that the copy of its contract here is as it declares it.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { SessionLines as Theirs } from "../../replies/contract.server.ts";
-import { leftBehind, SessionLines } from "../replies.ts";
+import { ArchiveHolds as TheirHolds, SessionLines as Theirs } from "../../replies/contract.server.ts";
+import { ArchiveHolds, leftBehind, SessionLines } from "../replies.ts";
 
 it("tells Replies by the registry it declares", () => {
-	assert.deepEqual(SessionLines, Theirs);
+	assert.deepEqual([SessionLines, ArchiveHolds], [Theirs, TheirHolds]);
 	// Held by the types, both ways: a changed shape doesn't pass the check.
 	const [ours, theirs]: [Theirs, SessionLines] = [{ lines: async () => [] }, { lines: async () => [] }];
 	const _same: [SessionLines, Theirs] = [ours, theirs];
+	const holds: TheirHolds = { holds: async () => true };
+	const _held: TheirHolds = holds satisfies ArchiveHolds;
 });
 
 it("says whether work would be left behind", () => {

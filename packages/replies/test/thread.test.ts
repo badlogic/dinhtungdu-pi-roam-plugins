@@ -1,9 +1,11 @@
 // What a suggestion is grounded in besides the talk: what the agent can do here, and where its thread stands.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { askedIn, quoted } from "../ask.ts";
+import { askedIn, type Offer, quoted } from "../ask.ts";
 import { abilities } from "../can.ts";
 import { offeredIn } from "../contract.worker.ts";
+
+const ARCHIVE: Offer = { id: "archive", says: "Puts it away.", ends: true };
 
 it("lists the groups of tools the agent can call, in their own words, without what sets them up", () => {
 	const session = { name: "pi__sessions__session", description: "Sessions: make one,\n archive." };
@@ -30,17 +32,34 @@ it("takes together what an answer offers by all who can read it", () => {
 
 it("quotes both beside the conversation, and nothing where nothing is known", () => {
 	const turns = [{ by: "agent", text: "Done." }] as const;
-	const text = quoted(turns, { thread: ["It is a piece."], can: ["Sessions (archive)"] });
+	const text = quoted(turns, { thread: ["It is a piece."], can: ["Sessions (archive)"], press: [ARCHIVE] });
 	assert.match(text, /<agent-can>\n- Sessions \(archive\)\n<\/agent-can>/);
 	assert.match(text, /<thread>\n- It is a piece\.\n<\/thread>/);
-	assert.doesNotMatch(quoted(turns), /agent-can|<thread>/);
+	assert.match(text, /<can-press>\n- archive: Puts it away\.\n<\/can-press>/);
+	assert.doesNotMatch(quoted(turns), /agent-can|<thread>|can-press/);
 });
 
 it("puts what ends a finished thread first, and leaves it out while something is open", () => {
-	const given = (open: unknown, close: unknown) =>
-		askedIn(JSON.stringify({ open, close, replies: ["Test it"], key: null }))?.replies;
-	assert.deepEqual(given([], "Archive this session"), ["Archive this session", "Test it"]);
-	assert.deepEqual(given(["the footer"], "Archive this session"), ["Test it"]);
-	assert.deepEqual(given(undefined, "Archive this session"), ["Test it"]);
-	assert.deepEqual(given([], null), ["Test it"]);
+	const given = (open: unknown, close: unknown, press: readonly Offer[], replies: unknown[] = ["Test it"]) =>
+		askedIn(JSON.stringify({ open, close, replies, key: null }), press)?.steps.map((step) =>
+			step.kind === "say" ? step.text : step,
+		);
+	const words = "Put it on main, then archive this session";
+	const archive = { kind: "do", action: "archive" };
+	assert.deepEqual(given([], null, [ARCHIVE]), [archive, "Test it"]);
+	assert.deepEqual(given([], words, [ARCHIVE]), [archive, "Test it"], "the press does it, not the agent");
+	assert.deepEqual(given([], null, [ARCHIVE], ["Test it", { do: "archive" }]), ["Test it", archive], "in its order");
+	assert.deepEqual(given(["the footer"], null, [ARCHIVE], ["Test it", { do: "archive" }]), ["Test it"]);
+	assert.deepEqual(given([], words, []), [words, "Test it"]);
+	assert.deepEqual(given(["the footer"], words, []), ["Test it"]);
+	assert.deepEqual(given(undefined, words, [ARCHIVE]), ["Test it"]);
+});
+
+it("takes the actions that can be pressed, among the words, and none that is made up", () => {
+	const press = [{ id: "a.changes", says: "Shows the changes.", ends: false }];
+	const replies = ["Commit it", { do: "a.changes" }, { do: "b.deploy" }, { do: 3 }, null, { do: "a.changes" }];
+	assert.deepEqual(askedIn(JSON.stringify({ open: ["a question"], replies, key: null }), press)?.steps, [
+		{ kind: "say", text: "Commit it" },
+		{ kind: "do", action: "a.changes" },
+	]);
 });

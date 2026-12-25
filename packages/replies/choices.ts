@@ -118,7 +118,7 @@ export async function isWanted(
 }
 
 /** Whether `person` may write in `session`: no one else is shown any. */
-async function maySend(session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> {
+export async function maySend(session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> {
 	const key = callerKey({ kind: "person", person, name: "" });
 	const access = await ctx.get(SessionAccess, { session, callerKey: key });
 	return (await until(access.answer, () => true, ctx))?.ticks.includes("send") === true;

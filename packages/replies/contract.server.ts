@@ -1,5 +1,5 @@
-// What Replies takes from other plugins' server code: what they know of a session that a suggestion should build on, and
-// the sessions where the replies are off until a person turns them on. Each contributes its own and is named nowhere
+// What Replies takes from other plugins' server code: what they know of a session that a suggestion should build on, the
+// sessions where the replies are off until a person turns them on, and what can be done in a session by a press. Each contributes its own and is named nowhere
 // here; with this plugin off nothing reads it.
 import type { Ctx, PiRoamPrincipal, SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { repliesPlugin } from "./plugin.ts";
@@ -20,3 +20,33 @@ export const SessionLines = repliesPlugin.registry<SessionLines, readonly Sessio
  */
 export type OffAtFirst = readonly { readonly session: SessionId; readonly row?: WorkspaceId }[];
 export const OffAtFirst = repliesPlugin.registry<OffAtFirst, OffAtFirst>("off-at-first", { version: 1 });
+
+/**
+ * Something a press on a pill does at once, by itself: nothing is said to the agent and no model is asked. This half says
+ * whether it fits, the page's half does it (`contract.web.ts`), under the same `id`. Nothing that can't be undone, costs
+ * money or reaches other people, unless what it opens asks first.
+ */
+export type SessionAction = {
+	readonly id: string;
+	/** What it does and when it is the next step, a sentence for the model that suggests: it picks by that. */
+	readonly says: string;
+	/** It ends the session: left out while anything is open there, and there whenever nothing is. */
+	readonly ends?: true;
+	/** It is done only while nothing works in the session. */
+	readonly idle?: true;
+	/**
+	 * Whether it could be done in `session` now, asked as the server: once an answer is there, as a page shows it, and
+	 * again at the press. One that fails or takes longer than four seconds doesn't fit.
+	 */
+	fits(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean>;
+};
+export const SessionActions = repliesPlugin.registry<readonly SessionAction[], readonly SessionAction[]>(
+	"session-actions",
+	{ version: 1 },
+);
+
+/** Says whether something keeps `session` out of the Archive: work that would be left behind, or that it is never over. */
+export type ArchiveHolds = { holds(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> };
+export const ArchiveHolds = repliesPlugin.registry<ArchiveHolds, readonly ArchiveHolds[]>("archive-holds", {
+	version: 1,
+});
