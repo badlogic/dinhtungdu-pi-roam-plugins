@@ -66,6 +66,12 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is
 fixed, that part looks as Pi draws it.
 
+## For other plugins
+
+Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
+creature: `SessionFace` (`contract.web.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
+of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
+
 ## Changing it
 
 ```sh

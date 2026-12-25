@@ -18,3 +18,5 @@
 - A field in a row reads as its value until it is written in, and what stands round rows starts where their words do.
 - A document, Changes or any plugin's view beside a conversation has the page's margin on a phone.
 - A phone's Home, sessions and apps in one strip at the foot of every page, and nothing of them at its head.
+- A session's creature for other plugins' lists, and an egg for work that has no session yet.
+- What a plugin puts in the row under the composer stands on its line, and the row makes way for a phone's keyboard.

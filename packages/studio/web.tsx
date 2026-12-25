@@ -7,6 +7,8 @@ import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { StudioBar } from "./bar.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
+import { SessionFace } from "./contract.web.ts";
+import { Face } from "./creature.tsx";
 import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
 import "./ground.module.css";
@@ -37,6 +39,7 @@ export default defineFacet((_host, self) => {
 		componentOf(PaneTabBar, StudioTabBar, { replaces: true }),
 		componentOf(PaneTab, StudioTab, { replaces: true }),
 		componentOf(WorkingMark, StudioWorking, { replaces: true }),
+		componentOf(SessionFace, Face),
 	]);
 	// Not listed: where a person picks an app, Pi's own Home is the one there is, and it leads here (`places.ts`).
 	appView(self, {

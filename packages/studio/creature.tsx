@@ -1,6 +1,7 @@
 // A creature on the page, and the tile it lives in. Asleep it is grey with its eyes shut; working it walks; wanting the
 // person it stands lit on its own colour. The state is said in words by whoever places it: a creature is decoration.
 import { type CSSProperties, useRef } from "react";
+import type { SessionFaceProps } from "./contract.web.ts";
 import styles from "./creature.module.css";
 import { creatureOf } from "./creature.ts";
 import { type Stand, useStand } from "./flight.tsx";
@@ -37,6 +38,24 @@ export function EmptyTile() {
 			</svg>
 		</span>
 	);
+}
+
+/** Work that has no session yet: a creature still in its egg. */
+export function EggTile({ size }: { readonly size: number }) {
+	const style: CSSProperties & Record<`--${string}`, string> = { "--size": `${size}px` };
+	return (
+		<span aria-hidden="true" className={`${styles.tile} ${styles.egg}`} data-studio-egg="" style={style}>
+			<svg aria-hidden="true" className={styles.creature} shapeRendering="crispEdges" viewBox="0 0 8 8">
+				<path d="M3 0h2v1h1v1h1v2h1v2H7v1H6v1H2V7H1V6H0V4h1V2h1V1h1z" />
+				<path className={styles.spots} d="M4 2h1v1H4zM2 4h1v1H2zM5 5h1v1H5z" />
+			</svg>
+		</span>
+	);
+}
+
+/** What Studio gives other plugins (`contract.web.ts`). */
+export function Face({ session, mood, size = 24 }: SessionFaceProps) {
+	return session === null ? <EggTile size={size} /> : <CreatureTile id={session} mood={mood} size={size} />;
 }
 
 /**
