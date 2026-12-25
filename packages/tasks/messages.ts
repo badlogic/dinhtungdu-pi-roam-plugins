@@ -64,6 +64,12 @@ export const messages = tasksPlugin.messages({
 		waitingOnYou: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
 		newsDone: (title: string) => `${title}: done`,
 		newsNeeds: (title: string) => `${title}: has a question`,
+		long: (seconds: number) => {
+			const minutes = Math.floor(seconds / 60);
+			if (seconds < 60) return `${Math.max(1, seconds)} s`;
+			return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+		},
+		took: (long: string) => `took ${long}`,
 		cardStarted: (n: number) => `Split off ${pieces(n)}`,
 		cardStarting: (n: number) => `Splitting off ${pieces(n)}`,
 		// Refusals.

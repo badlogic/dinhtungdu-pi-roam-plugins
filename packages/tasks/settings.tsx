@@ -83,7 +83,8 @@ export function SettingsSheet({
 						data-tung-work-rules=""
 						maxLength={8_000}
 						onChange={(event) => setRules(event.currentTarget.value)}
-						rows={5}
+						className={styles.rules}
+						rows={rowsOf(rules)}
 						value={rules}
 					/>
 				</div>
@@ -102,6 +103,16 @@ export function SettingsSheet({
 		</SheetFrame>
 	);
 }
+
+/** As many as `text` takes, about: where a browser fits a field to its text itself, that is what counts. */
+const rowsOf = (text: string) =>
+	Math.min(
+		18,
+		Math.max(
+			5,
+			text.split("\n").reduce((rows, line) => rows + 1 + Math.floor(line.length / 64), 0),
+		),
+	);
 
 /** Pi has a plus and no minus: this one is drawn as wide and as thick as that. */
 function Minus() {

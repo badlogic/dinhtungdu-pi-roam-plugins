@@ -21,6 +21,7 @@ import type {
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type Given, type News, type TasksId, TasksKind } from "./contract.ts";
+import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pieces, Proposed } from "./pieces.tsx";
 import styles from "./work.module.css";
@@ -102,9 +103,20 @@ export function NewsSaid({ entry }: EntryRendererProps<News>) {
 	const { t } = useMessages(messages);
 	return (
 		<ul className={styles.news} data-tung-news="">
-			{entry.data.lines.map(({ title, what }) => (
+			{entry.data.lines.map(({ title, what, session }) => (
 				<li data-what={what} key={title}>
-					{what === "needs" ? <ChatBubbleIcon /> : <CheckIcon />}
+					{session !== undefined ? (
+						<Face
+							done={what === "done"}
+							mood={what === "needs" ? "wants" : "asleep"}
+							session={session}
+							size={16}
+						/>
+					) : what === "needs" ? (
+						<ChatBubbleIcon />
+					) : (
+						<CheckIcon />
+					)}
 					{t(what === "needs" ? "newsNeeds" : "newsDone", title)}
 				</li>
 			))}

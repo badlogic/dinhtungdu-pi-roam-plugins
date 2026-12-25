@@ -15,12 +15,14 @@ import {
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useState } from "react";
 import type { Task, TasksKind } from "./contract.ts";
+import { plain } from "./doing.ts";
 import { DoingLine } from "./doing-line.tsx";
 import { Face, type Mood, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { PieceSheet } from "./piece-sheet.tsx";
 import type { Other } from "./sessions.ts";
 import styles from "./work.module.css";
+import { Worked } from "./worked.tsx";
 
 /** What Run gives on a project's work. */
 export type Run = NonNullable<Held<typeof TasksKind.contract, readonly []>["can"]["run"]>;
@@ -32,7 +34,7 @@ function Row({
 	done = false,
 	name,
 	line,
-	at,
+	time,
 	to,
 	acts,
 }: {
@@ -41,7 +43,8 @@ function Row({
 	readonly done?: boolean;
 	readonly name: string;
 	readonly line: ReactNode;
-	readonly at: number | undefined;
+	/** What stands at its end: since when, or how long. */
+	readonly time: ReactNode;
 	readonly to: string | (() => void);
 	readonly acts?: ReactNode;
 }) {
@@ -66,11 +69,17 @@ function Row({
 				</button>
 			)}
 			<span className={styles.end}>
-				{at === undefined ? null : <TimeAgo at={at as EpochMs} className={styles.when} />}
+				{time}
 				{acts === undefined ? null : <span className={styles.acts}>{acts}</span>}
 			</span>
 		</div>
 	);
+}
+
+/** What a piece is about: the first words of what it is told, without the marks of a list or a heading. */
+export function aboutOf({ brief, title }: Pick<Task, "brief" | "title">): string {
+	const about = plain(brief.trim().split(/\n\s*(?:\n|[-*#])/)[0] ?? "");
+	return about === title ? "" : about;
 }
 
 /** `all`: every piece there is, for the names of those one waits for. */
@@ -113,7 +122,7 @@ export function Proposed({
 		<div className={styles.asks}>
 			<Pieces all={all} pieces={pieces} run={run} />
 			{run === undefined ? null : (
-				<div className={styles.answers}>
+				<div className={`${styles.answers} ${styles.startAll}`}>
 					<Button {...mark} hierarchy="primary" onClick={start} pending={pending}>
 						{t("startAll", pieces.length)}
 					</Button>
@@ -133,7 +142,7 @@ export function Others({ others }: { readonly others: readonly Other[] }) {
 			{others.map(({ session, name, state, failed, at }) => (
 				<li className={state === "needs" ? styles.asks : undefined} data-tung-other={session} key={session}>
 					<Row
-						at={at}
+						time={<TimeAgo at={at} className={styles.when} />}
 						line={
 							failed ? (
 								<span className={styles.said}>{t("failed")}</span>
@@ -174,7 +183,7 @@ function Piece({
 			case "waiting":
 				return before.length > 0 ? t("waitsFor", before.join(", ")) : t("soon");
 			case "proposed":
-				return piece.brief === title ? "" : piece.brief;
+				return aboutOf(piece);
 			default:
 				return note;
 		}
@@ -197,7 +206,13 @@ function Piece({
 						</IconButton>
 					</>
 				}
-				at={state === "proposed" || state === "waiting" ? undefined : at}
+				time={
+					state === "working" || state === "done" ? (
+						<Worked piece={piece} />
+					) : state === "proposed" || state === "waiting" ? null : (
+						<TimeAgo at={at as EpochMs} className={styles.when} />
+					)
+				}
 				done={state === "done"}
 				line={typeof line === "string" ? <span className={styles.said}>{line}</span> : line}
 				mood={moodOf(state)}

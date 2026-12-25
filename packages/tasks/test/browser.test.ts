@@ -36,6 +36,15 @@ const group = (state: string) => `[data-tung-group="${state}"]`;
 const pieces = (state: string, count: number) =>
 	`document.querySelectorAll('${group(state)} [data-tung-piece]').length === ${count}`;
 
+/** As long as they are in real life. */
+const BRIEF = `Add Apple Pay to the cart, over the card form, so that a person with a wallet on their phone pays in two taps and never types a card number.
+- The button is Apple's own, in the size and the colour of the page it is on. It shows only where the browser says that there is a wallet with a card in it; anywhere else the cart looks as it does today.
+- The total on Apple's sheet is the cart's own, with tax and shipping, and follows when either changes while the sheet is open.
+- A payment that is refused goes back to the cart with what was in it, and says why in the bank's words.
+- The card form stays as it is under it, for everyone else.
+Tests: a wallet with a card, one without, a refusal, a change of the address while the sheet is open.
+Not now: Google Pay, saved cards, paying from the product's page.`;
+
 /**
  * What every session does at a step, the conversation and the pieces alike: they tell themselves apart by their folder.
  * The conversation proposes three pieces, once. The first piece to look asks; every other, and that one once answered,
@@ -47,7 +56,7 @@ const STEP = callAnswer("codemode", {
 		const sh = async (command) => (await tools.bash({ command })).output ?? "";
 		if (!(await sh("pwd")).includes(".worktrees")) {
 			if ((await tools[T + "read"]({})).tasks.length > 0) return "nothing new";
-			return await tools[T + "start"]({ pieces: ["Add Apple Pay", "Show the total", "Say when it arrives"].map((title) => ({ title, brief: "In the cart." })) });
+			return await tools[T + "start"]({ pieces: ["Add Apple Pay", "Show the total", "Say when it arrives"].map((title, at) => ({ title, brief: at === 0 ? ${JSON.stringify(BRIEF)} : "In the cart." })) });
 		}
 		if ((await sh("mkdir ../asked 2>/dev/null && echo first")).includes("first"))
 			return await tools[T + "need"]({ question: "Show prices in euro or in dollars?", options: ["Euro", "Dollars"] });
@@ -169,12 +178,29 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.wait(pieces("proposed", 3));
 		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("Three pieces")`);
 		await shot("home-proposed-desktop");
+		// On a phone one alone is started from its own sheet, whose button stands in sight under however long a brief.
+		await browser.size(PHONE);
+		await shot("home-proposed-phone");
+		await browser.click(`${group("proposed")} [data-tung-piece] button`);
+		await browser.wait(there('[data-tung-piece-next="start"]'));
+		await shot("proposal-phone");
+		const start = await browser.box('[data-tung-piece-next="start"]');
+		assert.ok(start.y + start.height <= PHONE.height, `Start is in sight: ${start.y}`);
+		await browser.escape();
+		await browser.wait(`!${there("[data-tung-piece-sheet]")}`);
+		await browser.size(DESKTOP);
+		await browser.settled('[data-tung-group-act="proposed"]');
 		await browser.click('[data-tung-group-act="proposed"]');
 		await browser.wait(pieces("needs", 1));
 		await browser.wait(there(`${group("working")} [data-tung-other="${own}"]`));
 		await shot("home-needs-desktop");
 		await browser.click("[data-tung-home-settings]");
 		await browser.wait(there("[data-tung-work-settings]"));
+		// The rules' field is as high as they are long, and the sheet still fits the window.
+		await browser.type("[data-tung-work-rules]", `${BRIEF}\n${BRIEF}`);
+		await browser.wait(`document.querySelector("[data-tung-work-rules]").getBoundingClientRect().height > 300`);
+		const sheet = await browser.box('[role="dialog"]');
+		assert.ok(sheet.y >= 0 && sheet.y + sheet.height <= DESKTOP.height, `the settings fit: ${JSON.stringify(sheet)}`);
 		await shot("settings-desktop");
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-work-settings]")}`);

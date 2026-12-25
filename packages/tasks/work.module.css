@@ -339,7 +339,17 @@
 }
 
 .asks > .rows > li > .row {
+	align-items: start;
 	border-radius: var(--semantic-dimension-radius-large);
+}
+
+/* What the person decides on: as much of it as says what it is. */
+.asks > .rows .said {
+	display: -webkit-box;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 /* Under the words, past the face. */
@@ -348,6 +358,11 @@
 	flex-wrap: wrap;
 	gap: 8px;
 	padding: 2px var(--tung-row-inset) 12px calc(var(--tung-row-inset) + 45px);
+}
+
+/* Apart from the last of the rows, which light up under a pointer. */
+.startAll {
+	padding-block-start: 8px;
 }
 
 .own {
@@ -428,9 +443,20 @@
 	text-align: center;
 }
 
+/* Always in sight, however long what is said over it. */
 .next[class] {
+	position: sticky;
+	z-index: 1;
+	inset-block-end: 8px;
+	flex: none;
 	inline-size: 100%;
 	min-block-size: 40px;
+}
+
+.rules[class] {
+	field-sizing: content;
+	min-block-size: 7.5rem;
+	max-block-size: 45dvh;
 }
 
 .brief {
@@ -467,18 +493,18 @@
 
 .news > li {
 	display: grid;
-	grid-template-columns: 16px minmax(0, 1fr);
+	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
 	gap: 8px;
 }
 
-.news svg {
+.news > li > svg {
 	inline-size: 16px;
 	block-size: 16px;
 	color: var(--semantic-color-icon-secondary);
 }
 
-.news > [data-what="needs"] svg {
+.news > [data-what="needs"] > svg {
 	color: light-dark(#a8620a, #f5b95f);
 }
 
