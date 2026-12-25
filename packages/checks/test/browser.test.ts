@@ -177,6 +177,7 @@ it("shows what an agent proposes and the checks on a phone", { skip: BROWSER_SKI
 		assert.equal(await browser.evaluate(there(MARK)), false, "nothing changes before a yes");
 		// The way there without a proposal: + over the conversation, or with Studio the session's name.
 		const named = await browser.evaluate<boolean>(there("[data-studio-title]"));
+		await browser.settled(named ? "[data-studio-title]" : "[data-coding-add]");
 		await browser.click(named ? "[data-studio-title]" : "[data-coding-add]");
 		const entry = named ? "[data-found]" : ENTRY;
 		await browser.wait(`(() => {

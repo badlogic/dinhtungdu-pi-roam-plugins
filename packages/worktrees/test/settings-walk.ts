@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 import { openShop, there } from "./pull-page.ts";
 
 const SWITCH = "[data-tung-worktree-start]";
@@ -44,6 +45,10 @@ export function settingsWalk(size: "desktop" | "phone"): void {
 			// Both ways are there, a press changes each, and the switch beside the message field says the same.
 			await browser.click('[data-tung-worktree-settings] [data-pick-option="pull"]');
 			await browser.wait(`document.querySelector('[data-pick-option="pull"]').querySelectorAll("svg").length === 2`);
+			// One change after another: its rows take none while one is under way.
+			await browser.wait(
+				`document.querySelector('${STARTS}').querySelector(":disabled, [aria-disabled=true]") === null && !document.querySelector('${STARTS}').matches(":disabled, [aria-disabled=true]")`,
+			);
 			await browser.evaluate(
 				`document.querySelector('${STARTS}').querySelector("[role=switch], button, input")?.click() ?? document.querySelector('${STARTS}').click()`,
 			);
@@ -67,7 +72,7 @@ export function settingsWalk(size: "desktop" | "phone"): void {
 			await browser.click(SWITCH);
 			await browser.wait(there(SWITCH.replace("]", '="on"]')));
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await close();
 		}

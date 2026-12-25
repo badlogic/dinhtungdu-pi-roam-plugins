@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, callAnswer } from "@earendil-works/pi-roam/v1/testing";
-import { CHIP, openShop, says, there } from "./pull-page.ts";
+import { CHIP, openShop, there } from "./pull-page.ts";
 
-const READER = '[data-subagents-row="Cart reader"] button';
+/** Its card in the chat: the list over the message field closes while the subagent is still at work. */
+const READER = '[data-subagent-card-open="Cart reader"]';
 const count = (selector: string) => `document.querySelectorAll(${JSON.stringify(selector)}).length`;
 
 it("has its button under the main conversation alone", { skip: BROWSER_SKIP }, async () => {
@@ -20,9 +21,6 @@ it("has its button under the main conversation alone", { skip: BROWSER_SKIP }, a
 	try {
 		await browser.type("[data-coding-session] [data-message]", "Have the cart read.");
 		await browser.click("[data-coding-session] [data-composer-send]");
-		await browser.wait(says("Cart reader"));
-		await browser.wait(there("[data-subagents-summary]"));
-		await browser.click("[data-subagents-summary]");
 		await browser.wait(there(READER));
 		await browser.click(READER);
 		// Both message fields, the row under each with its model.

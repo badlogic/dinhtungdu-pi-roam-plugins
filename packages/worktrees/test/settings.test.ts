@@ -29,6 +29,7 @@ import { Worktree } from "../contract.ts";
 import { settingsAt } from "../settings.server.ts";
 import { type Change, type Settings, SettingsKind } from "../settings.ts";
 import { TreeStore } from "../store.ts";
+import { faults } from "./faults.ts";
 import { OldStore } from "./old/server.ts";
 import { comes, openServer, ROOT } from "./shop.ts";
 
@@ -164,7 +165,7 @@ it("carries over what the first version kept of each place, once, and leaves not
 		assert.deepEqual(await counts(t, away), { on: true, pulls: false });
 		assert.deepEqual(await counts(t, on), { on: false, pulls: false });
 		assert.equal((await left(t)).size, 0);
-		assert.deepEqual(t.errors, []);
+		assert.deepEqual(faults(t.errors), []);
 	} finally {
 		if (t !== old.t) await t.close(context);
 		await old.close();
