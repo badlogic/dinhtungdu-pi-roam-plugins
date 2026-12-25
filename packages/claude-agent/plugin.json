@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.claude-agent",
+	"version": "0.1.0",
+	"title": "Claude Agent SDK",
+	"description": "Claude as a model provider through Anthropic's Claude Agent SDK: the Claude Code on this machine answers, with its own sign-in, while Pi carries out the tools. For the owner's own sessions.",
+	"icon": "neurology",
+	"requires": ["pi.providers", "pi.harness"]
+}
