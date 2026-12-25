@@ -27,6 +27,6 @@ export default defineFacet((_host, self) => {
 	toolCard(self, agentTool(TasksKind.name, "start"), startCard);
 	entryRenderer(self, GivenEntry, GivenSaid);
 	entryRenderer(self, NewsEntry, NewsSaid);
-	composerPart(self, { slot: "below", part: tasksPlugin.id("waiting"), component: WaitingHere });
+	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	self.contribute(Translations, messages.translations);
 });

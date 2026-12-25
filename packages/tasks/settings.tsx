@@ -1,7 +1,16 @@
 // How work is done in a project: whether the person is asked, where finished work goes, how many at once, and what holds
 // for every piece.
-import { Button, TextArea } from "@earendil-works/elanor-react";
-import { ErrorLine, RowList, SheetFrame, SwitchRow, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { Button, IconButton, TextArea } from "@earendil-works/elanor-react";
+import {
+	AddIcon,
+	ErrorLine,
+	RowList,
+	SheetFrame,
+	SwitchRow,
+	useAction,
+	useMessages,
+	ValueRow,
+} from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { AT_ONCE_MAX, type Settings } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -38,33 +47,37 @@ export function SettingsSheet({
 						label={t("lands")}
 						onChange={(lands) => set({ lands })}
 					/>
+					<ValueRow
+						control={
+							<span className={styles.stepper}>
+								<IconButton
+									aria-label={`${t("atOnce")} −`}
+									density="compact"
+									disabled={atOnce <= 1 || action.pending}
+									hierarchy="secondary"
+									onClick={() => set({ atOnce: atOnce - 1 })}
+								>
+									<Minus />
+								</IconButton>
+								<span data-tung-at-once="">{atOnce}</span>
+								<IconButton
+									aria-label={`${t("atOnce")} +`}
+									density="compact"
+									disabled={atOnce >= AT_ONCE_MAX || action.pending}
+									hierarchy="secondary"
+									onClick={() => set({ atOnce: atOnce + 1 })}
+								>
+									<AddIcon />
+								</IconButton>
+							</span>
+						}
+						description={t("atOnceHint")}
+						label={t("atOnce")}
+					/>
 				</RowList>
-				<div className={styles.count}>
-					<span className={styles.field}>
-						<span>{t("atOnce")}</span>
-						<span className={styles.where}>{t("atOnceHint")}</span>
-					</span>
-					<Button
-						aria-label={`${t("atOnce")} −`}
-						disabled={atOnce <= 1 || action.pending}
-						hierarchy="secondary"
-						onClick={() => set({ atOnce: atOnce - 1 })}
-					>
-						−
-					</Button>
-					<span data-tung-at-once="">{atOnce}</span>
-					<Button
-						aria-label={`${t("atOnce")} +`}
-						disabled={atOnce >= AT_ONCE_MAX || action.pending}
-						hierarchy="secondary"
-						onClick={() => set({ atOnce: atOnce + 1 })}
-					>
-						+
-					</Button>
-				</div>
 				<div className={styles.field}>
 					<span>{t("rules")}</span>
-					<span className={styles.where}>{t("rulesHint")}</span>
+					<span className={styles.hint}>{t("rulesHint")}</span>
 					<TextArea
 						aria-label={t("rules")}
 						data-tung-work-rules=""
@@ -76,13 +89,25 @@ export function SettingsSheet({
 				</div>
 				<ErrorLine text={action.error} />
 				{rules === settings.rules ? null : (
-					<div>
-						<Button hierarchy="primary" onClick={() => set({ rules })} pending={action.pending}>
-							{t("save")}
-						</Button>
-					</div>
+					<Button
+						className={styles.next}
+						hierarchy="primary"
+						onClick={() => set({ rules })}
+						pending={action.pending}
+					>
+						{t("save")}
+					</Button>
 				)}
 			</div>
 		</SheetFrame>
+	);
+}
+
+/** Pi has a plus and no minus: this one is drawn as wide and as thick as that. */
+function Minus() {
+	return (
+		<svg aria-hidden="true" fill="currentColor" viewBox="0 -960 960 960">
+			<path d="M212-444v-72h536v72H212Z" />
+		</svg>
 	);
 }

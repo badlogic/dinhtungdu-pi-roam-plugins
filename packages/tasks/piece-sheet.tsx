@@ -1,18 +1,22 @@
-// The rest of what can be done about one piece, out of the way of its card.
-import { Text } from "@earendil-works/elanor-react";
+// All that can be done about one piece: the one thing to do next as its button, the rest as rows under it.
+import { Button } from "@earendil-works/elanor-react";
 import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	ActionRow,
+	CheckIcon,
+	DeleteIcon,
 	ErrorLine,
+	OpenInNewIcon,
+	RestartAltIcon,
 	RowList,
 	RowNote,
 	RowSheet,
-	TaskAltIcon,
 	useAction,
 	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import type { Task } from "./contract.ts";
+import { Face, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import type { Run } from "./pieces.tsx";
 import styles from "./work.module.css";
@@ -29,38 +33,63 @@ export function PieceSheet({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
-	const { id: task, state, session, note, brief } = piece;
+	const { id: task, state, session, note, brief, title } = piece;
+	const next = run === undefined ? undefined : nextOf(state, run, task);
+	const told = brief === title ? "" : brief;
 	return (
 		<RowSheet
 			data={{ "data-tung-piece-sheet": String(task) }}
-			Icon={TaskAltIcon}
+			Icon={() => <Face mood={moodOf(state)} session={session} size={16} />}
 			line={t(state)}
 			onClose={onClose}
-			title={piece.title}
+			title={title}
 		>
 			{({ close }) => {
 				const act = async (does: (ctx: Context) => Promise<unknown>) => {
 					if ((await action.run(does)).kind === "done") close();
 				};
 				return (
-					<>
+					<div className={styles.sheet}>
 						{note === "" ? null : <RowNote>{note}</RowNote>}
-						<details className={styles.told}>
-							<summary>{t("told")}</summary>
-							<Text className={styles.brief}>{brief}</Text>
-						</details>
+						{told === "" ? null : session === null ? (
+							// Not begun: what it would be is what the person decides on.
+							<RowNote>
+								<span className={styles.brief}>{told}</span>
+							</RowNote>
+						) : (
+							<RowNote>
+								<details className={styles.told}>
+									<summary>{t("told")}</summary>
+									<p className={styles.brief}>{told}</p>
+								</details>
+							</RowNote>
+						)}
 						<ErrorLine text={action.error} />
+						{next === undefined ? null : (
+							<Button
+								className={styles.next}
+								data-tung-piece-next={next.name}
+								hierarchy={next.name === "stop" ? "secondary" : "primary"}
+								onClick={() => void act(next.does)}
+								pending={action.pending}
+							>
+								{t(next.name)}
+							</Button>
+						)}
 						<RowList>
 							{session === null ? null : (
 								<ActionRow
 									data={{ "data-tung-piece-session": session }}
+									Icon={OpenInNewIcon}
 									label={t("openSession")}
 									onChoose={() => links.open({ kind: "workspace", workspace: session })}
+									plain
 								/>
 							)}
 							{run === undefined || state === "done" || state === "proposed" ? null : (
 								<ActionRow
 									disabled={action.pending}
+									Icon={CheckIcon}
 									label={t("markDone")}
 									onChoose={() => act((ctx) => run.done({ task }, ctx))}
 									plain
@@ -69,6 +98,7 @@ export function PieceSheet({
 							{run === undefined || session === null || state === "working" ? null : (
 								<ActionRow
 									disabled={action.pending}
+									Icon={RestartAltIcon}
 									label={t("again")}
 									onChoose={() => act((ctx) => run.again({ task }, ctx))}
 									plain
@@ -79,14 +109,30 @@ export function PieceSheet({
 									danger
 									data={{ "data-tung-piece-remove": "" }}
 									disabled={action.pending}
+									Icon={DeleteIcon}
 									label={t("remove")}
 									onChoose={() => act((ctx) => run.remove({ task }, ctx))}
 								/>
 							)}
 						</RowList>
-					</>
+					</div>
 				);
 			}}
 		</RowSheet>
 	);
+}
+
+function nextOf(state: Task["state"], run: Run, task: number) {
+	switch (state) {
+		case "proposed":
+			return { name: "start", does: (ctx: Context) => run.start({ task }, ctx) } as const;
+		case "working":
+			return { name: "stop", does: (ctx: Context) => run.stop({ task }, ctx) } as const;
+		case "stopped":
+			return { name: "goOn", does: (ctx: Context) => run.goOn({ task }, ctx) } as const;
+		case "review":
+			return { name: "push", does: (ctx: Context) => run.land({ task }, ctx) } as const;
+		default:
+			return undefined;
+	}
 }

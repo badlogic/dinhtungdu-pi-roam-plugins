@@ -1,81 +1,146 @@
-/* The project's home and its pieces. One column, as wide as a conversation. */
+/* The project's home and its work. Everything by Elanor's tokens, so it looks as the rest of Pi does, with whatever
+ * plugin changes that; the one colour of its own is the amber of what waits on the person. */
+.home,
+.here {
+	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-row-inset: 12px;
+}
+
 .home {
+	flex: 1 0 auto;
+	box-sizing: border-box;
+	padding-block-end: 56px;
+}
+
+/* No room around it but the column's own, as Pi has it for its start screen. */
+:has(> [data-coding-hosted] .home) {
+	padding-block-end: 0;
+	padding-inline: 0;
+}
+
+:root :is([data-coding-hosted], [data-coding-hosted] *):has(> .home) {
+	--hosted-gutter: 0px;
+}
+
+/* Pi's start block: the mark, the question, where it is, and the box. */
+.start {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-	inline-size: 100%;
-	max-inline-size: 46rem;
-	margin-inline: auto;
-	padding: clamp(8px, 7vh, 88px) 0 48px;
-	box-sizing: border-box;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: var(--semantic-dimension-space-padding-medium);
+}
+
+/* Nothing begun: placed as Pi's start screen, its field's middle at 40% of the height (`coding.module.css`). */
+.home:not([data-begun]) {
+	flex: 1;
+	container-type: size;
+	padding-block-end: 0;
+}
+
+@media not ((pointer: coarse) and (not (any-pointer: fine))) {
+	.home:not([data-begun]) .start {
+		margin-block-start: max(
+			var(--semantic-dimension-space-padding-xxx-large),
+			40cqb -
+			(
+				var(--semantic-dimension-space-padding-medium) +
+				52px +
+				3 *
+				var(--semantic-dimension-space-gap-small) +
+				var(--semantic-dimension-space-gap-large) +
+				var(--semantic-dimension-space-padding-small) +
+				5.25rem
+			)
+		);
+	}
+
+	.home[data-begun] .start {
+		margin-block-start: clamp(0px, 7vh, 88px);
+	}
 }
 
 .head {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 6px;
-	margin-block-end: 6px;
+	gap: var(--semantic-dimension-space-gap-small);
 	text-align: center;
 }
 
-.where,
-.when,
-.line {
+.where {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-block-size: 32px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* The last words and the field are one box: the field gives its frame to it. */
+.where > strong {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.where > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+/* The last words and the field are one box: they lie in the field's own frame, over the room it makes for them. */
 .box {
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
-	border-radius: var(--semantic-dimension-radius-large);
-	background: var(--semantic-color-background-fill-secondary);
+	position: relative;
 }
 
-.box:focus-within {
-	border-color: var(--semantic-color-text-secondary);
+.box :has(> .last) {
+	display: contents;
 }
 
-/* Over whatever another plugin gives a field's frame, also with the mouse on it. */
-.box.box.box.box [data-composer-field],
-.box.box.box.box [data-composer-field]:hover {
-	border-color: transparent;
-	background: none;
-	box-shadow: none;
+.box [data-composer-field] {
+	padding-block-start: calc(var(--tung-last, 44px) + 2px);
 }
 
 .last {
-	display: flex;
+	position: absolute;
+	z-index: 1;
+	inset-block-start: 6px;
+	inset-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 10px;
-	inline-size: 100%;
-	padding: 12px 16px 2px;
-	box-sizing: border-box;
+	padding: 11px 14px 5px 15px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
 }
 
-.last > span:first-child {
+.last > span:nth-child(2) {
 	display: -webkit-box;
-	flex: 1;
-	min-inline-size: 0;
 	overflow: hidden;
 	overflow-wrap: anywhere;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 }
 
+.last > svg {
+	inline-size: 18px;
+	block-size: 18px;
+	color: var(--semantic-color-icon-secondary);
+}
+
 .last:hover {
 	color: var(--semantic-color-text-primary);
 }
 
+/* What goes on. */
 .group {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	margin-block-start: 6px;
+	margin-block-start: 20px;
+	/* As wide as the box: its cards' edges on the field's. */
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+}
+
+.group:first-of-type {
+	margin-block-start: 12px;
 }
 
 .groupHead {
@@ -83,93 +148,58 @@
 	align-items: center;
 	justify-content: space-between;
 	min-block-size: 32px;
-	padding-inline: 4px;
+	padding-inline: var(--tung-row-inset);
 }
 
 .heading {
 	margin: 0;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
-	font-weight: 600;
+	font-weight: 500;
 }
 
-.pieces {
+.quiet[class] {
+	color: var(--semantic-color-text-secondary);
+}
+
+.quiet[class]:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.groupHead > .quiet {
+	margin-inline-end: -4px;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
 	margin: 0;
 	padding: 0;
-	overflow: hidden;
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	border-radius: var(--semantic-dimension-radius-large);
 	list-style: none;
 }
 
-.piece {
-	padding: 10px 8px 10px 14px;
-	background: var(--semantic-color-background-surface);
-}
-
-.piece + .piece {
-	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-}
-
-.piece[data-state="needs"] {
-	background: color-mix(in oklab, var(--tung-needs) 9%, var(--semantic-color-background-surface));
-}
-
-.top {
+.row {
+	position: relative;
 	display: grid;
-	grid-template-columns: 10px minmax(0, 1fr) auto;
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 12px;
+	min-block-size: 52px;
+	box-sizing: border-box;
+	padding: 9px var(--tung-row-inset);
+	border-radius: var(--semantic-dimension-radius-medium);
+	transition: background-color 160ms ease;
 }
 
-.home,
-.here {
-	--tung-needs: light-dark(#b26a00, #f0b45b);
-	--tung-works: light-dark(#2f62c9, #8fb0ff);
-	--tung-done: light-dark(#2c7a45, #74c78d);
-}
-
-.dot {
-	inline-size: 8px;
-	block-size: 8px;
-	border-radius: 50%;
-	background: var(--semantic-color-text-secondary);
-	opacity: 0.5;
-}
-
-.piece[data-state="needs"] .dot,
-.piece[data-state="review"] .dot,
-.piece[data-state="proposed"] .dot {
-	background: var(--tung-needs);
-	opacity: 1;
-}
-
-.piece[data-state="working"] .dot {
-	background: var(--tung-works);
-	opacity: 1;
-	animation: works 1.4s ease-in-out infinite;
-}
-
-.piece[data-state="done"] .dot {
-	background: var(--tung-done);
-	opacity: 1;
-}
-
-@keyframes works {
-	50% {
-		opacity: 0.25;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.piece[data-state="working"] .dot {
-		animation: none;
+@media (hover: hover) {
+	.row:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 }
 
 .words {
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	gap: 1px;
 	min-inline-size: 0;
 	padding: 0;
@@ -179,36 +209,145 @@
 	font: inherit;
 	text-align: start;
 	text-decoration: none;
+	outline: 0;
 	cursor: pointer;
 }
 
+/* The whole row is the press; what else can be done stands over it. */
+.words::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+
+.row:has(.words:focus-visible) {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
 .name {
-	overflow-wrap: anywhere;
+	overflow: hidden;
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line:empty,
+.line:has(> .said:only-child:empty) {
+	display: none;
+}
+
+.said {
+	min-inline-size: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.piece[data-state="needs"] .line {
-	color: var(--semantic-color-text-primary);
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+/* Its time at the end, and in its place under a pointer what can be done. */
+.end {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	align-items: center;
+	justify-items: end;
+	pointer-events: none;
 }
 
-.end {
+.end > * {
+	grid-area: 1 / 1;
+}
+
+.when {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.acts {
 	display: flex;
 	align-items: center;
 	gap: 4px;
+	pointer-events: auto;
 }
 
+@media (hover: hover) and (pointer: fine) {
+	.acts {
+		opacity: 0;
+	}
+
+	.row:is(:hover, :focus-within) .acts,
+	.acts:has([data-popup-open]) {
+		opacity: 1;
+	}
+
+	.row:is(:hover, :focus-within) .when:not(:last-child) {
+		visibility: hidden;
+	}
+}
+
+/* A finger has no pointing: the time, and the one way to all that can be done. */
+@media not ((hover: hover) and (pointer: fine)) {
+	.end {
+		display: flex;
+		gap: 2px;
+	}
+
+	.acts > :not(:last-child) {
+		display: none;
+	}
+
+	/* A session of the person's own has no more than its press: its time stands in the others' column. */
+	.when:last-child {
+		margin-inline-end: 26px;
+	}
+}
+
+/* What waits on the person. */
+.asks {
+	border-radius: var(--semantic-dimension-radius-large);
+	background: color-mix(in oklab, var(--tung-needs) 11%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tung-needs) 22%, transparent);
+}
+
+.rows > .asks + *,
+.rows + .rows:has(> .asks) {
+	margin-block-start: 8px;
+}
+
+.asks > .row .line,
+.asks > .row .said {
+	color: var(--tung-needs);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.asks > .row {
+	align-items: start;
+}
+
+.asks > .rows > li > .row {
+	border-radius: var(--semantic-dimension-radius-large);
+}
+
+/* Under the words, past the face. */
 .answers {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	padding: 10px 6px 4px 22px;
+	padding: 2px var(--tung-row-inset) 12px calc(var(--tung-row-inset) + 45px);
 }
 
 .own {
@@ -222,33 +361,82 @@
 	min-inline-size: 0;
 }
 
-.startAll {
-	display: flex;
-	justify-content: flex-end;
-	margin-block-end: 6px;
+/* Without a plugin that gives sessions a face. */
+.mark {
+	display: grid;
+	place-items: center;
+	inline-size: 33px;
+	block-size: 33px;
+	color: var(--semantic-color-icon-secondary);
 }
 
-.settings {
-	align-self: center;
-	margin-block-start: 10px;
+.mark[data-size="16"] {
+	inline-size: 22px;
+	block-size: 22px;
 }
 
+.mark > svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+
+.ring {
+	box-sizing: border-box;
+	inline-size: 8px;
+	block-size: 8px;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+	opacity: 0.6;
+}
+
+/* In the conversation: the same rows, as wide as its message box, their faces on the words' own edge. */
+.here {
+	--tung-row-inset: max(8px, var(--transcript-composer-hang-inset, 0px));
+	margin-block: 4px;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+}
+
+/* The settings, and one piece's sheet. */
 .form,
+.sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-inline-size: 0;
+}
+
 .field {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 6px;
 }
 
-.field {
-	flex: 1;
-	gap: 4px;
+.hint {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
 }
 
-.count {
-	display: flex;
+.stepper {
+	display: inline-flex;
 	align-items: center;
-	gap: 12px;
+	gap: 4px;
+	font-variant-numeric: tabular-nums;
+}
+
+.stepper > span {
+	min-inline-size: 20px;
+	text-align: center;
+}
+
+.next[class] {
+	inline-size: 100%;
+	min-block-size: 40px;
+}
+
+.brief {
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
 }
 
 .told > summary {
@@ -256,27 +444,80 @@
 	cursor: pointer;
 }
 
-.brief {
-	margin: 6px 0 0;
-	overflow-wrap: anywhere;
-	white-space: pre-wrap;
+.told > .brief {
+	margin-block-start: 6px;
 }
 
-.here {
-	margin-block: 4px;
-}
-
+/* What a piece was told, and the news of others. */
 .given {
 	overflow-wrap: anywhere;
 }
 
+.given > .brief {
+	margin-block-start: 4px;
+}
+
 .news {
+	display: grid;
+	gap: 4px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.chip {
-	color: inherit;
+.news > li {
+	display: grid;
+	grid-template-columns: 16px minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+}
+
+.news svg {
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.news > [data-what="needs"] svg {
+	color: light-dark(#a8620a, #f5b95f);
+}
+
+/* Beside the model's name: how many wait on the person. */
+.waiting {
+	--tung-needs: light-dark(#a8620a, #f5b95f);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px;
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--tung-needs);
+	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+.waiting:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.waiting::before {
+	content: "";
+	inline-size: 6px;
+	block-size: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+@media (width < 48rem) {
+	.home {
+		--tung-row-inset: 8px;
+	}
+
+	.row {
+		min-block-size: 60px;
+	}
+
+	.next[class] {
+		min-block-size: 48px;
+	}
 }

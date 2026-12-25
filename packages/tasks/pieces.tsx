@@ -1,28 +1,77 @@
-// Pieces of a project's work as live cards: what each is at, and the one thing to do about it. The project's home and
-// the conversation that split them off draw the same ones.
+// The project's work as rows, each as Home shows a session: its face, its name, what it is at and since when. What waits
+// on the person stands out as a card with the answer on it. The project's home and its conversation draw the same ones.
 import { Button, IconButton, Input } from "@earendil-works/elanor-react";
-import { type EpochMs, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
+import type { EpochMs } from "@earendil-works/pi-roam/v1";
 import {
 	type Action,
 	ErrorLine,
 	type Held,
 	MoreHorizIcon,
+	StopCircleIcon,
 	useAction,
-	useHeld,
 	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Task, TasksKind } from "./contract.ts";
-import { doingOf } from "./doing.ts";
+import { DoingLine } from "./doing-line.tsx";
+import { Face, type Mood, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { PieceSheet } from "./piece-sheet.tsx";
+import type { Other } from "./sessions.ts";
 import styles from "./work.module.css";
 
 /** What Run gives on a project's work. */
 export type Run = NonNullable<Held<typeof TasksKind.contract, readonly []>["can"]["run"]>;
+
+/** One row: `to` is where a press goes, an address or what it does; `acts` show in its time's place under a pointer. */
+function Row({
+	session,
+	mood,
+	done = false,
+	name,
+	line,
+	at,
+	to,
+	acts,
+}: {
+	readonly session: string | null;
+	readonly mood: Mood;
+	readonly done?: boolean;
+	readonly name: string;
+	readonly line: ReactNode;
+	readonly at: number | undefined;
+	readonly to: string | (() => void);
+	readonly acts?: ReactNode;
+}) {
+	const words = (
+		<>
+			<span className={styles.name}>{name}</span>
+			<span className={styles.line} data-tung-piece-line="">
+				{line}
+			</span>
+		</>
+	);
+	return (
+		<div className={styles.row}>
+			<Face done={done} mood={mood} session={session} />
+			{typeof to === "string" ? (
+				<a className={styles.words} href={to}>
+					{words}
+				</a>
+			) : (
+				<button className={styles.words} onClick={to} type="button">
+					{words}
+				</button>
+			)}
+			<span className={styles.end}>
+				{at === undefined ? null : <TimeAgo at={at as EpochMs} className={styles.when} />}
+				{acts === undefined ? null : <span className={styles.acts}>{acts}</span>}
+			</span>
+		</div>
+	);
+}
 
 /** `all`: every piece there is, for the names of those one waits for. */
 export function Pieces({
@@ -35,9 +84,69 @@ export function Pieces({
 	readonly run: Run | undefined;
 }) {
 	return (
-		<ul className={styles.pieces}>
+		<ul className={styles.rows}>
 			{pieces.map((piece) => (
 				<Piece all={all} key={piece.id} piece={piece} run={run} />
+			))}
+		</ul>
+	);
+}
+
+/** What waits for the person's yes: one card, and one press for all of it. */
+export function Proposed({
+	pieces,
+	all,
+	run,
+	start,
+	pending,
+	mark,
+}: {
+	readonly pieces: readonly Task[];
+	readonly all: readonly Task[];
+	readonly run: Run | undefined;
+	readonly start: () => void;
+	readonly pending: boolean;
+	readonly mark: Readonly<Record<`data-${string}`, string>>;
+}) {
+	const { t } = useMessages(messages);
+	return (
+		<div className={styles.asks}>
+			<Pieces all={all} pieces={pieces} run={run} />
+			{run === undefined ? null : (
+				<div className={styles.answers}>
+					<Button {...mark} hierarchy="primary" onClick={start} pending={pending}>
+						{t("startAll", pieces.length)}
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}
+
+/** Sessions the person began on their own. */
+export function Others({ others }: { readonly others: readonly Other[] }) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	if (others.length === 0) return null;
+	return (
+		<ul className={styles.rows}>
+			{others.map(({ session, name, state, failed, at }) => (
+				<li className={state === "needs" ? styles.asks : undefined} data-tung-other={session} key={session}>
+					<Row
+						at={at}
+						line={
+							failed ? (
+								<span className={styles.said}>{t("failed")}</span>
+							) : (
+								<DoingLine session={session} working={state === "working"} />
+							)
+						}
+						mood={failed ? "failed" : state === "working" ? "working" : "wants"}
+						name={name}
+						session={session}
+						to={links.href({ kind: "workspace", workspace: session })}
+					/>
+				</li>
 			))}
 		</ul>
 	);
@@ -58,63 +167,57 @@ function Piece({
 	const [more, setMore] = useState(false);
 	const { id, title, state, session, note, at } = piece;
 	const before = all.filter((one) => piece.after.includes(one.id) && one.state !== "done").map((one) => one.title);
-	const words = (
-		<>
-			<span className={styles.name}>{title}</span>
-			<span className={styles.line} data-tung-piece-line="">
-				{state === "working" ? (
-					session === null ? (
-						t("starting")
-					) : (
-						<DoingLine session={session} />
-					)
-				) : state === "waiting" ? (
-					before.length > 0 ? (
-						t("waitsFor", before.join(", "))
-					) : (
-						t("soon")
-					)
-				) : state === "proposed" ? (
-					piece.brief
-				) : (
-					note
-				)}
-			</span>
-		</>
-	);
+	const line = (() => {
+		switch (state) {
+			case "working":
+				return session === null ? t("starting") : <DoingLine session={session} working />;
+			case "waiting":
+				return before.length > 0 ? t("waitsFor", before.join(", ")) : t("soon");
+			case "proposed":
+				return piece.brief === title ? "" : piece.brief;
+			default:
+				return note;
+		}
+	})();
+	const waits = state === "needs" || state === "review";
 	return (
-		<li className={styles.piece} data-state={state} data-tung-piece={id}>
-			<div className={styles.top}>
-				<span aria-hidden className={styles.dot} />
-				{session === null ? (
-					<button className={styles.words} onClick={() => setMore(true)} type="button">
-						{words}
-					</button>
-				) : (
-					<a className={styles.words} href={links.href({ kind: "workspace", workspace: session })}>
-						{words}
-					</a>
-				)}
-				<span className={styles.end}>
-					{state === "done" || state === "stopped" ? (
-						<span className={styles.when}>
-							<TimeAgo at={at as EpochMs} />
-						</span>
-					) : null}
-					{run === undefined ? null : <Act action={action} piece={piece} run={run} />}
-					<IconButton
-						aria-label={t("options", title)}
-						data-tung-piece-more=""
-						density="compact"
-						hierarchy="tertiary"
-						onClick={() => setMore(true)}
-					>
-						<MoreHorizIcon />
-					</IconButton>
-				</span>
-			</div>
-			{state === "needs" && session !== null && run !== undefined ? (
+		<li className={waits ? styles.asks : undefined} data-state={state} data-tung-piece={id}>
+			<Row
+				acts={
+					<>
+						{run === undefined ? null : <Act action={action} piece={piece} run={run} />}
+						<IconButton
+							aria-label={t("options", title)}
+							data-tung-piece-more=""
+							density="compact"
+							hierarchy="tertiary"
+							onClick={() => setMore(true)}
+						>
+							<MoreHorizIcon />
+						</IconButton>
+					</>
+				}
+				at={state === "proposed" || state === "waiting" ? undefined : at}
+				done={state === "done"}
+				line={typeof line === "string" ? <span className={styles.said}>{line}</span> : line}
+				mood={moodOf(state)}
+				name={title}
+				session={session}
+				to={session === null ? () => setMore(true) : links.href({ kind: "workspace", workspace: session })}
+			/>
+			{run === undefined || session === null ? null : state === "needs" ? (
 				<Answer action={action} piece={piece} run={run} />
+			) : state === "review" ? (
+				<div className={styles.answers}>
+					<Button
+						data-tung-piece-act="push"
+						hierarchy="secondary"
+						onClick={() => void action.run((ctx) => run.land({ task: id }, ctx))}
+						pending={action.pending}
+					>
+						{t("push")}
+					</Button>
+				</div>
 			) : null}
 			<ErrorLine text={action.error} />
 			{more ? <PieceSheet onClose={() => setMore(false)} piece={piece} run={run} /> : null}
@@ -122,27 +225,34 @@ function Piece({
 	);
 }
 
-/** The one press a piece asks for in its state, but for a question's answer. */
+/** The one press a row offers in its state. A phone has it in the piece's sheet. */
 function Act({ piece, run, action }: { readonly piece: Task; readonly run: Run; readonly action: Action }) {
 	const { t } = useMessages(messages);
 	const { id: task, state } = piece;
-	const act = {
-		proposed: ["start", () => action.run((ctx) => run.start({ task }, ctx))],
-		working: ["stop", () => action.run((ctx) => run.stop({ task }, ctx))],
-		stopped: ["goOn", () => action.run((ctx) => run.goOn({ task }, ctx))],
-		review: ["push", () => action.run((ctx) => run.land({ task }, ctx))],
-		waiting: undefined,
-		needs: undefined,
-		done: undefined,
-	}[state] as readonly ["start" | "stop" | "goOn" | "push", () => Promise<unknown>] | undefined;
-	if (act === undefined) return null;
-	const [name, press] = act;
+	if (state === "working")
+		return (
+			<IconButton
+				aria-label={`${t("stop")}: ${piece.title}`}
+				data-tung-piece-act="stop"
+				density="compact"
+				disabled={action.pending}
+				hierarchy="tertiary"
+				onClick={() => void action.run((ctx) => run.stop({ task }, ctx))}
+				title={t("stop")}
+			>
+				<StopCircleIcon />
+			</IconButton>
+		);
+	if (state !== "proposed" && state !== "stopped") return null;
+	const name = state === "proposed" ? "start" : "goOn";
 	return (
 		<Button
 			data-tung-piece-act={name}
 			density="compact"
-			hierarchy={name === "stop" ? "tertiary" : "secondary"}
-			onClick={() => void press()}
+			hierarchy="secondary"
+			onClick={() =>
+				void action.run((ctx) => (name === "start" ? run.start({ task }, ctx) : run.goOn({ task }, ctx)))
+			}
 			pending={action.pending}
 		>
 			{t(name)}
@@ -179,6 +289,7 @@ function Answer({ piece, run, action }: { readonly piece: Task; readonly run: Ru
 				>
 					<Input
 						aria-label={t("answerPlaceholder")}
+						autoFocus={piece.options.length > 0}
 						data-tung-piece-answer=""
 						onChange={(event) => setText(event.currentTarget.value)}
 						placeholder={t("answerPlaceholder")}
@@ -189,22 +300,10 @@ function Answer({ piece, run, action }: { readonly piece: Task; readonly run: Ru
 					</Button>
 				</form>
 			) : (
-				<Button hierarchy="tertiary" onClick={() => setOwn(true)}>
+				<Button className={styles.quiet} hierarchy="tertiary" onClick={() => setOwn(true)}>
 					{t("otherAnswer")}
 				</Button>
 			)}
 		</div>
 	);
-}
-
-const VIEW = ["view"] as const;
-
-/** What a session's agent is at, live. */
-function DoingLine({ session }: { readonly session: WorkspaceId }) {
-	const { t } = useMessages(messages);
-	const hold = useHeld(AgentConversation, { session: sessionOf(session), conversation: ROOT_MAIN }, VIEW);
-	const view = hold.kind === "ready" ? hold.held.data.view : null;
-	const now = useMemo(() => doingOf(view), [view]);
-	if (now === undefined) return t("thinking");
-	return now.kind === "said" ? now.text : now.kind === "script" ? t("script") : t(now.verb, now.what);
 }

@@ -1,11 +1,13 @@
-// A project's home: the message box of its one conversation, with the last thing said there in it, and under it what the
-// conversation has going, what waits on the person first.
+// A project's home: Pi's start screen, but its box is the project's one conversation, with the last thing said there in
+// it. Under it, all that goes on in the project, what waits on the person first.
 import { Button, Heading, IconButton } from "@earendil-works/elanor-react";
 import { sessionOf, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	ChevronRightIcon,
 	ErrorLine,
+	FolderIcon,
 	PiMark,
 	SettingsIcon,
 	useAction,
@@ -17,13 +19,17 @@ import {
 	useThings,
 	type WorkspaceViewProps,
 } from "@earendil-works/pi-roam/v1/web";
-import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
-import { Composer, type ComposerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useMemo, useState } from "react";
+import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
+import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
+import { Composer, type ComposerPart, TranscriptColumn } from "@earendil-works/pi-roam/v1/web/transcript";
+import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
-import { lastSaid } from "./doing.ts";
+import { doingOf, lastSaid } from "./doing.ts";
+import { useDoingWords } from "./doing-line.tsx";
+import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
-import { Pieces, type Run } from "./pieces.tsx";
+import { useOthers } from "./others.ts";
+import { Others, Pieces, Proposed, type Run } from "./pieces.tsx";
 import { SettingsSheet } from "./settings.tsx";
 import styles from "./work.module.css";
 
@@ -36,111 +42,146 @@ const GROUPS: readonly TaskState[] = ["needs", "proposed", "review", "working", 
 const FEW = 5;
 
 export function HomeScreen({ workspace, held }: Pick<WorkspaceViewProps<typeof HOME_READ>, "workspace" | "held">) {
-	const { t } = useMessages(messages);
 	const lists = useThings(workspace, { kind: TasksKind });
 	const list = lists.kind === "ready" ? lists.rows.find((row) => row.from === null) : undefined;
-	return (
-		<div className={styles.home} data-tung-home={workspace}>
-			<div className={styles.head}>
-				<PiMark size={44} />
-				<Heading level={1} size={3}>
-					{t("ask")}
-				</Heading>
-				<span className={styles.where}>{held.data.info.name}</span>
-			</div>
-			<ErrorLine text={lists.kind === "failed" ? lists.error : undefined} />
-			{list === undefined ? null : <Work list={list.thing as TasksId} workspace={workspace} />}
-		</div>
+	if (lists.kind === "failed") return <ErrorLine text={lists.error} />;
+	return list === undefined ? null : (
+		<Work list={list.thing as TasksId} name={held.data.info.name} workspace={workspace} />
 	);
 }
 
-function Work({ workspace, list }: { readonly workspace: WorkspaceId; readonly list: TasksId }) {
+function Work({
+	workspace,
+	name,
+	list,
+}: {
+	readonly workspace: WorkspaceId;
+	readonly name: string;
+	readonly list: TasksId;
+}) {
 	const { t } = useMessages(messages);
 	const hold = useThing(TasksKind, workspace, list, WORK_READ);
+	const data = hold.kind === "ready" ? hold.held.data : undefined;
+	const others = useOthers(workspace, data?.tasks ?? NONE, data?.conversation ?? null);
 	const sheet = useSheet();
 	const run = hold.kind === "ready" ? hold.held.can.run : undefined;
 	const action = useAction(run);
 	const [all, setAll] = useState(false);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	if (hold.kind !== "ready") return null;
-	const { tasks, settings, conversation } = hold.held.data;
-	const groups = GROUPS.map((state) => ({ state, pieces: tasks.filter((task) => task.state === state) }));
-	const shown = ({ state, pieces }: { readonly state: TaskState; readonly pieces: readonly Task[] }) => {
-		const sorted = state === "waiting" || state === "proposed" ? pieces : [...pieces].sort((a, b) => b.at - a.at);
-		return state === "done" && !all ? sorted.slice(0, FEW) : sorted;
-	};
+	if (data === undefined) return null;
+	const { tasks, settings, conversation } = data;
+	const groups = GROUPS.map((state) => {
+		const pieces = tasks.filter((task) => task.state === state);
+		return {
+			state,
+			pieces: state === "waiting" || state === "proposed" ? pieces : pieces.sort((a, b) => b.at - a.at),
+			others: others.filter((other) => other.state === state),
+		};
+	}).filter(({ pieces, others }) => pieces.length + others.length > 0);
+	const begun = conversation !== null || groups.length > 0;
+	const every = (does: "start" | "stop") => void action.run((ctx) => run?.[does]({ task: null }, ctx));
 	return (
-		<>
-			{run === undefined ? null : conversation === null ? (
-				<FirstWords run={run} workspace={workspace} />
-			) : (
-				<Talk key={conversation} session={conversation} />
-			)}
-			<ErrorLine text={action.error} />
-			{groups.map((group) => {
-				const { state, pieces } = group;
-				if (pieces.length === 0) return null;
-				const every =
-					run === undefined || pieces.length < 2
-						? undefined
-						: state === "proposed"
-							? {
-									words: t("startAll", pieces.length),
-									press: () => action.run((ctx) => run.start({ task: null }, ctx)),
-								}
-							: state === "working"
-								? { words: t("stopAll"), press: () => action.run((ctx) => run.stop({ task: null }, ctx)) }
-								: undefined;
-				return (
+		<div
+			className={styles.home}
+			data-begun={begun ? "" : undefined}
+			// Before anything has begun it is the project's start screen, and looks as whoever draws those has them.
+			data-coding-project={begun ? undefined : workspace}
+			data-tung-home={workspace}
+		>
+			<TranscriptColumn>
+				<div className={styles.start} data-coding-start-composer={workspace}>
+					<div className={styles.head}>
+						<PiMark size={52} />
+						<Heading level={2}>{t("ask")}</Heading>
+						<span className={styles.where}>
+							{t("workOn")}
+							<FolderIcon />
+							<strong>{name}</strong>
+							{run === undefined ? null : (
+								<IconButton
+									aria-label={t("settings")}
+									data-tung-home-settings=""
+									density="compact"
+									hierarchy="tertiary"
+									onClick={() => sheet.open("work-settings")}
+									title={t("settings")}
+								>
+									<SettingsIcon />
+								</IconButton>
+							)}
+						</span>
+					</div>
+					{run === undefined ? null : conversation === null ? (
+						<FirstWords run={run} workspace={workspace} />
+					) : (
+						<Talk key={conversation} session={conversation} />
+					)}
+				</div>
+				<ErrorLine text={action.error} />
+				{groups.map(({ state, pieces, others }) => (
 					<section className={styles.group} data-tung-group={state} key={state}>
 						<div className={styles.groupHead}>
 							<h2 className={styles.heading}>{t(state)}</h2>
-							{every === undefined ? null : (
+							{state !== "working" || run === undefined || pieces.length < 2 ? null : (
 								<Button
+									className={styles.quiet}
 									data-tung-group-act={state}
 									density="compact"
-									hierarchy={state === "proposed" ? "primary" : "tertiary"}
-									onClick={() => void every.press()}
+									hierarchy="tertiary"
+									onClick={() => every("stop")}
 									pending={action.pending}
 								>
-									{every.words}
+									{t("stopAll")}
 								</Button>
 							)}
 						</div>
-						<Pieces all={tasks} pieces={shown(group)} run={run} />
+						{state === "proposed" ? (
+							<Proposed
+								all={tasks}
+								mark={{ "data-tung-group-act": state }}
+								pending={action.pending}
+								pieces={pieces}
+								run={run}
+								start={() => every("start")}
+							/>
+						) : (
+							<Pieces all={tasks} pieces={state === "done" && !all ? pieces.slice(0, FEW) : pieces} run={run} />
+						)}
+						<Others others={others} />
 						{state === "done" && !all && pieces.length > FEW ? (
-							<Button hierarchy="tertiary" onClick={() => setAll(true)}>
+							<Button className={styles.quiet} hierarchy="tertiary" onClick={() => setAll(true)}>
 								{t("more")}
 							</Button>
 						) : null}
 					</section>
-				);
-			})}
-			{run === undefined ? null : (
-				<IconButton
-					aria-label={t("settings")}
-					className={styles.settings}
-					data-tung-home-settings=""
-					hierarchy="tertiary"
-					onClick={() => sheet.open("work-settings")}
-				>
-					<SettingsIcon />
-				</IconButton>
-			)}
+				))}
+			</TranscriptColumn>
 			{run !== undefined && sheet.isOpen("work-settings") ? (
 				<SettingsSheet onClose={() => sheet.close()} run={run} settings={settings} />
 			) : null}
-		</>
+		</div>
 	);
 }
+
+const NONE: readonly Task[] = [];
 
 /** The box before anything was said: the first words make the conversation. */
 function FirstWords({ workspace, run }: { readonly workspace: WorkspaceId; readonly run: Run }) {
 	const links = useLinks();
 	const where = useMemo(() => ({ workspace }), [workspace]);
+	const nearest = useNearestDefaults(workspace);
+	const offered = useSessionModels(workspace, "new");
+	const model = nearest.kind === "ready" ? nearest.defaults?.model : undefined;
 	return (
 		<Composer
 			draft={`tung.tasks/${workspace}`}
+			footer={
+				<ModelPicker
+					models={offered.kind === "ready" ? offered.rows : undefined}
+					value={model ?? null}
+					variant="ghost"
+				/>
+			}
 			send={async (_parts, _how, context, handOver) => {
 				const session = await run.talk({}, context);
 				handOver?.(sessionOf(session));
@@ -169,9 +210,14 @@ const VIEW = ["view"] as const;
 function Box({ session, conversation }: { readonly session: WorkspaceId; readonly conversation: ConversationKey }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
+	const words = useDoingWords();
+	const box = useRef<HTMLDivElement>(null);
 	const feed = useHeld(AgentConversation, { session: sessionOf(session), conversation }, VIEW);
 	const view = feed.kind === "ready" ? feed.held.data.view : null;
-	const said = useMemo(() => lastSaid(view), [view]);
+	const now = useMemo(() => doingOf(view), [view]);
+	const last = useMemo(() => lastSaid(view), [view]);
+	const working = feed.kind === "ready" && now?.kind !== "said";
+	const said = working ? words(now) : now?.kind === "said" ? now.text : last;
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	const where = useMemo(
 		() => ({ workspace: session, session: sessionOf(session), conversation }),
@@ -180,17 +226,20 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const href = links.href({ kind: "workspace", workspace: session });
 	const header = useMemo(
 		() => (
-			<a aria-label={t("openConversation")} className={styles.last} data-tung-conversation="" href={href}>
-				<span>{said === "" ? t("thinking") : said}</span>
-				<span aria-hidden>›</span>
-			</a>
+			<Last box={box} href={href} label={t("openConversation")}>
+				<Face mood={working ? "working" : "asleep"} session={session} size={16} />
+				<span>{said}</span>
+				<ChevronRightIcon />
+			</Last>
 		),
-		[said, href, t],
+		[said, href, t, working, session],
 	);
+	const footer = useMemo(() => <Model conversation={conversation} session={session} />, [conversation, session]);
 	return (
-		<div className={styles.box}>
+		<div className={styles.box} ref={box}>
 			<Composer
 				draft={`${session}/${conversation}`}
+				footer={footer}
 				header={header}
 				send={async (parts, { whenBusy }, context) => {
 					if (send === undefined) throw new Error(t("thinking"));
@@ -201,5 +250,59 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 				where={where}
 			/>
 		</div>
+	);
+}
+
+/** The last words, in the field's own frame: the field makes them as much room as they are high. */
+function Last({
+	box,
+	href,
+	label,
+	children,
+}: {
+	readonly box: RefObject<HTMLElement | null>;
+	readonly href: string;
+	readonly label: string;
+	readonly children: ReactNode;
+}) {
+	const link = useRef<HTMLAnchorElement>(null);
+	useLayoutEffect(() => {
+		const [on, at] = [box.current, link.current];
+		if (on === null || at === null) return;
+		const fit = () => on.style.setProperty("--tung-last", `${at.offsetHeight}px`);
+		fit();
+		const resized = new ResizeObserver(fit);
+		resized.observe(at);
+		return () => resized.disconnect();
+	}, [box]);
+	return (
+		<a aria-label={label} className={styles.last} data-tung-conversation="" href={href} ref={link}>
+			{children}
+		</a>
+	);
+}
+
+const NO_READ = [] as const;
+const CHOICE = ["model"] as const;
+
+/** The conversation's model, as its own box shows it. */
+function Model({ session, conversation }: { readonly session: WorkspaceId; readonly conversation: ConversationKey }) {
+	const id = sessionOf(session);
+	const agent = useSessionAgent(id, NO_READ);
+	const configure = agent.kind === "ready" ? agent.held.can.configure : undefined;
+	const choice = useHeld(ConversationChoice, { session: id, conversation }, CHOICE);
+	const offered = useSessionModels(id, "own");
+	const action = useAction(configure);
+	return (
+		<ModelPicker
+			models={choice.kind === "ready" && offered.kind === "ready" ? offered.rows : undefined}
+			onChange={
+				configure === undefined
+					? undefined
+					: (model) => void action.run((ctx) => configure.setModel({ conversation, model }, ctx))
+			}
+			value={(choice.kind === "ready" ? choice.held.data.model : null) ?? null}
+			variant="ghost"
+		/>
 	);
 }

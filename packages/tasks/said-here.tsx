@@ -1,8 +1,9 @@
 // The project's work inside a conversation: the pieces a start split off as live cards, what a piece was told and the
 // news of the others in few words, and the way back to what waits on the person.
-import { Button, Chip } from "@earendil-works/elanor-react";
 import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
+	ChatBubbleIcon,
+	CheckIcon,
 	ErrorLine,
 	useAction,
 	useLinks,
@@ -21,7 +22,7 @@ import type {
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type Given, type News, type TasksId, TasksKind } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { Pieces } from "./pieces.tsx";
+import { Pieces, Proposed } from "./pieces.tsx";
 import styles from "./work.module.css";
 
 const TASKS = ["tasks"] as const;
@@ -56,7 +57,6 @@ function StartedPieces({
 	readonly ids: readonly number[];
 }) {
 	// The project's work comes down to its sessions.
-	const { t } = useMessages(messages);
 	const hold = useThing(TasksKind, call.session, list, TASKS);
 	const action = useAction(hold.kind === "ready" ? hold.held.can.run : undefined);
 	if (hold.kind !== "ready") return null;
@@ -68,23 +68,21 @@ function StartedPieces({
 		action.run(async (ctx) => {
 			for (const { id } of proposed) await run?.start({ task: id }, ctx);
 		});
+	const others = pieces.filter(({ state }) => state !== "proposed");
 	return (
 		<div className={styles.here} data-tung-started="">
-			{run === undefined || proposed.length < 2 ? null : (
-				<div className={styles.startAll}>
-					<Button
-						data-tung-start-all=""
-						density="compact"
-						hierarchy="primary"
-						onClick={() => void startAll()}
-						pending={action.pending}
-					>
-						{t("startAll", proposed.length)}
-					</Button>
-				</div>
+			{proposed.length === 0 ? null : (
+				<Proposed
+					all={tasks}
+					mark={{ "data-tung-start-all": "" }}
+					pending={action.pending}
+					pieces={proposed}
+					run={run}
+					start={() => void startAll()}
+				/>
 			)}
+			{others.length === 0 ? null : <Pieces all={tasks} pieces={others} run={run} />}
 			<ErrorLine text={action.error} />
-			<Pieces all={tasks} pieces={pieces} run={run} />
 		</div>
 	);
 }
@@ -105,13 +103,16 @@ export function NewsSaid({ entry }: EntryRendererProps<News>) {
 	return (
 		<ul className={styles.news} data-tung-news="">
 			{entry.data.lines.map(({ title, what }) => (
-				<li key={title}>{t(what === "needs" ? "newsNeeds" : "newsDone", title)}</li>
+				<li data-what={what} key={title}>
+					{what === "needs" ? <ChatBubbleIcon /> : <CheckIcon />}
+					{t(what === "needs" ? "newsNeeds" : "newsDone", title)}
+				</li>
 			))}
 		</ul>
 	);
 }
 
-/** Under the box of the project's conversation: how many of its pieces wait on the person, and the way to them. */
+/** In the row under the box of the project's conversation: how many of its pieces wait on the person, and the way to them. */
 export function WaitingHere({ where }: ComposerButtonProps) {
 	return where.session === undefined ? null : <WaitingOf session={sessionOf(where.workspace)} />;
 }
@@ -140,15 +141,18 @@ function Waiting({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const hold = useThing(TasksKind, session, list, WORK);
-	if (hold.kind !== "ready" || hold.held.data.conversation !== session) return null;
-	const count = hold.held.data.tasks.filter(({ state }) => state === "needs" || state === "proposed").length;
+	if (hold.kind !== "ready") return null;
+	const { tasks, conversation } = hold.held.data;
+	if (conversation !== session) return null;
+	const count = tasks.filter(({ state }) => state === "needs" || state === "proposed").length;
 	if (count === 0) return null;
 	return (
-		<Chip.Root
-			className={styles.chip}
+		<a
+			className={styles.waiting}
 			data-tung-waiting={count}
-			render={<a href={links.href({ kind: "workspace", workspace: project })}>{t("waitingOnYou", count)}</a>}
-			variant="soft"
-		/>
+			href={links.href({ kind: "workspace", workspace: project })}
+		>
+			{t("waitingOnYou", count)}
+		</a>
 	);
 }

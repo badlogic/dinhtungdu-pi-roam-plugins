@@ -12,6 +12,7 @@ import { promisify } from "node:util";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	BROWSER_SKIP,
 	callAnswer,
@@ -99,7 +100,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.screenshot(join(process.env.TASKS_SHOTS, `${name}.png`));
 	};
 	try {
-		const project = await server.host.root(async (ctx) => {
+		const { project, own } = await server.host.root(async (ctx) => {
 			const things = await ctx.get(Things, {});
 			const pi = await things.pi({}, ctx);
 			const provider = await testModelProvider(server, { workspace: pi, by: page.as, script: DOES }, context);
@@ -114,7 +115,28 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 				},
 				ctx,
 			);
-			return workspace;
+			// One the person begins on their own, beside the conversation.
+			const slow = [
+				callAnswer("bash", { command: "npm test -- --watch=false; sleep 20" }),
+				"Dark mode is in. Which blue?",
+			];
+			const other = await testModelProvider(
+				server,
+				{ workspace: pi, by: page.as, name: "Slow", script: slow },
+				context,
+			);
+			const { workspace: own } = await makeWorkspace(
+				things,
+				SessionWorkspace,
+				{
+					workspace,
+					name: "Dark mode",
+					input: { model: { provider: other, model: ids.model("faux-1"), thinking: "off" } },
+					by: { kind: "person", person: page.as.person },
+				},
+				ctx,
+			);
+			return { project: workspace, own };
 		}, context);
 
 		// From Coding's sidebar, as a person gets there.
@@ -136,16 +158,35 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		);
 		await browser.wait(there('[data-tung-waiting="3"]'));
 		await shot("conversation-desktop");
+		await page.open(`/at/w/${own}?app=${CodingApp}`);
+		await browser.wait(there("[data-coding-session] [data-message]"));
+		await browser.type("[data-coding-session] [data-message]", "Try dark mode");
+		await browser.click("[data-coding-session] [data-composer-send]");
+		await browser.wait(says("npm test"));
+		await page.open(`/at/w/${session}?app=${CodingApp}`);
+		await browser.wait(there('[data-tung-waiting="3"]'));
 		await browser.click("[data-tung-waiting]");
 		await browser.wait(pieces("proposed", 3));
 		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("Three pieces")`);
 		await shot("home-proposed-desktop");
 		await browser.click('[data-tung-group-act="proposed"]');
 		await browser.wait(pieces("needs", 1));
+		await browser.wait(there(`${group("working")} [data-tung-other="${own}"]`));
 		await shot("home-needs-desktop");
+		await browser.click("[data-tung-home-settings]");
+		await browser.wait(there("[data-tung-work-settings]"));
+		await shot("settings-desktop");
+		await browser.escape();
+		await browser.wait(`!${there("[data-tung-work-settings]")}`);
 		await browser.size(PHONE);
 		await browser.wait(there('[data-tung-piece-option="Euro"]'));
 		await shot("home-needs-phone");
+		// All that can be done about a piece is behind its one button; the project's settings beside its name.
+		await browser.click("[data-tung-piece-more]");
+		await browser.wait(there("[data-tung-piece-sheet] [data-tung-piece-session]"));
+		await shot("piece-sheet-phone");
+		await browser.escape();
+		await browser.wait(`!${there("[data-tung-piece-sheet]")}`);
 		await browser.click('[data-tung-piece-option="Euro"]');
 		await browser.wait(pieces("done", 3));
 		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("all on main")`);
