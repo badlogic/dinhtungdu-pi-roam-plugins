@@ -60,7 +60,7 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info, Checks,
       Tour, New…; two side by side, one above the other, resized, closed
 - [ ] **Document and board:** read, edit, comment; the board's tools and colours; alone and in a tab
-- [ ] **Inbox:** empty, and with something. A request for access is not in the rig
+- [ ] **Inbox:** empty, waiting (three in the rig: two for access, one question), one opened, and History once one is answered
 - [ ] **Settings** of Global, a project and a session: every row's page, its "…", People, Groups, Invite links, Add access, New here,
       the switch to Private and its question
 - [ ] **Plugins:** the list, each kind of plugin's page, Add plugin, the last apply, one that failed

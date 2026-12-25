@@ -1,0 +1,197 @@
+// What the pages share, measured: each app's name at one height and one edge, and the Inbox a list like the others, its
+// words under the name and its times in one column. And the words on a red button, in light and dark. PAGES_SHOTS keeps
+// pictures. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN.
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	BROWSER_SKIP,
+	callAnswer,
+	DESKTOP,
+	ids,
+	type OpenedPage,
+	PHONE,
+	testModelProvider,
+	type Viewport,
+} from "@earendil-works/pi-roam/v1/testing";
+import { open, sized, TUTOR } from "./pi.ts";
+import { together } from "./together.ts";
+
+const { it, run } = together("What Studio's pages share", 2);
+const SHOTS = process.env.PAGES_SHOTS;
+const INBOX = `/-/~inbox?app=${CodingApp}`;
+const ROW = "[data-coding-inbox-row]";
+
+const PAGES = [
+	["Inbox", INBOX],
+	["Automations", "/?app=tung.automations.app"],
+	["Tutor", `/?app=${TUTOR}`],
+	["Plugins", "/?app=pi.chrome.plugins"],
+] as const;
+
+/** Where the words of an element are drawn, not its box. */
+const WORDS = `(element) => {
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	const { left, right, top, bottom } = range.getBoundingClientRect();
+	return { left, right, middle: (top + bottom) / 2 };
+}`;
+
+/** A Pi whose agent has two questions open, one of them with a long name of its own. */
+async function asked(viewport: Viewport) {
+	const automations = fileURLToPath(new URL("../../automations/", import.meta.url));
+	const { page, say } = await open(viewport, [automations]);
+	const { browser, server } = page;
+	const session = await server.host.root(async (ctx) => {
+		const things = await ctx.get(Things, {});
+		const pi = await things.pi({}, ctx);
+		const ask = (question: string) =>
+			`await tools.pi__things__workspace__ask(${JSON.stringify({ question, choices: ["Yes", "No"] })});`;
+		const code = [ask("May I go on?"), ask("Which region should the new cluster start in?")].join(" ");
+		const script = [callAnswer("codemode", { code }), "I asked."];
+		const provider = await testModelProvider(server, { workspace: pi, by: page.as, name: "Asker", script }, context);
+		const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+		const by = { kind: "person", person: page.as.person } as const;
+		const made = { workspace: pi, name: "Plan the second cluster", input: { model }, by };
+		return (await makeWorkspace(things, SessionWorkspace, made, ctx)).workspace;
+	}, context);
+	await page.open(`/at/w/${session}?app=${CodingApp}`);
+	await say("Ask me");
+	await browser.wait(`document.querySelector("[data-transcript]")?.textContent.includes("I asked.")`);
+	return page;
+}
+
+/** The Inbox's own edges, once it has as many rows. */
+async function edges(page: OpenedPage, rows: number) {
+	await page.browser.wait(`document.querySelectorAll('${ROW}').length === ${rows}`);
+	return page.browser.evaluate<{
+		title: number;
+		tab: number | null;
+		icons: number[];
+		ends: number[];
+		box: string[];
+		wide: boolean;
+	}>(`(() => {
+		const words = ${WORDS};
+		const list = document.querySelector("[data-coding-inbox-list] > ul");
+		return {
+			title: words(document.querySelector("[data-coding-inbox] h2")).left,
+			tab: document.querySelector('[data-coding-inbox] [role="tab"]') === null ? null
+				: words(document.querySelector('[data-coding-inbox] [role="tab"]')).left,
+			icons: [...list.querySelectorAll("[data-coding-inbox-icon] svg")].map((each) => each.getBoundingClientRect().left),
+			ends: [...list.querySelectorAll("time")].map((each) => words(each).right),
+			box: [getComputedStyle(list).backgroundColor, getComputedStyle(list).borderTopWidth],
+			wide: [...document.querySelectorAll("*")].some((each) =>
+				/auto|scroll/.test(getComputedStyle(each).overflowX) && each.contains(list) && each.scrollWidth > each.clientWidth),
+		};
+	})()`);
+}
+
+async function shoot(page: OpenedPage, name: string) {
+	if (SHOTS === undefined) return;
+	for (const scheme of ["dark", "light"] as const) {
+		await page.browser.colorScheme(scheme);
+		await new Promise((done) => setTimeout(done, 400));
+		await page.browser.screenshot(`${SHOTS}/${name}-${scheme}.png`);
+	}
+}
+
+for (const viewport of [PHONE, DESKTOP])
+	it(
+		`names every page alike and lists the Inbox as other lists, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const page = await asked(viewport);
+			const { browser } = page;
+			try {
+				const titles = [];
+				for (const [name, address] of PAGES) {
+					await page.open(address);
+					const title = `[...document.querySelectorAll("main :is(h1, h2)")].find((each) => each.textContent === "${name}")`;
+					await browser.wait(
+						`${title} !== undefined && document.getAnimations().every((each) => each.playState !== "running" || each.effect.getTiming().iterations === Infinity)`,
+					);
+					titles.push(
+						await browser.evaluate(`(() => {
+						const title = ${title};
+						const { left, middle } = (${WORDS})(title);
+						const { fontSize, fontWeight } = getComputedStyle(title);
+						return { left, middle: Math.round(middle), fontSize, fontWeight };
+					})()`),
+					);
+					await shoot(page, `${name}-${sized(viewport).slice(2)}`);
+				}
+				for (const [at, title] of titles.entries()) assert.deepEqual(title, titles[0], PAGES[at]?.[0]);
+
+				await page.open(INBOX);
+				const waiting = await edges(page, 2);
+				assert.deepEqual(waiting.box, ["rgba(0, 0, 0, 0)", "0px"], "no box");
+				for (const icon of waiting.icons)
+					assert.ok(Math.abs(icon - waiting.title) <= 2, `${icon} at ${waiting.title}`);
+				assert.equal(new Set(waiting.ends).size, 1, "the times end in one column");
+				assert.equal(waiting.wide, false, "nothing to scroll sideways");
+
+				// One answered: the lists have names now, which stand under the title.
+				await browser.click(ROW);
+				const decline = `[...document.querySelectorAll('[data-coding-inbox-detail] button')].find((each) => each.textContent === "Decline")`;
+				await browser.wait(`${decline} !== undefined`);
+				await browser.evaluate(`${decline}.click()`);
+				await browser.wait(`document.querySelectorAll('[data-coding-inbox] [role="tab"]').length === 2`);
+				await page.open(INBOX);
+				const one = await edges(page, 1);
+				assert.equal(one.tab, one.title);
+				await browser.click('[data-coding-inbox] [role="tab"]:nth-of-type(2)');
+				await browser.wait(`document.querySelector('${ROW}')?.textContent.includes("You declined")`);
+				const past = await edges(page, 1);
+				assert.deepEqual([past.icons, past.box, past.wide], [one.icons, one.box, false]);
+				await shoot(page, `History-${sized(viewport).slice(2)}`);
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
+			}
+		},
+	);
+
+it("writes on a red button what can be read, in light and dark", { skip: BROWSER_SKIP }, async () => {
+	const { page } = await open(PHONE);
+	const { browser } = page;
+	try {
+		await page.open("/?app=pi.chrome.plugins");
+		await browser.wait(
+			`document.querySelector('[class*="button-module_root"][data-hierarchy="secondary"]') !== null`,
+		);
+		for (const scheme of ["light", "dark"] as const) {
+			await browser.colorScheme(scheme);
+			const contrast = await browser.evaluate<number>(`(async () => {
+				const button = document.querySelector('[class*="button-module_root"][data-hierarchy="secondary"]').cloneNode(true);
+				button.dataset.hierarchy = "primary";
+				button.dataset.semantic = "negative";
+				button.style.transition = "none";
+				document.body.append(button);
+				await new Promise(requestAnimationFrame);
+				const paint = document.createElement("canvas").getContext("2d");
+				const light = (colour) => {
+					paint.fillStyle = colour;
+					paint.fillRect(0, 0, 1, 1);
+					const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((each) => {
+						const part = each / 255;
+						return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+					});
+					return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				};
+				const fill = getComputedStyle(button).getPropertyValue("--semantic-color-background-fill-primary-negative");
+				const [low, high] = [light(getComputedStyle(button).color), light(fill)].sort((a, b) => a - b);
+				button.remove();
+				return (high + 0.05) / (low + 0.05);
+			})()`);
+			assert.ok(contrast >= 4.5, `${contrast.toFixed(2)} to 1 in ${scheme}`);
+		}
+	} finally {
+		await page.close(context);
+	}
+});
+
+run();

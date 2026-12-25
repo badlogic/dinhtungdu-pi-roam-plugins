@@ -11,6 +11,7 @@
 - In a session a run is one quiet line, its automation's name and the time, and "late" where it was. A press unfolds the prompt. Runs already there show the same way, and with Studio they take no room but at a high Detail level of Pi's. It stays unfolded while the page is open.
 - The list is one quiet row each: its name, when it runs next and how the last run went. A press opens the run's session, "…" has the rest.
 - The form asks what, when and where, and says it back over its button: "Weekdays at 09:00, first tomorrow". The name comes from the first words (Change gives another), and the most runs a day shows only for Hourly.
+- The page's column is as wide as every other app's.
 - Times of runs are told on your own clock, also where an automation keeps another time zone's.
 - With `tung.replies`, a pill over the message box has the agent look again in an hour, with Undo.
 

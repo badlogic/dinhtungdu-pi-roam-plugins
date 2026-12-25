@@ -127,6 +127,22 @@ const maker = await scripted("Maker", [
 	}),
 	"Done.",
 ]);
+// Two that ask a person: for Admin at their project, and a question with answers to press.
+const asks = async (name: string, why: string) =>
+	scripted(name, [
+		callAnswer("codemode", {
+			code: `const all = await tools.pi__things__workspace__workspaces({}); const at = all.find((each) => each.name === "storefront"); return await tools.pi__things__workspace__ask_elevation({ workspace: at.workspace, why: ${JSON.stringify(why)} });`,
+		}),
+		"I asked for it, and go on once you have answered.",
+	]);
+const asksFirst = await asks("Asks first", "To clean up the finished pieces of this project.");
+const asksNext = await asks("Asks next", "To put the webhook's address into the project's settings.");
+const wonders = await scripted("Wonders", [
+	callAnswer("codemode", {
+		code: `return await tools.pi__things__workspace__ask({ question: "Which region should the new cluster start in, so that most customers are close to it?", choices: ["Frankfurt", "Stockholm"], why: "Frankfurt is cheaper, Stockholm has room." });`,
+	}),
+	"I asked.",
+]);
 const made = await server.host.root(async (ctx) => {
 	const things = await ctx.get(Things, {});
 	const by = { kind: "person", person: page.as.person } as const;
@@ -162,6 +178,11 @@ const made = await server.host.root(async (ctx) => {
 		"https://x.com/lh________hl/status/2135557977239089447 sounds like a good plugin",
 		suggests,
 	);
+	const [cleanup, webhook, region2] = [
+		await session(storefront, "Clean up finished pieces", asksFirst),
+		await session(storefront, "Set up the payment webhook", asksNext),
+		await session(infra, "Plan the second cluster", wonders),
+	];
 	const chat = await session(storefront, "Cart drawer flickers in Safari");
 	await makeThing(things, BoardKind, { workspace: storefront, name: "Checkout flow", input: {}, by }, ctx);
 	const { thing: notes } = await makeThing(
@@ -170,7 +191,24 @@ const made = await server.host.root(async (ctx) => {
 		{ workspace: storefront, name: "Launch notes", input: { markdown: `# Launch notes\n\n${ANSWER}` }, by },
 		ctx,
 	);
-	return { loose2, old, link, lesson, infra, docs, storefront, loose, region, checkout, chat, notes, pi };
+	return {
+		cleanup,
+		webhook,
+		region2,
+		loose2,
+		old,
+		link,
+		lesson,
+		infra,
+		docs,
+		storefront,
+		loose,
+		region,
+		checkout,
+		chat,
+		notes,
+		pi,
+	};
 }, context);
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const orders: Record<string, (arg: string) => Promise<unknown>> = {

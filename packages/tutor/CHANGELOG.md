@@ -9,3 +9,4 @@
 - No replies are suggested in a lesson or to the note's keeper, and no model is asked for any.
 - The tutor is told once how to teach, not twice, and your phone hears nothing of the note's keeper being done.
 - The tutor teaches by experiments you predict, for a project of yours, and the note keeps your own words.
+- The app's name stands where every app's does, and its topics in the column of the other pages.

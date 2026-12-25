@@ -146,6 +146,14 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **Code (ours):** a long line goes on under itself, a little further in, never sideways. On a phone it runs from edge to
   edge without a box, and the file's name stays over its lines.
 - **One of several (ours):** "3 of 5" and a thin line in as many parts, the one shown in ink; the next is the one main button.
+- **A page's name (ours):** an app's own page is called by its name alone: 22 on a phone and 20 on a desktop, 600, no picture and no line
+  under it. Its middle is 38 under the pane's edge on a phone, 54 on a desktop, its words 16 from the pane and at the edge of what is
+  listed under it; how it stands or its one button is at the same line's end. The words' column is 40rem wide. A place or a thing in
+  Settings keeps its picture, which says what kind it is (`studio/test/pages.test.ts`).
+- **Edges (ours):** in a list without a box the rows' words begin under the name, and light up 12 past them. A box begins where the name
+  does, its rows' words and the headings over it 12 further in.
+- **What is over (ours):** how it ended is words in the row's quiet line, never a pill. A count beside a list's name is quiet, only the bar's calls.
+- **The other answer (ours)**, "Decline" or "Cancel" beside the one button, is ink of its height and type. Blue would be a link.
 - **Header:** what is shown, by name, at the top left; settings of it a small gear beside the name. No second title below.
 
 ## Words on screen

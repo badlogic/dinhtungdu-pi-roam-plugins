@@ -16,6 +16,7 @@ import { SessionFace } from "./session-face.ts";
 import "./ground.module.css";
 import { GlobalsStandAlone } from "./globals.ts";
 import { HomeView } from "./home.tsx";
+import "./inbox.module.css";
 import { KeyboardMark } from "./keyboard.ts";
 import { messages } from "./messages.ts";
 import "./parts.module.css";

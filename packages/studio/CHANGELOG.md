@@ -38,3 +38,6 @@
 - What Pi says too is said in Pi's words, in the person's language.
 - The field goes along with a message sent by whichever key a person gave Send, and stays where Enter is a new line.
 - Holding Send, and what waits over the message field, are a plugin of their own now: Queue (`tung.queue`).
+- The Inbox is a list like the others: no box, who asks and what about in two lines, the times in one column, and how one ended in words.
+- Every app's page has its name at one place and size, and what stands beside a solid button is no longer blue.
+- The words on a red button can be read in the dark.

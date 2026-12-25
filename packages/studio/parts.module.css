@@ -224,7 +224,11 @@
 	--row-start: calc(12px + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-medium));
 }
 
-/* A button in a row is a small raised key on it. */
+/* A button in a row is a small raised key on it, its edge drawn whole. */
+:root [class*="_rows_row"] [class*="_rows_end"]:has(> [class*="button-module_root"]) {
+	overflow: visible;
+}
+
 :root [class*="_rows_row"] [class*="button-module_root"][data-hierarchy="secondary"]:not([data-icon-button]) {
 	--button-fill: var(--studio-raised);
 	--button-fill-hover: light-dark(#eaeae7, #2c2c31);
@@ -356,6 +360,62 @@
 :root [class*="empty-state-module_description"] {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+}
+
+/* One of a few lists: the one shown in ink over an ink line, the others quiet. */
+:root [class*="tabs-module_tab__"] {
+	color: var(--semantic-color-text-secondary);
+}
+
+:root [class*="tabs-module_tab__"]:is([data-active], :hover) {
+	color: var(--studio-ink);
+}
+
+:root [class*="tabs-module_indicator__"] {
+	background: var(--studio-ink);
+}
+
+/*
+ * A page of its own is called as every app calls its own: its name in a title's type at the list's edge, without the
+ * picture that brought the person here. What is one of several, a place or a thing, keeps the picture that says which
+ * kind it is, on the edge of the lists under it.
+ */
+:root [data-things-head]:not([data-settings-drawer-head]) {
+	padding-inline: 0;
+}
+
+:root :is([data-coding-inbox] [data-things-head], [class*="_plugins_page_page"] > [class*="_plugins_page_head"]) {
+	box-sizing: border-box;
+	align-items: center;
+	min-block-size: 44px;
+	padding: 0;
+
+	& > :is([class*="_thing_settings_kindIcon"], [class*="_plugins_page_icon"]),
+	& [class*="_thing_settings_line"] {
+		display: none;
+	}
+
+	& :is(h1, h2) {
+		font: var(--semantic-typography-heading-app-2);
+		letter-spacing: -0.018em;
+	}
+
+	/* How it stands, at the end of the same line. */
+	& > [class*="_plugins_page_headText"] {
+		flex-flow: row wrap;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+}
+
+:root [class*="_plugins_page_app"]:has(> [class*="_plugins_page_page"]) {
+	padding: 16px;
+}
+
+@media (width >= 48rem) {
+	:root :is([data-coding-inbox] [data-things-head], [class*="_plugins_page_page"] > [class*="_plugins_page_head"]) {
+		margin-block: 16px 8px;
+	}
 }
 
 /* What a person may press as it stands, a suggestion or a filter: a control's height and corners. */

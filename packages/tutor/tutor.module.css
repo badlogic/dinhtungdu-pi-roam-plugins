@@ -4,9 +4,9 @@
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
 	inline-size: 100%;
-	max-inline-size: 56rem;
+	max-inline-size: 42rem;
 	margin-inline: auto;
-	padding: var(--semantic-dimension-space-padding-large);
+	padding: 32px 16px 56px;
 	box-sizing: border-box;
 }
 
@@ -15,6 +15,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--semantic-dimension-space-gap-medium);
+	min-block-size: 44px;
 }
 
 .cards {
@@ -219,4 +220,11 @@ aside.map {
 
 .started {
 	margin: 0;
+}
+
+/* A phone's pages begin nearer to the bar; the name of each stands at the same height and edge. */
+@media (width < 48rem) {
+	.page {
+		padding-block-start: 16px;
+	}
 }

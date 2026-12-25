@@ -34,6 +34,9 @@ say checkout "Can you add Apple Pay to the checkout?" 2                # needs y
 order type "[\"[data-composer-field] [contenteditable], [data-composer-field] textarea\",\"Put it above the card form.\"]" >/dev/null
 sleep .4; order enter "" >/dev/null; sleep 1
 say chat "The cart drawer flickers when it opens in Safari. Can you find out why?" 5   # code, a table, a quote, steps
+say cleanup "Tidy up what is done." 3                                  # these three ask, so they wait in the Inbox
+say webhook "Set up the webhook." 3
+say region2 "Where do we begin?" 3
 menu loose2 Pin
 run "[...document.querySelectorAll('[data-coding-fold]')].find((e) => /handbook/.test(e.getAttribute('aria-label')))?.click()"
 menu old Archive

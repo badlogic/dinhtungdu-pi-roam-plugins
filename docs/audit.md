@@ -1,0 +1,82 @@
+# The audit of every screen
+
+Begun on 25 December 2026. Every screen and interaction of [`walk.md`](walk.md), held against [`look.md`](look.md), as one app and not as many.
+Three pieces do it, each its own rows: **1** what many screens share, Inbox, Home, Search, the sidebar, sheets and menus;
+**2** the chat and all around the message field; **3** projects, our plugins and Settings.
+
+Marks: **fine** seen and nothing to do · **fixed** · **left** with its reason · **open** not reached yet. The audit is done when nothing is open.
+How bad: 1 disturbs, 2 is noticed, 3 a detail.
+
+## Off in the same way on many screens
+
+| What | Bad | Where | Rule | Mark |
+| --- | --- | --- | --- | --- |
+| A page's name had four looks: Automations and Tutor wrote it large at four different edges, Inbox and Plugins small beside a picture in a box, each at another height | 2 | Inbox, Plugins, Automations, Tutor | One name, one place | fixed: `studio/parts.module.css`, `automations`, `tutor`; held by `studio/test/pages.test.ts` |
+| Four widths of a page's column on a desktop, so the name jumps from app to app | 2 | the same | the same | fixed: 640 of words everywhere |
+| The words on a red button are dark in the dark scheme | 1 | every red button, an answer's too | Contrast | fixed once in `studio/parts.module.css`, held by the same test |
+| "Decline", "Cancel" beside a solid button are blue, as a link, and on a desktop larger than it | 2 | requests, sheets, dialogs | Blue is links, focus and what is on | fixed: ink, the button's height and type |
+| The tab that is shown is told by a grey line alone, its words as light as the other's | 2 | Inbox, wherever Elanor's tabs are | One thing stands out | fixed: ink on ink's line |
+| The edge of a small button in a row is cut off above, below and at its end | 3 | "Check now", Settings | | fixed |
+| A place's picture in Settings stands 8 in from the lists under it | 3 | Settings | Edges line up | fixed: on the lists' edge |
+
+## The screens
+
+| Screen | Part | Mark |
+| --- | --- | --- |
+| Home: message box, Needs you, Working, Earlier, none at all, its menus | 1 | open |
+| Desktop bar: the apps, Inbox, Settings, the name, "Needs you", "1 plugin changed" | 1 | open |
+| Phone's foot and the person's menu | 1 | open |
+| Sidebar: rows, folds, "…", Pinned, Archive, the layers switch; the phone's drawer; the slim column | 1 | open |
+| Inbox: waiting, history, empty, one opened, "…" | 1 | fixed, see below |
+| Search: nothing, hits, none, the "…" of a hit | 1 | open |
+| Sheets, menus and dialogs in general | 1 | open |
+| A session: nothing said, working, long answer, question, failed, card, picture, drawn answer, replies, quiet lines, steps, text selected | 2 | open |
+| Under the message box: model, Worktree, where, context, cost, attach, checks' mark | 2 | open |
+| Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | open |
+| Document and board | 2 | open |
+| New session | 2 | open |
+| Next's arrow | 2 | open |
+| A project's home, its conversation, pieces in every state, their sheets, the gear | 3 | open |
+| Worktrees with pull requests | 3 | open |
+| Automations: none, some, the form, the sheet, one that failed | 3 | open |
+| Tutor: topics, New topic, a topic, a lesson | 3 | open |
+| Checks and Tour as they stand beside a chat | 3 | open |
+| Settings of Global, a project and a session; People, Groups, links, Add access, New here, Private | 3 | open |
+| Plugins: the list, a plugin, Add plugin, the last apply, one that failed; Models | 3 | open |
+| Account: Profile, Preferences, Shortcuts, Sign in another device, Sign-ins | 3 | open |
+| Signed out, first start, errors | 3 | open |
+
+## The interactions
+
+| Interaction | Part 1 | Part 2 | Part 3 |
+| --- | --- | --- | --- |
+| Press every control | open | open | open |
+| Hover and Tab, one ring, Escape | open | open | open |
+| Right click | open | open | open |
+| Hold, swipe, drag | open | open | open |
+| Scroll to both ends, also under a sheet | open | open | open |
+| Keyboard up | open | open | open |
+| Back, Forward, Reload in the middle | open | open | open |
+| Turned, narrow, while something moves, reduced motion | open | open | open |
+| Two pages on one session; things arriving | open | open | open |
+| Safari's engine and Chrome's | open | open | open |
+
+## Part 1: what was found
+
+**Inbox**, all in `studio/inbox.module.css` over Pi's own list, held by `studio/test/pages.test.ts`:
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| The list lies in a grey box that begins left of the tabs and the name; each row has a line under it | 1 | fixed: no box, no lines, all on one edge |
+| The time stands elsewhere in a row with "…" than in one without | 2 | fixed: one column |
+| "You answered" is a pill, though nothing is to be done | 2 | fixed: words in the line, "Admin for an agent · You answered" |
+| A picture and "Requests from your agents" say what is plain | 2 | fixed: gone |
+| "Waiting for me" has a blue count, the bar's is coral | 2 | fixed: a quiet count; the bar's calls |
+| Previous and Next stand over a single request, both off | 3 | fixed: there from two on |
+| "Open in session" larger than the words it stands among | 3 | fixed |
+| A question open in a session leaves it under Earlier on Home | 2 | open |
+
+## What only Pi could fix
+
+- **Two past requests that read the same.** Pi's Inbox names the session that asked only while it can still be seen: gone or closed to the
+  person, the project's name stands there. What it was asked for ("why") is on a row only while it waits; after that it is one press away.
