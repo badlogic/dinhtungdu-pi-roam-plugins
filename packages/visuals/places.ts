@@ -26,6 +26,8 @@ const BLOCKS = "[data-transcript-answer] [data-transcript-markdown] [data-code-s
 const SETTLES_MS = 1_000;
 /** As near as this to its end, a conversation is at it: Pi's own measure (`list/plain-list.tsx`). */
 const AT_END = 4;
+/** A drawing has found its measure by then. */
+const STANDS_MS = 400;
 let keys = 0;
 
 export function usePlaces(): readonly Place[] {
@@ -119,7 +121,13 @@ export function usePlaces(): readonly Place[] {
 					block.dataset.tungVisual = "drawn";
 				}
 				flushSync(() => setPlaces([...known.values()]));
-				for (const { block } of fresh) block.style.removeProperty("min-block-size");
+				// Then no less than it stands at first: a slider gives up a line for a frame while it finds its place, which Pi's
+				// list would take for the reader's move as well.
+				const stands = fresh.map(({ host }) => host.offsetHeight);
+				for (const [at, { block }] of fresh.entries()) block.style.minBlockSize = `${stands[at]}px`;
+				setTimeout(() => {
+					for (const { block } of fresh) block.style.removeProperty("min-block-size");
+				}, STANDS_MS);
 			}
 			for (const { host, writing } of known.values()) if (writing) keepInk(host, inked);
 		};
