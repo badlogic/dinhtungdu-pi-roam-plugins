@@ -175,9 +175,29 @@
 	font-variant-numeric: tabular-nums;
 }
 
-:root [data-coding-inbox-empty] {
+/* With nothing in it, its one line stands where the first row would. */
+:root:root:root [data-coding-inbox-empty] {
+	inline-size: auto;
+	max-inline-size: none;
+	margin: 0;
+	padding: 12px 0;
+	align-items: flex-start;
 	justify-items: start;
-	padding-block-start: 12px;
+	text-align: start;
+
+	& > * {
+		align-items: flex-start;
+		justify-items: start;
+	}
+
+	& :is(h3) {
+		font: 500 var(--studio-work) / 22px var(--semantic-font-family-ui);
+	}
+}
+
+/* The first name comes with the first one answered: what waits stays where it is. */
+:root [data-coding-inbox] [class*="_rows_heading"]:not(:has([role="tablist"])) {
+	padding-block-end: 15px;
 }
 
 :root [data-coding-inbox-empty] svg {

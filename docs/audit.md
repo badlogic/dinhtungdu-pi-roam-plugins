@@ -52,16 +52,16 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 | Interaction | Part 1 | Part 2 | Part 3 |
 | --- | --- | --- | --- |
-| Press every control | open | open | open |
-| Hover and Tab, one ring, Escape | open | open | open |
-| Right click | open | open | open |
-| Hold, swipe, drag | open | open | open |
-| Scroll to both ends, also under a sheet | open | open | open |
-| Keyboard up | open | open | open |
-| Back, Forward, Reload in the middle | open | open | open |
-| Turned, narrow, while something moves, reduced motion | open | open | open |
-| Two pages on one session; things arriving | open | open | open |
-| Safari's engine and Chrome's | open | open | open |
+| Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | open | open |
+| Hover and Tab, one ring, Escape | fine | open | open |
+| Right click | fine | open | open |
+| Hold, swipe, drag | fine; a drag of a session by hand not reached | open | open |
+| Scroll to both ends, also under a sheet | fine | open | open |
+| Keyboard up | fine, imitated | open | open |
+| Back, Forward, Reload in the middle | fine | open | open |
+| Turned, narrow, while something moves, reduced motion | fixed: the bar's end | open | open |
+| Two pages on one session; things arriving | fine: Inbox and Home follow | open | open |
+| Safari's engine and Chrome's | both | open | open |
 
 ## Part 1: what was found
 
@@ -87,6 +87,11 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | A long list fades to white over its foot, on the grey ground | 2 | fixed |
 | A session whose question waits is asleep there, while Home has it awake | 3 | left: Pi's rows don't say it, and each would have to ask the Inbox. Its count in the bar says so |
 
+**Not reached in part 1:** a real iPhone, Firefox, larger text, a second person, a bad connection, and Home with nothing in it at all, which is Pi's own.
+
+**In the tests:** every wait for something to be gone in Tasks, Replies, Queue, Tour and Automations let through at once
+(`!document… !== null`). Fixed; all of them pass now that they wait, so none hid a flaw.
+
 **Sheets, menus and Search:** pressed, opened and closed by finger, Escape and Back, in light and dark, at 420 and 1304: fine but for what is above.
 A sheet of the Inbox is closed after a reload (3, left: Pi keeps which one was open on the page alone).
 
@@ -101,6 +106,9 @@ A sheet of the Inbox is closed after a reload (3, left: Pi keeps which one was o
 | "Waiting for me" has a blue count, the bar's is coral | 2 | fixed: a quiet count; the bar's calls |
 | Previous and Next stand over a single request, both off | 3 | fixed: there from two on |
 | "Open in session" larger than the words it stands among | 3 | fixed |
+| "All caught up" stands in the middle, the other apps' empty pages begin at the name's edge | 3 | fixed |
+| What waits goes down by 9 as the first one is answered and the lists get their names | 3 | fixed |
+| An opened past one ends in a pill, "You already answered" | 3 | left: it says why there is no button |
 | A session whose question waits lies asleep under Earlier on Home | 2 | fixed: under "Needs you", awake, with what it asks (`studio/globals.ts`) |
 
 ## What only Pi could fix
