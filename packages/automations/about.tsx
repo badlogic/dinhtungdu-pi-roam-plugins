@@ -95,7 +95,7 @@ export function About({
 			<ErrorLine text={action.error} />
 			{next !== "openSession" && steer === undefined ? null : (
 				<Button
-					className={styles.main}
+					className={styles.save}
 					data-automation-main={next}
 					disabled={next === "runNow" && running !== null}
 					hierarchy="primary"

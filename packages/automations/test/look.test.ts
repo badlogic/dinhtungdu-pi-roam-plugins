@@ -66,7 +66,18 @@ const look = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			if (viewport.phone)
 				for (const more of await boxes("[data-automation-more]"))
 					assert.ok(more.width >= 44 && more.height >= 44, "… is as large as a finger");
-			if (viewport.phone) await inSight("[data-automation-new]");
+			if (viewport.phone) {
+				const [add] = await boxes("[data-automation-new]");
+				assert.ok(add !== undefined && add.height >= 36);
+				const [middle, reach] = [add.y + add.height / 2, 21];
+				for (const y of [middle - reach, middle + reach])
+					assert.ok(
+						await browser.evaluate(
+							`document.elementFromPoint(${add.x + add.width / 2}, ${y})?.closest("[data-automation-new]") !== null`,
+						),
+						"New answers a finger over 44",
+					);
+			}
 
 			// Under a pointer "…" stands where the times stood; a finger has it always.
 			if (!viewport.phone) {

@@ -242,7 +242,7 @@
 	overscroll-behavior: contain;
 }
 
-.main[class] {
+.save[class] {
 	flex: none;
 	inline-size: 100%;
 	min-block-size: 40px;
@@ -423,13 +423,22 @@
 		min-block-size: 60px;
 	}
 
-	.main[class] {
+	.save[class] {
 		min-block-size: 48px;
 	}
 
+	/* As high as what stands beside it, and answers a finger 4 past its edges. */
 	.head > button,
 	.empty > button {
-		min-block-size: 44px;
+		position: relative;
+		min-block-size: 36px;
+	}
+
+	.head > button::after,
+	.empty > button::after {
+		content: "";
+		position: absolute;
+		inset: -4px 0;
 	}
 
 	.kinds > * {

@@ -74,7 +74,7 @@ export function NewSheet({ onClose }: { readonly onClose: () => void }) {
 						<Plan draft={draft} />
 					)}
 					<Button
-						className={styles.main}
+						className={styles.save}
 						data-automation-make=""
 						disabled={"missing" in said || place === undefined}
 						hierarchy="primary"
@@ -187,7 +187,7 @@ export function ChangeSheet({
 					{sameTime && "missing" in said && said.missing === "past" ? null : <Plan asks draft={draft} />}
 					{changed ? (
 						<Button
-							className={styles.main}
+							className={styles.save}
 							data-automation-save=""
 							disabled={missing}
 							hierarchy="primary"
