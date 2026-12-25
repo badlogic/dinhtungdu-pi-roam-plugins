@@ -28,7 +28,7 @@ export const shows = (state: string | number) => there(`[data-tung-tour="${state
 const ROW = `[...document.querySelectorAll("[data-coding-sidebar] a, [data-coding-drawer] a, [data-coding-rail] a")].find((a) => a.textContent.includes("Apple Pay"))`;
 const OPENS = `${ROW} !== undefined`;
 const ITEM = `(document.querySelector('[data-coding-add-item="tung.tour.pane"]') ?? [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent.startsWith("Tour")))`;
-const TAB = `[...document.querySelectorAll("[data-coding-chip] :is([role=tab], button)")].find((tab) => tab.textContent.includes("Tour"))`;
+export const TAB = `[...document.querySelectorAll("[data-coding-chip] :is([role=tab], button)")].find((tab) => tab.textContent.includes("Tour"))`;
 
 /** The session "Apple Pay" on `folder`, open in a browser; its model answers `script` in turn. */
 export async function opened(options: {

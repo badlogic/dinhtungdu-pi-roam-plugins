@@ -5,6 +5,7 @@
 - Easier to read, on a phone above all: a line shows where you are and how much is left, long code lines go on under
   themselves instead of off the edge, a file's name stays over its lines, and the overview is short, ticks the steps you
   looked at and goes on with the next. A comment is one line with Send beside it, and Enter sends it on a desktop.
+- While another view is in front of the tour it reads nothing of the change; it does once it is back.
 - That files changed since is said in the overview and at each such file, no longer at the top of every step.
 
 ## [0.1.0]

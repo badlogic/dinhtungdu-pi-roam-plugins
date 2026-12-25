@@ -1,5 +1,6 @@
 // A file's patch as lines to draw: the places it changed, and the lines there without their signs. Pi's review writes
-// the patch; this only takes it apart.
+// the patch; this only takes it apart, as Pi's own reader does, which it doesn't give out (`plugins/vcs/patch.ts`): a
+// smaller one, without the lines' numbers and the notes on a file.
 export type PatchLine =
 	/** Where the lines under it stand in the file now, and what they are in (a function), as git found it. */
 	| { readonly kind: "place"; readonly line: number; readonly text: string }

@@ -23,6 +23,7 @@ import { Empty, Offer, type Press } from "./offer.tsx";
 import { Overview } from "./overview.tsx";
 import { type Change, changeAt } from "./read.ts";
 import { arranged } from "./rules.ts";
+import { Eye, useWhileSeen } from "./seen.tsx";
 import { StepView } from "./step.tsx";
 
 type Route = SidePartProps<number | undefined>["route"];
@@ -30,6 +31,7 @@ type Route = SidePartProps<number | undefined>["route"];
 export function TourPane({ session, conversation, route }: SidePartProps<number | undefined>) {
 	const { t } = useMessages(messages);
 	const where = useConversationLocation(session, conversation);
+	const [seen, setSeen] = useState(true);
 	switch (where.kind) {
 		case "loading":
 			return <RowNote>{t("loading")}</RowNote>;
@@ -45,13 +47,17 @@ export function TourPane({ session, conversation, route }: SidePartProps<number 
 					</Empty>
 				);
 			return (
-				<TourOf
-					conversation={where.key}
-					key={`${where.key}\n${where.chosen.machine}\n${where.chosen.folder}`}
-					location={where.chosen}
-					route={route}
-					session={session}
-				/>
+				<>
+					<Eye onSeen={setSeen} />
+					<TourOf
+						conversation={where.key}
+						key={`${where.key}\n${where.chosen.machine}\n${where.chosen.folder}`}
+						location={where.chosen}
+						route={route}
+						seen={seen}
+						session={session}
+					/>
+				</>
 			);
 	}
 }
@@ -64,11 +70,14 @@ function TourOf({
 	conversation,
 	location,
 	route,
+	seen,
 }: {
 	readonly session: SessionId;
 	readonly conversation: ConversationKey;
 	readonly location: Location;
 	readonly route: Route;
+	/** The pane is on the screen. */
+	readonly seen: boolean;
 }) {
 	const { t } = useMessages(messages);
 	useWarmCodeColors();
@@ -80,12 +89,12 @@ function TourOf({
 	const tour = now?.tour ?? null;
 	const turns = useTurnEnds(session, conversation);
 	const making = useStillMaking(now?.making ?? null);
-	// Read again when the agent is done with something, and when a tour came: its files are the ones of then.
-	const change = useAsked(review === undefined ? undefined : `${turns} ${tour?.at}`, (ctx) =>
-		changeAt(review!, location, ctx),
-	);
+	// Read again when the agent is done with something, and when a tour came: its files are the ones of then. It reads
+	// every patch, so only while someone looks, and once more when they are back.
+	const state = useWhileSeen(`${turns} ${tour?.at}`, seen);
+	const change = useAsked(review === undefined ? undefined : state, (ctx) => changeAt(review!, location, ctx));
 	const reader = here?.can.read;
-	const since = useAsked(reader === undefined || tour === null ? undefined : `${turns} ${tour.at}`, async (ctx) => ({
+	const since = useAsked(reader === undefined || tour === null ? undefined : state, async (ctx) => ({
 		of: tour?.at,
 		paths: await reader!.since({}, ctx),
 	}));
@@ -133,7 +142,10 @@ function TourOf({
 
 const CONVERSATIONS = ["conversations"] as const;
 
-/** How many of the agent's turns ended since the pane is there: its files may be others then. */
+/**
+ * How many of the agent's turns ended since the pane is there: its files may be others then. A copy of Pi's own, which
+ * it doesn't give out (`plugins/vcs/turns.ts`).
+ */
 function useTurnEnds(session: SessionId, conversation: ConversationKey): number {
 	const agent = useSessionAgent(session, CONVERSATIONS);
 	const rows = agent.kind === "ready" ? agent.held.data.conversations.rows : undefined;
