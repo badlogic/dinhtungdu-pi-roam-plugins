@@ -1,7 +1,6 @@
-/* As quiet as what stands beside it in the row, in the same type and on the same line. */
+/* The button alone: where it stands in the row, and what of the row shows when, is Pi's, or Studio's where that is on.
+ * As quiet as what stands beside it, in the same type and on the same line. */
 .button[class] {
-	/* After the model, whose name starts the row in every message box; before what stands at the row's end. */
-	order: 1;
 	/* On the line by its words: a middle would be by its icon, and the words above their neighbours'. */
 	align-items: baseline;
 	max-inline-size: 11rem;
@@ -13,11 +12,6 @@
 	font: var(--semantic-typography-ui-secondary);
 	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
 	white-space: nowrap;
-}
-
-/* The model's own row, and what the row ends with. */
-[data-composer-footer]:has(.button) > :last-child {
-	order: 2;
 }
 
 .button > :has(> svg) {
@@ -39,9 +33,7 @@
 	text-overflow: ellipsis;
 }
 
-/* A session's row is one line, however long the names in it are. Pi puts its end on a second line when the row's parts
- * don't fit at their full length: here they ask for less, and grow to their full length while there is room, the model
- * first. Pi's rule still holds where even that is too much, as with another plugin's words in the row. */
+/* In a session it asks for little, and grows to its full length where the row has room. */
 .button.mark {
 	flex: 1 1 5rem;
 	min-inline-size: 0;
@@ -52,11 +44,6 @@
 
 .mark .name {
 	max-inline-size: 9rem;
-}
-
-[data-composer-footer]:has(.mark) > :has(> [data-providers-picker]) {
-	flex: 1000 1 8rem;
-	max-inline-size: max-content;
 }
 
 /* It was to have a copy and has none. */
@@ -100,16 +87,6 @@
 	}
 
 	.mark .name {
-		display: none;
-	}
-}
-
-/* While a phone's keyboard is up the row makes room for the words being written: Pi hides its own parts of it then and
- * leaves a plugin's, and this one is no help in writing. With nothing else in the row, the row goes too. */
-@media (pointer: coarse) and (not (any-pointer: fine)) {
-	[data-keyboard-up]:has([data-composer-field]:focus-within) .button[class],
-	[data-keyboard-up]:has([data-composer-field]:focus-within)
-		[data-composer-footer]:has(.button):not(:has(> span > :not(.button))) {
 		display: none;
 	}
 }

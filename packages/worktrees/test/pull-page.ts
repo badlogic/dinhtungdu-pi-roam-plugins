@@ -22,7 +22,7 @@ import {
 import { Hub } from "./hub.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const BESIDE = process.env.WORKTREES_BESIDE?.split(",") ?? [];
+export const BESIDE = process.env.WORKTREES_BESIDE?.split(",") ?? [];
 const START = "[data-coding-start-composer]";
 const SWITCH = "[data-tung-worktree-start]";
 export const CHIP = "[data-tung-worktree]";

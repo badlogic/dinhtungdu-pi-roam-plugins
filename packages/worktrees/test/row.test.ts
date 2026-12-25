@@ -1,10 +1,11 @@
 // The row under the message field of a session with a worktree: one line on every phone, whatever is in it, and the
-// worktree's name only where there is room. With and without Studio. WORKTREES_SHOTS=<folder> keeps screenshots.
+// worktree's name only where there is room. Studio lays the row out: without it Pi does, which may put its end on a second
+// line, and the button only has to fit. WORKTREES_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { it } from "node:test";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
-import { CHIP, openShop, SHEET, sheetSays, there } from "./pull-page.ts";
+import { BESIDE, CHIP, openShop, SHEET, sheetSays, there } from "./pull-page.ts";
 
 type Box = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 type Row = {
@@ -71,67 +72,92 @@ function oneLine({ parts, row, field, bare }: Row, at: string) {
 	assert.deepEqual(field, bare, `${at}: the message field stands where it does without the mark`);
 }
 
-for (const beside of [[], ["studio"]]) {
-	const how = beside.length === 0 ? "pi" : "studio";
-	it(`keeps the row under the message field on one line, with ${how}`, { skip: BROWSER_SKIP }, async (t) => {
-		const { browser, close } = await openShop("phone", [], "main", { thinking: "medium", beside });
-		let closed: Promise<void> | undefined;
-		const end = () => {
-			closed ??= close();
-			return closed;
-		};
-		t.signal.addEventListener("abort", () => void end());
-		const shot = async (name: string) => {
-			if (process.env.WORKTREES_SHOTS === undefined) return;
-			for (const scheme of ["dark", "light"] as const) {
-				await browser.colorScheme(scheme);
-				await new Promise((resolve) => setTimeout(resolve, 400));
-				await browser.screenshot(join(process.env.WORKTREES_SHOTS, `row-${how}-${name}-${scheme}.png`));
-			}
-		};
-		try {
-			const tree = await browser.evaluate<string>(`document.querySelector("${CHIP}").dataset.tungWorktree`);
-			for (const width of [360, 390, 420]) {
-				await browser.size({ width, height: 844, phone: true });
-				for (const model of ["Claude Opus 5.6", "Claude Haiku 4.5 (latest)"])
-					for (const level of ["med", "xhigh"]) {
-						const at = `${width}, ${model}, ${level}`;
-						const row = await browser.evaluate<Row>(look(model, level, "clever-tulip"));
-						oneLine(row, at);
-						assert.equal(row.name.shown, 0, `${at}: the mark is its sign alone`);
-						assert.ok(row.model.shown > 48, `${at}: the model can still be read`);
-						assert.ok(
-							row.reach.across >= 42 && row.reach.down >= 42,
-							`${at}: 44 for a finger, not ${JSON.stringify(row.reach)}`,
-						);
-						if (level === "med") await shot(`${width}-${model.split(" ")[1]}`);
-					}
-			}
-			assert.equal(await browser.evaluate(`document.querySelector("${CHIP}").ariaLabel`), `Worktree: ${tree}`);
-			await browser.click(CHIP);
-			await browser.wait(sheetSays(tree));
-			await browser.settled(SHEET);
-			await shot("sheet");
-			await browser.escape();
-			await browser.wait(`!${there(SHEET)}`);
+/** What holds of it where Pi lays the row out. */
+function fits({ parts, row }: Row, at: string) {
+	const boxes = Object.entries(parts);
+	for (const [i, [part, box]] of boxes.entries()) {
+		assert.ok(box.left >= row.left - 9 && box.right <= row.right + 1, `${at}: the ${part} is in the row`);
+		for (const [other, its] of boxes.slice(i + 1))
+			assert.ok(
+				box.right <= its.left + 8.5 ||
+					its.right <= box.left + 8.5 ||
+					box.bottom <= its.top ||
+					its.bottom <= box.top,
+				`${at}: the ${part} is clear of the ${other}`,
+			);
+	}
+}
 
-			// Where there is room for it the name shows, cut before anything else gives way.
-			for (const width of [600, 760, 1280]) {
-				await browser.size({ width, height: 844, phone: false });
-				const short = await browser.evaluate<Row>(look("Claude Opus 5.6", "medium", "clever-tulip"));
-				oneLine(short, `${width}`);
-				assert.ok(short.name.shown > 0 && short.name.shown >= short.name.whole, `${width}: the whole name`);
-				const long = await browser.evaluate<Row>(
-					look("Claude Haiku 4.5 (latest)", "medium", "clever-tulip-in-the-garden-behind-the-house"),
-				);
-				oneLine(long, `${width}, a long name`);
-				assert.ok(long.model.shown >= long.model.whole, `${width}: before the model's`);
-				assert.ok(long.name.shown > 30 && long.name.shown < long.name.whole, `${width}: a long name is cut`);
-				await shot(`${width}`);
+for (const beside of [[], ["studio"]]) {
+	const studio = beside.length > 0 || BESIDE.includes("studio");
+	const how = studio ? "studio" : "pi";
+	if (studio && beside.length === 0) continue;
+	const holds = studio ? oneLine : fits;
+	/** In Pi's row it stands first, a little out of it. */
+	const wide = studio ? 42 : 40;
+	it(
+		`${studio ? "keeps the row under the message field on one line" : "fits into Pi's own row"}, with ${how}`,
+		{ skip: BROWSER_SKIP },
+		async (t) => {
+			const { browser, close } = await openShop("phone", [], "main", { thinking: "medium", beside });
+			let closed: Promise<void> | undefined;
+			const end = () => {
+				closed ??= close();
+				return closed;
+			};
+			t.signal.addEventListener("abort", () => void end());
+			const shot = async (name: string) => {
+				if (process.env.WORKTREES_SHOTS === undefined) return;
+				for (const scheme of ["dark", "light"] as const) {
+					await browser.colorScheme(scheme);
+					await new Promise((resolve) => setTimeout(resolve, 400));
+					await browser.screenshot(join(process.env.WORKTREES_SHOTS, `row-${how}-${name}-${scheme}.png`));
+				}
+			};
+			try {
+				const tree = await browser.evaluate<string>(`document.querySelector("${CHIP}").dataset.tungWorktree`);
+				for (const width of [360, 390, 420]) {
+					await browser.size({ width, height: 844, phone: true });
+					for (const model of ["Claude Opus 5.6", "Claude Haiku 4.5 (latest)"])
+						for (const level of ["med", "xhigh"]) {
+							const at = `${width}, ${model}, ${level}`;
+							const row = await browser.evaluate<Row>(look(model, level, "clever-tulip"));
+							holds(row, at);
+							assert.equal(row.name.shown, 0, `${at}: the mark is its sign alone`);
+							assert.ok(row.model.shown > 48, `${at}: the model can still be read`);
+							assert.ok(
+								row.reach.across >= wide && row.reach.down >= 42,
+								`${at}: 44 for a finger, not ${JSON.stringify(row.reach)}`,
+							);
+							if (level === "med") await shot(`${width}-${model.split(" ")[1]}`);
+						}
+				}
+				assert.equal(await browser.evaluate(`document.querySelector("${CHIP}").ariaLabel`), `Worktree: ${tree}`);
+				await browser.click(CHIP);
+				await browser.wait(sheetSays(tree));
+				await browser.settled(SHEET);
+				await shot("sheet");
+				await browser.escape();
+				await browser.wait(`!${there(SHEET)}`);
+
+				// Where there is room for it the name shows, cut before anything else gives way.
+				for (const width of [600, 760, 1280]) {
+					await browser.size({ width, height: 844, phone: false });
+					const short = await browser.evaluate<Row>(look("Claude Opus 5.6", "medium", "clever-tulip"));
+					holds(short, `${width}`);
+					assert.ok(short.name.shown > 0 && short.name.shown >= short.name.whole, `${width}: the whole name`);
+					const long = await browser.evaluate<Row>(
+						look("Claude Haiku 4.5 (latest)", "medium", "clever-tulip-in-the-garden-behind-the-house"),
+					);
+					holds(long, `${width}, a long name`);
+					assert.ok(long.model.shown >= long.model.whole, `${width}: before the model's`);
+					assert.ok(long.name.shown > 30 && long.name.shown < long.name.whole, `${width}: a long name is cut`);
+					await shot(`${width}`);
+				}
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await end();
 			}
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await end();
-		}
-	});
+		},
+	);
 }

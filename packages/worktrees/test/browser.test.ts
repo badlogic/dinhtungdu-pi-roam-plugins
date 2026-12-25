@@ -99,7 +99,9 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 			Math.abs(button.middle - model.middle) < (where === "a session on a phone" ? 1.25 : 0.75),
 			`${where}: ${button.middle} beside ${model.middle}`,
 		);
-		assert.ok(model.left < button.left, `${where}: the model starts the row`);
+		// Studio's order; Pi has a plugin's button first.
+		if (process.env.WORKTREES_BESIDE?.includes("studio") === true)
+			assert.ok(model.left < button.left, `${where}: the model starts the row`);
 	};
 	const send = async (at: string, words: string) => {
 		await browser.type(`${at} [data-message]`, words);

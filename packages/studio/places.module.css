@@ -253,6 +253,13 @@
 	order: 2;
 }
 
+/* It is one line, however long a name in it is: beside a plugin's button the model's asks for less and grows to its full
+ * length while there is room. Pi puts the row's end on a second line instead. How a button gives way is its own. */
+:root [data-composer-footer]:has(> [class*="_composer_entry"] > *) > :has(> [data-providers-picker]) {
+	flex: 1000 1 8rem;
+	max-inline-size: max-content;
+}
+
 /* While a phone's keyboard is up there is the field and nothing under it, a plugin's button neither. */
 @media (pointer: coarse) and (not (any-pointer: fine)) {
 	:root [data-keyboard-up]:has([data-composer-field]:focus-within) [data-composer-footer] {
