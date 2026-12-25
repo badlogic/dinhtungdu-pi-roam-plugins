@@ -11,6 +11,7 @@ changelog and tests.
 | [`tung.studio`](packages/studio) | A simpler way around Pi and a calmer look: the apps on every page, a Home of what needs you, a creature for every session |
 | [`tung.tasks`](packages/tasks) | A project's home as one ongoing conversation: it splits work off to sessions of their own, several at once, and shows what waits on you |
 | [`tung.titles`](packages/titles) | Short session titles, written by a cheap model after the first answer and checked after the second |
+| [`tung.tour`](packages/tour) | A large change explained as a few steps in the order they make sense, with every changed file in one of them |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |
 | [`tung.visuals`](packages/visuals) | Answers drawn in the reply: tables, charts, cards, tabs and forms, with the whole OpenUI library |
 | [`tung.worktrees`](packages/worktrees) | A copy of the project for each session, ready at once with its dependencies, and one press to put its work on main |

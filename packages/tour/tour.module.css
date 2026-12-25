@@ -1,0 +1,427 @@
+/* The tour beside a conversation. Elanor's tokens only, so it looks as the rest of Pi does. */
+
+/* The pane fills its view: what is read scrolls, and the ways on stand under it, always in reach. */
+.pane {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-default);
+}
+
+.pane p,
+.pane h2 {
+	margin: 0;
+}
+
+.scroll {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: 12px;
+	min-block-size: 0;
+	padding-block-end: 16px;
+	overflow-y: auto;
+}
+
+.quiet {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* Before there is a tour: one thing to press, in the middle. */
+.empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	max-inline-size: 22rem;
+	margin: auto;
+	padding-block: 24px;
+	text-align: center;
+	text-wrap: pretty;
+}
+
+.mark {
+	color: var(--semantic-color-icon-secondary);
+}
+
+.mark > svg {
+	inline-size: 32px;
+	block-size: 32px;
+}
+
+.making {
+	animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.making {
+		animation: none;
+	}
+}
+
+.size {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 10px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.empty .size {
+	justify-content: center;
+}
+
+.counts {
+	display: inline-flex;
+	flex: none;
+	gap: 6px;
+	font: var(--semantic-typography-code-secondary);
+	white-space: nowrap;
+}
+
+.added {
+	color: var(--semantic-color-text-positive);
+}
+
+.removed {
+	color: var(--semantic-color-text-negative);
+}
+
+.stale {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 12px;
+	padding: 8px 12px;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The steps at a glance. */
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.glance {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 12px;
+	inline-size: 100%;
+	padding: 10px 8px;
+	border: none;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.number {
+	display: grid;
+	place-items: center;
+	inline-size: 24px;
+	block-size: 24px;
+	border-radius: 999px;
+	background: var(--semantic-color-background-fill-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.words {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.words > strong {
+	font-weight: 600;
+	line-height: 24px;
+}
+
+.words > span,
+.words > small {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.again {
+	align-self: flex-start;
+}
+
+/* One step. */
+.top {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.title {
+	font: var(--semantic-typography-heading-small, var(--semantic-typography-ui-default));
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.text {
+	max-inline-size: 42rem;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+
+.files {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.file {
+	flex: none;
+	overflow: hidden;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.fileHead {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+	min-block-size: 40px;
+	padding: 6px 12px 6px 8px;
+	border: none;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-code-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.chevron {
+	display: inline-flex;
+	flex: none;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.chevron > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.status {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font-weight: 600;
+}
+
+.status[data-status="added"] {
+	color: var(--semantic-color-text-positive);
+}
+
+.status[data-status="deleted"] {
+	color: var(--semantic-color-text-negative);
+}
+
+/* Its name first; the folder after it, as much as there is room for. */
+.path {
+	display: flex;
+	flex: 1 1 0;
+	flex-wrap: wrap;
+	column-gap: 8px;
+	min-inline-size: 0;
+}
+
+.path > * {
+	max-inline-size: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.path > strong {
+	font-weight: 600;
+}
+
+.path > span {
+	color: var(--semantic-color-text-secondary);
+}
+
+.since {
+	flex: none;
+	padding-inline: 6px;
+	border-radius: 999px;
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.fileNote {
+	padding: 4px 12px 10px;
+}
+
+/* The lines: scrolled sideways as one, each as wide as the widest. */
+.lines {
+	overflow-x: auto;
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	font: var(--semantic-typography-code-secondary);
+	tab-size: 2;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.lines > span {
+	display: block;
+	inline-size: max-content;
+	min-inline-size: 100%;
+}
+
+.lines [data-code-block] {
+	display: block;
+}
+
+.line {
+	min-block-size: 1lh;
+	padding-inline: 2.5ch 16px;
+	white-space: pre;
+}
+
+.line::before {
+	display: inline-block;
+	inline-size: 1.5ch;
+	margin-inline-start: -1.5ch;
+	content: "";
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.line[data-kind="add"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+}
+
+.line[data-kind="add"]::before {
+	color: var(--semantic-color-text-positive);
+	content: "+";
+}
+
+.line[data-kind="remove"] {
+	background: var(--semantic-color-background-fill-secondary-negative);
+}
+
+.line[data-kind="remove"]::before {
+	color: var(--semantic-color-text-negative);
+	content: "−";
+}
+
+.line[data-kind="place"] {
+	padding-block: 2px;
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The ways on, where the thumb is. */
+.foot {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 8px;
+	padding-block: 10px;
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.ways {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.ways > *[class] {
+	padding-inline: 14px;
+}
+
+.next[class] {
+	min-inline-size: 7rem;
+	margin-inline-start: auto;
+}
+
+.comment {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.comment textarea {
+	inline-size: 100%;
+	max-block-size: 40vh;
+	field-sizing: content;
+	resize: none;
+}
+
+/* A finger leaves no hover behind. */
+@media (hover: hover) {
+	.glance:hover,
+	.fileHead:hover {
+		background: var(--semantic-color-background-fill-secondary-hover);
+	}
+}
+
+/* Pi gives a phone's panes the whole width: words keep off the edge. */
+@media (width < 48rem) {
+	.top,
+	.scroll,
+	.foot {
+		padding-inline: 12px;
+	}
+
+	.top,
+	.scroll:first-child {
+		padding-block-start: 8px;
+	}
+
+	.glance {
+		padding-inline: 0;
+	}
+
+	/* A phone brings the field above its keyboard, and what is over the field with it: Send is there. */
+	.comment > .ways {
+		order: -1;
+	}
+
+	.fileHead {
+		min-block-size: 48px;
+	}
+
+	.ways > *,
+	.make[class],
+	.foot > .next[class] {
+		min-block-size: 48px;
+	}
+
+	.foot > .next[class] {
+		inline-size: 100%;
+	}
+}
