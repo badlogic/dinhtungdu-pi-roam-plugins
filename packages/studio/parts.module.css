@@ -189,6 +189,10 @@
 	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
 }
 
+:root [data-plugins-link] [data-plugins-count] {
+	font-size: var(--studio-small);
+}
+
 :root [data-plugins-link] svg {
 	inline-size: 16px;
 	block-size: 16px;
@@ -540,13 +544,26 @@
 		inset: -12px -4px;
 	}
 
+	/* A thing's own name, which a press renames. */
+	:root [data-things-head] [data-things-rename-open] {
+		position: relative;
+	}
+
+	:root [data-things-head] [data-things-rename-open]::after {
+		content: "";
+		position: absolute;
+		inset: -12px 0 -10px;
+	}
+
 	:root [class*="_top_bar_compact"]::after {
 		content: "";
 		position: absolute;
 		inset: -6px -2px;
 	}
 
-	:root :is([data-transcript], [data-composer]) button[data-icon-button][data-density="compact"]::after {
+	:root
+		:is([data-transcript], [data-composer], [data-code-snippet])
+		button[data-icon-button][data-density="compact"]::after {
 		content: "";
 		position: absolute;
 		inset: -10px 0;
@@ -594,6 +611,22 @@
 
 :root [class*="_me_modal_route_paneHead"] {
 	padding-inline-start: calc(var(--semantic-dimension-space-padding-xxx-large) + 6px);
+}
+
+/* A list on a phone ends where the page's others do: there is no scrollbar there to keep clear of. */
+@media (width < 48rem), (pointer: coarse) {
+	:root :is([data-things-share-list], [data-me-shown]) {
+		padding-inline-end: 0;
+	}
+}
+
+/* A heading has its own room over it, and none more: the next group is as near as in every other list. */
+:root [data-keys-group] + [data-keys-group] {
+	margin-block-start: 0;
+}
+
+:root [data-things-share-actions] > h3 {
+	margin-block-end: -20px;
 }
 
 /* A solid button's edge is its fill's, which stands on the rows' own. */

@@ -160,6 +160,13 @@
 	}
 }
 
+/* A turned phone has no room for it under the field: it would lie behind what is written there. */
+@media (height < 30rem) {
+	:root :is([data-coding-start], [data-coding-project]:has([data-coding-start-composer]))::after {
+		content: none;
+	}
+}
+
 @keyframes studio-rise {
 	from {
 		opacity: 0;

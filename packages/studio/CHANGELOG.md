@@ -49,3 +49,4 @@
 - What a setting is set to shows whole, and clear of the row's "…". A plugin's page says what it is under its name, once.
 - The Inbox leaves out a project's name that has no room beside its session's.
 - What is written in a field begins where the words of the rows around it do.
+- Lists in Share and in your account are as wide as every other on a phone, and headings there stand as near as elsewhere. The aurora leaves a turned phone, where it lay behind the model's name.
