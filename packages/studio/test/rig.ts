@@ -37,7 +37,7 @@ const guests = [at("../../tutor/"), at("../../replies/"), ...beside].filter((pat
 );
 const self = process.env.RIG_BARE === undefined && existsSync(at("../plugin.json")) ? [at("../")] : [];
 
-const FOLDER = join(tmpdir(), "studio-rig", "storefront");
+const FOLDER = join(tmpdir(), `studio-rig-${process.env.RIG_PORT ?? 4747}`, "storefront");
 await rm(join(FOLDER, ".."), { recursive: true, force: true });
 await mkdir(`${FOLDER}/src/checkout`, { recursive: true });
 await writeFile(

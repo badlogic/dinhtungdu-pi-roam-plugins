@@ -24,10 +24,15 @@ const SCREENS = [
 	["Project settings", at(made.storefront, "/-/~settings")],
 	["Session settings", at(made.chat, "/-/~settings")],
 	["Plugins", "/?app=pi.chrome.plugins"],
+	["Automations", "/?app=tung.automations.app"],
+	["Plugin", "/-/plugin/tung.tasks?app=pi.chrome.plugins"],
+	["Policy", "/-/policy?app=pi.chrome.plugins"],
 	["Tutor", "/?app=tung.tutor.app"],
 	["Tutor topic", topic],
 	["Your account", `/?app=${C}&modal=pi.chrome.me`],
 	["Preferences", `/?app=${C}&modal=pi.chrome.me/preferences`],
+	["Keyboard shortcuts", `/?app=${C}&modal=pi.chrome.me/keys`],
+	["Sign-ins", `/?app=${C}&modal=pi.chrome.me/sign-ins`],
 ].filter(([n]) => !ONLY || ONLY.split("|").includes(n));
 const NAMES = [
 	"Cart drawer flickers in Safari",
