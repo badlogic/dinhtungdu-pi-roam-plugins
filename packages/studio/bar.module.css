@@ -117,6 +117,20 @@
 	box-shadow: 0 0 0 2px var(--studio-ground);
 }
 
+.person[class] {
+	inline-size: 44px;
+	block-size: 44px;
+}
+
+/* A mark on the ground in light as in dark, where Pi's own is the ground's colour. */
+.person [data-person-initial] {
+	inline-size: 28px;
+	block-size: 28px;
+	background: light-dark(rgb(22 22 20 / 0.1), rgb(255 255 255 / 0.14));
+	color: var(--studio-ink);
+	font-weight: 600;
+}
+
 .needs {
 	display: inline-flex;
 	flex: none;

@@ -4,9 +4,10 @@ A simpler Pi to go around in, and a calmer one to look at.
 
 - **The apps are always there**, by name, at the top right of every page. One press goes to an app, back to where you
   left it.
-- **A phone has them at the thumb.** The same bar at the foot of every page: Home, the apps, the Inbox and Settings, each by
-  icon and name, one press away. It is about all of Pi: what an app has inside stays in it, so Coding's sessions are in
-  Coding's list, which a press on Coding opens when it is shown already. It makes room while a keyboard is up.
+- **A phone goes between them at its foot**, on every page: Home under the Pi mark at one end, the Inbox with how many wait
+  in it at the other, the apps between, which go along under the finger once there are many. By icon alone and low, as it
+  is for going quickly between what matters; what is seldom needed (the profile, Settings) is under the person at the head.
+  An app's own stays in it: a press on Coding when it is shown already opens its list. It makes room for a keyboard.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.

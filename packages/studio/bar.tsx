@@ -12,6 +12,7 @@ import { BeforePage, usePageKey } from "./flight.tsx";
 import { useGlobals } from "./globals.ts";
 import { useLifted } from "./lifted.ts";
 import { messages } from "./messages.ts";
+import { PersonMenu } from "./person.tsx";
 import { useApps } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { useShownSession } from "./shown.ts";
@@ -23,11 +24,9 @@ export function StudioBar(model: TitleBarViewProps) {
 	const { BuiltIn, account } = model;
 	const narrow = useNarrowViewport();
 	const page = usePageKey();
-	const session = useShownSession();
 	// A phone bar shared with the host has the host's own switcher and menu.
 	if (useSharedPhoneBar()) return <BuiltIn {...model} />;
-	// A phone goes round at its foot (`dock.tsx`). Its bar is about what is shown: a session's name has the room, and
-	// where there is none, the person.
+	// A phone goes round at its foot (`dock.tsx`). Its bar is about what is shown, and at its end the person.
 	if (narrow)
 		return (
 			<>
@@ -37,7 +36,7 @@ export function StudioBar(model: TitleBarViewProps) {
 						<>
 							<BeforePage page={page} />
 							<NeedsYou narrow />
-							{session === undefined ? account : null}
+							<PersonMenu />
 						</>
 					}
 					home={null}

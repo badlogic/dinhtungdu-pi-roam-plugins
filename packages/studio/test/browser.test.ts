@@ -4,7 +4,17 @@
 import assert from "node:assert/strict";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { BROWSER_SKIP, DESKTOP, type OpenedPage, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	BROWSER_SKIP,
+	callAnswer,
+	DESKTOP,
+	ids,
+	type OpenedPage,
+	PHONE,
+	testModelProvider,
+} from "@earendil-works/pi-roam/v1/testing";
 import { folderIn } from "../folder.ts";
 import { StudioHome } from "../plugin.ts";
 import { app, appNow, card, FIELD, isHome, named, open, shows, sized, TUTOR } from "./pi.ts";
@@ -200,12 +210,20 @@ for (const viewport of [DESKTOP, PHONE])
 		async () => {
 			const { page, made } = await open(viewport);
 			const { browser } = page;
-			const go = (to: string) => browser.click(to);
+			const go = async (to: string) => {
+				// A phone has Settings under the person at its head.
+				if (viewport === PHONE && to.includes("settings")) {
+					await browser.click("[data-studio-person]");
+					await browser.wait(`document.querySelector('${to}') !== null`);
+					await browser.settled('[role="menu"]');
+				}
+				await browser.click(to);
+			};
 			const settings = `location.pathname.endsWith("/settings") && document.querySelector("[data-coding-app]") === null`;
 			const inbox = `location.pathname.endsWith("/~inbox") && document.documentElement.hasAttribute("data-studio-alone")`;
 			const lit = () =>
 				browser.evaluate<string[]>(
-					`[...document.querySelectorAll("[data-studio-app][aria-current], [data-studio-global][aria-current]")].map((each) => each.dataset.studioApp ?? each.dataset.studioGlobal)`,
+					`[...document.querySelectorAll(":is(header, [data-studio-dock]) :is([data-studio-app], [data-studio-global])[aria-current]")].map((each) => each.dataset.studioApp ?? each.dataset.studioGlobal)`,
 				);
 			try {
 				for (const from of [CodingApp, TUTOR, StudioHome]) {
@@ -214,7 +232,7 @@ for (const viewport of [DESKTOP, PHONE])
 					await browser.wait(`new URLSearchParams(location.search).get("app") === "${from}"`);
 					await go('[data-studio-global="settings"]');
 					await browser.wait(settings);
-					assert.deepEqual(await lit(), ["settings"]);
+					assert.deepEqual(await lit(), viewport === PHONE ? [] : ["settings"]);
 					await go('[data-studio-global="inbox"]');
 					await browser.wait(inbox);
 					assert.deepEqual(await lit(), ["inbox"]);
@@ -455,27 +473,35 @@ it("goes round on a phone with nothing but the page", { skip: BROWSER_SKIP }, as
 	}
 });
 
-it("goes anywhere from a phone's foot, by name and in one press", { skip: BROWSER_SKIP }, async () => {
-	const { page, made } = await open(PHONE);
-	const { browser } = page;
-	/** The dock ends the window, the page ends on it, and one place in it is lit: `name`. */
-	const stands = async (name: string) => {
-		await browser.wait(`document.querySelector("[data-studio-dock] [aria-current]")?.textContent === "${name}"`);
+it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, async () => {
+	const { page, made, say } = await open(PHONE);
+	const { browser, server } = page;
+	/** The dock ends the window, the page ends on it, and one place in it is lit: `name`; `null`: none of them. */
+	const stands = async (name: string | null) => {
+		await browser.wait(
+			`(document.querySelector("[data-studio-dock] [aria-current]")?.getAttribute("aria-label") ?? null) === ${JSON.stringify(name)}`,
+		);
 		const [ends, top, bottom, window] = await browser.evaluate<number[]>(
 			`(() => { const d = document.querySelector("[data-studio-dock]").getBoundingClientRect(); return [document.querySelector("[data-frame] > main").getBoundingClientRect().bottom, d.top, d.bottom, innerHeight]; })()`,
 		);
-		assert.deepEqual([ends, bottom], [top, window], name);
+		assert.deepEqual([ends, bottom], [top, window], `${name}`);
 	};
 	const list = `(document.querySelector("[data-studio-rail]")?.getBoundingClientRect().width ?? 0) > 0`;
+	const count = `document.querySelector('[data-studio-dock] [data-studio-global="inbox"] [data-studio-waiting]')?.textContent ?? null`;
 	try {
 		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
 		await stands("Coding");
-		// The places of all of Pi, and none of an app's own: Coding's sessions are in its list.
+		// Home first, the apps, the Inbox last, by their icons alone; none of an app's own: Coding's sessions are in its list.
 		assert.deepEqual(
 			await browser.evaluate(
-				`[...document.querySelectorAll("[data-studio-dock] a, [data-studio-dock] button")].map((each) => each.textContent)`,
+				`[...document.querySelectorAll("[data-studio-dock] a")].map((each) => [each.getAttribute("aria-label"), each.textContent])`,
 			),
-			["Home", "Coding", "Tutor", "Inbox", "Settings"],
+			[
+				["Home", ""],
+				["Coding", ""],
+				["Tutor", ""],
+				["Inbox", ""],
+			],
 		);
 		assert.equal(
 			await browser.evaluate(`document.querySelector("[data-studio-dock] [data-studio-creature]") === null`),
@@ -485,20 +511,54 @@ it("goes anywhere from a phone's foot, by name and in one press", { skip: BROWSE
 			[app(StudioHome), "Home"],
 			[app(TUTOR), "Tutor"],
 			['[data-studio-global="inbox"]', "Inbox"],
-			['[data-studio-global="settings"]', "Settings"],
 			[app(CodingApp), "Coding"],
 		] as const) {
 			await browser.click(`[data-studio-dock] ${to}`);
 			await stands(name);
+			// The person is at the head of each.
+			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-person]") !== null`), true, name);
 		}
 		// Coding is where it was left; pressed again, it opens its list, from which another session is a press away.
 		await shows(page, made.asks);
 		assert.equal(await browser.evaluate(list), false);
 		await browser.click(`[data-studio-dock] ${app(CodingApp)}`);
 		await browser.wait(list);
-		await browser.wait(
-			`document.querySelector('[data-studio-rail] [data-coding-row="${made.quiet}"] [data-coding-row-name]') !== null`,
-		);
+
+		// An agent's question waits in the Inbox, and the dock says how many do, wherever the person is.
+		await browser.wait(`${count} === null`);
+		const asker = await server.host.root(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const pi = await things.pi({}, ctx);
+			const ask = callAnswer("codemode", {
+				code: 'await tools.pi__things__workspace__ask({ question: "Euro or dollars?" });',
+			});
+			const provider = await testModelProvider(
+				server,
+				{ workspace: pi, by: page.as, name: "Asker", script: [ask, "I asked."] },
+				context,
+			);
+			const input = { model: { provider, model: ids.model("faux-1"), thinking: "off" } } as const;
+			const by = { kind: "person", person: page.as.person } as const;
+			return (await makeWorkspace(things, SessionWorkspace, { workspace: pi, name: "Prices", input, by }, ctx))
+				.workspace;
+		}, context);
+		await page.open(`/at/w/${asker}?app=${CodingApp}`);
+		await say("Which prices?");
+		await browser.wait(`${count} === "1"`);
+		await browser.click(`[data-studio-dock] ${app(StudioHome)}`);
+		await stands("Home");
+		assert.equal(await browser.evaluate(count), "1");
+		if (process.env.STUDIO_SHOTS !== undefined) await browser.screenshot(`${process.env.STUDIO_SHOTS}/dock.png`);
+
+		// More apps than fit go along between the ends, which stay; the page is no wider for it.
+		const along = await browser.evaluate<{ scrolls: boolean; ends: number[]; wide: boolean }>(`(() => {
+			const apps = document.querySelector("[data-studio-dock-apps]");
+			const ends = () => ['[data-studio-app="${StudioHome}"]', '[data-studio-global="inbox"]'].map((at) => Math.round(document.querySelector("[data-studio-dock] " + at).getBoundingClientRect().width));
+			for (let more = 0; more < 6; more++) apps.append(apps.lastElementChild.cloneNode(true));
+			document.querySelector("[data-studio-dock]").style.setProperty("--places", "10");
+			return { scrolls: apps.scrollWidth > apps.clientWidth, ends: ends(), wide: document.documentElement.scrollWidth > innerWidth };
+		})()`);
+		assert.deepEqual(along, { scrolls: true, ends: [64, 64], wide: false });
 
 		// A keyboard that takes room from the page takes the dock's.
 		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);

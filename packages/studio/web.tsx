@@ -1,6 +1,6 @@
 // The studio on the page: the look (style sheets), and the parts of Pi's it draws its own way, each a token Pi offers.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, Components, command, componentOf, HomeIcon, pageHold } from "@earendil-works/pi-roam/v1/web";
+import { appView, Components, command, componentOf, PiMark, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingScreenTitle, RailFootView, RailView, SessionStripView } from "@earendil-works/pi-roam/v1/web/coding";
 import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
@@ -29,6 +29,9 @@ import "./terminals.module.css";
 import "./tokens.module.css";
 import { StudioWorking } from "./working.tsx";
 
+/** Home is Pi's own: its mark, where an app has its icon. */
+const PiHome = () => <PiMark size={20} />;
+
 export default defineFacet((_host, self) => {
 	self.contribute(Components, [
 		componentOf(TitleBarView, StudioBar, { replaces: true }),
@@ -45,7 +48,7 @@ export default defineFacet((_host, self) => {
 	appView(self, {
 		id: StudioHome,
 		title: messages.message("home"),
-		icon: HomeIcon,
+		icon: PiHome,
 		component: HomeView,
 		listed: false,
 	});

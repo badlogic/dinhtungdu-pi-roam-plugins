@@ -17,6 +17,6 @@
 - Pictures a person sends, seen in their message; Archive in place of a session's menu button on a desktop.
 - A field in a row reads as its value until it is written in, and what stands round rows starts where their words do.
 - A document, Changes or any plugin's view beside a conversation has the page's margin on a phone.
-- A phone's bar at the foot of every page: Home, the apps, the Inbox and Settings by name.
+- A phone's bar at the foot of every page: Home, the apps and the Inbox with its count; the profile and Settings under the person at the head.
 - A session's creature for other plugins' lists, and an egg for work that has no session yet.
 - What a plugin puts in the row under the composer stands on its line, and the row makes way for a phone's keyboard.

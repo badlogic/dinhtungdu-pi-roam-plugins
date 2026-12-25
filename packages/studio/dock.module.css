@@ -7,8 +7,8 @@
 	flex: none;
 	isolation: isolate;
 	align-items: start;
-	block-size: calc(54px + var(--dock-under));
-	padding: 0 4px var(--dock-under);
+	block-size: calc(46px + var(--dock-under));
+	padding: 0 0 var(--dock-under);
 	-webkit-user-select: none;
 	user-select: none;
 }
@@ -35,46 +35,82 @@
 
 /* What Pi says at the window's foot, over the dock. */
 :root:has(.dock:not([hidden])) [class*="_failure_notices_notices"] {
-	padding-block-end: 54px;
+	padding-block-end: 46px;
 }
 
-/* Its places share the width: an icon and under it the name. */
+/* Few places share the width evenly; once there are many each keeps a thumb's, and the apps go along. */
+.dock {
+	--place: max(64px, 100vw / var(--places));
+}
+
+.apps {
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to right, transparent, #000 6px calc(100% - 6px), transparent);
+}
+
+.apps::-webkit-scrollbar {
+	display: none;
+}
+
 .tab {
 	position: relative;
 	display: grid;
-	flex: 1 1 0;
-	min-inline-size: 0;
-	block-size: 52px;
-	align-content: center;
-	justify-items: center;
-	gap: 5px;
-	padding: 0;
-	border: 0;
-	border-radius: var(--studio-pane-radius);
-	background: none;
-	color: var(--semantic-color-text-secondary);
-	font: 500 0.6875rem / 13px var(--semantic-font-family-ui);
-	text-decoration: none;
-	cursor: pointer;
+	flex: 0 0 var(--place);
+	place-items: center;
+	block-size: 46px;
+	color: var(--semantic-color-icon-secondary);
+	isolation: isolate;
 	-webkit-tap-highlight-color: transparent;
 	-webkit-touch-callout: none;
 	transition: color var(--studio-quick);
 }
 
-.tab > svg {
-	inline-size: 22px;
-	block-size: 22px;
-}
-
-.tab > span:not(.dot) {
-	max-inline-size: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+/* Behind the one shown. */
+.tab::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	margin: auto;
+	inline-size: 48px;
+	block-size: 34px;
+	border-radius: var(--studio-pane-radius);
+	background: light-dark(rgb(22 22 20 / 0.075), rgb(255 255 255 / 0.11));
+	opacity: 0;
+	scale: 0.7;
+	transition:
+		opacity var(--studio-quick),
+		scale var(--studio-glide);
 }
 
 .tab[aria-current] {
 	color: var(--studio-ink);
+}
+
+.tab[aria-current]::before {
+	opacity: 1;
+	scale: 1;
+}
+
+/* Between the ends: at this width the last one in sight is cut where there are more. */
+.apps > .tab {
+	flex: 1 0 64px;
+}
+
+.tab > svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+
+/* Pi's mark fills its box, as no icon does. */
+.dock > .tab:first-child > svg {
+	inline-size: 22px;
+	block-size: 22px;
 }
 
 .tab:active > svg {
@@ -84,49 +120,29 @@
 .tab:focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: -2px;
+	border-radius: var(--studio-corner);
 }
 
-/* Behind the icon of the one shown, going there from the one before. */
-.lifted {
-	position: absolute;
-	z-index: -1;
-	inset-block-start: 5px;
-	left: 0;
-	display: grid;
-	place-items: center;
-	block-size: 26px;
-	opacity: 0;
-	transition:
-		transform var(--studio-glide),
-		opacity var(--studio-quick);
-}
-
-.lifted::before {
-	content: "";
-	inline-size: 52px;
-	block-size: 26px;
-	border-radius: 13px;
-	background: light-dark(rgb(22 22 20 / 0.075), rgb(255 255 255 / 0.11));
-}
-
-.lifted[data-on] {
-	opacity: 1;
-}
-
-.dot {
+.count {
 	position: absolute;
 	inset-block-start: 5px;
-	inset-inline-start: calc(50% + 7px);
-	inline-size: 8px;
-	block-size: 8px;
-	border-radius: 50%;
+	inset-inline-start: calc(50% + 3px);
+	box-sizing: border-box;
+	min-inline-size: 17px;
+	block-size: 17px;
+	padding-inline: 4px;
+	border-radius: 9px;
 	background: var(--studio-coral);
 	box-shadow: 0 0 0 2px var(--studio-ground);
+	color: light-dark(#fff, #141414);
+	font: 600 0.6875rem / 17px var(--semantic-font-family-ui);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.tab,
-	.lifted {
+	.tab::before {
 		transition: none;
 	}
 }
