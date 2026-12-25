@@ -1,7 +1,6 @@
 // The sessions the sidebar lists, as it lists them: each row's creature says so while it is mounted. The slim column
 // beside a hidden sidebar shows these and no others, in the same order (Pi keeps the list mounted while it is hidden),
-// so what a person folded away, and what a plugin keeps out of the list, stays out of it too, and what a plugin's style
-// puts first in it (`order`: Tasks' conversations) comes first.
+// so what a person folded away, and what a plugin keeps out of the list, stays out of it too.
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { type RefObject, useLayoutEffect, useSyncExternalStore } from "react";
 
@@ -20,22 +19,12 @@ function changed(): void {
 		waiting = false;
 		const next = [...mounted]
 			.filter(([mark]) => isDrawn(mark))
-			.sort(([a], [b]) => inTurn(a, b))
+			.sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
 			.map(([, row]) => row);
 		if (next.length === shown.length && next.every((row, at) => row === shown[at])) return;
 		shown = next;
 		for (const tell of watchers) tell();
 	});
-}
-
-/** Which of two in the list is seen first: by the `order` of the rows they are in, then as they stand in the page. */
-function inTurn(a: HTMLElement, b: HTMLElement): number {
-	let [one, other] = [a, b];
-	while (one.parentElement !== null && !one.parentElement.contains(b)) one = one.parentElement;
-	while (other.parentElement !== null && !other.parentElement.contains(a)) other = other.parentElement;
-	const orderOf = (row: HTMLElement) => Number(getComputedStyle(row).order) || 0;
-	const standsBefore = a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-	return orderOf(one) - orderOf(other) || (standsBefore ? -1 : 1);
 }
 
 /** Not taken out by a style, its own or one around it. The list as a whole may be hidden: that is when this is asked. */
@@ -59,19 +48,19 @@ export function useListed(mark: RefObject<HTMLElement | null>, row: ListedSessio
 	}, [mark, row]);
 }
 
-/** Told on the document by a plugin whose style changed the rows' order, which nothing else says. */
-const REORDERED = "tung-sidebar-reordered";
+/** Told on the document by a plugin whose style took rows out of the list or gave them back, which nothing else says. */
+const RELISTED = "tung-sidebar-relisted";
 
 export function useListedSessions(): readonly ListedSession[] {
 	return useSyncExternalStore(
 		(tell) => {
 			watchers.add(tell);
-			document.addEventListener(REORDERED, changed);
+			document.addEventListener(RELISTED, changed);
 			// It may have been told while nobody listened.
 			changed();
 			return () => {
 				watchers.delete(tell);
-				if (watchers.size === 0) document.removeEventListener(REORDERED, changed);
+				if (watchers.size === 0) document.removeEventListener(RELISTED, changed);
 			};
 		},
 		() => shown,

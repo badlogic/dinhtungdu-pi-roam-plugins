@@ -7,7 +7,7 @@
 - Big work waits for a yes, questions come with answers to press, and everything can be stopped and gone on with.
 - The home as Pi's start screen, and every session in it as Home shows one, those a person began among them; what waits on the person in amber.
 - How long each piece took, and has taken so far; proposals say what they are about, and are started from a button always in sight.
-- A project's conversation has a row of its own in the sidebar, always the first under its project; while it is open, that row is the open one.
+- The sidebar has no row for a project's conversation: while it is open, the project's row looks as any other open row, folded too, with Pi's own sidebar and with Studio's. A pinned one stays under Pinned.
 - A project's conversation has its project's name, so the title over it, Home and the Inbox say which project it is. It follows when the project is renamed; a name you gave it stays.
 - The project's conversation keeps the project's sessions in order without asking: it archives, restores, renames, reads, writes to
   and stops them, each with a line that can be undone. On for every project; an Admin can turn it off.

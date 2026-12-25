@@ -48,10 +48,11 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Home:** the message box; Needs you, Working, Earlier; no session at all; the project, model and folder menus under the box
 - [ ] **Desktop bar:** Home, Coding, Tutor, Inbox, Settings, his name; "Needs you" while something waits; "1 plugin changed"
 - [ ] **Phone's foot:** Pi mark, apps (scrolls sideways), Inbox with its count. Top right: his initial, with Profile and Settings
-- [ ] **Sidebar:** New session and its "+", Search, Pinned, projects folded and open, the "…" of a session and of a project, Archive,
+- [ ] **Sidebar:** New session and its "+", Search, Pinned, projects folded and open, the "…" of a session and of a project, no row for a
+      project's conversation (its project's is marked while it is open, unless it is pinned), Archive,
       the layers switch in its three states, hidden (the slim column); on a phone the drawer
-- [ ] **A project's home:** no conversation yet; pieces proposed, waiting, working, with a question, in review, stopped, done; the sheet
-      of each; the gear's settings; "Show all"
+- [ ] **A project's home:** no conversation yet; the line over the message box that opens it, at rest and at work;
+      pieces proposed, waiting, working, with a question, in review, stopped, done; the sheet of each; the gear's settings; "Show all"
 - [ ] **A session:** nothing said, working, a long answer, a question, failed, a card, a sent picture, a drawn answer, suggested
       replies, quiet lines ("Archived 2 sessions · Undo"); the steps opened; text selected (its small menu)
 - [ ] **Under the message box:** model (with none chosen too), Worktree and its sheet, where it works, context, cost; attach; checks' mark
@@ -120,8 +121,7 @@ A picture hid each of these; the number found it.
 
 - **Open, found today:** with the sidebar hidden, a loading page puts something of 36px over the slim column for 5 to 80 ms, in about one
   load in four, and all sessions jump down and up. A press in that moment opens the neighbour. In a test that reloads and presses at
-  once this was 16 of 50, and it makes `packages/tasks/test/sidebar.test.ts` ("studio-desktop") fail now and then. The first row also
-  comes 20 to 115 ms after the others. I didn't find what the 36px are.
+  once this was 16 of 50. The first row also comes 20 to 115 ms after the others. I didn't find what the 36px are.
 - **Our plugins side by side:** two marks for one spot, in the message box, the row under it and the title bar. Each was tested alone.
 - **What Pi draws and we only colour:** settings pages, plugins, dialogs. Studio finds parts of them by class name, so a new Pi version can
   lose them quietly (a test holds the ones it names).

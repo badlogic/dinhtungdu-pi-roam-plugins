@@ -33,6 +33,7 @@ What he disliked, and what replaced it:
 | Names in that bar: "remove the text … compact" | Icons alone there. Elsewhere actions have words |
 | "should have a max height for image" | At most about a third of a phone's screen; a press shows all of it |
 | A house for Home: "I like the pie icon" | Pi's mark |
+| "I thought I said I don't like this row?" (a row for the project's conversation in the sidebar) | None: the project is the conversation. Its own row is marked while that is open; its page leads there |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values

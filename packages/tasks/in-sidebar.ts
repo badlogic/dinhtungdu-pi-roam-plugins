@@ -1,73 +1,84 @@
-// The project's conversation is the first row under its project in the sidebar, whatever was used last. Pi sorts the
-// sessions there itself and takes no word on it, so a style puts the row first, by the ids the rows carry. The
-// conversation has its project's name (naming.ts), which stands right over it there: the row says what it is instead.
-import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { useHeld, useMessages, useTargetNames } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useMemo } from "react";
+// A project's conversation is the project: the sidebar has no row of its own for it, and shows the project as the one
+// open while it is. The sidebar has no setting for either. A style hides the row, by the id it carries, and the
+// project's row gets the marks Pi puts on the row of what is open, so whatever draws the sidebar (Pi, or a plugin in
+// its place) draws it as any other open row: nothing is drawn here. Where a person pinned the conversation it keeps its
+// row, which is then the open one alone.
+import { useHeld, usePageView } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useLayoutEffect } from "react";
 import { Conversations } from "./contract.ts";
-import { messages } from "./messages.ts";
 
 const ALL = ["all"] as const;
+/** Told on the document once a style took rows out of the sidebar or gave them back: Studio's slim column looks again. */
+const RELISTED = "tung-sidebar-relisted";
+const rowOf = (workspace: string) => `[data-coding-row="${CSS.escape(workspace)}"]`;
 
-/** Told on the document once the sidebar's rows stand in another order: Studio's slim column asks for theirs again. */
-const REORDERED = "tung-sidebar-reordered";
-
-export function ConversationFirst() {
+export function ConversationIsTheProject() {
 	const hold = useHeld(Conversations, {}, ALL);
 	const all = hold.kind === "ready" ? hold.held.data.all : undefined;
-	const { t } = useMessages(messages);
-	const label = t("conversation");
-	const both = useMemo(
-		() => (all ?? []).flatMap(({ session, project }) => [session as string as WorkspaceId, project]),
-		[all],
-	);
-	const { workspaces } = useTargetNames({ workspaces: both });
-	/** The conversations called as their project is, by their ids. */
-	const same = (all ?? [])
-		.filter(({ session, project }) => {
-			const name = workspaces.get(session as string as WorkspaceId)?.name;
-			return name !== undefined && name === workspaces.get(project)?.name;
-		})
-		.map(({ session, project }) => saysWhat(session, project, label))
-		.join("\n");
-	useEffect(() => adopted(same), [same]);
 	useEffect(() => {
 		if (all === undefined || all.length === 0) return;
-		const undo = adopted(all.map(({ session, project }) => firstOf(session, project)).join("\n"));
-		document.dispatchEvent(new Event(REORDERED));
+		const sheet = new CSSStyleSheet();
+		sheet.replaceSync(OPEN + all.map(({ session }) => hidden(session)).join("\n"));
+		document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+		document.dispatchEvent(new Event(RELISTED));
 		return () => {
-			undo();
-			document.dispatchEvent(new Event(REORDERED));
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
+			document.dispatchEvent(new Event(RELISTED));
 		};
 	}, [all]);
+	const page = usePageView();
+	const shown = page.kind === "app" || page.kind === "target" ? page.path.at(-1)?.workspace : undefined;
+	const open = all?.find(({ session }) => session === shown);
+	useLayoutEffect(() => (open === undefined ? undefined : markOpen(open.project, open.session)), [open]);
 	return null;
 }
 
-/** Has the page take the style `rules`, until called back. */
-function adopted(rules: string): () => void {
-	const sheet = new CSSStyleSheet();
-	sheet.replaceSync(rules);
-	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-	return () => {
-		document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
+/** Out of the tree. A pinned row stands in no such item, so it stays. */
+function hidden(session: string): string {
+	const row = rowOf(session);
+	return `[data-coding-item]:has(${row}):not(:has([data-coding-item] ${row})) { display: none; }`;
+}
+
+/** Pi says `page` on a row that is open itself. Ours is told from it by its value, so Pi's is never taken away. */
+const OURS = "true";
+
+/** What Pi's styles give a name by `page`; the rest of the row goes by `data-active`. */
+const OPEN = `
+	[data-coding-row][aria-current="${OURS}"] {
+		color: var(--semantic-color-text-primary);
+		font-weight: var(--semantic-font-weight-ui-selected);
+	}
+	@media (forced-colors: active) {
+		[data-coding-row][aria-current="${OURS}"] {
+			outline: var(--semantic-dimension-border-width-default) solid Highlight;
+		}
+	}
+`;
+
+/** Marks `project`'s row as the open one, also one drawn later (a phone's sidebar as it opens), until called back. */
+function markOpen(project: string, conversation: string): () => void {
+	const rows = () => document.querySelectorAll(rowOf(project));
+	const unmark = () => {
+		for (const row of rows()) {
+			if (row.getAttribute("aria-current") !== OURS) continue;
+			row.removeAttribute("aria-current");
+			row.removeAttribute("data-active");
+		}
 	};
-}
-
-/** Under its project alone: where a person pinned it, it stands as they have it. */
-function firstOf(session: string, project: string): string {
-	const list = `[data-coding-item="${CSS.escape(project)}"] ul`;
-	const item = `> [data-coding-item="${CSS.escape(session)}"]`;
-	// The Tab key and a screen reader follow what is seen, in a browser that knows `reading-flow`.
-	return `
-		${list} ${item} { order: -1; }
-		${list}:has(${item}) { reading-flow: flex-visual; }`;
-}
-
-/** The row's one line is `label`; the name is the line after it, which its box has no room for. */
-function saysWhat(session: string, project: string, label: string): string {
-	const name = `[data-coding-item="${CSS.escape(project)}"] [data-coding-row="${CSS.escape(session)}"] [data-coding-row-name]`;
-	const text = JSON.stringify(label);
-	return `
-		${name} { block-size: 1lh; }
-		${name}::before { content: ${text} / ${text}; display: block; }`;
+	const mark = () => {
+		if (document.querySelector(`[data-coding-pinned] ${rowOf(conversation)}`) !== null) return unmark();
+		for (const row of rows()) {
+			if (row.hasAttribute("aria-current")) continue;
+			row.setAttribute("aria-current", OURS);
+			row.setAttribute("data-active", "");
+		}
+	};
+	mark();
+	// Pi takes its own marks off when the project's home gives way to the conversation.
+	const changed = new MutationObserver(mark);
+	changed.observe(document.body, { subtree: true, childList: true, attributeFilter: ["aria-current", "data-active"] });
+	return () => {
+		changed.disconnect();
+		unmark();
+	};
 }

@@ -6,7 +6,7 @@ import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v
 import { DidEntry, GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
 import { DidSaid } from "./did.tsx";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
-import { ConversationFirst } from "./in-sidebar.ts";
+import { ConversationIsTheProject } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { GivenSaid, NewsSaid, startCard, WaitingHere } from "./said-here.tsx";
@@ -31,6 +31,6 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, NewsEntry, NewsSaid);
 	entryRenderer(self, DidEntry, DidSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
-	pageHold(self, ConversationFirst);
+	pageHold(self, ConversationIsTheProject);
 	self.contribute(Translations, messages.translations);
 });

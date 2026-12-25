@@ -22,5 +22,5 @@
 - What a plugin puts in the row under the composer stands on its line, and the row makes way for a phone's keyboard.
 - Pictures a person sends stand by themselves over the bubble of the words, at the message's side and no higher than a third of a phone's screen.
 - On a phone a button in a card, a form or a dialog looks 36 high and answers a finger over 44; one that ends a sheet from edge to edge stays large.
-- The slim column keeps the list's order as it is seen, also where a plugin puts a session first in it.
+- The slim column leaves out what a plugin takes out of the list, also on a page that opens with it.
 - Home says a session's project only where its name doesn't say it already.

@@ -1,18 +1,26 @@
-// The conversation's row in Coding's sidebar: the first under its project though another session was used last, opened
-// with one press and then marked as any open row, with Pi's own sidebar and with Studio's, on a desktop and on a phone. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
+// A project's conversation has no row in Coding's sidebar: the project's own stands for it, marked as any other open row
+// while it is open, and the way there is the project's page and the line over its message box. One a person pinned stays
+// under Pinned. With Pi's own sidebar and with Studio's, on a desktop and on a phone. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // TASKS_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, Workspace, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as context,
+	MyMarks,
+	Workspace,
+	type WorkspaceId,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	BROWSER_SKIP,
+	callAnswer,
 	DESKTOP,
 	ids,
 	openPage,
@@ -26,26 +34,16 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const rowOf = (workspace: string) => `[data-coding-row="${workspace}"]`;
 const HOME = "[data-tung-home]";
+const LAST = `${HOME} [data-tung-conversation]`;
 
-/** The sessions as Pi has them in the page. */
-const inPage = `[...document.querySelectorAll('[data-coding-item-of="session"]')].map((item) => item.dataset.codingItem)`;
+/** The sessions of the slim column a hidden sidebar leaves with Studio. */
 const slim = `[...document.querySelectorAll("[data-studio-slim-session]")].map((link) => link.dataset.studioSlimSession)`;
-
-/** What stands in place of a row's name, and whether its box shows no more than that one line. */
-const nameIn = (workspace: string) => `document.querySelector('${rowOf(workspace)} [data-coding-row-name]')`;
-const label = (workspace: string) => `getComputedStyle(${nameIn(workspace)}, "::before").content`;
-const oneLine = (workspace: string) =>
-	`${nameIn(workspace)}.getBoundingClientRect().height <= parseFloat(getComputedStyle(${nameIn(workspace)}).lineHeight) + 1`;
 /** Whether the title over the conversation says `name`. Pi has none on a desktop, where the sidebar says it. */
 const titled = (name: string) =>
 	`(document.querySelector("[data-studio-title], h1")?.textContent ?? "").includes(${JSON.stringify(name)})`;
 
-type AXNode = {
-	readonly nodeId: string;
-	readonly role?: { readonly value: string };
-	readonly name?: { readonly value: string };
-	readonly childIds?: readonly string[];
-};
+/** Keeps the conversation at work until the test lets it go on. */
+const WAITS = "until [ -e go ]; do sleep 0.1; done";
 
 /** How a row looks: its whole line and its name, and where Studio's card lies from it. */
 type Look = {
@@ -66,18 +64,18 @@ const lookOf = (workspace: string) => `(() => {
 	};
 })()`;
 
-describe("the conversation's row", { concurrency: 2 }, () => {
+describe("a project's conversation in the sidebar", { concurrency: 2 }, () => {
 	for (const studio of [false, true])
 		for (const viewport of [DESKTOP, PHONE]) {
 			const phone = viewport === PHONE;
 			const name = `${studio ? "studio" : "pi"}-${phone ? "phone" : "desktop"}`;
-			it(`is first under its project: ${name}`, { skip: BROWSER_SKIP, timeout: 45_000 }, () =>
-				walk(name, studio, phone),
+			it(`is the project's row: ${name}`, { skip: BROWSER_SKIP, timeout: 45_000 }, ({ signal }) =>
+				walk(name, studio, phone, signal),
 			);
 		}
 });
 
-async function walk(name: string, studio: boolean, phone: boolean) {
+async function walk(name: string, studio: boolean, phone: boolean, signal: AbortSignal) {
 	const folder = await mkdtemp(join(tmpdir(), "tasks-sidebar-"));
 	const page = await openPage(
 		{
@@ -90,6 +88,13 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 		context,
 	);
 	const { browser, server } = page;
+	// Node's limit doesn't stop a test, so what it opened is closed here too. The signal comes after a test that passed as well.
+	let closing: Promise<void> | undefined;
+	const close = () => {
+		closing ??= page.close(context);
+		return closing;
+	};
+	signal.addEventListener("abort", () => void close());
 	const shot = async (what: string) => {
 		if (process.env.TASKS_SHOTS === undefined) return;
 		await new Promise((done) => setTimeout(done, 700));
@@ -111,28 +116,41 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 				last = x + " " + y;
 			}
 		})()`);
+	const point = (x: number, y: number) =>
+		browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none" });
 	/** What `workspace`'s row looks like once it is the open one, and nothing moves any more. */
 	const look = async (workspace: string, scheme: string): Promise<Look> => {
 		await browser.evaluate(`document.documentElement.dataset.colorScheme = "${scheme}"`);
 		await browser.wait(there(`${rowOf(workspace)}[data-active]`));
-		// The pointer is where the last press was: off the rows with it.
-		await browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 700, button: "none" });
 		if (studio) await browser.wait(`${lookOf(workspace)}.card?.every((off) => off === 0) === true`);
-		await browser.wait(`document.getAnimations().every((each) => each.playState !== "running")`);
+		await browser.wait(
+			// But what turns for as long as something works.
+			`document.getAnimations().every((each) => each.playState !== "running" || each.effect.getComputedTiming().endTime === Infinity)`,
+		);
 		return browser.evaluate<Look>(lookOf(workspace));
 	};
 	const looks = async (workspace: string) => [await look(workspace, "dark"), await look(workspace, "light")];
-	const shows = (session: string) =>
-		browser.wait(`document.querySelector("[data-coding-session]")?.dataset.codingSession === "${session}"`);
-	/** The sessions under each other as they are seen. */
-	const seen = () =>
-		browser.evaluate<string[]>(
-			`[...document.querySelectorAll('[data-coding-item-of="session"]')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((item) => item.dataset.codingItem)`,
-		);
 	const marked = () =>
 		browser.evaluate<string[]>(
 			`[...document.querySelectorAll("[data-coding-row][data-active]")].filter((row) => row.checkVisibility()).map((row) => row.dataset.codingRow)`,
 		);
+	/** What is drawn of the conversation in the sidebar. */
+	const drawn = (session: string) =>
+		browser.evaluate<number>(
+			`[...document.querySelectorAll('${rowOf(session)}')].filter((row) => row.checkVisibility()).length`,
+		);
+	const shows = (session: string) =>
+		browser.wait(`document.querySelector("[data-coding-session]")?.dataset.codingSession === "${session}"`);
+	/** From wherever it is, as a person goes: the project's name, then the line over its message box. */
+	const toConversation = async (session: string, says: string, what: string) => {
+		await sidebar();
+		await browser.click(`${rowOf(project)} [data-coding-row-name]`);
+		await browser.wait(`document.querySelector("${LAST}")?.textContent.includes(${JSON.stringify(says)})`);
+		if (phone) await browser.wait(`!${there("[data-coding-drawer]")}`);
+		await shot(what);
+		await browser.click(LAST);
+		await shows(session);
+	};
 	let project = "";
 	try {
 		const made = await server.host.root(async (ctx) => {
@@ -140,7 +158,7 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 			const pi = await things.pi({}, ctx);
 			const provider = await testModelProvider(
 				server,
-				{ workspace: pi, by: page.as, script: ["Fine.", "Good.", "Yes."] },
+				{ workspace: pi, by: page.as, script: ["Fine.", callAnswer("bash", { command: WAITS }), "Good."] },
 				context,
 			);
 			const by = { kind: "person", person: page.as.person } as const;
@@ -151,22 +169,19 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 				{ workspace: pi, name: "Shop", input, by },
 				ctx,
 			);
-			const session = async (workspace: WorkspaceId, name: string) =>
-				(await makeWorkspace(things, SessionWorkspace, { workspace, name, input: {}, by }, ctx)).workspace;
-			// Another project over it, for the column that has all sessions in one list.
-			const { workspace: books } = await makeWorkspace(
+			const { workspace: own } = await makeWorkspace(
 				things,
-				Project,
-				{ workspace: pi, name: "Books", input, by },
+				SessionWorkspace,
+				{ workspace: shop, name: "Dark mode", input: {}, by },
 				ctx,
 			);
-			return { books, project: shop, own: await session(shop, "Dark mode"), else: await session(books, "Index") };
+			return { project: shop, own };
 		}, context);
 		project = made.project;
 		const { own } = made;
 		await page.open(`/?app=${CodingApp}`);
 
-		// The project, then its conversation, begun from its page.
+		// The project, then its conversation, then the sidebar.
 		await sidebar();
 		await browser.click(`${rowOf(project)} [data-coding-row-name]`);
 		await browser.wait(there(`${HOME} [data-message]`));
@@ -178,117 +193,131 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 		);
 		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("Fine.")`);
 		await sidebar();
-		const open = await looks(session);
-		assert.deepEqual(await marked(), [session], "the project's row isn't marked");
-		// Its row says what it is under the project's name, which the page has over it.
-		await browser.wait(`${label(session)} === ${JSON.stringify('"Conversation" / "Conversation"')}`);
-		assert.ok(await browser.evaluate(`${oneLine(session)}`), "nothing but that shows");
-		if (phone) await browser.back();
-		if (phone || studio) await browser.wait(titled("Shop"));
-		await shot("title");
-		await sidebar();
-		await shot("open");
-
-		// Another session is used after it, so Pi has that one first.
-		await browser.click(`${rowOf(own)} [data-coding-row-name]`);
-		await shows(own);
-		await browser.type("[data-coding-session] [data-message]", "Try dark mode");
-		await browser.click("[data-coding-session] [data-composer-send]");
-		await browser.wait(`${inPage}.indexOf("${own}") < ${inPage}.indexOf("${session}")`);
-		await sidebar();
-		await browser.click(`[data-coding-fold="${made.books}"]`);
-		await browser.wait(there(rowOf(made.else)));
-		assert.deepEqual(await seen(), [made.else, session, own]);
-		assert.deepEqual(await looks(own), open, "the conversation's row is marked as any other");
-		await shot("other");
-		await browser.evaluate(`document.documentElement.dataset.colorScheme = "dark"`);
-		await shot("other-dark");
-
-		// The keyboard and a screen reader come to it first too.
-		if (!phone) {
-			await browser.evaluate(`document.querySelector('${rowOf(project)}').focus()`);
-			const reached: string[] = [];
-			while (!reached.includes(own) && reached.length < 12) {
-				await browser.call("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", windowsVirtualKeyCode: 9 });
-				reached.push(await browser.evaluate<string>(`document.activeElement.dataset.codingRow ?? ""`));
-			}
-			assert.deepEqual(
-				reached.filter((row) => row !== ""),
-				[session, own],
-			);
-			const { nodes } = (await browser.call("Accessibility.getFullAXTree")) as { nodes: AXNode[] };
-			const byId = new Map(nodes.map((node) => [node.nodeId, node]));
-			const read = (node: AXNode | undefined): string[] =>
-				node === undefined
-					? []
-					: [
-							...(node.role?.value === "link" ? [node.name?.value ?? ""] : []),
-							...(node.childIds ?? []).flatMap((id) => read(byId.get(id))),
-						];
-			const names = read(nodes[0]).filter((each) => /^(Shop$|Conversation|Dark mode$)/.test(each));
-			assert.deepEqual(
-				names.map((each) => each.split(" ")[0]),
-				["Shop", "Conversation", "Dark"],
-				names.join(" | "),
-			);
-		}
-
-		// One press opens it, and the project's name still opens the project's page.
-		await browser.click(`${rowOf(session)} [data-coding-row-name]`);
-		await shows(session);
-		await sidebar();
-		assert.deepEqual(await marked(), [session]);
-		await browser.click(`${rowOf(project)} [data-coding-row-name]`);
-		await browser.wait(there(`${HOME} [data-message]`));
-		await sidebar();
+		const open = await looks(project);
 		assert.deepEqual(await marked(), [project]);
+		assert.equal(await drawn(session), 0, "no row of its own");
+		await shot("light");
+		await browser.evaluate(`document.documentElement.dataset.colorScheme = "dark"`);
+		await shot("dark");
 
-		// The project gets another name: the conversation goes along, and one a person gave it is what its row says.
-		const rename = (workspace: string, name: string) =>
-			server.host.root(async (ctx) => {
-				const place = await ctx.get(Workspace, { workspace: workspace as WorkspaceId });
-				await withTicks(place, "rename")?.setName({ name }, ctx);
-			}, context);
-		await rename(project, "A bakery with a rather long name to it");
-		await browser.click(`${rowOf(session)} [data-coding-row-name]`);
-		await shows(session);
-		if (phone || studio) await browser.wait(titled("A bakery with a rather long name to it"));
+		// Folded, the conversation has no row to go by: the project's is the open one all the same.
+		await browser.click(`[data-coding-fold="${project}"]`);
+		await browser.wait(`!${there(rowOf(own))}`);
+		await point(2, 700);
+		assert.deepEqual(await looks(project), open);
+		await shot("folded");
+		await browser.click(`[data-coding-fold="${project}"]`);
+		await browser.wait(there(rowOf(own)));
+
+		// Pointed at, it is filled as another open row pointed at is.
+		const pointed = async (workspace: string) => {
+			const box = await browser.box(rowOf(workspace));
+			await point(box.x + box.width / 2, box.y + box.height / 2);
+			return look(workspace, "light");
+		};
+		const over = phone ? undefined : await pointed(project);
+		await shot("pointed");
+
+		// A session's own row is the measure. It takes the mark over, and gives it back.
+		await browser.click(`${rowOf(own)} [data-coding-row-name]`);
+		await browser.wait(`document.querySelector("[data-coding-session]")?.dataset.codingSession === "${own}"`);
+		if (phone) await sidebar();
+		if (over !== undefined) assert.deepEqual(over, await pointed(own));
+		await point(2, 700);
+		assert.deepEqual(open, await looks(own));
+		assert.deepEqual(await marked(), [own]);
+		await shot("other");
+
+		// Straight to the conversation from there, and by its address.
+		if (phone) await browser.back(); // The drawer closes.
+		await browser.back();
+		await browser.wait(`document.querySelector("[data-coding-session]")?.dataset.codingSession !== "${own}"`);
 		await sidebar();
-		await browser.wait(`${label(session)} !== "none"`);
-		await shot("renamed");
-		await rename(session, "Where I plan");
-		await browser.wait(`${label(session)} === "none"`);
-		await shot("own-name");
-		await rename(session, "Shop");
-		await rename(project, "Shop");
-		await browser.wait(`${label(session)} !== "none"`);
-		if (phone) await browser.back();
-		await page.open("/");
-		if (studio)
-			await browser.wait(
-				`document.querySelector('[data-studio-card="${session}"] [data-studio-name]')?.textContent === "Shop"`,
-			);
-		await shot("home");
+		assert.deepEqual(await looks(project), open);
 		await page.open(`/at/w/${session}?app=${CodingApp}`);
-		await shows(session);
-		if (phone) return;
+		await browser.wait(there("[data-coding-session]"));
+		await sidebar();
+		assert.deepEqual(await looks(project), open);
 
-		// The slim column has all sessions in one list: each project's in its place, also on a page opened with it.
-		await browser.wait(there("[data-coding-rail-collapse]"));
-		await browser.click("[data-coding-rail-collapse]");
+		// Back at the project's home the mark is Pi's own, and stays.
+		await browser.click(`${rowOf(project)} [data-coding-row-name]`);
+		await browser.wait(there(HOME));
+		await browser.wait(`!${there(`${rowOf(project)}[aria-current="true"]`)}`);
+		await sidebar();
+		await point(2, 700);
+		assert.deepEqual(await looks(project), open);
+
+		// The way there from another session: while the conversation rests, and while it works.
+		const away = async () => {
+			await browser.click(`${rowOf(own)} [data-coding-row-name]`);
+			await shows(own);
+		};
+		await away();
+		await toConversation(session, "Fine.", "way-idle");
+		await browser.type("[data-coding-session] [data-message]", "And a till");
+		await browser.click("[data-coding-session] [data-composer-send]");
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("And a till")`);
+		await sidebar();
+		assert.equal(await drawn(session), 0, "none while it works either");
+		assert.deepEqual(await looks(project), open);
+		await away();
+		await toConversation(session, "Running until", "way-working");
+		assert.ok(!(await browser.evaluate(`document.querySelector("[data-transcript]").textContent.includes("Good.")`)));
+		await writeFile(join(folder, "go"), "");
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("Good.")`);
+
+		// It is called as its project is, over it and on Home.
+		await server.host.root(async (ctx) => {
+			const place = await ctx.get(Workspace, { workspace: project as WorkspaceId });
+			await withTicks(place, "rename")?.setName({ name: "Bakery" }, ctx);
+		}, context);
+		if (phone || studio) await browser.wait(titled("Bakery"));
+		await shot("title");
 		if (studio) {
-			await browser.wait(`${slim}.length === 3`);
-			assert.deepEqual(await browser.evaluate(slim), [made.else, session, own]);
+			await page.open("/");
+			await browser.wait(
+				`document.querySelector('[data-studio-card="${session}"] [data-studio-name]')?.textContent === "Bakery"`,
+			);
+			await shot("home");
 			await page.open(`/at/w/${session}?app=${CodingApp}`);
-			await browser.wait(`${slim}.join() === ${JSON.stringify([made.else, session, own].join())}`);
-			await browser.click(`[data-studio-slim-session="${session}"]`);
-			await browser.wait(there(`[data-studio-slim-session="${session}"][aria-current]`));
+			await shows(session);
 		}
-		await shot("slim");
+
+		// The slim column leaves it out too, also on a page that opens with it.
+		if (studio && !phone) {
+			await browser.click("[data-coding-rail-collapse]");
+			await browser.wait(`${slim}.length > 0`);
+			assert.deepEqual(await browser.evaluate(slim), [own]);
+			await page.open(`/at/w/${session}?app=${CodingApp}`);
+			await browser.wait(`${slim}.join() === "${own}"`);
+			await shot("slim");
+			await browser.click("[data-coding-rail-open], [data-coding-rail-collapse]");
+		}
+
+		// Pinned, it stands where the person put it, and is the one open row.
+		const pin = async (value: boolean) =>
+			(await server.client(page.as, context)).root(async (ctx) => {
+				const marks = await ctx.get(MyMarks, {});
+				await marks.set(
+					{ workspace: session as WorkspaceId, row: session as WorkspaceId, mark: "pi.coding.pinned", value },
+					ctx,
+				);
+			}, context);
+		await sidebar();
+		await pin(true);
+		await browser.wait(there(`[data-coding-pinned] ${rowOf(session)}[data-active]`));
+		await browser.wait(`!${there(`${rowOf(project)}[data-active]`)}`);
+		assert.equal(await drawn(session), 1);
+		assert.deepEqual(await marked(), [session]);
+		await shot("pinned");
+		await pin(false);
+		await browser.wait(there(`${rowOf(project)}[data-active]`));
+		assert.equal(await drawn(session), 0);
+		assert.deepEqual(await marked(), [project]);
 		assert.deepEqual(browser.errors, []);
 		assert.deepEqual(server.errors, []);
 	} finally {
-		await page.close(context);
+		await close();
 		await rm(folder, { recursive: true, force: true });
 	}
 }
