@@ -1,6 +1,7 @@
 # Working in this repository
 
 How a screen should look, in Tung's words and in values: [`docs/look.md`](docs/look.md). Read it before you draw or polish one.
+How to go through every screen and interaction, with the tools for it: [`docs/walk.md`](docs/walk.md).
 
 ## Verify end to end before claiming anything works
 
