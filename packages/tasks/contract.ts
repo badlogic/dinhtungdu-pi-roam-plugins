@@ -178,11 +178,16 @@ export const Finished = union([
 ]);
 export type Finished = Static<typeof Finished>;
 
-export const Overview = obj({ settings: Settings, tasks: arr(Task) });
+export const Overview = obj({
+	settings: Settings,
+	tasks: arr(Task),
+	/** The project's other sessions that are up: a person began them, outside its conversation. */
+	others: arr(obj({ session: WorkspaceId, name: str(), state: oneOf("working", "failed", "needs") })),
+});
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 2,
+	version: 3,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),

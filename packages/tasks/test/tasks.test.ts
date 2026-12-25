@@ -1,6 +1,9 @@
 // A project's work on a real server with sessions of its own: small work that begins at once, a question, a stop, a
 // session that ends its turn without a word, and the conversation, which hears what matters.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -16,7 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
@@ -32,6 +35,8 @@ import { HomeView, type Task, type TaskState, type TasksId, TasksKind } from "..
 import { tasksPlugin } from "../plugin.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+const SEEN = join(tmpdir(), `tasks-seen-${process.pid}.json`);
 
 let t: TestServer;
 let owner: PagePerson;
@@ -100,6 +105,11 @@ const begin = async (script: Parameters<typeof testModelProvider>[1]["script"], 
 		);
 	});
 };
+const say = async (session: WorkspaceId, text: string, ctx: Ctx<PiRoamPrincipal>) =>
+	(await ctx.get(SessionControl, { session: sessionOf(session) })).send(
+		{ text, author: { kind: "plugin", plugin: tasksPlugin.name, name: "Test" }, requestId: crypto.randomUUID() },
+		ctx,
+	);
 const heldRun = (ctx: Ctx<PiRoamPrincipal>) =>
 	ctx.get(TasksKind.contract, { workspace: project, thing: list }).then((held) => withTicks(held, "run"));
 type Run = NonNullable<Awaited<ReturnType<typeof heldRun>>>;
@@ -132,6 +142,49 @@ const quiet = async (session: WorkspaceId, count: number) => {
 	}
 	throw new Error(`${count} answers never came: ${JSON.stringify(await answers(session))}`);
 };
+
+it("shows the sessions a person began on their own beside the project's pieces, to the page and to the conversation", async () => {
+	await begin([
+		step(["One"], 'await tools.bash({ command: "sleep 20" });'),
+		"Began.",
+		callAnswer("codemode", {
+			code: `
+				const { others } = await tools.tung__tasks__list__read({});
+				await tools.write({ path: ${JSON.stringify(SEEN)}, content: JSON.stringify(others) });`,
+		}),
+		"Seen.",
+	]);
+	const working = await piece(1, "working");
+	await quiet(conversation, 1);
+	const own = await asServer(async (ctx) => {
+		const { workspace } = await makeWorkspace(
+			await ctx.get(Things, {}),
+			SessionWorkspace,
+			{ workspace: project, name: "My own", input: {}, by: { kind: "person", person: owner.person } },
+			ctx,
+		);
+		await say(workspace, "Sleep.", ctx);
+		return workspace;
+	});
+	const rows = await asOwner(async (ctx) => {
+		const children = await ctx.get(Workspace, { workspace: project });
+		const now = await until(
+			children.children,
+			({ rows }) =>
+				rows.some(
+					(row) =>
+						row.workspace === own && row.presence.kind === "present" && row.presence.attention === "working",
+				),
+			within("the own session at work", ctx),
+		);
+		return now.rows.length;
+	});
+	assert.equal(rows, 3);
+	await asServer((ctx) => say(conversation, "What is going on?", ctx));
+	await quiet(conversation, 2);
+	assert.deepEqual(JSON.parse(await readFile(SEEN, "utf8")), [{ session: own, name: "My own", state: "working" }]);
+	assert.notEqual(working.session, own);
+});
 
 describe("a piece of a project's work", () => {
 	it("begins without a yes when it is small, asks, and goes on with the person's answer", async () => {

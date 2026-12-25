@@ -10,14 +10,17 @@ import {
 	type SessionId,
 	ThingsList,
 	Workspace,
+	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { type TasksId, TasksKind, Work } from "./contract.ts";
+import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { CONVERSATION, Crew, goOn, serveCrew } from "./crew.ts";
 import { messages } from "./messages.ts";
 import { serveProjects } from "./projects.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading } from "./said.ts";
+import { AwakeInProject } from "./sessions.ts";
 import { serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 
@@ -41,6 +44,7 @@ export default defineFacet((host) => {
 	serveStore(host);
 	serveCrew(host);
 	serveProjects(host);
+	serveSelections(host, [AwakeInProject]);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],
 		// A page of before reads on until it reloads with the plugin.
@@ -123,6 +127,25 @@ export default defineFacet((host) => {
 					const held = await server.get(TasksKind.contract, { workspace, thing: list });
 					return { settings: held.settings!.value, tasks: [...held.tasks!.value] };
 				}, ctx);
+			/** The sessions up in the project that are neither its pieces' nor the one asking. */
+			const othersIn = (
+				workspace: WorkspaceId,
+				asking: SessionId,
+				tasks: readonly Task[],
+				ctx: Ctx<PiRoamPrincipal>,
+			) =>
+				runtime.value.host.root(async (server) => {
+					const children = await (await server.get(Workspace, { workspace })).children.watch(server);
+					const { rows } = children.value;
+					await children.stop();
+					const known = new Set<string | null>([asking, ...tasks.map((task) => task.session)]);
+					return rows.flatMap(({ kind, workspace: session, name, presence }) => {
+						if (kind !== SessionWorkspace.name || known.has(session) || presence.kind !== "present") return [];
+						const { attention } = presence;
+						if (attention === "none") return [];
+						return [{ session, name, state: attention === "needs-you" ? ("needs" as const) : attention }];
+					});
+				}, ctx);
 			/** The piece this session does; refused for any other. */
 			const own = async (ctx: Ctx<PiRoamPrincipal>) => {
 				const row = await rowOf(ctx);
@@ -155,7 +178,11 @@ export default defineFacet((host) => {
 						return leading(name, (await workOf(row.list, server)).settings);
 					}, ctx);
 				},
-				read: async (_args, ctx) => workOf((await work(ctx)).list, ctx),
+				read: async (_args, ctx) => {
+					const { list, workspace } = await work(ctx);
+					const now = await workOf(list, ctx);
+					return { ...now, others: await othersIn(workspace, session, now.tasks, ctx) };
+				},
 				start: async ({ pieces, ask }, ctx) => {
 					const { crew, workspace, list } = await crewAt(ctx);
 					return { list, ...(await byTheRules(crew.split({ workspace, pieces, ask }, ctx))) };

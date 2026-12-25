@@ -175,7 +175,7 @@ function read(here: Here) {
 	return defineTool({
 		name: "read",
 		description:
-			"Reads the project's work: its settings and each piece with its number, state (proposed, waiting, working, needs, review, stopped, done), session and last note.",
+			"Reads the project's work: its settings and each piece with its number, state (proposed, waiting, working, needs, review, stopped, done), session and last note. `others`: sessions the person began on their own that are up now; they are not yours to steer.",
 		parameters: Nothing,
 		structuredOutputSchema: Overview,
 		replay: "safe",
