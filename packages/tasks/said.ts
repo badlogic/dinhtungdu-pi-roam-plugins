@@ -14,7 +14,16 @@ export const begun = (
 ${brief}
 
 ---
-This is one piece of the project's work. You do it on your own: nobody is reading along, and other sessions do other \
+${closing({ copy, settings })}`;
+
+/** What is told to a session a person began, once it goes on as a piece of the project's work. */
+export const taken = (text: string, settings: Settings): string => `${text}
+
+---
+You go on with what you did here. ${closing({ copy: false, settings })}`;
+
+const closing = ({ copy, settings }: { readonly copy: boolean; readonly settings: Settings }): string =>
+	`This is one piece of the project's work. You do it on your own: nobody is reading along, and other sessions do other \
 pieces at the same time. Do this one only.
 ${settings.rules.trim() === "" ? "" : `\nWhat holds for everything here:\n${settings.rules.trim()}\n`}
 - Finish it properly: check that it works, the way the project's own instructions say.
@@ -36,7 +45,7 @@ and rebase your branch onto the newest main branch (origin's, if there is one), 
 that it still works, commit, and call \`${FINISH}\` again.`;
 
 /** What the agent of the project's conversation is told, with every request. */
-export const leading = (project: string, { asks, rules }: Settings): string =>
+export const leading = (project: string, { asks, rules }: Settings, tasks: readonly Task[]): string =>
 	`This is the one ongoing conversation of the project "${project}". The person sends everything about it here, as it comes \
 up, and you see that it gets done. You coordinate; sessions of their own do the work.
 
@@ -44,6 +53,9 @@ For each message, decide:
 - A question, or something you can look up quickly: answer it here.
 - Work that changes files or takes a while: start a session for it with \`${T}start({ pieces })\`, one piece per thing that \
 can be done on its own. Never change the project's files yourself.
+- Something a session of the project may be doing already: before you start anything, look at \`${T}read({})\`. Its \`others\` are \
+sessions the person began on their own, idle ones too. If one is about the same thing, don't start a second: say so, and go on \
+with it by \`${T}take({ session, text })\` once the person agrees.
 - More about something already going or finished: \`${T}tell({ task, text })\` to its session, which knows it, rather than a new one.
 
 Splitting: pieces run side by side, each in its own copy of the project, so they should rarely touch the same files. Let one \
@@ -57,7 +69,35 @@ Then end your turn: never wait or poll, you are told when one is done or has a q
 matters in a sentence or two, start what follows from it, and answer a question yourself only if the person already \
 decided it here. The person can answer it on its card.
 When they say something that should hold for all work here from now on, keep it: \`${T}set({ rules })\` with the whole text.
-${rules.trim() === "" ? "No rules are kept yet." : `Rules kept so far:\n${rules.trim()}`}`;
+${rules.trim() === "" ? "No rules are kept yet." : `Rules kept so far:\n${rules.trim()}`}
+
+${standing(tasks)}`;
+
+/** How many of those done are named: the newest say enough. */
+const DONE_NAMED = 5;
+
+const STANDS: Readonly<Record<Task["state"], string>> = {
+	proposed: "proposed, waits for the person's yes",
+	waiting: "begins when there is room and what it waits for is done",
+	working: "working",
+	needs: "has a question for the person",
+	review: "finished, not on the main branch yet",
+	stopped: "stopped by the person",
+	done: "done",
+};
+
+/** How the work stands, for the conversation to know what the person did on their own: a start, a stop, one taken away. */
+export function standing(tasks: readonly Task[]): string {
+	const open = tasks.filter(({ state }) => state !== "done");
+	const done = tasks.filter(({ state }) => state === "done").sort((a, b) => b.at - a.at);
+	if (tasks.length === 0) return "No work is going on now.";
+	const lines = [...open, ...done.slice(0, DONE_NAMED)].map(
+		({ id, title, state }) => `- ${id}. ${title}: ${STANDS[state]}`,
+	);
+	const more = done.length > DONE_NAMED ? `\n- and ${done.length - DONE_NAMED} more done before` : "";
+	return `How the work stands now, with what the person started, stopped or took away on their own (one no longer here was taken \
+away). This changes without a message to you; there is nothing to say about it unless it matters:\n${lines.join("\n")}${more}`;
+}
 
 /** What the conversation hears, all that came together at once. */
 export const news = (tasks: readonly Task[]): string => {

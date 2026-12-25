@@ -182,8 +182,55 @@ it("shows the sessions a person began on their own beside the project's pieces, 
 	assert.equal(rows, 3);
 	await asServer((ctx) => say(conversation, "What is going on?", ctx));
 	await quiet(conversation, 2);
-	assert.deepEqual(JSON.parse(await readFile(SEEN, "utf8")), [{ session: own, name: "My own", state: "working" }]);
+	const [other, ...more] = JSON.parse(await readFile(SEEN, "utf8"));
+	assert.deepEqual(more, []);
+	assert.equal(other.session, own);
+	assert.equal(other.state, "working");
 	assert.notEqual(working.session, own);
+});
+
+it("goes on with a session the person began and left, instead of beginning a second", async () => {
+	await begin([
+		callAnswer("codemode", {
+			code: `
+				const T = "tung__tasks__list__";
+				const { name } = await tools.pi__sessions__session__config({});
+				if (name === "Conversation") {
+					const [other] = (await tools[T + "read"]({})).others.filter((one) => one.state === "idle");
+					if (other === undefined) return "none";
+					return await tools[T + "take"]({ session: other.session, text: "Finish it." });
+				}
+				if ((await tools[T + "read"]({})).tasks.length > 0) return await tools[T + "finish"]({ note: "Finished." });`,
+		}),
+		"Fine.",
+		callAnswer("codemode", {
+			code: `
+				const T = "tung__tasks__list__";
+				const { name } = await tools.pi__sessions__session__config({});
+				const { tasks, others } = await tools[T + "read"]({});
+				if (name !== "Conversation") return tasks.length > 0 ? await tools[T + "finish"]({ note: "Finished." }) : 0;
+				if (tasks.length === 0) return await tools[T + "take"]({ session: others[0].session, text: "Finish it." });`,
+		}),
+		"Fine.",
+		"Fine.",
+	]);
+	await quiet(conversation, 1);
+	const own = await asServer(async (ctx) => {
+		const { workspace } = await makeWorkspace(
+			await ctx.get(Things, {}),
+			SessionWorkspace,
+			{ workspace: project, name: "Half done", input: {}, by: { kind: "person", person: owner.person } },
+			ctx,
+		);
+		await say(workspace, "Begin.", ctx);
+		return workspace;
+	});
+	await quiet(own, 1);
+	await asServer((ctx) => say(conversation, "Go on with what I left.", ctx));
+	const done = await piece(1, "done");
+	assert.equal(done.session, own);
+	assert.equal(done.title, "Half done");
+	assert.equal(done.note, "Finished.");
 });
 
 describe("a piece of a project's work", () => {

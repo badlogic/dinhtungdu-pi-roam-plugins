@@ -14,14 +14,14 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { type Task, type TasksId, TasksKind, Work } from "./contract.ts";
-import { CONVERSATION, Crew, goOn, serveCrew } from "./crew.ts";
+import { Conversations, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
+import { Crew, goOn, serveCrew } from "./crew.ts";
 import { messages } from "./messages.ts";
 import { serveProjects } from "./projects.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading } from "./said.ts";
 import { AwakeInProject } from "./sessions.ts";
-import { serveStore, WorkStore } from "./store.ts";
+import { CONVERSATION, serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 
 /** What a rule refuses, said to whoever asked. */
@@ -35,6 +35,9 @@ async function byTheRules<T>(work: Promise<T>): Promise<T> {
 }
 
 const GO_ON = "Go on.";
+
+/** How long an idle session still counts as one that may be gone on with (ms). */
+const LATELY = 30 * 24 * 60 * 60_000;
 
 /** The person who calls, whose words they are. */
 const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
@@ -99,6 +102,19 @@ export default defineFacet((host) => {
 		},
 	});
 	host.serve(
+		Conversations,
+		(_params, _principal, _admitted, self) => {
+			const store = self.get(WorkStore, {});
+			return {
+				all: self.derive([self.liveQuery(store.rows.conversations, {}, { first: 500 })], ([{ rows }]) =>
+					rows.map(({ session, workspace }) => ({ session, project: workspace })),
+				),
+			};
+		},
+		// Ids alone: what is behind them is let in on by itself.
+		{ admit: (_params, principal) => constant(principal.kind === "person" ? IN : OUT) },
+	);
+	host.serve(
 		Work,
 		({ session }, _principal, _admitted, self) => {
 			const store = self.get(WorkStore, {});
@@ -142,9 +158,10 @@ export default defineFacet((host) => {
 					const known = new Set<string | null>([asking, ...tasks.map((task) => task.session)]);
 					return rows.flatMap(({ kind, workspace: session, name, presence }) => {
 						if (kind !== SessionWorkspace.name || known.has(session) || presence.kind !== "present") return [];
-						const { attention } = presence;
-						if (attention === "none") return [];
-						return [{ session, name, state: attention === "needs-you" ? ("needs" as const) : attention }];
+						const { attention, touchedAt } = presence;
+						if (attention === "none" && Date.now() - touchedAt > LATELY) return [];
+						const state = attention === "needs-you" ? "needs" : attention === "none" ? "idle" : attention;
+						return [{ session, name, state, touchedAt } as const];
 					});
 				}, ctx);
 			/** The piece this session does; refused for any other. */
@@ -176,7 +193,8 @@ export default defineFacet((host) => {
 					if (row?.task !== CONVERSATION) return "";
 					return runtime.value.host.root(async (server) => {
 						const { name } = (await server.get(Workspace, { workspace: row.workspace })).info.value;
-						return leading(name, (await workOf(row.list, server)).settings);
+						const { settings, tasks } = await workOf(row.list, server);
+						return leading(name, settings, tasks);
 					}, ctx);
 				},
 				read: async (_args, ctx) => {
@@ -187,6 +205,10 @@ export default defineFacet((host) => {
 				start: async ({ pieces, ask }, ctx) => {
 					const { crew, workspace, list } = await crewAt(ctx);
 					return { list, ...(await byTheRules(crew.split({ workspace, pieces, ask }, ctx))) };
+				},
+				take: async ({ session, text }, ctx) => {
+					const { crew, workspace, list } = await crewAt(ctx);
+					return { list, ids: [await byTheRules(crew.take({ workspace, session, text }, ctx))] };
 				},
 				tell: async ({ task, text }, ctx) => {
 					const { crew, workspace } = await crewAt(ctx);

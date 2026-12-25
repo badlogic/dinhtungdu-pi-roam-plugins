@@ -195,16 +195,28 @@ export const Finished = union([
 ]);
 export type Finished = Static<typeof Finished>;
 
+/** Which sessions are projects' conversations: a project's own, so the sidebar lists them as no session of it. */
+export const Conversations = tasksPlugin.remote("conversations", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { all: arr(obj({ session: SessionId, project: WorkspaceId })) },
+	methods: {},
+});
+
 export const Overview = obj({
 	settings: Settings,
 	tasks: arr(Task),
-	/** The project's other sessions that are up: a person began them, outside its conversation. */
-	others: arr(obj({ session: WorkspaceId, name: str(), state: oneOf("working", "failed", "needs") })),
+	/** The project's other sessions, which a person began outside its conversation: those up, and those idle lately. */
+	others: arr(
+		obj({ session: WorkspaceId, name: str(), state: oneOf("working", "failed", "needs", "idle"), touchedAt: int() }),
+	),
 });
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 4,
+	version: 5,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -218,6 +230,8 @@ export const Work = tasksPlugin.remote("work", {
 			obj({ pieces: arr(NewTask, { min: 1, max: 30 }), ask: bool() }),
 			obj({ list: TasksId, ids: arr(int()), proposed: bool() }),
 		),
+		/** Makes a session a person began on their own a piece, and has it go on with `text`. Answers its number. */
+		take: method(obj({ session: WorkspaceId, text: Words }), obj({ list: TasksId, ids: arr(int()) })),
 		/** Says something to a piece's session, which goes on with it. */
 		tell: method(obj({ task: int(), text: Words })),
 		stop: method(oneOrAll),

@@ -18,6 +18,7 @@ import {
 	type Static,
 	sessionOf,
 	str,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -57,6 +58,7 @@ export default defineFacet((host, self) => {
 		tools: ({ here }) => [
 			start(here),
 			read(here),
+			take(here),
 			tell(here),
 			stop(here),
 			set(here),
@@ -175,7 +177,7 @@ function read(here: Here) {
 	return defineTool({
 		name: "read",
 		description:
-			"Reads the project's work: its settings and each piece with its number, state (proposed, waiting, working, needs, review, stopped, done), session and last note. `others`: sessions the person began on their own that are up now; they are not yours to steer.",
+			"Reads the project's work: its settings and each piece with its number, state (proposed, waiting, working, needs, review, stopped, done), session and last note. `others`: sessions the person began on their own, with when something last happened in them; `take` goes on with one.",
 		parameters: Nothing,
 		structuredOutputSchema: Overview,
 		replay: "safe",
@@ -184,6 +186,21 @@ function read(here: Here) {
 }
 
 const task = int();
+
+function take(here: Here) {
+	return defineTool({
+		name: "take",
+		description:
+			"Goes on with a session the person began on their own (`session` from `read`'s `others`), as a piece of the project's work: it keeps all it knows and gets `text` as what to do now. Ask the person first.",
+		parameters: obj({ session: WorkspaceId, text: str({ min: 1, max: 20_000 }) }),
+		structuredOutputSchema: Started,
+		subject: startedOf as never,
+		execute: async (given, _api, context) => {
+			const { list, ids } = await act(here, (work, ctx) => work.take(given, ctx), context);
+			return answered({ list, ids: [...ids], next: "It goes on. Say so briefly, and end your turn." });
+		},
+	});
+}
 
 function tell(here: Here) {
 	return defineTool({

@@ -1,10 +1,11 @@
 // A project's work on the page: the project's home, the live cards in its conversation, and the texts.
 import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
+import { pageHold, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
+import { ConversationIsTheProject } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { GivenSaid, NewsSaid, startCard, WaitingHere } from "./said-here.tsx";
@@ -24,9 +25,10 @@ export default defineFacet((_host, self) => {
 		views: [],
 		configuration: true,
 	});
-	toolCard(self, agentTool(TasksKind.name, "start"), startCard);
+	for (const tool of ["start", "take"]) toolCard(self, agentTool(TasksKind.name, tool), startCard);
 	entryRenderer(self, GivenEntry, GivenSaid);
 	entryRenderer(self, NewsEntry, NewsSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
+	pageHold(self, ConversationIsTheProject);
 	self.contribute(Translations, messages.translations);
 });

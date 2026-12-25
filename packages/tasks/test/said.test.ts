@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { added, moved, without } from "../rules.ts";
+import { begun, leading, standing, taken } from "../said.ts";
+
+const pieces = (count: number) =>
+	added(
+		[],
+		Array.from({ length: count }, (_, at) => ({ title: `T${at + 1}`, brief: "b" })),
+		0,
+		"proposed",
+	).tasks;
+
+it("tells the conversation how the work stands, whoever changed it", () => {
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays." };
+	const started = without(moved(moved(pieces(3), 1, "working", "", 1), 3, "stopped", "", 2), 2);
+	const told = leading("Shop", settings, started);
+	assert.match(told, /- 1\. T1: working/);
+	assert.match(told, /- 3\. T3: stopped by the person/);
+	assert.doesNotMatch(told, /T2/);
+	assert.match(told, /Never on Fridays/);
+	assert.match(leading("Shop", settings, []), /No work is going on now/);
+});
+
+it("names the newest of those done and counts the rest, so it stays short over the months", () => {
+	const all = pieces(9).reduce((now, { id }) => moved(now, id, "done", "", id), pieces(9));
+	const lines = standing(all).split("\n").slice(1);
+	assert.deepEqual(lines, [
+		"- 9. T9: done",
+		"- 8. T8: done",
+		"- 7. T7: done",
+		"- 6. T6: done",
+		"- 5. T5: done",
+		"- and 4 more done before",
+	]);
+});
+
+it("tells a new piece and one gone on with the same way to end, and keeps the project's rules in both", () => {
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays." };
+	const both = [begun({ title: "Pay", brief: "Apple Pay." }, { copy: true, settings }), taken("Finish it.", settings)];
+	for (const text of both) {
+		assert.match(text, /finish\(\{ note \}\)/);
+		assert.match(text, /Never on Fridays/);
+	}
+	assert.match(both[0] ?? "", /^Pay\n\nApple Pay\./);
+	assert.match(both[1] ?? "", /^Finish it\./);
+});

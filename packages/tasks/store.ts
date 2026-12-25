@@ -15,6 +15,9 @@ import {
 import type { TasksId } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
 
+/** The number a conversation has here, in place of a piece's. */
+export const CONVERSATION = 0;
+
 const ROW = {
 	session: SessionId,
 	list: str<TasksId>(),
@@ -29,7 +32,11 @@ export const WorkStore = tasksPlugin.local("work-store", {
 	version: 1,
 	params: {},
 	members: {
-		rows: queries(Row, { one: obj({ session: SessionId }) }),
+		rows: queries(Row, {
+			one: obj({ session: SessionId }),
+			/** The projects' conversations. */
+			conversations: obj({}),
+		}),
 		put: method(Row),
 	},
 });
@@ -41,7 +48,13 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			rows: self.queries(
 				rows,
 				{ map: (row) => ({ ...row }) },
-				{ one: ({ session }: { session: SessionId }) => query(Rows).where((row) => eq(row.session, session)) },
+				{
+					one: ({ session }: { session: SessionId }) => query(Rows).where((row) => eq(row.session, session)),
+					conversations: (_params: Record<string, never>) =>
+						query(Rows)
+							.where((row) => eq(row.task, CONVERSATION))
+							.orderBy((row) => row.session, "asc"),
+				},
 			),
 			put: (row, ctx) =>
 				self.tx(async (tx) => {

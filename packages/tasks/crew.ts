@@ -19,6 +19,7 @@ import {
 	SessionId,
 	sessionOf,
 	str,
+	Workspace,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
@@ -27,9 +28,9 @@ import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/ses
 import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
-import { added, changed, isBig, moved, STOPPABLE, startable, taskOf } from "./rules.ts";
-import { begun, conflicted, NUDGE, news } from "./said.ts";
-import { WorkStore } from "./store.ts";
+import { added, changed, isBig, moved, RuleError, STOPPABLE, startable, taskOf } from "./rules.ts";
+import { begun, conflicted, NUDGE, news, taken } from "./said.ts";
+import { CONVERSATION, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 import { Worktrees } from "./worktrees.ts";
 
@@ -46,9 +47,6 @@ type Said = { readonly person: PersonId; readonly name: string } | null;
 /** How long news is collected before the conversation hears it, so that what happens together is said once. */
 const GATHER = 4_000;
 
-/** The number a conversation has in the store, in place of a piece's. */
-export const CONVERSATION = 0;
-
 export const Crew = tasksPlugin.local("crew", {
 	version: 2,
 	params: { list: TasksId },
@@ -59,6 +57,7 @@ export const Crew = tasksPlugin.local("crew", {
 		hear: method(obj({})),
 		talk: method(obj(At), WorkspaceId),
 		split: method(obj({ ...At, pieces: arr(NewTask), ask: bool() }), obj({ ids: arr(int()), proposed: bool() })),
+		take: method(obj({ ...At, session: WorkspaceId, text: str() }), int()),
 		start: method(obj(OneOrAll)),
 		stop: method(obj(OneOrAll)),
 		/** `by`: the person who says it; left out, the project does. */
@@ -151,10 +150,12 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		let gathering = false;
 		const hear = async (ctx: Ctx<PiRoamPrincipal>) => {
 			const { conversation, unheard, tasks } = now();
+			// Kept until there is someone to hear it.
+			if (conversation === null) return;
 			const about = tasks.filter(
 				({ id, state }) => unheard.includes(id) && (state === "done" || state === "review" || state === "needs"),
 			);
-			if (about.length > 0 && conversation !== null && (await isLive(conversation, ctx))) {
+			if (about.length > 0 && (await isLive(conversation, ctx))) {
 				const lines = about.map(({ title, state, session }) => ({
 					title,
 					what: state === "needs" ? "needs" : "done",
@@ -224,7 +225,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			go: ({ workspace }, ctx) =>
 				inTurn(async () => {
 					await go(workspace, ctx);
-					if (now().unheard.length > 0) hearOf(runtime.value, list);
+					if (now().unheard.length > 0 && now().conversation !== null) hearOf(runtime.value, list);
 					return null;
 				}),
 			hear: async (_args, ctx) => {
@@ -247,6 +248,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					const session = await makeSession(workspace, "Conversation", ctx);
 					await store.put({ session: sessionOf(session), list, workspace, task: CONVERSATION }, ctx);
 					await stored.update((value: Stored) => ({ ...value, conversation: session }), ctx);
+					if (now().unheard.length > 0) hearOf(runtime.value, list);
 					return session;
 				}),
 			split: ({ workspace, pieces, ask }, ctx) =>
@@ -260,6 +262,30 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					}, ctx);
 					if (!proposed) goOn(runtime.value, list, workspace);
 					return { ids, proposed };
+				}),
+			take: ({ workspace, session, text }, ctx) =>
+				inTurn(async () => {
+					const { name, parent } = await asServer(
+						async (server) => (await server.get(Workspace, { workspace: session })).info.value,
+						ctx,
+					);
+					const { tasks, conversation, settings } = now();
+					if (parent !== workspace || session === conversation)
+						throw new RuleError("That is no session of this project someone began on their own.");
+					if (tasks.some((task) => task.session === session))
+						throw new RuleError("That session does a piece already: use `tell`.");
+					const at = Date.now();
+					let id = 0;
+					await update((all) => {
+						const next = added(all, [{ title: name, brief: text }], at);
+						id = next.ids[0] as number;
+						return changed(next.tasks, id, { state: "working", session, at });
+					}, ctx);
+					await store.put({ session: sessionOf(session), list, workspace, task: id }, ctx);
+					await tell(session, taken(text, settings), `take:${id}:${session}`, ctx, {
+						entry: { kind: GivenEntry.kind, data: { title: name, brief: text } },
+					});
+					return id;
 				}),
 			start: ({ workspace, task }, ctx) =>
 				inTurn(async () => {
