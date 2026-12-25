@@ -6,9 +6,7 @@
 // .env, a build) cloned in, copy on write, so it takes no space until it changes. Taking it is a rename and a branch.
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
-
-/** What git refused or could not do, in words a person reads. */
-export class GitError extends Error {}
+import { type Out, ProgramError, run } from "./where.ts";
 
 /** A repository as a folder in it finds it. */
 export type Repo = {
@@ -45,8 +43,7 @@ export type Landed =
 /** A commit's subject and the rest of its message. */
 export type Said = { readonly subject: string; readonly body: string };
 
-export type Out = { readonly code: number; readonly out: string; readonly err: string };
-
+/** In seconds; the long one also for the hooks a repository runs before a push. */
 export const QUICK = 30;
 export const SLOW = 10 * 60;
 const ENV = { GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat", LC_ALL: "C" };
@@ -331,7 +328,7 @@ export class Repositories {
 	async #bin(root: string, path: string, context: Context): Promise<void> {
 		if (!(await this.exists(path, context))) return;
 		const moved = await this.#env.renameFile(path, `${homeOf(root)}/.bin-${crypto.randomUUID()}`, context);
-		if (!moved.ok) throw new GitError(moved.error.message);
+		if (!moved.ok) throw new ProgramError(moved.error.message);
 	}
 
 	/** The refs that stand for `base`: this machine's and, when it is shared, the server's, last. */
@@ -343,7 +340,7 @@ export class Repositories {
 			),
 		);
 		const found = refs.filter((_, at) => there[at]);
-		if (found.length === 0) throw new GitError(`The branch ${base} is gone.`);
+		if (found.length === 0) throw new ProgramError(`The branch ${base} is gone.`);
 		return found;
 	}
 
@@ -359,7 +356,7 @@ export class Repositories {
 		base: string,
 		context: Context,
 		commit = "HEAD",
-	): Promise<GitError | undefined> {
+	): Promise<ProgramError | undefined> {
 		const to = (await this.#must(path, ["rev-parse", commit], context)).trim();
 		const listed = await this.#must(root, ["worktree", "list", "--porcelain"], context);
 		const on = listed.split("\n\n").find((one) => one.split("\n").includes(`branch refs/heads/${base}`));
@@ -422,7 +419,7 @@ export class Repositories {
 
 	async #write(path: string, note: Note, context: Context): Promise<void> {
 		const done = await this.#env.writeFile(path, JSON.stringify(note), context);
-		if (!done.ok) throw new GitError(done.error.message);
+		if (!done.ok) throw new ProgramError(done.error.message);
 	}
 
 	async #must(cwd: string, args: readonly string[], context: Context, timeout = QUICK): Promise<string> {
@@ -440,31 +437,6 @@ export class Repositories {
 	}
 }
 
-/** Runs a program on the machine to its end and answers what it wrote. */
-export async function run(
-	on: ExecutionEnv,
-	argv: readonly string[],
-	how: { readonly cwd: string; readonly timeout: number; readonly env: Readonly<Record<string, string>> },
-	context: Context,
-): Promise<Out> {
-	let out = "";
-	let err = "";
-	const done = await on.exec(
-		argv,
-		{
-			...how,
-			onOutput: (text, _context, { stream }) => {
-				if (stream === "stderr") err += text;
-				else out += text;
-			},
-		},
-		context,
-	);
-	if (done.ok) return { code: done.value.exitCode, out, err };
-	context.abortSignal?.throwIfAborted();
-	throw new GitError(done.error.code === "timeout" ? "It took too long." : done.error.message);
-}
-
 /** The ignored entries worth having, none inside another: no logs, no Finder files, and no other tool's worktrees. */
 export function topmost(listed: readonly string[]): string[] {
 	const files = listed
@@ -480,8 +452,8 @@ export function topmost(listed: readonly string[]): string[] {
 }
 
 /** Git's own words, without its prefixes and hints. */
-function said({ err, out }: Out): GitError {
+function said({ err, out }: Out): ProgramError {
 	const lines = `${err}\n${out}`.split("\n").map((line) => line.trim());
 	const words = lines.find((line) => /^(fatal|error|remote): /.test(line)) ?? lines.find((line) => line !== "");
-	return new GitError((words ?? "Git failed.").replace(/^(fatal|error|remote): /, ""));
+	return new ProgramError((words ?? "Git failed.").replace(/^(fatal|error|remote): /, ""));
 }

@@ -3,7 +3,8 @@
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
 import type { Check, Comment, Holds, Pull } from "./contract.ts";
-import { type Out, QUICK, run, SLOW } from "./git.ts";
+import { QUICK, SLOW } from "./git.ts";
+import { type Out, run } from "./where.ts";
 
 /** Why there are no pull requests here, or what GitHub said. */
 export class HubError extends Error {

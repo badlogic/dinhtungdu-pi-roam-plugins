@@ -7,7 +7,6 @@ import {
 	type Context,
 	type Ctx,
 	type FacetHost,
-	idOf,
 	invalid,
 	type MessageData,
 	MessageSchema,
@@ -20,19 +19,18 @@ import {
 	SessionId,
 	type Static,
 	str,
-	ThingsList,
 	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
-import { MachineConnections, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
-import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
+import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { Commands, Outcome, Result, Standing } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
 import { passes, type Run, sameCommands, standingOf } from "./rules.ts";
 import { ChecksStore, type Project } from "./store.ts";
-import { Checkouts, type Place, TreeError } from "./tree.ts";
+import { Checkouts, type Place } from "./tree.ts";
+import { locationOf, ProgramError, reached } from "./where.ts";
 
 /** How long a change of the files waits for more of them. */
 const SETTLE = 400;
@@ -108,20 +106,12 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (!closed) live.set({ ...live.value, ...change });
 		};
 
-		const locationOf = (context: Context) =>
-			runtime.value.host.root(async (ctx) => {
-				const agent = await agentOf(session, ctx);
-				const settings = await agent.settings.watch(ctx);
-				const own = settings.value.rows.find((row) => row.conversation === agent.main.value)?.location;
-				await settings.stop();
-				return own === undefined ? agent.location.value : own;
-			}, context);
 		const find = async (context: Context): Promise<Found> => {
-			const at = await locationOf(context);
+			const at = await runtime.value.host.root((ctx) => locationOf(session, ctx), context);
 			if (at === null) throw refused(messages.message("noFolder"));
-			const on = await reachMachine(things, machines.value, session, at.machine, context);
-			if (on === undefined || on.platform === "windows") throw refused(messages.message("unreachable"));
-			const git = new Checkouts(on.env);
+			const on = await reached({ things, keep: machines.value }, session, at.machine, context);
+			if (on === undefined) throw refused(messages.message("unreachable"));
+			const git = new Checkouts(on);
 			const place = await git.find(at.folder, context);
 			if (place === undefined) throw refused(messages.message("noRepository"));
 			const { repository, below } = place;
@@ -239,7 +229,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return { state, results, tree };
 			} catch (error) {
 				if (controller.signal.aborted) return { state: "stopped", results: [], tree: "" };
-				throw error instanceof TreeError ? refused(messages.message("git", error.message)) : error;
+				throw error instanceof ProgramError ? refused(messages.message("git", error.message)) : error;
 			} finally {
 				stopping = undefined;
 				note({ running: null });
@@ -308,21 +298,6 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-/** The session's agent thing. */
-export async function agentOf(
-	session: SessionId,
-	ctx: Ctx<PiRoamPrincipal>,
-): Promise<Reference<typeof AgentKind.contract>> {
-	const listed = await (await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" })).list.watch(
-		ctx,
-	);
-	const row = listed.value.rows[0];
-	await listed.stop();
-	const thing = row === undefined ? undefined : idOf(AgentKind, row);
-	if (thing === undefined) throw new Error(`checks: ${session} has no agent`);
-	return ctx.get(AgentKind.contract, { workspace: session, thing });
-}
-
 /**
  * Does something with a session's checks to its end, whoever asked and however long they stay: a page may close at any
  * time, and with none open the object ends with its last caller.
@@ -340,13 +315,13 @@ async function inWords<T>(work: Promise<T>): Promise<T> {
 	try {
 		return await work;
 	} catch (error) {
-		throw error instanceof TreeError ? refused(messages.message("git", error.message)) : error;
+		throw error instanceof ProgramError ? refused(messages.message("git", error.message)) : error;
 	}
 }
 
 /** What went wrong, for a person: a refusal's own message, or the error's words. */
 export function saidOf(error: unknown): MessageData {
-	if (error instanceof TreeError) return messages.message("git", error.message);
+	if (error instanceof ProgramError) return messages.message("git", error.message);
 	const { message } = ((error as { readonly details?: unknown }).details ?? {}) as { readonly message?: MessageData };
 	return message ?? messages.message("words", error instanceof Error ? error.message : String(error));
 }

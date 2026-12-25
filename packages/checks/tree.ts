@@ -4,9 +4,7 @@ import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
 import type { Result } from "./contract.ts";
 import { endOf, LOCK_FILES, OUTPUT_KEPT, suggested } from "./rules.ts";
-
-/** What git or the machine could not do, in words a person reads. */
-export class TreeError extends Error {}
+import { ProgramError, run } from "./where.ts";
 
 /** A folder of a repository. */
 export type Place = {
@@ -72,7 +70,7 @@ export class Checkouts {
 		const tree = done.out.trim();
 		if (done.code === 0 && /^[0-9a-f]{40,64}$/.test(tree)) return tree;
 		const words = done.err.split("\n").find((line) => /^(fatal|error): /.test(line)) ?? "Git failed.";
-		throw new TreeError(words.replace(/^(fatal|error): /, ""));
+		throw new ProgramError(words.replace(/^(fatal|error): /, ""));
 	}
 
 	/** Calls `changed` whenever something in the checkout may have; `undefined` where the machine can't tell. */
@@ -136,24 +134,7 @@ export class Checkouts {
 		};
 	}
 
-	async #run(argv: readonly string[], cwd: string, timeout: number, context: Context) {
-		let out = "";
-		let err = "";
-		const done = await this.#env.exec(
-			argv,
-			{
-				cwd,
-				timeout,
-				env: ENV,
-				onOutput: (text, _context, { stream }) => {
-					if (stream === "stderr") err += text;
-					else out += text;
-				},
-			},
-			context,
-		);
-		if (done.ok) return { code: done.value.exitCode, out, err };
-		context.abortSignal?.throwIfAborted();
-		throw new TreeError(done.error.code === "timeout" ? "Git took too long." : done.error.message);
+	#run(argv: readonly string[], cwd: string, timeout: number, context: Context) {
+		return run(this.#env, argv, { cwd, timeout, env: ENV }, context);
 	}
 }

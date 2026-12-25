@@ -20,12 +20,13 @@ import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { type Goal, type Said, SaidEntry } from "./contract.ts";
-import { agentOf, Keeper, projectOf, refused, saidOf } from "./keeper.ts";
+import { Keeper, projectOf, refused, saidOf } from "./keeper.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
 import { afterFailure, failureOf } from "./rules.ts";
 import { aimed, failedAgain, kept } from "./said.ts";
 import { ChecksStore } from "./store.ts";
+import { agentOf } from "./where.ts";
 
 const By = nullable(obj({ person: PersonId, name: str() }));
 

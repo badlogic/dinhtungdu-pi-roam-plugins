@@ -2,8 +2,9 @@
 // words, and the worktree moved on once it is merged. Git and GitHub together; no session and no person in here.
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { Merged, Published, Pull } from "./contract.ts";
-import { GitError, type Repositories, type Said, type Updated } from "./git.ts";
+import type { Repositories, Said, Updated } from "./git.ts";
 import type { GitHub } from "./github.ts";
+import { ProgramError } from "./where.ts";
 
 /** Where a worktree is and where its work goes. */
 export type Way = {
@@ -70,7 +71,7 @@ export class Pulls {
 			return { merged: true, local };
 		} catch (error) {
 			// It is merged, whatever happened here since.
-			if (error instanceof GitError) return { merged: true, local: false };
+			if (error instanceof ProgramError) return { merged: true, local: false };
 			throw error;
 		}
 	}

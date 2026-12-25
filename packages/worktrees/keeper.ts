@@ -8,7 +8,6 @@ import {
 	contribute,
 	type FacetHost,
 	type FolderPath,
-	idOf,
 	int,
 	invalid,
 	method,
@@ -18,7 +17,6 @@ import {
 	reportError,
 	SessionId,
 	str,
-	ThingsList,
 	Workspace,
 	WorkspaceId,
 	withTicks,
@@ -26,18 +24,18 @@ import {
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { ServerRuntime, Things, type WorkerRunner, WorkerRunnerWraps } from "@earendil-works/pi-roam/v1/server";
-import { MachineConnections, type MachineHost, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
+import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults, SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
-import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Worktrees } from "./contract.server.ts";
 import { LandAnswer, Look, Merged, Published, PullLook, UpdateAnswer } from "./contract.ts";
-import { GitError, homeOf, type Repo, Repositories } from "./git.ts";
+import { homeOf, type Repo, Repositories } from "./git.ts";
 import { GitHub, HubError } from "./github.ts";
 import { messages } from "./messages.ts";
 import { newName } from "./names.ts";
 import { worktreesPlugin } from "./plugin.ts";
 import { PullError, Pulls } from "./pulls.ts";
 import { type Tree, TreeStore } from "./store.ts";
+import { agentOf, locationOf, ProgramError, reached } from "./where.ts";
 
 const HOUR = 60 * 60_000;
 /** How often worktrees nobody needs any more are looked for. */
@@ -109,10 +107,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			return all;
 		};
 
-		const envAt = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
-			const on: MachineHost | undefined = await reachMachine(things, keep.value, workspace, machine, context);
-			return on === undefined || on.platform === "windows" ? undefined : on.env;
-		};
+		const envAt = (workspace: WorkspaceId, machine: MachineId, context: Context) =>
+			reached({ things, keep: keep.value }, workspace, machine, context);
 		const machineAt = async (
 			workspace: WorkspaceId,
 			machine: MachineId,
@@ -121,52 +117,23 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			const env = await envAt(workspace, machine, context);
 			return env === undefined ? undefined : new Repositories(env);
 		};
-		const reached = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
+		const repositoriesAt = async (workspace: WorkspaceId, machine: MachineId, context: Context) => {
 			const git = await machineAt(workspace, machine, context);
 			if (git === undefined) throw refused(messages.message("unreachable"));
 			return git;
 		};
 
-		/** What `run` reads or does with the session's agent thing. */
-		const withAgent = <T>(
-			session: SessionId,
-			run: (agent: Agent, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
-			context: Context,
-		): Promise<T> =>
-			asServer(async (ctx) => {
-				const listed = await (
-					await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" })
-				).list.watch(ctx);
-				const row = listed.value.rows[0];
-				await listed.stop();
-				const thing = row === undefined ? undefined : idOf(AgentKind, row);
-				if (thing === undefined) throw new Error(`worktrees: ${session} has no agent`);
-				return run(await ctx.get(AgentKind.contract, { workspace: session, thing }), ctx);
-			}, context);
 		/** Where the session's main conversation works. */
-		const locationOf = (session: SessionId, context: Context) =>
-			withAgent(
-				session,
-				async (agent, ctx) => {
-					const settings = await agent.settings.watch(ctx);
-					const own = settings.value.rows.find((row) => row.conversation === agent.main.value)?.location;
-					await settings.stop();
-					return own === undefined ? agent.location.value : own;
-				},
-				context,
-			);
+		const placeNow = (session: SessionId, context: Context) => asServer((ctx) => locationOf(session, ctx), context);
 		const move = (session: SessionId, { machine, folder }: Location, context: Context) =>
-			withAgent(
-				session,
-				async (agent, ctx) => {
-					const main = agent.main.value;
-					await withTicks(agent, "configure")?.moveLocation(
-						{ ...(main === null ? {} : { conversation: main }), location: { machine, folder } },
-						ctx,
-					);
-				},
-				context,
-			);
+			asServer(async (ctx) => {
+				const agent = await agentOf(session, ctx);
+				const main = agent.main.value;
+				await withTicks(agent, "configure")?.moveLocation(
+					{ ...(main === null ? {} : { conversation: main }), location: { machine, folder } },
+					ctx,
+				);
+			}, context);
 
 		const find = async (session: SessionId, at: Location | null, context: Context): Promise<Found | undefined> => {
 			if (at === null) return undefined;
@@ -218,7 +185,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		const own = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
 			const tree = await treeOf(session, ctx);
 			if (tree === undefined || tree.path === "") throw refused(messages.message("none"));
-			return { tree, git: await reached(session, tree.machine, ctx) };
+			return { tree, git: await repositoriesAt(session, tree.machine, ctx) };
 		};
 		/** The place whose sessions go one way with this one, and whether that is through pull requests. */
 		const goes = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
@@ -308,7 +275,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			const tree = await treeOf(session, ctx);
 			if (tree !== undefined) {
 				if (tree.path === "") return;
-				const git = await reached(session, tree.machine, ctx);
+				const git = await repositoriesAt(session, tree.machine, ctx);
 				// Cleared away while the session was archived.
 				if (!(await git.exists(tree.path, ctx)))
 					await inLine(tree.machine, tree.root, () => git.restore(tree.root, tree.path, tree.branch, ctx));
@@ -316,25 +283,21 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			}
 			const place = await parentOf(session, ctx);
 			if (place === null || !(await isOn(place, ctx))) return;
-			const fresh = await withAgent(
-				session,
-				async (agent, server) => {
-					const conversations = await agent.conversations.watch(server);
-					const { rows } = conversations.value;
-					await conversations.stop();
-					return rows.length === 0;
-				},
-				ctx,
-			);
+			const fresh = await asServer(async (server) => {
+				const conversations = await (await agentOf(session, server)).conversations.watch(server);
+				const { rows } = conversations.value;
+				await conversations.stop();
+				return rows.length === 0;
+			}, ctx);
 			if (!fresh) return;
-			const at = await locationOf(session, ctx);
+			const at = await placeNow(session, ctx);
 			const found = await find(session, at, ctx);
 			if (found === undefined || found.repo.linked) return;
 			try {
 				await begin(session, found, ctx);
 			} catch (error) {
 				// The session starts all the same, in the main folder, and says so.
-				const problem = error instanceof GitError ? error.message : wordsOf(error);
+				const problem = wordsOf(error);
 				const { at, repo } = found;
 				await store.put(
 					{
@@ -360,7 +323,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			look: async ({ session }, ctx) => {
 				const tree = await treeOf(session, ctx);
 				if (tree !== undefined && tree.path !== "") {
-					const git = await reached(session, tree.machine, ctx);
+					const git = await repositoriesAt(session, tree.machine, ctx);
 					const [standing, shared, way] = await inWords(
 						Promise.all([
 							git.standing(tree.path, tree.base, ctx),
@@ -370,11 +333,11 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					);
 					return { repository: true, shared, ...standing, ...way };
 				}
-				const found = await find(session, await locationOf(session, ctx), ctx);
+				const found = await find(session, await placeNow(session, ctx), ctx);
 				return { ...NOTHING, repository: found !== undefined && !found.repo.linked };
 			},
 			begin: async ({ session }, ctx) => {
-				const found = await find(session, await locationOf(session, ctx), ctx);
+				const found = await find(session, await placeNow(session, ctx), ctx);
 				if (found === undefined) throw refused(messages.message("noRepository"));
 				await inWords(begin(session, found, ctx));
 				return null;
@@ -549,8 +512,6 @@ export function serveHooks(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-type Agent = Reference<typeof AgentKind.contract>;
-
 const NOTHING: Look = { repository: false, shared: false, dirty: 0, ahead: 0, behind: 0, place: null, pulls: false };
 
 const refused = (message: ReturnType<typeof messages.message>) =>
@@ -568,7 +529,7 @@ async function inWords<T>(work: Promise<T>): Promise<T> {
 	try {
 		return await work;
 	} catch (error) {
-		if (error instanceof GitError) throw refused(messages.message("git", error.message));
+		if (error instanceof ProgramError) throw refused(messages.message("git", error.message));
 		if (error instanceof PullError) throw refused(messages.message(error.why));
 		if (!(error instanceof HubError)) throw error;
 		const { why, message } = error;
