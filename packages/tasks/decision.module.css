@@ -160,14 +160,14 @@
 	inset: -8px 0;
 }
 
-/* The card Pi puts in the transcript for a request: ours is all of it. */
-[data-transcript-entry="pi.things.request"]
+/* The card Pi puts in the transcript for a request: ours is all of it. No other entry has it (`REQUEST_CARD`). */
+[data-transcript-entry]
 	:is([data-reveal-border], [data-reveal-border] > *):has([data-tung-asks])
 	> :not(:has([data-tung-asks]), [data-tung-asks]) {
 	display: none;
 }
 
-[data-transcript-entry="pi.things.request"] [data-reveal-border]:has([data-tung-asks]) {
+[data-transcript-entry] [data-reveal-border]:has([data-tung-asks]) {
 	padding: 0;
 	border: 0;
 	background: none;

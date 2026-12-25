@@ -2,6 +2,7 @@
 // with, what the conversation's agent is told of its part, and the word that a piece's turn ended, so none is left
 // hanging.
 import {
+	agentKind,
 	arr,
 	BACKGROUND_CONTEXT,
 	bool,
@@ -22,6 +23,7 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	chord,
 	defineExtension,
@@ -243,8 +245,7 @@ const startedOf = (_args: unknown, outcome: { readonly structuredOutput?: unknow
 
 const LEAD = "For the project's own conversation.";
 const task = int();
-const MODEL =
-	"`model` ({ provider, model } from `pi__providers__model_provider`) and `thinking`: what it runs on, only when the person asks for another.";
+const MODEL = `\`model\` ({ provider, model } from \`${agentKind(ModelProvider.name)}\`) and \`thinking\`: what it runs on, only when the person asks for another.`;
 const WAIT = `\`wait\`: hold it back, by a reason in a few words a person may read, or "${CALM}" for until the machine has room (it then begins by itself).`;
 
 function start(here: Here) {
@@ -350,7 +351,7 @@ function stop(here: Here) {
 function wake(here: Here) {
 	return defineTool({
 		name: "wake",
-		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word: for a wake-up or news with nothing in it for the person. Alone it leaves the wake-up as it is.`,
+		description: `${LEAD} Sets when you look at the pieces next, for yourself: not for what the person wants done at a time or again and again ("every morning", "on Friday"), which is an automation, where you have a tool that makes one. In \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word, and the chat shows nothing of it: for a wake-up or news with nothing in it for the person. Alone it leaves the wake-up as it is.`,
 		parameters: obj({
 			minutes: opt(int({ min: 0, max: 60 * 24 * 30 })),
 			at: opt(int({ min: 1 })),

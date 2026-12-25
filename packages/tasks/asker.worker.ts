@@ -15,11 +15,10 @@ import { WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Asker } from "./asker.ts";
 import { type News, NewsEntry } from "./contract.ts";
+import { REQUEST_CARD } from "./request.ts";
 
 const PAGE = 100;
 const PAGES = 50;
-/** The entry Pi stores for a request's card. */
-const CARD = "pi.things.request";
 
 export function serveAsker(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(
@@ -42,7 +41,7 @@ export function serveAsker(host: FacetHost<PiRoamPrincipal>): void {
 					const conversation = await open.durable.conversation(id, ctx);
 					if (conversation === undefined || open.closing) return 0;
 					const isIt = (kind: string, data: unknown): boolean => {
-						if (kind === CARD) return (data as { readonly request?: string } | null)?.request === request;
+						if (kind === REQUEST_CARD) return (data as { readonly request?: string } | null)?.request === request;
 						if (kind !== NewsEntry.kind) return false;
 						const { drawn, lines } = data as { readonly drawn?: News; readonly lines?: News["lines"] };
 						return (drawn?.lines ?? lines ?? []).some((line) => line.task === task && line.at === at);

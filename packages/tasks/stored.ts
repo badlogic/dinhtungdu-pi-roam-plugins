@@ -60,7 +60,7 @@ const Stored = obj({
 	trusted: bool(),
 	/** Finished pieces' sessions on their way to the Archive (`rules.ts`, `tidying`). */
 	away: arr(Away),
-	/** The project's sessions as last seen: Pi shows its Archive to people alone, so this is how one in it is known. */
+	/** The project's sessions as last seen: the server is no party to Pi's list of the Archive, so this is how one in it is known. */
 	known: arr(Known),
 	/** The pieces that were finished before words set them to work once more, and how they stood then. */
 	again: arr(obj({ task: int(), was: oneOf("done", "review") })),

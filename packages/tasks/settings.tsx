@@ -80,7 +80,7 @@ function WorkForm({ run, entrust, settings }: Work) {
 			<RowList>
 				<SwitchRow
 					checked={settings.asks}
-					data={{ "data-tung-asks": "" }}
+					data={{ "data-tung-asks-first": "" }}
 					description={t("asksHint")}
 					disabled={run === undefined}
 					label={t("asks")}

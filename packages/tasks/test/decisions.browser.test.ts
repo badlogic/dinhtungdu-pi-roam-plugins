@@ -12,6 +12,7 @@ import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import type { Decision } from "../contract.ts";
+import { REQUEST_CARD } from "../request.ts";
 import { faults } from "./faults.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
@@ -128,6 +129,20 @@ describe("a decision in the chat", { concurrency: 2 }, () => {
 						),
 						1,
 						"asked once",
+					);
+					// Pi's own card around it shows nothing: ours is no card in a card.
+					assert.deepEqual(
+						await browser.evaluate(`(() => {
+							const entry = document.querySelector('[data-transcript-entry="${REQUEST_CARD}"]:has([data-tung-asks])');
+							const around = [];
+							for (let at = entry?.querySelector("[data-tung-asks]"); at && at !== entry; at = at.parentElement) {
+								const { borderTopWidth, paddingTop, backgroundColor } = getComputedStyle(at);
+								around.push([borderTopWidth, paddingTop, backgroundColor].join());
+								for (const beside of at.parentElement.children) if (beside !== at && beside.checkVisibility()) around.push(beside.textContent);
+							}
+							return [...new Set(around)];
+						})()`),
+						["0px,0px,rgba(0, 0, 0, 0)"],
 					);
 					await shot("open");
 					const high = await browser.evaluate<number>(

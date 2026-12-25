@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { added, moved, told, without } from "../rules.ts";
-import { begun, leading, standing, taken } from "../said.ts";
+import { begun, leading, NUDGE, standing, taken } from "../said.ts";
 
 const TRUSTED = { on: true, works: true, why: [] };
 
@@ -78,5 +78,29 @@ it("tells the conversation what it may do while it is trusted, and what keeps it
 	assert.match(
 		leading("Shop", settings, [], { on: true, works: false, why: ["Bo"] }),
 		/Bo can write here without being Admin/,
+	);
+});
+
+it("names the tools as Pi installs them", () => {
+	const settings = { lands: true, asks: false, rules: "", archives: true };
+	const told = `${leading("Shop", settings, [], TRUSTED)}\n${NUDGE}`;
+	const named = [...new Set([...told.matchAll(/tools\.(\w+)/g)].map(([, name]) => name))].sort();
+	const work = [
+		"decide",
+		"finish",
+		"look",
+		"need",
+		"read",
+		"sessions",
+		"set",
+		"show",
+		"start",
+		"take",
+		"tell",
+		"wake",
+	];
+	assert.deepEqual(
+		named,
+		["pi__things__workspace__ask_elevation", "read", ...work.map((verb) => `tung__tasks__list__${verb}`)].sort(),
 	);
 });

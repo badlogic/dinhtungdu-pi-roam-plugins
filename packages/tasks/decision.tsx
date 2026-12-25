@@ -19,7 +19,7 @@ import styles from "./decision.module.css";
 import { canChange, LEAD } from "./decisions.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
-import type { DecisionRequest } from "./request.ts";
+import { type DecisionRequest, REQUEST_CARD } from "./request.ts";
 
 const READ = ["decisions"] as const;
 const TITLES = ["tasks"] as const;
@@ -218,7 +218,7 @@ export function DecisionWords({ input }: { readonly input: Question }) {
 	const words = useRef<HTMLSpanElement>(null);
 	const [here, setHere] = useState(false);
 	useLayoutEffect(() => {
-		setHere(words.current?.closest('[data-transcript-entry="pi.things.request"]') != null);
+		setHere(words.current?.closest(`[data-transcript-entry="${REQUEST_CARD}"]`) != null);
 	}, []);
 	if (!here) return <span ref={words}>{input.question}</span>;
 	return (

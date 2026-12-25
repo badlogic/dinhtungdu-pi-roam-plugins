@@ -152,8 +152,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 - Nothing checks the work but the session itself and the repository's own git hooks. What it couldn't check is in its note.
 - What you or the conversation says to a piece that hasn't begun is kept and given to its session as it begins.
-- Pi shows its Archive to people alone, so the plugin remembers the sessions it has seen. One put away before it first looked, or
-  while it was off, is not in the conversation's list; your own Archive has it.
+- The plugin remembers the sessions it has seen, as Pi's list of the Archive answers people, and agents with a role of their own, but not
+  the plugin. One put away before it first looked, or while it was off, is not in the conversation's list; your own Archive has it.
 - Each piece is a whole session, with what that costs, and the conversation answers each time it hears something.
 - While Pi looks after the work by itself its session still counts as at work: Stop stands in the message field, its mark moves in the
   sidebar. That is Pi's own and true.

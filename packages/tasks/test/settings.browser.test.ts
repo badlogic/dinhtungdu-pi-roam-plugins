@@ -25,7 +25,7 @@ const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const HOME = "[data-tung-home]";
 const FORM = "[data-tung-work-settings]";
-const ASKS = `${FORM} [data-tung-asks][role=switch], ${FORM} [data-tung-asks] [role=switch]`;
+const ASKS = `${FORM} [data-tung-asks-first][role=switch], ${FORM} [data-tung-asks-first] [role=switch]`;
 const isOn = `document.querySelector(${JSON.stringify(ASKS)})?.getAttribute("aria-checked") === "true"`;
 
 describe("the settings of a project's work", { concurrency: 2 }, () => {
