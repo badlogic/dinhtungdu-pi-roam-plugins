@@ -13,6 +13,7 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - **Tung:** "I like the level of polish from Rex" (the terminal app by Superlogical). "Make me wow", "refreshing", "more modern".
 - **Tung:** "respect the primitive … elevate other plugins as well". "Consistent and unified look for everything."
 - **Tung:** a bar is for "quick switching to what matters"; what is seldom needed goes out of the way.
+- **Tung:** no label for what is plain already, no button where the whole row can be pressed: a chevron is enough.
 - **Ours:** if it needs explaining, cut it. One thing on a screen stands out, all else is quiet.
 
 What he disliked, and what replaced it:
@@ -32,6 +33,7 @@ What he disliked, and what replaced it:
 | Names in that bar: "remove the text … compact" | Icons alone there. Elsewhere actions have words |
 | "should have a max height for image" | At most about a third of a phone's screen; a press shows all of it |
 | A house for Home: "I like the pie icon" | Pi's mark |
+| "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values
 
@@ -72,7 +74,8 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; th
 Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`, `settings.tsx`, `home-screen.tsx`.
 
 - **List row:** mark or icon, name (500, one line, cut with …), one quiet line of what it is at, the time at the end. No
-  border, no box; it lights up under the pointer, and its actions take the time's place there.
+  border, no box; it lights up under the pointer, and its actions take the time's place there. One that only leads
+  somewhere is its words and a chevron. What stands above or below it lines up with it: text on text, icon over icon.
 - **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
 - **Sheet:** Pi's `RowSheet`. Name and state, what there is to know, **one** full-width button for the next step, then rows with
   icons for the rest, what deletes last and red.
