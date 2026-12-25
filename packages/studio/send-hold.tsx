@@ -9,8 +9,7 @@ import {
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import type { AttacherProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import { HOLD_MS, watchHolds } from "./hold.ts";
 import { messages } from "./messages.ts";
 import { pressQueue, useQueueKey } from "./queue.ts";
@@ -91,19 +90,19 @@ export function SendHolds() {
 
 const VIEW = ["view"] as const;
 
-/**
- * Says of a session's composer whether its agent works. Pi gives a plugin a place in every composer of a session, with
- * the conversation it writes to, only as a way to attach files: this is one that attaches none.
- */
-export function ComposerWorks({ where, report }: AttacherProps) {
+/** Says of a session's composer whether its agent works. */
+export function ComposerWorks({
+	where,
+	composer,
+}: {
+	readonly where: MentionWhere;
+	readonly composer: HTMLElement | undefined;
+}) {
 	const { t } = useMessages(messages);
-	const mark = useRef<HTMLSpanElement>(null);
 	const id = useId();
 	const works = useWorks(where);
-	useEffect(() => report({ kind: "none", why: t("attachesNothing") }), [report, t]);
 	useEffect(() => {
-		const composer = mark.current?.parentElement?.querySelector(COMPOSER);
-		if (!works || composer === null || composer === undefined) return;
+		if (!works || composer === undefined) return;
 		composer.setAttribute(WORKS, "");
 		// Send comes and goes with what is written, as Stop has its place.
 		const describe = () => composer.querySelector(SEND)?.setAttribute("aria-describedby", id);
@@ -115,9 +114,9 @@ export function ComposerWorks({ where, report }: AttacherProps) {
 			composer.removeAttribute(WORKS);
 			composer.querySelector(SEND)?.removeAttribute("aria-describedby");
 		};
-	}, [works, id]);
+	}, [works, id, composer]);
 	return (
-		<span hidden id={id} ref={mark}>
+		<span hidden id={id}>
 			{t("holdToQueue")}
 		</span>
 	);

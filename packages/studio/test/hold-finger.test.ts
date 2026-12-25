@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { openHeld, rest, SEND, SIGN, there, times, WORKS } from "./held.ts";
+import { openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
 import { FIELD } from "./pi.ts";
 
 const options = { skip: BROWSER_SKIP, timeout: 45_000 };
@@ -96,7 +96,7 @@ it("queues by a held finger, on a phone", options, async (t) => {
 		assert.equal(await browser.evaluate<string>("getSelection().toString()"), "");
 		assert.equal(await has("[data-composer-send-menu]"), false);
 		assert.equal(await has(WORKS), true, "the agent still works");
-		await browser.wait(`document.querySelector("[data-transcript]").innerText.includes("Queued (follow-up)")`);
+		await browser.wait(waits("Queue this one"));
 		await shoot("phone-queued");
 
 		// A word the keyboard still holds on to goes too, and leaves the field.
@@ -106,7 +106,7 @@ it("queues by a held finger, on a phone", options, async (t) => {
 		await touch("touchStart", [at]);
 		await browser.wait(there("[data-composer-stop]"));
 		await touch("touchEnd", []);
-		await browser.wait(`document.querySelector("[data-transcript]").innerText.includes("Half writ")`);
+		await browser.wait(waits("Half writ"));
 		assert.equal(await text(), "");
 		assert.equal(await focused(), true);
 

@@ -4,15 +4,16 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type ThingId, ThingsList, until } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
 	openPage,
 	owner,
+	ROOT_CONVERSATION,
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 	type Viewport,
@@ -23,6 +24,9 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export const SEND = "[data-composer-send]:not([data-disabled], :disabled)";
 export const SIGN = "[data-studio-hold]";
 export const WORKS = "[data-composer][data-studio-works]";
+/** `words` wait over the message field. */
+export const waits = (words: string) =>
+	`[...document.querySelectorAll("[data-studio-waits]")].some((line) => line.textContent.includes(${JSON.stringify(words)}))`;
 export const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 export const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -70,9 +74,34 @@ export async function openHeld(viewport: Viewport, signal: AbortSignal, beside: 
 		await browser.type(FIELD, text);
 		await browser.wait(there(SEND));
 	};
+	/** Takes the model away in the middle of the work, which ends it there; and gives the session another. */
+	const model = {
+		goes: () =>
+			server.host.root(
+				async (ctx) => (await ctx.get(Things, {})).remove({ thing: provider as unknown as ThingId }, ctx),
+				context,
+			),
+		comes: async () => {
+			const again = { workspace: pi, by: page.as, script: ["", "Back at it."] };
+			const provider = await testModelProvider(server, again, context);
+			await (await server.client(page.as, context)).root(async (ctx) => {
+				const listed = await ctx.get(ThingsList, { workspace: made.session, kind: AgentKind.name, from: "" });
+				const { rows } = await until(listed.list, (now) => now.rows.length > 0, ctx);
+				const agent = await ctx.get(AgentKind.contract, {
+					workspace: made.session,
+					thing: rows[0]?.thing as never,
+				});
+				await agent.setModel?.(
+					{ conversation: ROOT_CONVERSATION, model: { provider, model: ids.model("faux-1"), thinking: "off" } },
+					ctx,
+				);
+			}, context);
+		},
+	};
 	return {
 		page,
 		browser,
+		model,
 		...made,
 		write,
 		close,
