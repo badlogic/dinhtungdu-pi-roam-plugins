@@ -9,14 +9,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
+	callsAnswer,
 	DESKTOP,
 	ids,
 	openPage,
@@ -28,6 +29,8 @@ import {
 
 // Tutor's place and its sessions, which are its own.
 import { TutorSpace } from "../../tutor/contract.ts";
+import { ANSWERS } from "../../visuals/test/answers.ts";
+import { WIDE } from "./thread.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 /** Others of this folder to have beside it: `RIG_BESIDE=worktrees`. */
@@ -37,7 +40,9 @@ const guests = [at("../../tutor/"), at("../../replies/"), ...beside].filter((pat
 );
 const self = process.env.RIG_BARE === undefined && existsSync(at("../plugin.json")) ? [at("../")] : [];
 
-const FOLDER = join(tmpdir(), `studio-rig-${process.env.RIG_PORT ?? 4747}`, "storefront");
+const PORT = Number(process.env.RIG_PORT ?? 4747);
+// One for each rig: another one starting would take its files away.
+const FOLDER = join(tmpdir(), `studio-rig-${PORT}`, "storefront");
 await rm(join(FOLDER, ".."), { recursive: true, force: true });
 await mkdir(`${FOLDER}/src/checkout`, { recursive: true });
 await writeFile(
@@ -143,6 +148,31 @@ const wonders = await scripted("Wonders", [
 	}),
 	"I asked.",
 ]);
+// Three said and answered before anyone looks: drawn answers of every kind, a model that fails, and a chat of 45 turns with
+// work of every kind in it: several calls at once, one that fails, one with much to say.
+const SAID = {
+	drawn: ["Show me", [...ANSWERS, ...WIDE.flatMap(({ answers }) => answers ?? [])]],
+	fails: [
+		"Move the receipts to the new mail server",
+		["The new server takes mail on port 587. I try it with one receipt first.", "\u0001call bash {"],
+	],
+	many: [
+		"Go through the shop's open bugs",
+		Array.from({ length: 45 }, (_, at) => [
+			callsAnswer([
+				{ tool: "read", args: { path: "src/checkout/drawer.ts" } },
+				{ tool: "bash", args: { command: "for n in $(seq 300); do echo line $n of a long log; done" } },
+				{ tool: "bash", args: { command: "npm run no-such-script" } },
+			]),
+			`Bug ${at + 1} is fixed. The price now follows the count at once, also with a slow connection, and the test for it fails without the change.`,
+		]).flat(),
+	],
+} as const satisfies Readonly<Record<string, readonly [string, readonly string[]]>>;
+const models = {
+	drawn: await scripted("Draws", SAID.drawn[1]),
+	fails: await scripted("Fails", SAID.fails[1]),
+	many: await scripted("Many", SAID.many[1]),
+};
 const made = await server.host.root(async (ctx) => {
 	const things = await ctx.get(Things, {});
 	const by = { kind: "person", person: page.as.person } as const;
@@ -183,6 +213,9 @@ const made = await server.host.root(async (ctx) => {
 		await session(storefront, "Set up the payment webhook", asksNext),
 		await session(infra, "Plan the second cluster", wonders),
 	];
+	const drawn = await session(storefront, "Compare what we could use", models.drawn);
+	const fails = await session(storefront, "Receipts by the new mail server", models.fails);
+	const many = await session(storefront, "Open bugs of the shop", models.many);
 	const chat = await session(storefront, "Cart drawer flickers in Safari");
 	await makeThing(things, BoardKind, { workspace: storefront, name: "Checkout flow", input: {}, by }, ctx);
 	const { thing: notes } = await makeThing(
@@ -192,6 +225,9 @@ const made = await server.host.root(async (ctx) => {
 		ctx,
 	);
 	return {
+		drawn,
+		fails,
+		many,
 		cleanup,
 		webhook,
 		region2,
@@ -217,6 +253,31 @@ for (const signal of ["SIGTERM", "SIGINT"] as const)
 		await rm(join(FOLDER, ".."), { recursive: true, force: true });
 		process.exit(0);
 	});
+await Promise.all(
+	(["drawn", "fails", "many"] as const).map(async (name) => {
+		const [first, answers] = SAID[name];
+		const times = name === "many" ? answers.length / 2 : answers.length;
+		for (let at = 0; at < times; at++) {
+			const text = at === 0 ? first : "Go on";
+			const author = { kind: "person", person: page.as.person, name: "You" } as const;
+			await server.host.root(
+				async (ctx) =>
+					(await ctx.get(SessionControl, { session: sessionOf(made[name]) })).send(
+						{ text, author, requestId: `${name}-${at}`, whenBusy: "followUp" },
+						ctx,
+					),
+				context,
+			);
+			const state = () =>
+				server.host.root(
+					async (ctx) =>
+						(await (await ctx.get(SessionControl, { session: sessionOf(made[name]) })).answer({}, ctx)).state,
+					context,
+				);
+			while ((await state()) === "working") await new Promise((next) => setTimeout(next, 40));
+		}
+	}),
+);
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const orders: Record<string, (arg: string) => Promise<unknown>> = {
 	open: async (path) => {
@@ -296,4 +357,4 @@ createServer((request, response) => {
 			response.end(String(error));
 		}
 	});
-}).listen(Number(process.env.RIG_PORT ?? 4747), "127.0.0.1", () => console.log("rig ready", JSON.stringify(made)));
+}).listen(PORT, "127.0.0.1", () => console.log("rig ready", JSON.stringify(made)));

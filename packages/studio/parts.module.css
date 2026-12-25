@@ -256,11 +256,6 @@
 	--row-start: calc(12px + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-medium));
 }
 
-/* Who has access: the box ends where the button over it does. */
-:root [class*="_share_rows_list"] {
-	padding-inline-end: 0;
-}
-
 /* A long name in a menu ends in the row. */
 :root [class*="_menu_parts_row"] > [class*="_menu_parts_title"] {
 	flex-shrink: 1;

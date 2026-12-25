@@ -11,7 +11,7 @@ if order made "" >/dev/null 2>&1; then echo "Something is on port $RIG_PORT alre
 nohup node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register test/rig.ts \
 	>"$WALK/rig.log" 2>&1 &
 echo $! >"$WALK/pid"
-for _ in $(seq 180); do grep -q "rig ready" "$WALK/rig.log" && break; sleep .5; done
+for _ in $(seq 400); do grep -q "rig ready" "$WALK/rig.log" && break; sleep .5; done
 grep -q "rig ready" "$WALK/rig.log" || { tail -20 "$WALK/rig.log"; exit 1; }
 
 order made "" >"$WALK/made.json"
