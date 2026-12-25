@@ -28,6 +28,8 @@ export function useNow(): number {
 export type Moments = {
 	/** `today at 09:00`, `Tue, 3 Mar at 09:00`: as the clocks of `zone` show it. */
 	readonly at: (zone: string, moment: number) => string;
+	/** `09:00`, and the day before it once that is over: on the reader's own clock. */
+	readonly brief: (moment: number) => string;
 	readonly when: (when: When) => string;
 	/** `, Berlin time` where the reader's own clocks show another. */
 	readonly zoneOf: (zone: string) => string;
@@ -63,6 +65,10 @@ export function useMoments(): Moments {
 				return t("yesterday", time);
 			return t("onDay", day(date), time);
 		};
+		const brief = (moment: number) => {
+			const zone = ownZone();
+			return dayIn(zone, moment) === dayIn(zone, Date.now()) ? timeIn(zone, moment) : at(zone, moment);
+		};
 		const when = (one: When) => {
 			if (one.kind === "every") return t("every", one.minutes);
 			if (one.kind === "daily") return t("daily", one.time);
@@ -97,7 +103,7 @@ export function useMoments(): Moments {
 						: t("firstOn", day(date));
 			return t("planned", when(one) + zoned, on);
 		};
-		return { at, when, zoneOf, ago, plan };
+		return { at, brief, when, zoneOf, ago, plan };
 	}, [t, locale]);
 }
 

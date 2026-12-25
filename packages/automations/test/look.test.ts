@@ -40,6 +40,13 @@ const look = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			const [button] = await boxes(selector);
 			assert.ok(button !== undefined, `${selector} is there`);
 			assert.ok(button.y >= 0 && button.y + button.height <= viewport.height, `${selector} is in sight`);
+			// Its lower edge too: what scrolls around it doesn't cut it.
+			assert.ok(
+				await browser.evaluate(
+					`document.elementFromPoint(${button.x + button.width / 2}, ${button.y + button.height - 2})?.closest(${JSON.stringify(selector)}) != null`,
+				),
+				`${selector} is whole`,
+			);
 			if (viewport.phone) assert.ok(button.height >= 44, `${selector} is as large as a finger`);
 		};
 		const close = async () => {

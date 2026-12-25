@@ -166,7 +166,15 @@ describe("over a restart of the server", () => {
 		await steer(project, thing, (held, ctx) => held.run({}, ctx));
 		const { last } = await stateWhen(project, thing, "the first run", (now) => now.last !== null);
 		const { now } = (await rowOf(thing))!;
-		const run = { id: `${thing}:cut`, at: now.last?.at ?? at, due: null, late: false, session: null, sent: null };
+		const run = {
+			id: `${thing}:cut`,
+			at: now.last?.at ?? at,
+			due: null,
+			late: false,
+			session: null,
+			sent: null,
+			nothing: false,
+		};
 		await store(thing, { running: run, last: null });
 		t = await t.restart(context);
 		const again = await stateWhen(project, thing, "the run cut off", (one) => one.last !== null);
@@ -302,11 +310,11 @@ it("is made, listed, changed, paused and deleted by an agent", async () => {
 				const T = "tung__automations__automation__";
 				const when = { kind: "weekly", days: [1, 3], time: "09:00" };
 				const mine = await tools[T + "make"]({ name: "Mine", prompt: "Look.", when, zone: "Europe/Berlin" });
-				const fresh = await tools[T + "make"]({ name: "Fresh", prompt: "Look.", when, fresh: true, limit: 3 });
+				const fresh = await tools[T + "make"]({ name: "Fresh", prompt: "Look.", when, fresh: true, limit: 3, quiet: true });
 				let refused = "";
 				try { await tools[T + "make"]({ name: "Past", prompt: "Look.", when: { kind: "once", date: "2020-01-01", time: "09:00" } }); }
 				catch (error) { refused = String(error); }
-				const changed = await tools[T + "change"]({ automation: mine.automation, change: { when: { kind: "every", minutes: 30 } } });
+				const changed = await tools[T + "change"]({ automation: mine.automation, change: { quiet: true, when: { kind: "every", minutes: 30 } } });
 				const paused = await tools[T + "pause"]({ automation: mine.automation });
 				const { automations } = await tools[T + "list"]({});
 				await tools[T + "delete"]({ automation: mine.automation });
@@ -337,6 +345,10 @@ it("is made, listed, changed, paused and deleted by an agent", async () => {
 	assert.equal(said.failed, undefined);
 	assert.match(said.mine.next ?? "", /^\d{4}-\d\d-\d\d 09:00 Europe\/Berlin$/);
 	assert.equal(said.fresh.state.limit, 3);
+	assert.deepEqual(
+		[said.mine, said.fresh, said.changed].map(({ state }) => state.quiet),
+		[false, true, true],
+	);
 	assert.match(said.refused, /passed/);
 	assert.ok((said.changed.state.due ?? 0) <= Date.now() + 30 * 60_000);
 	assert.equal(said.paused.next, null);

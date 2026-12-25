@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
 	type Automation,
 	begunIn,
+	broughtNothing,
 	changed,
 	ended,
 	isDue,
@@ -21,7 +22,13 @@ import {
 const at = (iso: string) => Date.parse(`${iso}Z`);
 const NOON = at("2026-01-15T12:00:00");
 const MORNING = at("2026-01-16T09:00:00");
-const given = { prompt: "Look.", when: { kind: "daily", time: "09:00" }, zone: "UTC", limit: 24 } as const;
+const given = {
+	prompt: "Look.",
+	when: { kind: "daily", time: "09:00" },
+	zone: "UTC",
+	limit: 24,
+	quiet: false,
+} as const;
 const daily: Automation = made(given, NOON);
 const refuses = (key: string, act: () => unknown) =>
 	assert.throws(act, (error) => error instanceof RuleError && error.key === key);
@@ -37,6 +44,7 @@ describe("a run that is due", () => {
 			late: false,
 			session: null,
 			sent: null,
+			nothing: false,
 		});
 		assert.equal(one.due, at("2026-01-17T09:00:00"));
 		assert.equal(taken(one, "b", MORNING + 4_000), one, "never two at once");
@@ -95,6 +103,16 @@ it("keeps to the run it is told of", () => {
 	assert.equal(ended(one, "a", "failed", "Why").last?.session, "s");
 	refuses("atWork", () => takenByHand(one, "b", MORNING));
 	assert.equal(wakesAt(one), 0, "looked at until it is over");
+});
+
+it("lets only a quiet one's run under way in its session end with nothing new", () => {
+	const one = begunIn(taken({ ...daily, quiet: true }, "a", MORNING), "a", "s");
+	assert.equal(broughtNothing(one, "a", "s").running?.nothing, true);
+	assert.equal(broughtNothing(one, "b", "s").running?.nothing, false);
+	assert.equal(broughtNothing(one, "a", "other").running?.nothing, false);
+	assert.equal(broughtNothing({ ...one, quiet: false }, "a", "s").running?.nothing, false);
+	assert.equal(changed(one, { prompt: "Look twice." }, MORNING).quiet, true);
+	assert.equal(changed(one, { quiet: false }, MORNING).due, one.due, "its time stays");
 });
 
 it("doesn't make up for what it missed while it was paused", () => {

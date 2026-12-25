@@ -33,15 +33,23 @@ export const AutomationsApp = automationsPlugin.app("app");
 export const AutomationView = automationsPlugin.view("automation");
 
 /** A run's message, as the transcript shows it: the prompt without what the agent is told around it. */
-export type Said = { readonly prompt: string; readonly due: number | null; readonly late: boolean };
+export type Said = {
+	readonly prompt: string;
+	readonly due: number | null;
+	readonly late: boolean;
+	/** The automation's name then; older runs have it only as their message's author. */
+	readonly name?: string;
+	/** Which run it is, where the automation is quiet: it may end without an answer. */
+	readonly quiet?: Quiet;
+};
+export type Quiet = { readonly thing: string; readonly id: string };
 export const SaidEntry = automationsPlugin.entry<Said>("run");
 
 export const Prompt = str({ min: 1, max: 20_000 });
 export const Zone = str({ min: 1, max: 100 });
 export const Limit = int({ min: 1, max: LIMIT_MAX });
 
-/** One as people and agents read it. */
-export const State = obj({
+const stateV1 = {
 	prompt: str(),
 	when: When,
 	zone: str(),
@@ -64,20 +72,28 @@ export const State = obj({
 			why: str(),
 		}),
 	),
+};
+/** One as people and agents read it. */
+export const State = obj({
+	...stateV1,
+	/** A run that brings nothing new leaves its session read. */
+	quiet: bool(),
 });
 export type State = Static<typeof State>;
 
-export const Make = obj({ prompt: Prompt, when: When, zone: Zone, limit: opt(Limit) });
+const makeV1 = { prompt: Prompt, when: When, zone: Zone, limit: opt(Limit) };
+export const Make = obj({ ...makeV1, quiet: opt(bool()) });
 export type Make = Static<typeof Make>;
-export const Change = obj({ prompt: opt(Prompt), when: opt(When), zone: opt(Zone), limit: opt(Limit) });
+const changeV1 = { prompt: opt(Prompt), when: opt(When), zone: opt(Zone), limit: opt(Limit) };
+export const Change = obj({ ...changeV1, quiet: opt(bool()) });
 
-export const AutomationKind = automationsPlugin.thing("automation", {
+const AutomationKindV1 = automationsPlugin.thing("automation", {
 	version: 1,
 	make: { atLeast: editor },
-	input: Make,
-	state: { now: State },
+	input: obj(makeV1),
+	state: { now: obj(stateV1) },
 	methods: {
-		change: method(Change),
+		change: method(obj(changeV1)),
 		/** Pauses it, or sets it going again. */
 		turn: method(obj({ on: bool() })),
 		/** Runs it once now, besides its times. */
@@ -102,20 +118,28 @@ export const AutomationKind = automationsPlugin.thing("automation", {
 		},
 	},
 });
+/** Version 2: one can be quiet. */
+export const AutomationKind = AutomationKindV1.evolve((e) => e.state("now", State).args("change", Change), {
+	input: Make,
+});
 export type AutomationId = IdOf<typeof AutomationKind>;
 export const AutomationId = str<AutomationId>();
 
 /**
- * What a session's own agents may do in the project it is in, where they have no role of their own: make an automation
- * there, whose runs get new sessions beside theirs.
+ * What a session's own agents may do besides: make an automation in the project it is in, where they have no role of
+ * their own, whose runs get new sessions beside theirs; and say that a quiet run under way here brought nothing new.
  */
 export const Beside = automationsPlugin.remote("beside", {
-	version: 1,
+	version: 2,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
 	state: {},
-	methods: { make: method(obj({ name: str({ min: 1, max: 200 }), input: Make }), AutomationId) },
+	methods: {
+		make: method(obj({ name: str({ min: 1, max: 200 }), input: Make }), AutomationId),
+		/** `noted`: that run is under way in this session, and its automation quiet. */
+		nothingNew: method(obj({ thing: AutomationId, id: str() }), obj({ noted: bool() })),
+	},
 });
 
 /** Every automation in Pi, for the app's list. */

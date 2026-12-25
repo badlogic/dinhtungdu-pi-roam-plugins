@@ -19,6 +19,7 @@ import { type Row, Store } from "../store.ts";
 import { MINUTE, type When } from "../when.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+export const STUDIO = at("../../studio/");
 export const BESIDE = (process.env.AUTOMATIONS_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
@@ -37,12 +38,18 @@ export async function openShop({
 	viewport,
 	colorScheme,
 	bare = false,
+	beside = BESIDE,
+	script = ["Fine."],
 }: {
 	readonly bare?: boolean;
+	/** The folders of the plugins that are on beside this one. */
+	readonly beside?: readonly string[];
+	/** What the agent of each session says, one after the other. */
+	readonly script?: readonly string[];
 	readonly viewport: Viewport;
 	readonly colorScheme: "light" | "dark";
 }) {
-	const plugins = [at("../"), ...BESIDE, TEST_MODEL_PROVIDER];
+	const plugins = [at("../"), ...beside, TEST_MODEL_PROVIDER];
 	const page = await openPage({ plugins, leaveOut: ["onboarding"], as: owner, viewport, colorScheme }, context);
 	const { browser, server } = page;
 	const by = { kind: "person", person: page.as.person } as const;
@@ -56,7 +63,7 @@ export async function openShop({
 	const { project, session, other } = await server.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});
 		const pi = await things.pi({}, ctx);
-		const provider = await testModelProvider(server, { workspace: pi, by: page.as, script: ["Fine."] }, context);
+		const provider = await testModelProvider(server, { workspace: pi, by: page.as, script: [...script] }, context);
 		const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
 		const input = { folder: "/tmp", model };
 		const { workspace: project } = await makeWorkspace(
@@ -135,5 +142,5 @@ export async function openShop({
 			};
 		}, context);
 
-	return { page, shot, app, seed };
+	return { page, shot, app, seed, project, session, other };
 }

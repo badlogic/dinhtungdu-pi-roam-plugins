@@ -164,7 +164,7 @@ export function ChangeSheet({
 	const [name, setName] = useState(before);
 	const said = read(draft, Date.now());
 	// One that is over keeps its time as long as only its words change.
-	const words = { ...draftOf(state, 0), prompt: draft.prompt, limit: draft.limit };
+	const words = { ...draftOf(state, 0), prompt: draft.prompt, limit: draft.limit, quiet: draft.quiet };
 	const sameTime = JSON.stringify(whenIn(words)) === JSON.stringify(whenIn(draft));
 	const missing = "missing" in said && !(said.missing === "past" && sameTime && draft.prompt.trim() !== "");
 	const changed = JSON.stringify(draft) !== JSON.stringify(began) || (name.trim() !== "" && name.trim() !== before);
@@ -173,7 +173,7 @@ export function ChangeSheet({
 			const to = name.trim();
 			if (to !== "" && to !== before) await rename?.renameThing({ thing: thing as ThingId, name: to }, ctx);
 			if ("input" in said) await steer.change(said.input, ctx);
-			else await steer.change({ prompt: draft.prompt.trim() }, ctx);
+			else await steer.change({ prompt: draft.prompt.trim(), quiet: draft.quiet }, ctx);
 		});
 		if (saved.kind === "done") onSaved();
 	};

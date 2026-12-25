@@ -1,7 +1,7 @@
 // The fields of an automation: what it is told, when, and how often a day at most. The app's sheet draws them with a name
 // and a place around them, Pi's own "+ New" in a session or a project by themselves.
 import { SegmentedControl, TextArea } from "@earendil-works/elanor-react";
-import { RowList, useMessages, ValueRow } from "@earendil-works/pi-roam/v1/web";
+import { RowList, SwitchRow, useMessages, ValueRow } from "@earendil-works/pi-roam/v1/web";
 import styles from "./automations.module.css";
 import type { Make, State } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -20,6 +20,7 @@ export type Draft = {
 	readonly unit: "minutes" | "hours";
 	readonly zone: string;
 	readonly limit: string;
+	readonly quiet: boolean;
 };
 
 const NINE = "09:00";
@@ -40,6 +41,7 @@ export function draftOf(state: State | undefined, now: number): Draft {
 		unit: "hours",
 		zone,
 		limit: String(state?.limit ?? LIMIT),
+		quiet: state?.quiet ?? false,
 	};
 	if (state === undefined) return empty;
 	const { when } = state;
@@ -72,7 +74,7 @@ export function read(
 	if (first === null) return { missing: "past" };
 	if (!Number.isInteger(limit) || limit < 1 || limit > LIMIT_MAX) return { missing: "needLimit" };
 	if (prompt === "") return { missing: "needPrompt", plan: { when, zone, first } };
-	return { input: { prompt, when, zone, limit }, first };
+	return { input: { prompt, when, zone, limit, quiet: draft.quiet }, first };
 }
 
 function whenOf({ kind, date, time, days, every, unit }: Draft): When | Missing {
@@ -251,6 +253,14 @@ export function Fields({
 							label={t("limit")}
 						/>
 					)}
+					<SwitchRow
+						checked={draft.quiet}
+						data={{ "data-automation-quiet": "" }}
+						description={t("quietWhy")}
+						disabled={disabled}
+						label={t("quiet")}
+						onChange={(quiet) => set({ quiet })}
+					/>
 				</RowList>
 			</div>
 		</>

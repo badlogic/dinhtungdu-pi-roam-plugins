@@ -22,6 +22,7 @@ import {
 	answered,
 	defineTool,
 	getThingWith,
+	HarnessPlugins,
 	MAKER_NOTE,
 	makeAsAgents,
 	type SessionObjects,
@@ -29,6 +30,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { AutomationId, AutomationKind, Beside, Change, Limit, Prompt, State, Zone } from "./contract.ts";
+import { hushExtension, nothingNew } from "./hush.ts";
 import { dayIn, timeIn, When } from "./when.ts";
 
 const INSTRUCTIONS = `Prompts that run by themselves, for "every morning", "in an hour" or "each Monday". \`when\` is one of \
@@ -49,8 +51,18 @@ export default defineFacet((_host, self) => {
 		description:
 			"Automations: prompts that run by themselves, once, daily, on weekdays or every so often, here or in a new session each time.",
 		instructions: INSTRUCTIONS,
-		tools: ({ here }) => [make(here), list(here), change(), turn("pause"), turn("resume"), run(), remove()],
+		tools: ({ here }) => [
+			make(here),
+			list(here),
+			change(),
+			turn("pause"),
+			turn("resume"),
+			run(),
+			remove(),
+			nothingNew(here),
+		],
 	});
+	self.contribute(HarnessPlugins, [hushExtension]);
 });
 
 /** What a tool says of one: the times also as the clocks of its zone show them. */
@@ -67,7 +79,7 @@ function make(here: Here) {
 		name: "make",
 		description:
 			"Makes an automation in your session, with `fresh: true` in its project (a new session for each run), or in the project or session " +
-			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. ` +
+			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. \`quiet: true\`: a run that finds nothing new leaves the session read; for checks that mostly find nothing. ` +
 			`Answers it with \`next\`, its first run. ${MAKER_NOTE}`,
 		parameters: obj({
 			name: str({ min: 1, max: 200 }),
@@ -77,6 +89,7 @@ function make(here: Here) {
 			fresh: opt(bool()),
 			workspace: opt(WorkspaceId),
 			limit: opt(Limit),
+			quiet: opt(bool()),
 		}),
 		structuredOutputSchema: Told,
 		execute: async ({ name, fresh, workspace, zone, ...given }, _api, context) =>
@@ -146,7 +159,7 @@ const tended = (automation: AutomationId, ctx: Ctx<PiRoamPrincipal>) =>
 function change() {
 	return defineTool({
 		name: "change",
-		description: `Changes what is given of an automation (${FROM}): \`prompt\`, \`when\`, \`zone\`, \`limit\`. A new time sets a paused one going.`,
+		description: `Changes what is given of an automation (${FROM}): \`prompt\`, \`when\`, \`zone\`, \`limit\`, \`quiet\`. A new time sets a paused one going.`,
 		parameters: obj({ automation: AutomationId, change: Change }),
 		structuredOutputSchema: Stands,
 		execute: ({ automation, change }, _api, context) =>

@@ -27,6 +27,8 @@ export type Run<S extends string = string> = {
 	readonly session: S | null;
 	/** When its session got the prompt. */
 	readonly sent: number | null;
+	/** Its agent said that it brought nothing new, and gave no answer. */
+	readonly nothing: boolean;
 };
 
 export type Last<S extends string = string> = {
@@ -44,6 +46,8 @@ export type Automation<S extends string = string> = {
 	readonly zone: string;
 	/** Runs a day at most. */
 	readonly limit: number;
+	/** A run that brings nothing new leaves its session read. */
+	readonly quiet: boolean;
 	/** Off: paused. */
 	readonly on: boolean;
 	/** When it runs next by itself. */
@@ -55,7 +59,7 @@ export type Automation<S extends string = string> = {
 	readonly count: number;
 };
 
-export type Given = Pick<Automation, "prompt" | "when" | "zone" | "limit">;
+export type Given = Pick<Automation, "prompt" | "when" | "zone" | "limit" | "quiet">;
 export type Change = { readonly [K in keyof Given]?: Given[K] | undefined };
 
 /** What a rule refuses, by the key of its text (`messages.ts`). */
@@ -106,9 +110,11 @@ export function taken<S extends string>(one: Automation<S>, id: string, now: num
 		const morning = tomorrow(zone, now);
 		return { ...one, due: timed(when) ? nextRun(when, zone, morning - 1) : morning };
 	}
-	const run: Run<S> = { id, at: now, due, late: now - due > LATE, session: null, sent: null };
+	const run: Run<S> = { id, at: now, due, late: now - due > LATE, ...BEGUN };
 	return counted({ ...one, due: followingRun(when, zone, due, now), running: run }, now);
 }
+
+const BEGUN = { session: null, sent: null, nothing: false } as const;
 
 const timed = ({ kind }: When) => kind === "daily" || kind === "weekly";
 
@@ -116,7 +122,7 @@ const timed = ({ kind }: When) => kind === "daily" || kind === "weekly";
 export function takenByHand<S extends string>(one: Automation<S>, id: string, now: number): Automation<S> {
 	if (one.running !== null) throw new RuleError("atWork");
 	if (runsToday(one, now) >= one.limit) throw new RuleError("limitReached");
-	return counted({ ...one, running: { id, at: now, due: null, late: false, session: null, sent: null } }, now);
+	return counted({ ...one, running: { id, at: now, due: null, late: false, ...BEGUN } }, now);
 }
 
 const counted = <S extends string>(one: Automation<S>, now: number): Automation<S> => ({
@@ -131,6 +137,10 @@ function withRun<S extends string>(one: Automation<S>, id: string, change: Parti
 }
 export const begunIn = <S extends string>(one: Automation<S>, id: string, session: S) => withRun(one, id, { session });
 export const sentAt = <S extends string>(one: Automation<S>, id: string, sent: number) => withRun(one, id, { sent });
+
+/** The agent says that run `id` brought nothing new: only the one under way in its `session`, and only a quiet one's. */
+export const broughtNothing = <S extends string>(one: Automation<S>, id: string, session: S): Automation<S> =>
+	one.quiet && one.running?.session === session ? withRun(one, id, { nothing: true }) : one;
 
 export function ended<S extends string>(one: Automation<S>, id: string, how: How, why: string): Automation<S> {
 	const { running } = one;
@@ -147,8 +157,8 @@ export function turned<S extends string>(one: Automation<S>, on: boolean, now: n
 
 /** Other words leave its next time as it is; another time counts from now, and sets a paused one going. */
 export function changed<S extends string>(one: Automation<S>, change: Change, now: number): Automation<S> {
-	const { prompt = one.prompt, when = one.when, zone = one.zone, limit = one.limit } = change;
-	const next = { ...one, prompt, when, zone, limit };
+	const { prompt = one.prompt, when = one.when, zone = one.zone, limit = one.limit, quiet = one.quiet } = change;
+	const next = { ...one, prompt, when, zone, limit, quiet };
 	const same = zone === one.zone && JSON.stringify(when) === JSON.stringify(one.when);
 	return same ? next : { ...next, on: true, due: firstRun(when, zone, now) };
 }

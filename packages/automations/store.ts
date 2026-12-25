@@ -5,6 +5,7 @@ import {
 	bool,
 	type Ctx,
 	eq,
+	evolveTable,
 	type FacetHost,
 	int,
 	invalid,
@@ -29,23 +30,21 @@ import { automationsPlugin } from "./plugin.ts";
 import * as rules from "./rules.ts";
 import { When } from "./when.ts";
 
-const Stored = obj({
+const run = {
+	id: str(),
+	at: int(),
+	due: nullable(int()),
+	late: bool(),
+	session: nullable(WorkspaceId),
+	sent: nullable(int()),
+};
+const stored = {
 	prompt: str(),
 	when: When,
 	zone: str(),
 	limit: int(),
 	on: bool(),
 	due: nullable(int()),
-	running: nullable(
-		obj({
-			id: str(),
-			at: int(),
-			due: nullable(int()),
-			late: bool(),
-			session: nullable(WorkspaceId),
-			sent: nullable(int()),
-		}),
-	),
 	last: nullable(
 		obj({
 			at: int(),
@@ -57,7 +56,10 @@ const Stored = obj({
 	),
 	day: str(),
 	count: int(),
-});
+};
+export const StoredV1 = obj({ ...stored, running: nullable(obj(run)) });
+export type StoredV1 = Static<typeof StoredV1>;
+const Stored = obj({ ...stored, quiet: bool(), running: nullable(obj({ ...run, nothing: bool() })) });
 export type Stored = Static<typeof Stored>;
 
 const Row = obj({
@@ -68,33 +70,45 @@ const Row = obj({
 });
 export type Row = Static<typeof Row>;
 
-const Rows = automationsPlugin.table("automations", {
+/** Version 1, as it was: exported for the test that opens a store of it. */
+export const RowsV1 = automationsPlugin.table("automations", {
 	version: 1,
 	columns: {
 		thing: AutomationId,
 		person: opt(PersonId),
 		/** When the clock has to look at it (`wakesAt`). */
 		wakes: int(),
-		now: json(Stored, { version: 1 }),
+		now: json(StoredV1, { version: 1 }),
 	},
 	key: ["thing"],
 	indexes: { by_wakes: ["wakes"] },
 });
+/** Version 2: one can be quiet; those there were speak up as before. */
+const Rows = evolveTable(RowsV1, (t) =>
+	t.json("now", json(Stored, { version: 2, migrate: (old) => fromV1(old as StoredV1) })),
+);
+export const fromV1 = (old: StoredV1): Stored => ({
+	...old,
+	quiet: false,
+	running: old.running === null ? null : { ...old.running, nothing: false },
+});
 
-const Run = { thing: AutomationId, id: str() };
+const OfRun = { thing: AutomationId, id: str() };
 
 export const Store = automationsPlugin.local("store", {
-	version: 1,
+	version: 2,
 	params: {},
 	members: {
 		rows: queries(Row, { one: obj({ thing: AutomationId }), awake: obj({ at: int() }) }),
 		put: method(Row),
 		drop: method(obj({ thing: AutomationId })),
 		/** Takes the run that is due, or with `byHand` one asked for; its id tells whether it was taken. */
-		take: method(obj({ ...Run, at: int(), byHand: bool() }), obj({ taken: bool() })),
-		begunIn: method(obj({ ...Run, session: WorkspaceId })),
-		sent: method(obj({ ...Run, at: int() })),
-		end: method(obj({ ...Run, how: oneOf("done", "failed", "stopped"), why: str() })),
+		take: method(obj({ ...OfRun, at: int(), byHand: bool() }), obj({ taken: bool() })),
+		begunIn: method(obj({ ...OfRun, session: WorkspaceId })),
+		sent: method(obj({ ...OfRun, at: int() })),
+		/** Its agent says it brought nothing new; `noted`: it is under way in that session, and quiet. */
+		nothingNew: method(obj({ ...OfRun, session: WorkspaceId }), obj({ noted: bool() })),
+		end: method(obj({ ...OfRun, how: oneOf("done", "failed", "stopped"), why: str() })),
 		turn: method(obj({ thing: AutomationId, on: bool(), at: int() })),
 		change: method(obj({ thing: AutomationId, change: Change, at: int() })),
 	},
@@ -163,6 +177,10 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			sent: async ({ thing, id, at }, ctx) => {
 				await change(thing, (one) => rules.sentAt(one, id, at), ctx);
 				return null;
+			},
+			nothingNew: async ({ thing, id, session }, ctx) => {
+				const now = await change(thing, (one) => rules.broughtNothing(one, id, session), ctx);
+				return { noted: now?.running?.id === id && now.running.nothing };
 			},
 			end: async ({ thing, id, how, why }, ctx) => {
 				await change(thing, (one) => rules.ended(one, id, how, why), ctx);

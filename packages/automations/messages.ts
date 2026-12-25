@@ -78,6 +78,9 @@ export const messages = automationsPlugin.messages({
 		fresh: (place: string) => `New session in ${place}`,
 		same: (name: string) => `In ${name}`,
 		limit: "Runs a day at most",
+		quiet: "Quiet",
+		quietWhy: "Unread only when there is something new",
+		isQuiet: "quiet",
 		save: "Save",
 		make: "Make",
 		tooMany: (runs: number, limit: number) => `It would run ${runs} times, and stops after ${limit}`,
@@ -93,8 +96,10 @@ export const messages = automationsPlugin.messages({
 		needLimit: "From 1 to 288 runs a day.",
 		// In a run's session.
 		saidNow: "Run by hand",
-		saidDue: (at: string) => `Due ${at}`,
 		saidLate: (at: string) => `Late: it was due ${at}`,
+		saidWaits: "waiting",
+		late: "late",
+		nothingNew: "Nothing new",
 		// Refusals.
 		past: "That time has passed.",
 		noDay: "There is no such day.",

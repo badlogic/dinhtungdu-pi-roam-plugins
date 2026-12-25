@@ -20,6 +20,13 @@ export default defineFacet((host) => {
 	serveKeeper(host);
 	serveSelections(host, [AllAutomations, ProjectsHere, SessionsHere]);
 	thingServer(host, AutomationKind, {
+		// A page of before reads on until it reloads with the plugin.
+		accepts: {
+			1: {
+				state: { now: ({ quiet: _quiet, ...state }) => state },
+				methods: { change: { args: (given) => given } },
+			},
+		},
 		implement: ({ thing, self }) => {
 			const store = self.get(Store, {});
 			const runtime = self.registry(ServerRuntime);
@@ -46,8 +53,8 @@ export default defineFacet((host) => {
 			};
 		},
 		making: async ({ thing, input, by }, ctx) => {
-			const { limit = LIMIT, ...given } = input;
-			const now = byTheRules(() => made({ ...given, limit }, Date.now()));
+			const { limit = LIMIT, quiet = false, ...given } = input;
+			const now = byTheRules(() => made({ ...given, limit, quiet }, Date.now()));
 			const person = by.kind === "person" ? by.person : null;
 			await (await ctx.get(Store, {})).put({ thing, person, now }, ctx);
 		},
@@ -69,6 +76,11 @@ export default defineFacet((host) => {
 						return (await makeThing(things, AutomationKind, { workspace: parent, name, input, by }, server))
 							.thing;
 					}, ctx),
+				nothingNew: ({ thing, id }, ctx) =>
+					runtime.value.host.root(
+						async (server) => (await server.get(Store, {})).nothingNew({ thing, id, session: session }, server),
+						ctx,
+					),
 			};
 		},
 		{
@@ -87,6 +99,7 @@ const NONE: State = {
 	when: { kind: "every", minutes: 60 },
 	zone: "UTC",
 	limit: LIMIT,
+	quiet: false,
 	day: "",
 	count: 0,
 	on: false,

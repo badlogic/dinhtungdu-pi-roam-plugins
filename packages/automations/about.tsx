@@ -79,6 +79,7 @@ export function About({
 					{info === undefined
 						? null
 						: ` · ${t(info.kind === SessionWorkspace.name ? "sameIn" : "freshIn", info.name)}`}
+					{state.quiet ? ` · ${t("isQuiet")}` : null}
 				</p>
 				{last === null || running !== null ? null : (
 					<p>

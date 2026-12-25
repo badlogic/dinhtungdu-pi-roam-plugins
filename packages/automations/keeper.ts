@@ -113,7 +113,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		/** Gives the run taken its session and the prompt. Done again after a stop, it is still one session and one message. */
 		const begin = async (row: Row, now: number, ctx: Ctx<PiRoamPrincipal>): Promise<void> => {
 			const { thing } = row;
-			const { running, zone, prompt } = row.now;
+			const { running, zone, prompt, quiet } = row.now;
 			if (running === null) return;
 			const { id, at, due, late } = running;
 			let { session } = running;
@@ -128,9 +128,12 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (!(await isLive(session, ctx))) throw new Hopeless(inWords("noSession"));
 			await (await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 				{
-					text: told(name, prompt, zone, running),
+					text: told(name, prompt, zone, running, quiet),
 					author: { kind: "plugin", plugin: automationsPlugin.name, name },
-					entry: { kind: SaidEntry.kind, data: { prompt, due, late } },
+					entry: {
+						kind: SaidEntry.kind,
+						data: { name, prompt, due, late, ...(quiet ? { quiet: { thing, id } } : {}) },
+					},
 					requestId: id,
 					whenBusy: "followUp",
 				},
@@ -141,7 +144,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 
 		/** How the run under way went; `undefined` while it goes on. */
 		const outcome = async (
-			{ session, at }: { readonly session: WorkspaceId; readonly at: number },
+			{ session, at, nothing }: { readonly session: WorkspaceId; readonly at: number; readonly nothing: boolean },
 			ctx: Ctx<PiRoamPrincipal>,
 		): Promise<{ readonly how: How; readonly why: string } | undefined> => {
 			if (!(await isLive(session, ctx))) return { how: "stopped", why: inWords("noSession") };
@@ -157,6 +160,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (summary?.run === "busy") return undefined;
 			if (summary?.run === "failed") return { how: "failed", why: summary.reason ?? inWords("noAnswer") };
 			if (summary?.run === "stopped") return { how: "stopped", why: "" };
+			// It said so itself: that no answer came is what a quiet run is for.
+			if (nothing) return { how: "done", why: "" };
 			// Someone wrote to it before it was done, and it answered them.
 			return since.length > 0 ? { how: "done", why: "" } : { how: "failed", why: inWords("noAnswer") };
 		};
@@ -173,7 +178,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			}
 			const running = row?.now.running;
 			if (row === undefined || running === null || running === undefined) return;
-			const { id, at, session, sent } = running;
+			const { id, at, session, sent, nothing } = running;
 			const end = (how: How, why: string) => store.end({ thing, id, how, why: why.slice(0, 500) }, ctx);
 			if (sent === null) {
 				try {
@@ -187,7 +192,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return;
 			}
 			if (session === null) return;
-			const went = await outcome({ session, at }, ctx).catch((error: unknown) => {
+			const went = await outcome({ session, at, nothing }, ctx).catch((error: unknown) => {
 				if (now - sent < ENDS_WITHIN) throw error;
 				return undefined;
 			});
