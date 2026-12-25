@@ -51,7 +51,7 @@ function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
 				onClick={() => void action.run((ctx) => start.set({ on: !on }, ctx))}
 				title={t(on ? "startOn" : "startOff")}
 			>
-				{t("worktree")}
+				<span className={styles.name}>{t("worktree")}</span>
 			</Button>
 			<ErrorLine text={action.error} />
 		</>
@@ -100,7 +100,9 @@ function SessionButton({
 				onClick={() => setOpen(true)}
 				title={name === "" ? t("move") : t("line", now?.branch ?? "", now?.base ?? "")}
 			>
-				{name !== "" ? name : now === null ? null : t("failed")}
+				{name === "" && now === null ? null : (
+					<span className={styles.name}>{name === "" ? t("failed") : name}</span>
+				)}
 			</Button>
 			{!open ? null : now === null || name === "" ? (
 				<MoveSheet onClose={close} problem={now?.problem ?? ""} tree={tree} />

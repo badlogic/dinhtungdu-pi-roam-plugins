@@ -36,6 +36,21 @@ const SESSION = "[data-coding-session]";
 const SWITCH = "[data-tung-worktree-start]";
 const CHIP = "[data-tung-worktree]";
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
+/** The button after the model's name, their words on one line; the words' middles, and where each starts. */
+const ROW = `(() => {
+	const words = (within) => {
+		const walk = document.createTreeWalker(within, NodeFilter.SHOW_TEXT);
+		while (walk.nextNode()) {
+			const range = document.createRange();
+			range.selectNodeContents(walk.currentNode);
+			const { left, top, bottom, height } = range.getBoundingClientRect();
+			if (height > 0 && walk.currentNode.textContent.trim() !== "") return { left, middle: (top + bottom) / 2 };
+		}
+	};
+	const button = [...document.querySelectorAll("[data-tung-worktree-start], [data-tung-worktree]")].find((each) => each.getBoundingClientRect().height > 0);
+	const model = button.closest("[data-composer-footer]").querySelector("[data-providers-picker]");
+	return { button: words(button), model: words(model) };
+})()`;
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 
 it("gives a new session a worktree, lands its work, and clears it away", { skip: BROWSER_SKIP }, async () => {
@@ -72,6 +87,12 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 			await new Promise((resolve) => setTimeout(resolve, 100));
 		}
 		assert.fail(`waited too long: ${what}`);
+	};
+	const lined = async (where: string) => {
+		type Words = { readonly left: number; readonly middle: number };
+		const { button, model } = await browser.evaluate<{ button: Words; model: Words }>(ROW);
+		assert.ok(Math.abs(button.middle - model.middle) < 0.75, `${where}: ${button.middle} beside ${model.middle}`);
+		assert.ok(model.left < button.left, `${where}: the model starts the row`);
 	};
 	const send = async (at: string, words: string) => {
 		await browser.type(`${at} [data-message]`, words);
@@ -121,6 +142,7 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 		await browser.wait(there(`${SWITCH}[data-tung-worktree-start="on"][aria-pressed="true"]`));
 		const home = join(top, ".worktrees/shop");
 		await until("the spare", () => existsSync(join(home, ".spare/node_modules/left/index.js")));
+		await lined("a start");
 		await shot("start-desktop");
 
 		await send(START, "Add Apple Pay");
@@ -152,6 +174,7 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 		await browser.size(PHONE);
 		await browser.reload();
 		await browser.wait(there(CHIP));
+		await lined("a session on a phone");
 		await shot("session-phone");
 		await browser.click(CHIP);
 		await browser.wait(says("Nothing here that main doesn't have."));
@@ -176,6 +199,7 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 		assert.equal((await readdir(home)).filter((entry) => !entry.startsWith(".")).length, 1);
 		await page.open(`/at/w/${project}?app=${CodingApp}`);
 		await browser.wait(there(`${SWITCH}[data-tung-worktree-start="on"]`));
+		await lined("a start on a phone");
 		await shot("start-phone");
 
 		// Archived, its worktree goes with nothing left in it; restored, it is back before the agent's next step.

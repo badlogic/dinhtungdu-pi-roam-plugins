@@ -1,24 +1,34 @@
 // A worktree's sheet: how it stands, and the one thing to do next with it.
+import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { uuidv7 } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	ActionRow,
+	ArrowDownwardIcon,
+	ArrowUpwardIcon,
 	CallSplitIcon,
+	CheckIcon,
 	ConfirmSheet,
+	DeleteIcon,
+	DownloadIcon,
+	EditIcon,
 	ErrorLine,
 	type Held,
+	HistoryIcon,
 	RowList,
 	RowNote,
 	RowSheet,
 	useAction,
 	useHeld,
 	useMessages,
+	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 import type { LandAnswer, Look, Now, Worktree } from "./contract.ts";
 import { messages } from "./messages.ts";
+import styles from "./sheet.module.css";
 
 type Tree = Held<typeof Worktree, readonly []>["plain"];
 
@@ -43,28 +53,49 @@ export function MoveSheet({
 			title={t("moveTitle")}
 		>
 			{({ close }) => (
-				<>
+				<div className={styles.body}>
 					{problem === "" ? null : <RowNote>{t("problem", problem)}</RowNote>}
 					<RowNote>{t("moveText")}</RowNote>
 					<ErrorLine text={action.error} />
-					<RowList>
-						<ActionRow
-							data={{ "data-tung-worktree-begin": "" }}
-							disabled={action.pending}
-							label={t("moveAct")}
-							onChoose={async () => {
-								const done = await action.run((ctx) => tree.begin({}, ctx));
-								if (done.kind === "done") close();
-							}}
-						/>
-					</RowList>
-				</>
+					<Next
+						data={{ "data-tung-worktree-begin": "" }}
+						onPress={async () => {
+							const done = await action.run((ctx) => tree.begin({}, ctx));
+							if (done.kind === "done") close();
+						}}
+						pending={action.pending}
+					>
+						{t("moveAct")}
+					</Next>
+				</div>
 			)}
 		</RowSheet>
 	);
 }
 
+/** The one thing to do next. */
+function Next({
+	children,
+	data,
+	pending,
+	onPress,
+}: {
+	readonly children: ReactNode;
+	readonly data: Readonly<Record<`data-${string}`, string>>;
+	readonly pending: boolean;
+	readonly onPress: () => void;
+}) {
+	return (
+		<Button {...data} className={styles.next} onClick={onPress} pending={pending}>
+			{children}
+		</Button>
+	);
+}
+
 const NO_READ = [] as const;
+
+/** One thing of how the copy stands. */
+type Line = { readonly Icon: ComponentType; readonly says: string };
 
 type Conflict = Extract<LandAnswer, { readonly kind: "conflict" }>;
 
@@ -97,14 +128,17 @@ export function TreeSheet({
 	const [conflict, setConflict] = useState<Conflict>();
 	const [leaving, setLeaving] = useState(false);
 	const { base } = now;
-	const lines =
-		look === undefined
-			? [t("looking")]
-			: [
-					look.dirty > 0 ? t("uncommitted", look.dirty) : "",
-					look.ahead > 0 ? t("ahead", look.ahead, base) : "",
-					look.behind > 0 ? t("behind", look.behind, base) : "",
-				].filter((line) => line !== "");
+	const lines: readonly Line[] =
+		said !== ""
+			? [{ Icon: CheckIcon, says: said }]
+			: look === undefined
+				? [{ Icon: HistoryIcon, says: t("looking") }]
+				: [
+						...(look.dirty > 0 ? [{ Icon: EditIcon, says: t("uncommitted", look.dirty) }] : []),
+						...(look.ahead > 0 ? [{ Icon: ArrowUpwardIcon, says: t("ahead", look.ahead, base) }] : []),
+						...(look.behind > 0 ? [{ Icon: ArrowDownwardIcon, says: t("behind", look.behind, base) }] : []),
+					];
+	const standing = lines.length === 0 ? [{ Icon: CheckIcon, says: t("clean", base) }] : lines;
 	const lost =
 		look === undefined || (look.dirty === 0 && look.ahead === 0)
 			? undefined
@@ -137,6 +171,38 @@ export function TreeSheet({
 		);
 		if (done.kind === "done") close();
 	};
+	/** The first of these that there is to do. */
+	const next = (close: () => void) => {
+		const { pending } = action;
+		if (conflict !== undefined)
+			return send === undefined ? null : (
+				<Next
+					data={{ "data-tung-worktree-resolve": "" }}
+					onPress={() => ask(t("askResolve", base, conflict.files.join(", ")), close)}
+					pending={pending}
+				>
+					{t("resolve")}
+				</Next>
+			);
+		if (look === undefined) return null;
+		if (look.dirty > 0)
+			return send === undefined ? null : (
+				<Next
+					data={{ "data-tung-worktree-commit": "" }}
+					onPress={() => ask(t("askCommit"), close)}
+					pending={pending}
+				>
+					{t("commit")}
+				</Next>
+			);
+		if (look.ahead > 0)
+			return (
+				<Next data={{ "data-tung-worktree-land": "" }} onPress={land} pending={pending}>
+					{t(look.shared ? "push" : "merge", base)}
+				</Next>
+			);
+		return null;
+	};
 	return (
 		<RowSheet
 			data={{ "data-tung-worktree-sheet": "tree" }}
@@ -146,43 +212,25 @@ export function TreeSheet({
 			title={now.name}
 		>
 			{({ close }) => (
-				<>
-					<RowNote>
-						<span data-tung-worktree-standing="">
-							{said !== "" ? said : lines.length === 0 ? t("clean", base) : lines.join(" ")}
-						</span>
-					</RowNote>
-					{conflict === undefined ? null : <RowNote>{t("conflict", conflict.files.join(", "))}</RowNote>}
+				<div className={styles.body}>
+					<div className={styles.standing} data-tung-worktree-standing="">
+						{standing.map(({ Icon, says }) => (
+							<RowNote Icon={Icon} key={says}>
+								{says}
+							</RowNote>
+						))}
+						{conflict === undefined ? null : (
+							<RowNote Icon={WarningIcon}>{t("conflict", conflict.files.join(", "))}</RowNote>
+						)}
+					</div>
 					<ErrorLine text={action.error ?? why} />
+					{next(close)}
 					<RowList>
-						{conflict !== undefined && send !== undefined ? (
-							<ActionRow
-								data={{ "data-tung-worktree-resolve": "" }}
-								disabled={action.pending}
-								label={t("resolve")}
-								onChoose={() => ask(t("askResolve", base, conflict.files.join(", ")), close)}
-							/>
-						) : null}
-						{look !== undefined && look.dirty > 0 && send !== undefined ? (
-							<ActionRow
-								data={{ "data-tung-worktree-commit": "" }}
-								disabled={action.pending}
-								label={t("commit")}
-								onChoose={() => ask(t("askCommit"), close)}
-							/>
-						) : null}
-						{look !== undefined && look.dirty === 0 && look.ahead > 0 && conflict === undefined ? (
-							<ActionRow
-								data={{ "data-tung-worktree-land": "" }}
-								disabled={action.pending}
-								label={action.pending ? t("landing") : t(look.shared ? "push" : "merge", base)}
-								onChoose={land}
-							/>
-						) : null}
 						{look !== undefined && look.dirty === 0 && look.behind > 0 && conflict === undefined ? (
 							<ActionRow
 								data={{ "data-tung-worktree-update": "" }}
 								disabled={action.pending}
+								Icon={DownloadIcon}
 								label={t("update", base)}
 								onChoose={update}
 								plain
@@ -192,6 +240,7 @@ export function TreeSheet({
 							danger
 							data={{ "data-tung-worktree-leave": "" }}
 							disabled={action.pending || look === undefined}
+							Icon={DeleteIcon}
 							label={t("leave")}
 							onChoose={() => setLeaving(true)}
 						/>
@@ -209,7 +258,7 @@ export function TreeSheet({
 							title={t("leaveTitle")}
 						/>
 					) : null}
-				</>
+				</div>
 			)}
 		</RowSheet>
 	);

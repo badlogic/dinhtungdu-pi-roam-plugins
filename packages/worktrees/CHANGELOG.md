@@ -5,3 +5,4 @@
 - A copy of the project for a session of its own, ready at once with its dependencies.
 - A switch where a session is begun: new sessions of that project start in one.
 - One press puts the finished commits on the main branch.
+- The button stands on the model's line, after it; the sheet says how the copy stands in signs and words, and has one button: what to do next.

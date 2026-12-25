@@ -1,0 +1,41 @@
+/* How it stands, what to do next, and the rest under it. */
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-inline-size: 0;
+}
+
+/* What the sheet is opened for: read before anything else in it. */
+.standing,
+.standing > * {
+	color: var(--semantic-color-text-primary);
+}
+
+/* In the rows' own columns: its sign under the sheet's icon, its words under the name. */
+.standing > * {
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.standing > * > :has(> svg) {
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.standing > * > * > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.next[class] {
+	inline-size: 100%;
+	min-block-size: 40px;
+	white-space: normal;
+}
+
+@media (width < 48rem) {
+	.next[class] {
+		min-block-size: 48px;
+	}
+}
