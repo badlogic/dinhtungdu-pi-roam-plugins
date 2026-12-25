@@ -1,5 +1,5 @@
-// Studio's place in every composer of a session. Pi gives a plugin one there, with the conversation it writes to, only as
-// a way to attach files: this is one that attaches none, and what Studio does to a composer hangs on it.
+// The queue's place in every composer of a session. Pi gives a plugin one there, with the conversation it writes to, only as
+// a way to attach files: this is one that attaches none, and what the queue does to a composer hangs on it.
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { AttacherProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";

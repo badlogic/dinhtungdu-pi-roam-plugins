@@ -1,5 +1,5 @@
 // A Pi whose agent works until it is let go, for the tests that hold Send: a message sent meanwhile steers it, one that
-// is queued waits. HOLD_SHOTS=<folder> keeps pictures.
+// is queued waits. HOLD_SHOTS=<folder> keeps pictures, QUEUE_BESIDE=studio,tasks runs them with other plugins on.
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,24 +18,29 @@ import {
 	testModelProvider,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { FIELD } from "./pi.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const BESIDE = process.env.QUEUE_BESIDE?.split(",") ?? [];
+export const FIELD = "[data-composer-field] [contenteditable], [data-composer-field] textarea";
 export const SEND = "[data-composer-send]:not([data-disabled], :disabled)";
-export const SIGN = "[data-studio-hold]";
-export const WORKS = "[data-composer][data-studio-works]";
+export const SIGN = "[data-queue-hold]";
+export const WORKS = "[data-composer][data-queue-works]";
 /** `words` wait over the message field. */
 export const waits = (words: string) =>
-	`[...document.querySelectorAll("[data-studio-waits]")].some((line) => line.textContent.includes(${JSON.stringify(words)}))`;
+	`[...document.querySelectorAll("[data-queue-waits]")].some((line) => line.textContent.includes(${JSON.stringify(words)}))`;
 export const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 export const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export async function openHeld(viewport: Viewport, signal: AbortSignal, beside: readonly string[] = []) {
-	const folder = await mkdtemp(join(tmpdir(), "studio-hold-"));
+	const folder = await mkdtemp(join(tmpdir(), "queue-hold-"));
 	const go = join(folder, "go");
 	const page = await openPage(
 		{
-			plugins: [at("../"), ...beside.map((name) => at(`../../${name}/`)), TEST_MODEL_PROVIDER],
+			plugins: [
+				at("../"),
+				...[...new Set([...BESIDE, ...beside])].map((name) => at(`../../${name}/`)),
+				TEST_MODEL_PROVIDER,
+			],
 			leaveOut: ["onboarding"],
 			as: owner,
 			viewport,

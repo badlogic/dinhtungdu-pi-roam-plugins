@@ -20,7 +20,7 @@ const SEND = "[data-composer-send]";
 /** In Send's place while an agent works and nothing is written. */
 const STOP = "[data-composer-stop]";
 /** On a composer whose agent works. */
-const WORKS = "data-studio-works";
+const WORKS = "data-queue-works";
 
 /** How far over Send its word stands at most: a finger lies on what is nearer. */
 const LIFT = 60;
@@ -66,7 +66,7 @@ export function SendHolds() {
 		<div
 			aria-hidden="true"
 			className={styles.sign}
-			data-studio-hold=""
+			data-queue-hold=""
 			style={
 				{
 					left,

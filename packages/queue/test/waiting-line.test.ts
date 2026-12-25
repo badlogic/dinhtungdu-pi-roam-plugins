@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { PersonId } from "@earendil-works/pi-roam/v1";
 import { inputDraft } from "@earendil-works/pi-roam/v1/harness";
-import { studioPlugin } from "../plugin.ts";
+import { queuePlugin } from "../plugin.ts";
 import { type Item, moved, ordered, waitingOf } from "../waiting-line.ts";
 
 const ann = "ann" as PersonId;
@@ -22,7 +22,7 @@ const page: Item = {
 const plugin: Item = {
 	id: 8,
 	mode: "followUp",
-	entry: inputDraft({ kind: "plugin", plugin: studioPlugin.name, name: "X" }, "News", []).entry,
+	entry: inputDraft({ kind: "plugin", plugin: queuePlugin.name, name: "X" }, "News", []).entry,
 };
 const ids = (items: readonly Item[]) => items.map(({ id }) => id);
 

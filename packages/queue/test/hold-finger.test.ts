@@ -4,8 +4,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
-import { FIELD } from "./pi.ts";
+import { FIELD, openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
 
 const options = { skip: BROWSER_SKIP, timeout: 45_000 };
 
@@ -71,7 +70,7 @@ it("queues by a held finger, on a phone", options, async (t) => {
 				`document.querySelector("${SIGN}").getAnimations({ subtree: true }).forEach((each) => { each.pause(); each.currentTime = 340; })`,
 			);
 			await browser.evaluate(
-				`(() => { const sign = document.querySelector("${SIGN}").cloneNode(true); sign.removeAttribute("data-studio-hold"); sign.id = "kept"; sign.style.setProperty("--hold", "400ms"); document.body.append(sign); sign.getAnimations({ subtree: true }).forEach((each) => { each.pause(); each.currentTime = 340; }); })()`,
+				`(() => { const sign = document.querySelector("${SIGN}").cloneNode(true); sign.removeAttribute("data-queue-hold"); sign.id = "kept"; sign.style.setProperty("--hold", "400ms"); document.body.append(sign); sign.getAnimations({ subtree: true }).forEach((each) => { each.pause(); each.currentTime = 340; }); })()`,
 			);
 			await touch("touchCancel", []);
 			await shoot(`phone-sign-${scheme}`);

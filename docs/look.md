@@ -82,7 +82,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; th
 - He looks at it on a phone (Safari and Chrome), in light and dark. **Settled:** 390–420px wide, nothing scrolls sideways.
 - 44px to press. A row is one press as a whole; the rest of what it can do is behind one "…", which opens a sheet.
 - **Tung:** "Tap for default behavior, hold for the secondary one." A tap does the usual, a hold (450ms) the second thing,
-  with a small sign while it is held and nothing done when the finger leaves it (Send: `packages/studio/hold.ts`).
+  with a small sign while it is held and nothing done when the finger leaves it (Send: `packages/queue/hold.ts`).
 - Nothing by hover alone: what a desktop shows under the pointer a phone has in the sheet.
 - The bar at the foot (46px) is Pi's: Home, apps, Inbox. Put nothing there. The row under the message field has room for the
   model and one or two short things: add nothing without need. It is one line, however long a name in it is (**Tung** sent a
@@ -128,7 +128,7 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **What takes long (ours)** (`limits/long-run.tsx`): from a minute on, what it is about and how long, "Runs tests, 3 min": on a card in the
   place of its state, in a session on the row over the message field where Coding has its icons at the other end. It is laid over
   that row, so the field stays where it is.
-- **What waits (ours)**, over the message field (`studio/waiting.tsx`): lines without a box, 32 high and 44 on a phone, a sign over the
+- **What waits (ours)**, over the message field (`queue/waiting.tsx`): lines without a box, 32 high and 44 on a phone, a sign over the
   field's first button and a cross over its last. More than four scroll and fade out where they go on. The one at work in the
   field is tinted blue, with "Cancel" at its end. Six dots are a handle, and only where there is something to change places with.
 - **Pictures of a result** (`tasks/pictures.tsx`), after Superconductor's: with the answer, at most three side by side, equally high

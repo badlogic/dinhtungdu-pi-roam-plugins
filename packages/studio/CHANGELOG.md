@@ -25,9 +25,11 @@
 - The row in use fills its card while it is held, where a plugin opens something by a hold.
 - The slim column leaves out what a plugin takes out of the list, also on a page that opens with it.
 - Home says a session's project only where its name doesn't say it already.
-- Send, held, queues the message until the agent is done, by finger or mouse; a tap sends it as ever.
-- What you queued waits over the message field: a press changes it there, dragging moves it, and it is sent now or taken back from its line. Kept when Pi fails, until a press sends it.
 - A calm chat: messages of other sessions, subagents and plugins take no room, and Copy, Quote and the time come under the pointer or at a press. With Pi's Detail level at With thinking or Every step they are one grey line each, several in a row one together, unfolded by a press. What needs you always shows.
 - Copy and Quote under an answer are smaller and quieter on a phone, and as easy to hit.
 - A chat on a phone goes up and down alone: nothing in it can be pulled aside, and what is wide scrolls in itself.
 - While a phone's keyboard is up only the field and what is written stand over it, on an iPhone too: the bar at the foot goes, and who may see the conversation.
+
+### Changed
+
+- Holding Send, and what waits over the message field, are a plugin of their own now: Queue (`tung.queue`).

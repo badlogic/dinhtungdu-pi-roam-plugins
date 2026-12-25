@@ -174,8 +174,8 @@ it("keeps words that are written down while their person is elsewhere", options,
 	}
 });
 
-it("leaves a held Send to queue, with Studio, after words were added", options, async (t) => {
-	const { browser, close, pretend } = await open(PHONE, t.signal, ["studio"]);
+it("leaves a held Send to queue, with Queue, after words were added", options, async (t) => {
+	const { browser, close, pretend } = await open(PHONE, t.signal, ["queue"]);
 	const mouse = (type: string, x: number, y: number) =>
 		browser.call("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 });
 	try {
@@ -189,8 +189,8 @@ it("leaves a held Send to queue, with Studio, after words were added", options, 
 		await browser.wait(`${there(SEND)} && ${words} === ${JSON.stringify(WRITTEN.text)}`);
 		const { x, y, width, height } = await browser.box(SEND);
 		await mouse("mousePressed", x + width / 2, y + height / 2);
-		await browser.wait(there("[data-studio-hold]"));
-		await browser.wait(`!(${there("[data-studio-hold]")}) && ${words} !== ${JSON.stringify(WRITTEN.text)}`);
+		await browser.wait(there("[data-queue-hold]"));
+		await browser.wait(`!(${there("[data-queue-hold]")}) && ${words} !== ${JSON.stringify(WRITTEN.text)}`);
 		await mouse("mouseReleased", x + width / 2, y + height / 2);
 		await browser.wait(`document.body.textContent.includes(${JSON.stringify(WRITTEN.text)})`);
 	} finally {

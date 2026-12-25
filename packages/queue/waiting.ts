@@ -3,7 +3,7 @@
 import { arr, int, method, obj, oneOf, Session, SessionId, type Static } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { SendPart } from "@earendil-works/pi-roam/v1/sessions";
-import { studioPlugin } from "./plugin.ts";
+import { queuePlugin } from "./plugin.ts";
 
 /** A waiting message, by the id Pi's inbox has for it. */
 const Item = int({ min: 1 });
@@ -13,7 +13,7 @@ export const Outcome = oneOf("done", "gone");
 export type Outcome = Static<typeof Outcome>;
 
 /** One conversation's messages that wait. Everything is for their own sender alone: another's is as good as gone. */
-export const Waiting = studioPlugin.remote("waiting", {
+export const Waiting = queuePlugin.remote("waiting", {
 	version: 1,
 	params: { session: SessionId, conversation: ConversationKey },
 	hostAddress: ({ session }) => Session({ session }),

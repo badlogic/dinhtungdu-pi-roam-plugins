@@ -9,13 +9,12 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ROOT_CONVERSATION, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import { Waiting } from "../waiting.ts";
-import { openHeld, rest, there, WORKS } from "./held.ts";
-import { FIELD } from "./pi.ts";
+import { FIELD, openHeld, rest, there, WORKS } from "./held.ts";
 
 export const says = (words: string) =>
 	`document.querySelector("[data-transcript]")?.innerText.includes(${JSON.stringify(words)}) === true`;
 
-const LINES = `[...document.querySelectorAll("[data-studio-waits] [data-studio-change]")].map((line) => line.textContent)`;
+const LINES = `[...document.querySelectorAll("[data-queue-waits] [data-queue-change]")].map((line) => line.textContent)`;
 
 export async function openWaits(viewport: Viewport, signal: AbortSignal, beside: readonly string[] = []) {
 	const held = await openHeld(viewport, signal, beside);
@@ -36,11 +35,11 @@ export async function openWaits(viewport: Viewport, signal: AbortSignal, beside:
 		browser,
 		press,
 		/** The line at place `at`, from 1. */
-		line: (at: number) => `[data-studio-waiting] li:nth-child(${at})`,
+		line: (at: number) => `[data-queue-waiting] li:nth-child(${at})`,
 		/** What Pi calls them, in their order. */
 		ids: () =>
 			browser.evaluate<number[]>(
-				`[...document.querySelectorAll("[data-studio-waits]")].map((line) => Number(line.dataset.studioWaits))`,
+				`[...document.querySelectorAll("[data-queue-waits]")].map((line) => Number(line.dataset.queueWaits))`,
 			),
 		/** Has the same person do something about them on another device. */
 		elsewhere: async (does: (line: Reference<typeof Waiting>, ctx: Ctx<PiRoamPrincipal>) => Promise<unknown>) =>
@@ -66,7 +65,7 @@ export async function openWaits(viewport: Viewport, signal: AbortSignal, beside:
 		aligned: () =>
 			browser.evaluate<number[]>(`(() => {
 	const middle = (selector) => { const { left, right } = document.querySelector(selector).getBoundingClientRect(); return (left + right) / 2; };
-	return [middle("[data-studio-grip] svg") - middle("[data-composer-attach] svg"), middle("[data-studio-take-back] svg") - middle("[data-composer-stop] svg")];
+	return [middle("[data-queue-grip] svg") - middle("[data-composer-attach] svg"), middle("[data-queue-take-back] svg") - middle("[data-composer-stop] svg")];
 })()`),
 		begin: async () => {
 			await held.open(held.session);
@@ -84,15 +83,15 @@ export async function openWaits(viewport: Viewport, signal: AbortSignal, beside:
 		},
 		/** Picks `name` of what the line at `at` has behind its dots. */
 		does: async (at: number, name: string, seen?: () => Promise<void>) => {
-			if (!viewport.phone) await hover(`[data-studio-waiting] li:nth-child(${at})`);
-			await press(`[data-studio-waiting] li:nth-child(${at}) [data-studio-more]`);
-			await browser.wait(there(`[data-studio-does="${name}"]`));
+			if (!viewport.phone) await hover(`[data-queue-waiting] li:nth-child(${at})`);
+			await press(`[data-queue-waiting] li:nth-child(${at}) [data-queue-more]`);
+			await browser.wait(there(`[data-queue-does="${name}"]`));
 			// A sheet is on its way up for a moment.
 			await browser.wait(
-				`!document.getAnimations().some(({ effect, playState }) => playState === "running" && effect.target?.contains(document.querySelector('[data-studio-does="${name}"]')))`,
+				`!document.getAnimations().some(({ effect, playState }) => playState === "running" && effect.target?.contains(document.querySelector('[data-queue-does="${name}"]')))`,
 			);
 			await seen?.();
-			await press(`[data-studio-does="${name}"]`);
+			await press(`[data-queue-does="${name}"]`);
 		},
 		shoot: async (name: string) => {
 			if (process.env.HOLD_SHOTS === undefined) return;

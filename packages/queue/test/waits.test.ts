@@ -15,7 +15,7 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 	const { browser, held, lines, text, press, queue, shoot, stand } = waits;
 	try {
 		await waits.begin();
-		assert.equal(await browser.evaluate(there("[data-studio-waiting]")), false, "nothing waits, nothing stands");
+		assert.equal(await browser.evaluate(there("[data-queue-waiting]")), false, "nothing waits, nothing stands");
 		await queue("Tell me what is left");
 		await stand("Tell me what is left");
 		await shoot("one");
@@ -34,7 +34,7 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 		assert.deepEqual(await waits.aligned(), [0, 0]);
 
 		// Dragged by its handle, over the first.
-		const from = await held.middle(`${waits.line(3)} [data-studio-grip]`);
+		const from = await held.middle(`${waits.line(3)} [data-queue-grip]`);
 		const to = await held.middle(waits.line(1));
 		const mouse = (type: string, y: number) =>
 			browser.call("Input.dispatchMouseEvent", { type, x: from.x, y, button: "left", buttons: 1, clickCount: 1 });
@@ -45,9 +45,7 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 		await mouse("mouseReleased", to.y);
 		await stand(third, first, second);
 		// By its handle's keys, and by its menu.
-		await browser.evaluate(
-			`document.querySelector(${JSON.stringify(`${waits.line(1)} [data-studio-grip]`)}).focus()`,
-		);
+		await browser.evaluate(`document.querySelector(${JSON.stringify(`${waits.line(1)} [data-queue-grip]`)}).focus()`);
 		await waits.key("ArrowDown");
 		await stand(first, third, second);
 		await waits.does(3, "up", () => shoot("menu"));
@@ -55,12 +53,12 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 
 		// Changed in the field, where something stood already: that is there again after.
 		await browser.type("[data-message]", "A thought of my own");
-		await press(`${waits.line(2)} [data-studio-change]`);
+		await press(`${waits.line(2)} [data-queue-change]`);
 		await browser.wait(`${text} === ${JSON.stringify(second)}`);
 		await shoot("changing");
 		await browser.escape();
 		await browser.wait(`${text} === "A thought of my own"`);
-		await press(`${waits.line(2)} [data-studio-change]`);
+		await press(`${waits.line(2)} [data-queue-change]`);
 		await browser.wait(`${text} === ${JSON.stringify(second)}`);
 		await waits.write("Write the changelog");
 		await waits.key("Enter");
@@ -68,7 +66,7 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 		await browser.wait(`${text} === "A thought of my own"`);
 
 		// A page that loads again is still at it, and what Send sends goes in its place, as a key that queues would.
-		await press(`${waits.line(1)} [data-studio-change]`);
+		await press(`${waits.line(1)} [data-queue-change]`);
 		await browser.wait(`${text} === ${JSON.stringify(first)}`);
 		await waits.write("Tell me what is left to do");
 		await browser.reload();
@@ -79,21 +77,21 @@ it("changes, moves and takes back what waits, on a desktop", options, async (t) 
 		await browser.wait(`${text} === "A thought of my own"`);
 
 		// Taken back: beside words of one's own its own are kept for a moment, and into an empty field they go at once.
-		await press(`${waits.line(3)} [data-studio-take-back]`);
-		await browser.wait(there("[data-studio-taken-back]"));
+		await press(`${waits.line(3)} [data-queue-take-back]`);
+		await browser.wait(there("[data-queue-taken-back]"));
 		await shoot("taken-back");
 		await stand("Tell me what is left to do", "Write the changelog");
-		await press("[data-studio-taken-back] button");
+		await press("[data-queue-taken-back] button");
 		await browser.wait(`${text}.includes("A thought of my own") && ${text}.includes(${JSON.stringify(third)})`);
 		await waits.write("");
-		await press(`${waits.line(2)} [data-studio-take-back]`);
+		await press(`${waits.line(2)} [data-queue-take-back]`);
 		await browser.wait(`${text} === "Write the changelog"`);
 		await stand("Tell me what is left to do");
 
 		// Sent now, it goes into the work, and stands in the chat as Pi has it.
 		await waits.does(1, "now");
 		await browser.wait(says("Queued (steer)"));
-		assert.equal(await browser.evaluate(there("[data-studio-waits]")), false);
+		assert.equal(await browser.evaluate(there("[data-queue-waits]")), false);
 		await held.release();
 		await browser.wait(says("All done."));
 		await browser.wait(`!${says("Queued")}`);
@@ -113,22 +111,22 @@ it("says when the agent has taken the one being changed, and sends nothing twice
 	try {
 		await waits.begin();
 		await queue("Look at the cart");
-		await press(`${waits.line(1)} [data-studio-change]`);
+		await press(`${waits.line(1)} [data-queue-change]`);
 		await browser.wait(`${text} === "Look at the cart"`);
 		await waits.write("Look at the cart on a phone");
 		await held.release();
-		await browser.wait(there("[data-studio-late]"));
+		await browser.wait(there("[data-queue-late]"));
 		await browser.wait(says("And that."));
 		await shoot("too-late");
 		assert.equal(
-			await browser.evaluate(`document.querySelector("[data-studio-late]").textContent`),
+			await browser.evaluate(`document.querySelector("[data-queue-late]").textContent`),
 			"Pi has that one already. This would be a new message.",
 		);
 		assert.equal(await browser.evaluate(text), "Look at the cart on a phone", "nothing written is lost");
 		assert.equal(times(await held.said(), "Look at the cart"), 1);
 		// Left, it is gone; the field is as it was.
-		await press("[data-studio-discard]");
-		await browser.wait(`${text} === "" && !${there("[data-studio-waiting]")}`);
+		await press("[data-queue-discard]");
+		await browser.wait(`${text} === "" && !${there("[data-queue-waiting]")}`);
 		assert.equal(times(await held.said(), "Look at the cart"), 1);
 		await stand();
 		assert.deepEqual(browser.errors, []);
@@ -146,14 +144,14 @@ it("keeps what waits when the agent fails, until a press goes on, on a phone", o
 		await queue("And at the footer");
 		await held.model.goes();
 		await held.release();
-		await browser.wait(there("[data-studio-stopped]"));
+		await browser.wait(there("[data-queue-stopped]"));
 		await stand("Look at the cart", "And at the footer");
 		await browser.evaluate("document.activeElement.blur()");
 		await shoot("stopped");
 		await held.model.comes();
 		await rest(500);
 		assert.equal(times(await held.said(), "Look at the cart"), 0, "nothing goes by itself");
-		await press("[data-studio-go-on]");
+		await press("[data-queue-go-on]");
 		await browser.wait(says("Back at it."));
 		await stand();
 		for (const words of ["Look at the cart", "And at the footer"])
@@ -180,14 +178,14 @@ it("shows on one device what another does, and gives the words back when the age
 		const pay = { kind: "mention", type: SessionMention.name, subject: { session: held.session }, label: "Pay" };
 		await waits.elsewhere((line, ctx) => line.change!({ item: second, parts: ["See ", pay as SendPart] }, ctx));
 		await stand("See @Pay", "Look at the cart, please");
-		await press(`${waits.line(1)} [data-studio-change]`);
+		await press(`${waits.line(1)} [data-queue-change]`);
 		await browser.wait(there("[data-message] [data-chip-id]"));
 		await browser.call("Input.insertText", { text: " again" });
 		await press("[data-composer-send]");
 		await stand("See @Pay again", "Look at the cart, please");
-		await press(`${waits.line(1)} [data-studio-change]`);
+		await press(`${waits.line(1)} [data-queue-change]`);
 		await browser.wait(there("[data-message] [data-chip-id]"));
-		await press("[data-studio-leave]");
+		await press("[data-queue-leave]");
 		await browser.wait(there("[data-composer-stop]"));
 		await waits.elsewhere((line, ctx) => line.change!({ item: second, parts: ["And at the footer"] }, ctx));
 		await stand("And at the footer", "Look at the cart, please");

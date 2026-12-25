@@ -4,8 +4,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, DESKTOP } from "@earendil-works/pi-roam/v1/testing";
-import { openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
-import { FIELD } from "./pi.ts";
+import { FIELD, openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
 
 const options = { skip: BROWSER_SKIP, timeout: 45_000 };
 const says = (words: string) =>
@@ -52,7 +51,7 @@ it("queues by a held mouse, on a desktop", options, async (t) => {
 			await mouse("mousePressed", at);
 			await browser.wait(there(SIGN));
 			await browser.evaluate(
-				`(() => { const sign = document.querySelector("${SIGN}").cloneNode(true); sign.removeAttribute("data-studio-hold"); sign.id = "kept"; document.body.append(sign); sign.getAnimations({ subtree: true }).forEach((each) => { each.pause(); each.currentTime = 340; }); })()`,
+				`(() => { const sign = document.querySelector("${SIGN}").cloneNode(true); sign.removeAttribute("data-queue-hold"); sign.id = "kept"; document.body.append(sign); sign.getAnimations({ subtree: true }).forEach((each) => { each.pause(); each.currentTime = 340; }); })()`,
 			);
 			await mouse("mouseMoved", { x: at.x - 80, y: at.y });
 			await mouse("mouseReleased", { x: at.x - 80, y: at.y });
@@ -111,7 +110,7 @@ it("queues from a project's home while its conversation works", options, async (
 		await browser.wait(there(SIGN));
 		await browser.wait(waits("Queue this one"));
 		await browser.call("Input.dispatchMouseEvent", { type: "mouseReleased", ...at });
-		assert.equal(await browser.evaluate(`document.querySelectorAll("[data-studio-waits]").length`), 1);
+		assert.equal(await browser.evaluate(`document.querySelectorAll("[data-queue-waits]").length`), 1);
 		assert.equal(await browser.evaluate(there(FIELD)), true);
 		assert.equal(await browser.evaluate(there(SEND)), false);
 		assert.deepEqual(browser.errors, []);

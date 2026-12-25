@@ -28,13 +28,13 @@ it("changes, drags and sends what waits by finger, on a phone", { skip: BROWSER_
 		assert.deepEqual(await waits.aligned(), [0, 0]);
 		// Everything answers a finger over 40 and more, and nothing is wider than the screen.
 		const sizes = await browser.evaluate<{ least: number; wide: boolean }>(
-			`({ least: Math.min(...[...document.querySelectorAll("[data-studio-waiting] button")].flatMap((each) => { const { width, height } = each.getBoundingClientRect(); return [width, height]; })), wide: document.documentElement.scrollWidth > innerWidth })`,
+			`({ least: Math.min(...[...document.querySelectorAll("[data-queue-waiting] button")].flatMap((each) => { const { width, height } = each.getBoundingClientRect(); return [width, height]; })), wide: document.documentElement.scrollWidth > innerWidth })`,
 		);
 		assert.ok(sizes.least >= 40, `${sizes.least}`);
 		assert.equal(sizes.wide, false);
 
 		// Up by its handle: the chat behind stays where it is.
-		const from = await held.middle(`${line(3)} [data-studio-grip]`);
+		const from = await held.middle(`${line(3)} [data-queue-grip]`);
 		const to = await held.middle(line(1));
 		await touch("touchStart", [from]);
 		for (const part of [0.3, 0.7, 1]) await touch("touchMove", [{ x: from.x, y: from.y + (to.y - from.y) * part }]);
@@ -48,7 +48,7 @@ it("changes, drags and sends what waits by finger, on a phone", { skip: BROWSER_
 		await touch("touchCancel", []);
 		await stand("Run the tests once more", "Tell me what is left", long);
 
-		await tap(`${line(2)} [data-studio-change]`);
+		await tap(`${line(2)} [data-queue-change]`);
 		await browser.wait(`${text} === "Tell me what is left"`);
 		assert.equal(await browser.evaluate(`document.activeElement?.matches("[data-message]") === true`), true);
 		await browser.call("Input.insertText", { text: " to do" });
@@ -61,7 +61,7 @@ it("changes, drags and sends what waits by finger, on a phone", { skip: BROWSER_
 		await browser.wait(`${text} === ""`);
 		assert.equal(await browser.evaluate(there("[data-composer-send-menu]")), false);
 		// Opened and left as it was, a tap on Send only closes it.
-		await tap(`${line(1)} [data-studio-change]`);
+		await tap(`${line(1)} [data-queue-change]`);
 		await browser.wait(`${text} === "Run the tests once more"`);
 		await tap("[data-composer-send]");
 		await browser.wait(`${text} === "" && !${there("[data-edited]")}`);
@@ -69,8 +69,8 @@ it("changes, drags and sends what waits by finger, on a phone", { skip: BROWSER_
 
 		await waits.does(2, "up", () => shoot("sheet"));
 		await stand("Tell me what is left to do", "Run the tests once more", long);
-		await browser.wait(`!${there("[data-studio-waiting-sheet]")}`);
-		await tap(`${line(3)} [data-studio-take-back]`);
+		await browser.wait(`!${there("[data-queue-waiting-sheet]")}`);
+		await tap(`${line(3)} [data-queue-take-back]`);
 		await browser.wait(`${text} === ${JSON.stringify(long)}`);
 		await stand("Tell me what is left to do", "Run the tests once more");
 		await waits.write("");
@@ -79,7 +79,7 @@ it("changes, drags and sends what waits by finger, on a phone", { skip: BROWSER_
 		await stand("Run the tests once more");
 		await held.release();
 		await browser.wait(says("And that."));
-		await browser.wait(`!${there("[data-studio-waiting]")} && !${says("Queued")}`);
+		await browser.wait(`!${there("[data-queue-waiting]")} && !${says("Queued")}`);
 		const end = await held.said();
 		assert.ok(end.indexOf("Tell me what is left to do") < end.indexOf("All done."));
 		assert.ok(end.indexOf("Run the tests once more") > end.indexOf("All done."));

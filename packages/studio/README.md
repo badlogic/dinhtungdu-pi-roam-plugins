@@ -28,18 +28,6 @@ A simpler Pi to go around in, and a calmer one to look at.
   that row, with its name. With less motion asked for, it is simply there.
 - **One thing moves, the one that was used.** A message that begins a session takes its field along, from the middle of the
   page down to the conversation, and the creature stays put.
-- **Tap Send, or hold it.** A tap does what it does in Pi: while an agent works, the message goes into the work under way.
-  Held for half a second it is queued instead, and waits until Pi is done; a ring fills round the arrow, with the word,
-  and moving off before it is full does nothing. With no agent at work both send. Holding Stop stops nobody. Where a
-  person took Pi's key for Queue away, a long press opens Pi's own menu, which has it. A finger's long press no longer
-  opens that menu otherwise: to send to people, press the chat button; a right click has all of it.
-- **What you queued waits over the message field**, a line each, and nothing stands there when nothing waits. A press opens
-  one in the field, and Send puts it back in its place; Cancel or Escape leaves it as it was, and what stood in the field
-  before is there again. Dragging its handle moves it, or "Move up" behind its dots; "Send now" gives it to Pi in the middle
-  of the work, as a tap on Send would have; the cross takes it back, its words into the field if that is empty, else to be
-  had for a moment. If Pi took it while you were at it, the line says so, nothing is sent, and your words stay in the field.
-  When Pi fails, all of it is kept and one press sends it. Only your own are here: what other people and agents queued
-  stands in the chat, as Pi has it.
 - **The chat is calm.** It holds what people wrote and the answers. Messages of other sessions' agents, subagents' reports,
   plugins' news and wake-ups take no room, and Copy, Quote and the time under an answer come under the pointer, or at a press on
   the answer. What a session was begun with stays as one line at its top. A person's message, a question, an approval and a
@@ -57,13 +45,7 @@ Another app's sessions stay in that app: a place made by a plugin with an app of
 as Coding's sidebar leaves it out.
 
 Pi's own Home shows until there is a first session, as it sets a new Pi up; then this one stands in for it. Turning the
-plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left and which waiting
-message is being changed.
-
-**What it leaves to Pi:** stopping Pi yourself gives what you queued back to the message field, all of it in one, to send or
-change from there. A widget's press that waits stays in the chat, as it has no words to change. A message being changed isn't
-held back: Pi takes it as it was if it is done first. On a project's own page, whose field writes to its conversation, what
-waits is a press away, in that conversation.
+plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left.
 
 ## How it is made
 
@@ -75,8 +57,6 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
-| Send, held | Any press can be held (`hold.ts`). Pi has no call to queue for a plugin, so the field gets the key of Pi's own Queue, whichever it is (`queue.ts`). Whether an agent works is told by a part in the composer's `attach` slot that attaches nothing, the one place in every composer of a session that takes no room (`in-composer.tsx`) |
-| What waits | The queue is Pi's: read from the conversation as Pi's chat reads it, so it is the same on every device and over a reload or a restart, and taken back by Pi's own call. For the rest Pi has no call, so the session's worker does it (`worker.ts`), on Pi's inbox where it stands, each change in one commit: a message is there or taken, never lost or twice. `waiting.tsx` draws it over the field, `waiting-field.ts` has Send mean the message being changed, and the chat's rows of the same messages take no room |
 | Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`): it stands in the message, so a few rules make its bubble a line. Which take no room and which stand together is read from the rows (`quiet-runs.ts`), as only the page knows what every plugin drew in them. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |

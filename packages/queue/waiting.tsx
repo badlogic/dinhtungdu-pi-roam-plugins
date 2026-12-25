@@ -18,7 +18,6 @@ import {
 	type LiveState,
 	Menu,
 	MoreHorizIcon,
-	plugin,
 	RowList,
 	RowSheet,
 	SubdirectoryArrowRightIcon,
@@ -27,10 +26,10 @@ import {
 	useMe,
 	useMessages,
 	useNarrowViewport,
-	usePageSlot,
 	usePopup,
 } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEditing } from "./editing.ts";
 import { messages } from "./messages.ts";
 import styles from "./waiting.module.css";
 import { Waiting } from "./waiting.ts";
@@ -38,25 +37,6 @@ import { useDrag } from "./waiting-drag.ts";
 import { useField, useSendInstead } from "./waiting-field.ts";
 import { type Item, isOwn, moved, waitingOf } from "./waiting-line.ts";
 import { holdsUpload, isBlank, partsOf, type Written, wordsOf, writtenOf } from "./waiting-words.ts";
-
-/** A message that is changed in the field now: what it said, and what stood in the field before. */
-type Editing = { readonly item: number; readonly said: string; readonly before: Written };
-
-/** By conversation, on this device: a page that loads again finds the message still being changed, and not a new one. */
-const Edited = plugin("tung.studio").pageSlot<{ readonly now: Editing | null }>("edited", {
-	initial: { now: null },
-	stored: { version: 1, parse: editedOf },
-});
-
-/** What another version stored, or anyone, may be anything. */
-function editedOf(kept: unknown): { readonly now: Editing | null } | undefined {
-	const { now } = (kept ?? {}) as { readonly now?: Partial<Editing> | null };
-	if (now === null) return { now };
-	const { item, said, before } = now ?? {};
-	return typeof item === "number" && typeof said === "string" && Array.isArray(before)
-		? { now: { item, said, before } }
-		: undefined;
-}
 
 type Queued = Item & { readonly content?: Parameters<typeof writtenOf>[0] };
 type Line = { readonly id: number; readonly written: Written; readonly words: string };
@@ -137,7 +117,7 @@ function InField({
 			}),
 		[items, me, works],
 	);
-	const [{ now: editing }, setEdited] = usePageSlot(Edited, `${session}/${conversation}`);
+	const [editing, setEditing] = useEditing(`${session}/${conversation}`);
 	const field = useField(composer);
 	const [said, setSaid] = useState<Said>();
 	const asked = lines.length > 0 || editing !== null;
@@ -156,7 +136,7 @@ function InField({
 	/** Ends the change: what stood in the field is there again. */
 	const leave = (focus = false) => {
 		if (editing === null) return;
-		setEdited({ now: null });
+		setEditing(null);
 		field.write(editing.before, focus);
 		setSaid(undefined);
 	};
@@ -194,7 +174,7 @@ function InField({
 			if (!(await change())) return;
 		} else if (holdsUpload(before)) return setSaid({ kind: "wrong", text: t("fileComing") });
 		setSaid(undefined);
-		setEdited({ now: { item: id, said: wordsOf(written), before } });
+		setEditing({ item: id, said: wordsOf(written), before });
 		field.write(written, true);
 	};
 	const takeBack = async ({ id, written }: Line) => {
@@ -256,12 +236,12 @@ function InField({
 	if (shown.length === 0 && said === undefined && !late) return null;
 	return createPortal(
 		// biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus where it is.
-		<div className={styles.waiting} data-studio-waiting={shown.length} onMouseDown={keepFocus}>
+		<div className={styles.waiting} data-queue-waiting={shown.length} onMouseDown={keepFocus}>
 			{works || shown.length === 0 ? null : (
-				<div className={styles.note} data-studio-stopped="">
+				<div className={styles.note} data-queue-stopped="">
 					<span className={styles.words}>{t("stoppedFirst")}</span>
 					<Button
-						data-studio-go-on=""
+						data-queue-go-on=""
 						density="compact"
 						disabled={does === undefined}
 						hierarchy="secondary"
@@ -283,9 +263,9 @@ function InField({
 				onTakeBack={(line) => void takeBack(line)}
 			/>
 			{late ? (
-				<div className={styles.note} data-studio-late="">
+				<div className={styles.note} data-queue-late="">
 					<span className={styles.words}>{t(has ? "tooLate" : "waitsNoMore")}</span>
-					<IconButton aria-label={t("discard")} data-studio-discard="" onClick={() => leave()}>
+					<IconButton aria-label={t("discard")} data-queue-discard="" onClick={() => leave()}>
 						<CloseIcon />
 					</IconButton>
 				</div>
@@ -298,7 +278,7 @@ function InField({
 					</IconButton>
 				</div>
 			) : (
-				<div className={styles.note} data-studio-taken-back="">
+				<div className={styles.note} data-queue-taken-back="">
 					<span className={styles.words}>{t("takenBack")}</span>
 					<button
 						className={styles.way}
@@ -401,7 +381,7 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 						className={styles.line}
 						data-dragged={drag?.id === id ? "" : undefined}
 						data-edited={edited ? "" : undefined}
-						data-studio-waits={id}
+						data-queue-waits={id}
 						key={id}
 						style={by === 0 ? undefined : { transform: `translateY(${by}px)` }}
 					>
@@ -411,7 +391,7 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 							<button
 								aria-label={t("movePlace", at + 1, lines.length)}
 								className={styles.grip}
-								data-studio-grip=""
+								data-queue-grip=""
 								disabled={busy}
 								onKeyDown={(event: KeyboardEvent) => {
 									const to = at + (event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0);
@@ -427,7 +407,7 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 						)}
 						<button
 							className={styles.press}
-							data-studio-change=""
+							data-queue-change=""
 							onClick={() => does.onEdit(line)}
 							title={t("changeIt")}
 							type="button"
@@ -435,7 +415,7 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 							<span className={styles.words}>{words}</span>
 						</button>
 						{edited ? (
-							<button className={styles.way} data-studio-leave="" onClick={does.onLeave} type="button">
+							<button className={styles.way} data-queue-leave="" onClick={does.onLeave} type="button">
 								{t("cancel")}
 							</button>
 						) : (
@@ -449,7 +429,7 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 								/>
 								<IconButton
 									aria-label={t("takeBack")}
-									data-studio-take-back=""
+									data-queue-take-back=""
 									onClick={() => does.onTakeBack(line)}
 								>
 									<CloseIcon />
@@ -498,7 +478,7 @@ function More({
 	const button = (
 		<IconButton
 			aria-label={t("moreOf")}
-			data-studio-more=""
+			data-queue-more=""
 			disabled={busy}
 			{...(narrow ? { onClick: () => setOpen(true) } : {})}
 		>
@@ -511,7 +491,7 @@ function More({
 				{button}
 				{open ? (
 					<RowSheet
-						data={{ "data-studio-waiting-sheet": "" }}
+						data={{ "data-queue-waiting-sheet": "" }}
 						Icon={SubdirectoryArrowRightIcon}
 						line={t("waits")}
 						onClose={() => setOpen(false)}
@@ -521,7 +501,7 @@ function More({
 							<RowList>
 								{rows.map(({ name, label, Icon, does }) => (
 									<ActionRow
-										data={{ "data-studio-does": name }}
+										data={{ "data-queue-does": name }}
 										Icon={Icon}
 										key={name}
 										label={label}
@@ -545,7 +525,7 @@ function More({
 				<Menu.Positioner align="end" side="top" sideOffset={4}>
 					<Menu.Popup>
 						{rows.map(({ name, label, Icon, does }) => (
-							<Menu.Item data-studio-does={name} icon={<Icon />} key={name} onClick={does}>
+							<Menu.Item data-queue-does={name} icon={<Icon />} key={name} onClick={does}>
 								{label}
 							</Menu.Item>
 						))}

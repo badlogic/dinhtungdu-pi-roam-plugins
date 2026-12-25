@@ -2,14 +2,16 @@
 // another order and sent now, each once; what the agent took is left alone; another person's is out of reach; and what
 // Pi does with them when the agent stops, fails, or Pi starts anew.
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
+	type FolderPath,
 	type PiRoamPrincipal,
 	type SessionId,
 	sessionOf,
@@ -18,6 +20,7 @@ import {
 	until,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { conversationId, inputMentions, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
@@ -65,11 +68,12 @@ let folder: string;
 let pi: WorkspaceId;
 let session: SessionId;
 let provider: ProviderId;
+let machine: MachineId;
 
 const release = () => writeFile(join(folder, "go"), "");
 
 beforeEach(async () => {
-	folder = await mkdtemp(join(tmpdir(), "studio-waiting-"));
+	folder = await realpath(await mkdtemp(join(tmpdir(), "queue-waiting-")));
 	t = await testServer({ plugins: [at("../"), TEST_MODEL_PROVIDER], leaveOut: ["onboarding"] }, context);
 	ann = await machineOwner(t, context);
 	const script = [
@@ -81,6 +85,9 @@ beforeEach(async () => {
 	await t.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});
 		pi = await things.pi({}, ctx);
+		const machines = await ctx.get(ThingsList, { workspace: pi, kind: ThisDevice.name, from: "" });
+		const { rows } = await until(machines.list, (now) => now.rows.length > 0, within("this device", ctx));
+		machine = rows[0]?.thing as string as MachineId;
 		provider = await testModelProvider(t, { workspace: pi, by: ann, script }, context);
 		const made = await makeWorkspace(
 			things,
@@ -88,7 +95,10 @@ beforeEach(async () => {
 			{
 				workspace: pi,
 				name: "Cart",
-				input: { model: { provider, model: ids.model("faux-1"), thinking: "off" } },
+				input: {
+					model: { provider, model: ids.model("faux-1"), thinking: "off" },
+					location: { kind: "folder", location: { machine, folder: folder as FolderPath } },
+				},
 				by: { kind: "person", person: ann.person },
 			},
 			ctx,
@@ -102,6 +112,7 @@ afterEach(async () => {
 	await rm(folder, { recursive: true, force: true });
 });
 
+const times = (text: string, words: string) => text.split(words).length - 1;
 const as = async <T>(who: PagePerson, does: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> =>
 	(await t.client(who, context)).root(does, context);
 const say = (text: string | readonly SendPart[], whenBusy: "steer" | "followUp" = "followUp", who = ann) =>
@@ -172,6 +183,65 @@ it("changes a message in its place, puts them in another order, and the agent ge
 	assert.deepEqual(await heard(), ["Begin", "Three", "One", "Two, as in @Cart."]);
 	assert.deepEqual(await words(), []);
 	assert.deepEqual(t.errors, []);
+});
+
+/** A picture wider than a model takes, as a screenshot of a large screen is. */
+function widePicture(): Buffer {
+	const [width, height] = [2400, 40];
+	const chunk = (type: string, data: Buffer) => {
+		const body = Buffer.concat([Buffer.from(type), data]);
+		const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+		size.writeUInt32BE(data.length);
+		sum.writeUInt32BE(crc32(body));
+		return Buffer.concat([size, body, sum]);
+	};
+	const head = Buffer.alloc(13);
+	head.writeUInt32BE(width, 0);
+	head.writeUInt32BE(height, 4);
+	// Eight bits, grey.
+	head[8] = 8;
+	const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+	const rows = deflateSync(Buffer.alloc((width + 1) * height, 0));
+	return Buffer.concat([signature, chunk("IHDR", head), chunk("IDAT", rows), chunk("IEND", Buffer.alloc(0))]);
+}
+
+it("holds what the same message holds that Pi sends, whatever it names", async () => {
+	await writeFile(join(folder, "wide.png"), widePicture());
+	await writeFile(join(folder, "notes.txt"), "Two of three are done.");
+	const file = (name: string) =>
+		({
+			kind: "mention",
+			type: "pi.files.file",
+			subject: { machine, path: join(folder, name) },
+			label: name,
+		}) as unknown as SendPart;
+	const cart = { kind: "mention", type: SessionMention.name, subject: { session }, label: "Cart" } as const;
+	await mkdir(join(folder, ".pi", "prompts"), { recursive: true });
+	await writeFile(join(folder, ".pi", "prompts", "review.md"), "Read $1 and say what is wrong in it.");
+	const messages: readonly (readonly SendPart[])[] = [
+		["Only words,\n\nin two parts"],
+		["As in ", cart, ", and ", file("notes.txt"), ": how many are left?"],
+		[file("wide.png"), " too wide? And ", file("not-there.txt")],
+		["/review notes.txt"],
+	];
+	const first = await begin(...messages.map((_, at) => `${at}`));
+	for (const parts of messages) await say(parts);
+	for (const [at, parts] of messages.entries())
+		assert.equal(await line((held, ctx) => held.change!({ item: first[at]!, parts: [...parts] }, ctx)), "done");
+	await release();
+	await view((now) => queue(now).length === 0 && !works(now), "all of it");
+	// As they stand in the conversation. Of what a message names Pi tells how long each part is, not the part itself.
+	const { items } = await as(ann, async (ctx) =>
+		(await ctx.get(AgentConversation, { session, conversation })).entries!({ limit: 50, order: "ascending" }, ctx),
+	);
+	const inputs = (items as unknown as NonNullable<Docs>["entries"])
+		.filter(({ model }) => model?.[0]?.role === "user")
+		.map(({ kind, data, model }) => ({ kind, data, content: model?.[0]?.content }))
+		.slice(1);
+	assert.deepEqual(inputs.slice(0, 4), inputs.slice(4));
+	const all = JSON.stringify(inputs);
+	for (const words of ['"emptied":{"type":"text","chars":22}', '"emptied":{"type":"image"}', "Read notes.txt and say"])
+		assert.equal(times(all, words), 2, words);
 });
 
 it("sends one now, into the work under way, and leaves the rest waiting", async () => {
