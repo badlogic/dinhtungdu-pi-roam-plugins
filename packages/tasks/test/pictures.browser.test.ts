@@ -26,7 +26,7 @@ import { film, sharp } from "./film.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const FILMS = await promisify(execFile)("ffmpeg", ["-version"]).then(
 	() => true,

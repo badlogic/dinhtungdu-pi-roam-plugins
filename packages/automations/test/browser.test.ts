@@ -32,7 +32,7 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.AUTOMATIONS_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 /** Its tile on Pi's own Home, or its place in Studio's bar. */
 const APP = `:is([data-app-tile="tile"], [data-studio-app="${AutomationsApp}"])`;

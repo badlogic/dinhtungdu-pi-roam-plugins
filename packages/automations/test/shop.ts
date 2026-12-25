@@ -23,7 +23,7 @@ export const STUDIO = at("../../studio/");
 export const BESIDE = (process.env.AUTOMATIONS_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
-export const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+export const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 /** Nothing comes or goes any more: a sheet on its way moves what is in it from under the pointer. */
 export const STILL = "document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity)";
 

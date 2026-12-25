@@ -36,7 +36,7 @@ const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const HOME = "[data-tung-home]";
 const group = (state: string) => `[data-tung-group="${state}"]`;
 const pieces = (state: string, count: number) =>

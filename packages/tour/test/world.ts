@@ -21,7 +21,7 @@ const BESIDE = (process.env.TOUR_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
 
-export const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+export const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 export const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 export const shows = (state: string | number) => there(`[data-tung-tour="${state}"]`);
 

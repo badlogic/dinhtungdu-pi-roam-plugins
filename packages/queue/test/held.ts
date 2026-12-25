@@ -28,7 +28,7 @@ export const WORKS = "[data-composer][data-queue-works]";
 /** `words` wait over the message field. */
 export const waits = (words: string) =>
 	`[...document.querySelectorAll("[data-queue-waits]")].some((line) => line.textContent.includes(${JSON.stringify(words)}))`;
-export const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+export const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 export const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export async function openHeld(viewport: Viewport, signal: AbortSignal, beside: readonly string[] = []) {

@@ -37,7 +37,7 @@ const SCRIPT = [
 
 const pills = (...texts: string[]) =>
 	`JSON.stringify([...document.querySelectorAll("[data-tung-reply]")].map((pill) => pill.textContent)) === ${JSON.stringify(JSON.stringify(texts))}`;
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const AIMS = `document.querySelector("[data-tung-next]")?.dataset.tungNext`;
 /** Nothing of the plugin, nor of what stands with it. */

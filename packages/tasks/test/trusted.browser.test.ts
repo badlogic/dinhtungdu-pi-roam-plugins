@@ -27,7 +27,7 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
 	.filter((name) => name !== "")
 	.map((name) => at(`../../${name}/`));
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const HOME = "[data-tung-home]";
 
 /** The conversation names one session better, then puts all but itself away. */
