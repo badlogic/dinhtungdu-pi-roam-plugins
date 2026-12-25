@@ -37,7 +37,9 @@ export function PieceSheet({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
-	const { id: task, state, session, note, brief, title, said, pictures } = piece;
+	const { id: task, state, session, note, brief, title, said, pictures, worked } = piece;
+	// One that was marked done before it began never had any.
+	const gone = state === "done" && session === null && worked > 0;
 	const next = run === undefined ? undefined : nextOf(state, run, task);
 	const told = brief === title ? "" : brief;
 	// Said before it began: its session gets it with the rest.
@@ -62,6 +64,11 @@ export function PieceSheet({
 				return (
 					<div className={styles.sheet}>
 						{note === "" ? null : <RowNote>{note}</RowNote>}
+						{gone ? (
+							<RowNote>
+								<span data-tung-session-gone="">{t("sessionGone")}</span>
+							</RowNote>
+						) : null}
 						{pictures.length === 0 ? null : (
 							<Pictures shown={pictures.map((picture) => ({ task, title, picture }))} />
 						)}

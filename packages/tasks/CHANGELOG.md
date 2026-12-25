@@ -41,6 +41,9 @@
 
 ### Fixed
 
+- A finished piece whose session is in the Archive opens with one press, from every way to it, as from the Archive in the sidebar. It
+  said "Not available". One whose session was deleted says so, and is no link.
+- *Show more* under the finished pieces stands on the edge of the headings.
 - A piece whose model gave no answer is told as a failure, with why, and not taken for one a person stopped.
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.

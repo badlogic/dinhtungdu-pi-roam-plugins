@@ -338,6 +338,26 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			if (known !== now().known) await stored.update((value: Stored) => ({ ...value, known }), ctx);
 			return known;
 		};
+		/** Lets go of finished pieces' sessions that were deleted for good: nothing leads to one any more. */
+		const forget = async (ctx: Ctx<PiRoamPrincipal>) => {
+			const done = now().tasks.flatMap(({ state, session }) =>
+				state === "done" && session !== null ? [session] : [],
+			);
+			if (done.length === 0) return;
+			// Those of no workspace are left out of the answer.
+			const there = new Set<string>(
+				(await things.archivedOf({ workspaces: done }, ctx)).map(({ workspace }) => workspace),
+			);
+			const gone = new Set<string | null>(done.filter((session) => !there.has(session)));
+			if (gone.size > 0)
+				await update(
+					(tasks) =>
+						tasks.map((task) =>
+							task.state === "done" && gone.has(task.session) ? { ...task, session: null } : task,
+						),
+					ctx,
+				);
+		};
 		/** Whether something is in `session`'s copy that would be left behind with it. */
 		const hasWork = (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
 			asServer(async (server) => {
@@ -1161,6 +1181,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				inTurn(async () => {
 					await see(workspace, ctx);
 					await clear(workspace, at, ctx);
+					await forget(ctx);
 					const waiting = finished(now());
 					if (waiting.length === 0 && now().away.length === 0) return [];
 					const archived = await things.archivedOf({ workspaces: waiting.map(({ session }) => session) }, ctx);

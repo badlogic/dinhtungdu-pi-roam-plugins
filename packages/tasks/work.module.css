@@ -202,6 +202,11 @@
 	color: var(--semantic-color-text-primary);
 }
 
+/* Its words on the headings' edge. */
+.more[class] {
+	padding-inline: var(--tung-row-inset);
+}
+
 .groupHead > .quiet {
 	margin-inline-end: -4px;
 	font: var(--semantic-typography-ui-secondary);

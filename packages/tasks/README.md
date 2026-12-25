@@ -125,6 +125,11 @@ an instruction to its agent, not a wall.
 piece was done, the conversation was told, nothing is left in its copy, and nobody is at it or has it open. With no page open too.
 A word to it brings it back. One you take out again stays out.
 
+**A finished piece's session opens with one press**, in the Archive or not: its row, its card, its sheet, a link, a notification, the
+back button, its address. Pi can't show a session that is in the Archive, so it is taken out first, as a press on its row in the
+sidebar's Archive does, by your own rights. It then stays out until you archive it, or its piece is worked on again and done. One
+that was deleted is no link any more, within a minute or so, and its sheet says so.
+
 ## How a piece goes
 
 1. It begins once what it waits for is done, unless the conversation holds it back or the machine has too much to do.

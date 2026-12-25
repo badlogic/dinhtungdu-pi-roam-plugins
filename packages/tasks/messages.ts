@@ -60,6 +60,7 @@ export const messages = tasksPlugin.messages({
 		script: "Running a script",
 		// One piece.
 		openSession: "Open its session",
+		sessionGone: "Its session was deleted, so there is nothing to open.",
 		told: "What it was told",
 		project: "Conversation:",
 		markDone: "Mark as done",

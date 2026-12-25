@@ -33,6 +33,7 @@ import {
 	WokeSaid,
 } from "./said-here.tsx";
 import { StepsAway } from "./steps-away.ts";
+import { FinishedThreads } from "./thread.ts";
 
 export default defineFacet((_host, self) => {
 	workspaceView(self, {
@@ -67,6 +68,7 @@ export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	pageHold(self, ConversationIsTheProject);
 	pageHold(self, StepsAway);
+	pageHold(self, FinishedThreads);
 	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
 	self.contribute(Translations, messages.translations);
 });
