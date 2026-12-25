@@ -44,20 +44,27 @@
 		display: contents;
 	}
 
-	/* Who asks, and where, on one line. */
+	/* Who asks, and where, on one line: where only shows whole. With no room beside the name it goes under it, out of sight. */
 	& [class*="_inbox_source"]:not([class*="_inbox_sourceText"]) {
 		grid-area: 1 / 1 / 2 / 3;
 		align-self: center;
-		grid-template: auto / var(--inbox-icon) minmax(0, max-content) minmax(0, 1fr);
-		padding: 0;
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		column-gap: 8px;
+		block-size: 22px;
+		padding: 0 0 0 calc(var(--inbox-icon) + 12px);
+		overflow: hidden;
 	}
 
-	& [class*="_inbox_source"] > :first-child {
-		justify-self: center;
+	& [class*="_inbox_typeIcon"][class*="_inbox_typeIcon"] {
+		position: absolute;
+		inset: 0 auto 0 0;
+		display: grid;
+		place-items: center;
+		inline-size: var(--inbox-icon);
 		margin: 0;
-	}
-
-	& [class*="_inbox_typeIcon"] {
 		padding: 0;
 		background: none;
 	}
@@ -68,17 +75,18 @@
 	}
 
 	& [class*="_inbox_sourceText"] {
-		grid-area: 1 / 2;
-		margin-inline-start: 4px;
+		flex: 0 1 auto;
+		max-inline-size: 100%;
 		color: var(--studio-ink);
 		font: 500 var(--studio-work) / 22px var(--semantic-font-family-ui);
 		letter-spacing: -0.011em;
 	}
 
 	& [class*="_inbox_path"] {
-		grid-area: 1 / 3;
-		align-self: center;
+		flex: none;
+		max-inline-size: 100%;
 		margin-inline-start: -2px;
+		line-height: 22px;
 	}
 
 	& [class*="_inbox_path"]::before {
