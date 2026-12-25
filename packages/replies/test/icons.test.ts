@@ -84,7 +84,8 @@ const SEE = `(() => {
 	};
 })()`;
 
-const clear = (seen: Seen) => seen.foot === null || seen.foot.bottom <= seen.line.top + 1;
+/** By a hair: on a phone an answer's foot is an empty box of 1px, at whatever fraction of one its words end. */
+const clear = (seen: Seen) => seen.foot === null || seen.foot.bottom <= seen.line.top + 1.5;
 
 /** What is drawn once it no longer moves: after a new size or words the list takes a moment to find its end again. */
 async function rested(browser: Browser): Promise<Seen> {
