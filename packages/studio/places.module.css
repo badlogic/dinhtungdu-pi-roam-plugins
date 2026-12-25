@@ -225,6 +225,27 @@
 	--dock-room: 8px;
 }
 
+/* The row under the composer: what it is set to starts it, then any plugin's button, then where it works. On one line by
+ * their middles, as a button may have no words to stand on a line by. */
+:root [data-composer-footer] {
+	align-items: center;
+}
+
+:root [data-composer-footer] > [class*="_composer_entry"] > * {
+	order: 1;
+}
+
+:root [data-composer-footer] > [class*="_composer_footer_details"] {
+	order: 2;
+}
+
+/* While a phone's keyboard is up there is the field and nothing under it, a plugin's button neither. */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	:root [data-keyboard-up]:has([data-composer-field]:focus-within) [data-composer-footer] {
+		display: none;
+	}
+}
+
 /* The Inbox is a place of its own (`globals.ts`): the page it is drawn in keeps its sessions to itself. */
 :root[data-studio-alone] :is([data-coding-sidebar], [data-coding-splitter], [data-coding-rail-open]) {
 	display: none;
