@@ -26,6 +26,7 @@ import {
 	GivenSaid,
 	NewsSaid,
 	needCard,
+	showCard,
 	startCard,
 	ToldSaid,
 	WaitingHere,
@@ -50,6 +51,7 @@ export default defineFacet((_host, self) => {
 	});
 	for (const tool of ["start", "take"]) toolCard(self, agentTool(TasksKind.name, tool), startCard);
 	toolCard(self, agentTool(TasksKind.name, "need"), needCard);
+	toolCard(self, agentTool(TasksKind.name, "show"), showCard);
 	requestForm(self, DecisionRequest, DecisionForm, {
 		icon: TaskAltIcon,
 		title: messages.message("decision"),

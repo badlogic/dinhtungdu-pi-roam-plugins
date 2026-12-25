@@ -47,7 +47,16 @@ describe("the rules", () => {
 	});
 
 	it("take over the questions that were open before", () => {
-		const task = { id: 4, state: "needs", trouble: "", session: S, note: "Euro?", options: ["Yes"], at: 5 };
+		const task = {
+			id: 4,
+			state: "needs",
+			trouble: "",
+			session: S,
+			note: "Euro?",
+			options: ["Yes"],
+			at: 5,
+			pictures: [],
+		};
 		const { decisions } = fromV7({ tasks: [task, { ...task, id: 5, trouble: "failed" }] } as Any);
 		assert.deepEqual(
 			decisions.map(({ task, question, at, state }) => [task, question, at, state]),

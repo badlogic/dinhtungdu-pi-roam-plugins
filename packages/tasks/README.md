@@ -21,8 +21,8 @@ session is told so.
 ## The chat is quiet
 
 A project's conversation holds what you wrote, Pi's short answers, and one card for each piece of work: its name, a word for how it is,
-how long. The card changes in place, and a press opens its session. A question stands there with its answers while it is open, and
-the pictures of what is done.
+how long. The card changes in place, and a press opens its session. A question stands there with its answers while it is open. What
+changed on screen comes as pictures with the answer about it.
 
 - **What Pi is told, you don't see**: news of the pieces, its own wake-ups, and the steps it takes about them have no line and no gap,
   while they go on too. Only what it has to say to you comes of them, as one answer for all that ended close together.
@@ -43,11 +43,28 @@ answers you, nobody nags it meanwhile, and the conversation hears once it is don
 - "DHL": the answer to a decision, see below. What a session asks for through Pi itself, a permission say, stands there too and is
   answered there.
 - "What is going on?", "what happened since I was last here?", "what did that cost?"
-- "Show me": a finished piece's pictures come by themselves, before and after where there are both.
+- "Show me": brings the newest pictures again.
 - "Take that back": undoes what a piece put on main, by a new commit. Only when you say so.
 - "When this is done, then …", kept over a restart.
 - "Use another model for this", "think harder about it".
 - "From now on …", kept for all work here.
+
+## See the result
+
+When a piece changed something on screen, the answer about it comes with pictures: at most three side by side, **Before** and
+**After** where there are both.
+
+- **Press one** and it is as large as the screen; swipe to the next.
+- **A video plays in its place** at a press, without a sound; press it again to see it large. It is 20 seconds at most.
+- **The conversation looks at them before you do.** What is plainly wrong goes back to its piece, and you aren't shown it.
+- The piece's sheet, behind its "…" on the project's page, has them too. Work nobody sees has none.
+- They are made on content that looks real, never from your own data or your running Pi. That, and that they are taken at all, its
+  session is told; nothing makes it.
+
+They are kept as Pi keeps what you attach to a message, in the conversation's folder of the machine's uploads: made small (a picture
+under half a megabyte, a video under 6 MB), never in the repository, and cleared away after four weeks. The chat then has no
+gap where they were. A session's film becomes a video any phone plays by `ffmpeg` on that machine; without it only an mp4 or webm
+that is small already is taken, as it is.
 
 ## When only you can decide
 
@@ -134,7 +151,6 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 - Heavy runs (browser tests, whole test suites) of all sessions take turns by a lock of the system's own, `/tmp/pi-heavy.lock`. Each
   piece is asked to use it; nothing makes it. One runs at a time on a machine.
 - How busy a machine is, is read by a few commands on it (macOS, Linux). One that can't be read counts as calm.
-- Pictures a piece shows are copied into the conversation's uploads folder, as its own copy is cleared away later.
 - An undo that later work is in the way of is done by a session, as a piece of its own.
 - Without a git repository the sessions share the project's folder.
 - A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
@@ -151,7 +167,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 `tung__tasks__list`, in any session of a project: `start`, `read`, `look`, `take`, `tell`, `change`, `stop`, `set`, `land`, `again`, `done`,
 `remove`. A piece's own session has `finish`; it and the project's conversation have `need`, which asks the person for a decision, and
-`decide`, which keeps what they answered in words; the project's conversation `wake` and `undo`; while it is trusted also
+`decide`, which keeps what they answered in words; the project's conversation `wake`, `undo` and `show`; while it is trusted also
 `sessions`, `archive`, `restore`, `rename`, and `tell` and `stop` for any session. What its agent is told is in `said.ts`.
 
 ## Develop
@@ -159,6 +175,9 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `detail.ts` copies the
 name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
+Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
+processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
+Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
 A decision is Pi's request `tung.tasks.decision` (`request.ts`), raised by the session that asks (`worker.ts`) and followed by the server
 (`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere.
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.

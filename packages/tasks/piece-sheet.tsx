@@ -18,6 +18,7 @@ import {
 import type { Task } from "./contract.ts";
 import { Face, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
+import { Pictures } from "./pictures.tsx";
 import type { Run } from "./pieces.tsx";
 import styles from "./work.module.css";
 
@@ -36,7 +37,7 @@ export function PieceSheet({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
-	const { id: task, state, session, note, brief, title, said } = piece;
+	const { id: task, state, session, note, brief, title, said, pictures } = piece;
 	const next = run === undefined ? undefined : nextOf(state, run, task);
 	const told = brief === title ? "" : brief;
 	// Said before it began: its session gets it with the rest.
@@ -61,6 +62,9 @@ export function PieceSheet({
 				return (
 					<div className={styles.sheet}>
 						{note === "" ? null : <RowNote>{note}</RowNote>}
+						{pictures.length === 0 ? null : (
+							<Pictures shown={pictures.map((picture) => ({ task, title, picture }))} />
+						)}
 						{told === "" && since.length === 0 ? null : session === null ? (
 							// Not begun: what it would be is what the person decides on.
 							<RowNote>

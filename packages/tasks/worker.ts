@@ -35,6 +35,7 @@ import {
 	WorkerBusy,
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
+import { MachineUploads } from "@earendil-works/pi-roam/v1/worker/environments";
 import {
 	answered,
 	defineTool,
@@ -58,6 +59,7 @@ import {
 	Session,
 	Sessions,
 	SettingsChange,
+	Shown,
 	TasksId,
 	TasksKind,
 	Told,
@@ -66,8 +68,10 @@ import {
 } from "./contract.ts";
 import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { packed, SHELF } from "./proof.ts";
+import { type Given, shelve, unshelve } from "./proof.worker.ts";
 import { DecisionRequest } from "./request.ts";
-import { conflicted } from "./said.ts";
+import { conflicted, unusable } from "./said.ts";
 import { serveSight } from "./sight.worker.ts";
 
 const INSTRUCTIONS = `The work of the project this session is in: pieces done by sessions of their own, each in its own copy of the project \
@@ -100,6 +104,8 @@ export default defineFacet((host, self) => {
 	serveAsker(host);
 	/** The main conversation's run: whether the project knows that one is under way, and whether it is to end unsaid. */
 	const now = { running: false, hushed: false };
+	/** What keeps pictures, once an object can say it: a facet's own setup reads no registry. */
+	let keeper: Keeper | undefined;
 	thingTools(self, TasksKind, {
 		description:
 			"The project's work: split pieces off to sessions of their own, tell them more, decide what runs when, see how they stand.",
@@ -122,7 +128,8 @@ export default defineFacet((host, self) => {
 			one(here, "remove", "Takes a piece off the project's home; its session stays"),
 			undo(here),
 			...manage(here),
-			finish(here),
+			finish(here, () => keeper),
+			show(here),
 			need(here),
 			decide(here),
 		],
@@ -130,6 +137,11 @@ export default defineFacet((host, self) => {
 	contribute(host, tasksPlugin.id("watch"), (self) => {
 		const settings = self.registry(SessionSettings);
 		const runtime = self.registry(WorkerRuntime);
+		const uploads = self.registry(MachineUploads);
+		keeper = {
+			images: runtime.value.images,
+			uploads: (env, context) => uploads.value.folder(env, context),
+		};
 		const busy = self.writable(0);
 		self.contribute(WorkerBusy, busy);
 		const work = <T>(does: (work: Reference<typeof Work>, ctx: Context) => Promise<T>, context: Context) => {
@@ -266,7 +278,7 @@ function look(here: Here) {
 	return defineTool({
 		name: "look",
 		description:
-			"Looks at one piece's work closely, or at a session's: what it is at, its brief, what its agent said last, its commits and changed files, what isn't committed, the project's checks, its cost, and its pictures as files (`read` shows you one).",
+			"Looks at one piece's work closely, or at a session's: what it is at, its brief, what its agent said last, its commits and changed files, what isn't committed, the project's checks, its cost, and its `pictures` as files, each with the view `now` and `before` it (`path`; look at one with `image(await tools.read({ path }))`).",
 		parameters: obj(Whom),
 		structuredOutputSchema: Seen,
 		replay: "safe",
@@ -451,28 +463,76 @@ const one = (here: Here, name: "again" | "done" | "remove", description: string)
 		},
 	});
 
+const File = str({ min: 1, max: 2_000 });
 const MORE =
 	"Not finished: more was said to you, which reaches you now or as your turn ends. Do that, then call `finish` again.";
 
-function finish(here: Here) {
+type Env = Parameters<typeof shelve>[1]["env"];
+type Keeper = {
+	readonly images: Parameters<typeof shelve>[1]["images"];
+	readonly uploads: (env: Env, context: Context) => Promise<string>;
+};
+
+/** Puts what a session shows of its work where it is kept. */
+async function shelved(
+	here: Here,
+	keeper: Keeper | undefined,
+	given: readonly Given[],
+	env: Env | undefined,
+	context: Context,
+): Promise<Awaited<ReturnType<typeof shelve>>> {
+	if (given.length === 0) return { pictures: [], wrong: [] };
+	if (env === undefined || keeper === undefined)
+		return { pictures: [], wrong: ["You work on no machine with files."] };
+	const place = await act(here, (work, ctx) => work.shelf({}, ctx), context);
+	const folder = await env.joinPath([await keeper.uploads(env, context), place, SHELF], context);
+	if (!folder.ok) throw new Error(folder.error.message);
+	return shelve(given, { env, images: keeper.images, folder: folder.value }, context);
+}
+
+function finish(here: Here, keeper: () => Keeper | undefined) {
 	return defineTool({
 		name: "finish",
 		description:
-			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch. `note`: one to three plain sentences on what is there now and what you couldn't check. `pictures`: screenshots of it as files (png, jpg, webp, gif), each with the same view `before` if there is one; the person sees them. Answers what to do when it can't be put there.",
+			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch. `note`: one to three plain sentences on what is there now and what you couldn't check. `pictures`: what it changed on screen, as files (`path`: png or jpg), what says most first; `before`: the same view without your work, if there was one; `video`: a silent film of the view where something moves (mp4, webm or mov, at most 20 seconds), with a still of it as `path`. The person judges your work by them. Answers what to do when it can't be put there.",
 		parameters: obj({
 			note: str({ min: 1, max: 4_000 }),
-			pictures: opt(
-				arr(obj({ path: str({ min: 1, max: 2_000 }), before: opt(str({ max: 2_000 })) }), { max: PICTURES_MAX }),
-			),
+			pictures: opt(arr(obj({ path: File, before: opt(File), video: opt(File) }), { max: PICTURES_MAX })),
 		}),
 		structuredOutputSchema: obj({ done: bool(), next: str() }),
-		execute: async ({ note, pictures = [] }, _api, context) => {
-			const given = { note, pictures: pictures.map(({ path, before }) => ({ path, before: before ?? "" })) };
-			const finished = await act(here, (work, ctx) => work.finish(given, ctx), context);
+		execute: async ({ note, pictures: given = [] }, { env }, context) => {
+			const { pictures, wrong } = await shelved(here, keeper(), given, env, context);
+			if (wrong.length > 0) return answered({ done: false, next: unusable(wrong) });
+			const finished = await act(here, (work, ctx) => work.finish({ note, pictures }, ctx), context);
+			if ((finished.kind === "more" || finished.kind === "conflict") && env !== undefined)
+				await unshelve(pictures, env, context);
 			if (finished.kind === "more") return answered({ done: false, next: MORE });
 			if (finished.kind === "conflict") return answered({ done: false, next: conflicted(finished.files) });
 			const next = finished.kind === "landed" ? "It is on the main branch. End your turn." : "Noted. End your turn.";
 			return answered({ done: true, next });
+		},
+	});
+}
+
+/** What the conversation shows, for its card. */
+const shownOf = (_args: unknown, outcome: { readonly structuredOutput?: unknown } | undefined) => {
+	const { shown } = (outcome?.structuredOutput ?? {}) as { readonly shown?: readonly Shown[] };
+	return shown === undefined ? null : packed(shown);
+};
+
+function show(here: Here) {
+	return defineTool({
+		name: "show",
+		description: `${LEAD} Shows the person what pieces changed on screen, in the chat over your answer: at most three pictures side by side, before and after, and videos. \`tasks\`: whose, the one that matters most first; left out, the newest there is ("show me"). Look at them yourself first (\`look\`, then \`read\` each): what is plainly wrong goes back to its piece with \`tell\` and isn't shown.`,
+		parameters: obj({ tasks: opt(arr(int(), { min: 1, max: 3 })) }),
+		structuredOutputSchema: obj({ shown: arr(Shown), next: str() }),
+		subject: shownOf as never,
+		execute: async (given, _api, context) => {
+			const shown = await act(here, (work, ctx) => work.show(given, ctx), context);
+			return answered({
+				shown: [...shown],
+				next: "They stand in the chat. Say your short answer now, not what they show.",
+			});
 		},
 	});
 }

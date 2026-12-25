@@ -37,12 +37,14 @@ import {
 	type Decision,
 	Finished,
 	GivenEntry,
+	Kept,
 	Later,
 	type News,
 	NewsEntry,
 	NewTask,
 	PiecesNow,
 	Seen,
+	Shown,
 	type Task,
 	TasksId,
 	Told,
@@ -69,6 +71,7 @@ import { messages } from "./messages.ts";
 import { Naming } from "./naming.ts";
 import { bringBack, type Found, isAtWork, isOpen, liveIn, putAway, rename, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { filesOf, isOver as isPast, isShelved, toShow } from "./proof.ts";
 import { dollars, LATE, long, netDue, pieceSays, type Sign, usualOf, worthALook } from "./report.ts";
 import { headOf, made, printOf, revert, touched, uncommitted } from "./repository.ts";
 import {
@@ -91,10 +94,9 @@ import {
 	workedOn,
 } from "./rules.ts";
 import { agreed, begun, conflicted, decided, NUDGE, news, runaway, taken, undoing, whole, woken } from "./said.ts";
-import { kept } from "./shots.ts";
 import { type Seeing, seen } from "./sight.ts";
 import { CONVERSATION, WorkStore } from "./store.ts";
-import { Known, type Stored, TasksValue, type Watch } from "./stored.ts";
+import { Known, onShelf, type Stored, TasksValue, type Watch } from "./stored.ts";
 import { machineOf, reached, setModel, spotOf } from "./where.ts";
 import { Worktrees } from "./worktrees.ts";
 
@@ -136,7 +138,7 @@ const DONE_READ = 10;
 const LOST = 90_000;
 
 export const Crew = tasksPlugin.local("crew", {
-	version: 5,
+	version: 6,
 	params: { list: TasksId },
 	members: {
 		/** Begins what can be begun. */
@@ -158,7 +160,11 @@ export const Crew = tasksPlugin.local("crew", {
 		land: method(obj(One), Finished),
 		/** Takes what landed of a piece back, by a piece of its own: its number, and whether that is done already. */
 		undo: method(obj(One), obj({ task: int(), done: bool() })),
-		finish: method(obj({ ...Own, note: str(), pictures: arr(obj({ path: str(), before: str() })) }), Finished),
+		finish: method(obj({ ...Own, note: str(), pictures: arr(Kept) }), Finished),
+		/** Where what piece sessions show of their work is kept: the conversation's uploads, else the session's own. */
+		shelf: method(obj({ session: SessionId }), WorkspaceId),
+		/** What the chat shows of these pieces, or (`null`) of the newest pictures there are. */
+		show: method(obj({ tasks: nullable(arr(int())) }), arr(Shown)),
 		/** Notes a question of piece `task`, or of the conversation (`LEAD`): its number. */
 		need: method(obj({ ...Own, question: str(), options: arr(str()), because: str(), unanswered: str() }), int()),
 		/** Pi's request for it stands: it is asked from here on. `""`: it couldn't be made. */
@@ -224,6 +230,8 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		const saidMeanwhile = new Map<number, string>();
 		/** Pi's own requests the person was told of. */
 		const requested = new Set<string>();
+		/** When what is too old was last cleared away. */
+		let swept = 0;
 		/** Finished sessions that stay, with what is left in them. */
 		const left = new Map<string, string>();
 		let last: Promise<unknown> = Promise.resolve();
@@ -244,6 +252,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		/** The piece, while `session` is the one doing it. */
 		const mine = (id: number, session: SessionId): Task | undefined =>
 			now().tasks.find((task) => task.id === id && task.session === session);
+		const shelfOf = (session: SessionId): WorkspaceId => now().conversation ?? (session as string as WorkspaceId);
 		const sessionOfTask = (id: number): WorkspaceId => {
 			const { session } = taskOf(now().tasks, id);
 			if (session === null) throw invalid("args", "tasks", { message: messages.message("noSession") });
@@ -372,7 +381,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			const freshOf = (id: number) => fresh.filter(({ task }) => task === id);
 			if (about.length + due.length > 0 && (await isLive(conversation, ctx))) {
 				const lines = about.flatMap(
-					({ id, title, state, session, trouble, request, pictures, at }): News["lines"][number][] => {
+					({ id, title, state, session, trouble, request, at }): News["lines"][number][] => {
 						const line = {
 							title,
 							task: id,
@@ -380,7 +389,6 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 							what: state !== "needs" ? "done" : trouble === "" || trouble === "talks" ? "needs" : trouble,
 							...(session === null ? {} : { session }),
 							...(request === "" ? {} : { request }),
-							...(state === "needs" || pictures.length === 0 ? {} : { pictures }),
 						} as const;
 						// Each question is a card of its own.
 						return line.what === "needs" && trouble === ""
@@ -669,6 +677,33 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				entry: { kind: WokeEntry.kind, data: { why, at: Date.now(), late: late > LATE ? late : 0 } },
 			});
 		};
+		/** Clears away the pictures and videos that are too old to be looked at again. */
+		const clear = async (workspace: WorkspaceId, at: number, ctx: Ctx<PiRoamPrincipal>) => {
+			const old = now().shelf.filter((one) => isPast(one.at, at));
+			if (old.length === 0 || at - swept < 60 * 60_000) return;
+			swept = at;
+			const gone = new Set<string>();
+			for (const machine of new Set(old.map((one) => one.machine)))
+				await asServer(async (server) => {
+					const host = await reached({ things, keep: keep.value }, workspace, machine as MachineId, server);
+					// One that can't be reached now is cleared another time.
+					if (host === undefined) return;
+					for (const { path } of old.filter((one) => one.machine === machine))
+						if ((await host.env.remove(path, { force: true }, server)).ok) gone.add(path);
+				}, ctx).catch((error: unknown) => reportError(`tasks: clearing old pictures on ${machine}`, error));
+			await stored.update(
+				(value: Stored) => ({
+					...value,
+					shelf: value.shelf.filter(({ path }) => !gone.has(path)),
+					tasks: value.tasks.map((task) =>
+						task.pictures.some((one) => gone.has(one.now.path))
+							? { ...task, pictures: task.pictures.filter((one) => !gone.has(one.now.path)) }
+							: task,
+					),
+				}),
+				ctx,
+			);
+		};
 		/** The pieces `task` names, or every one in one of `states`. */
 		const chosen = (task: number | null, states: readonly Task["state"][]): Task[] =>
 			task === null
@@ -686,7 +721,13 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			}, ctx).catch(() => undefined);
 
 		/** What a look at a piece's session says about where the piece stands. */
-		const looked = async (workspace: WorkspaceId, id: number, how: Seeing, at: number, ctx: Ctx<PiRoamPrincipal>) => {
+		const lookedAt = async (
+			workspace: WorkspaceId,
+			id: number,
+			how: Seeing,
+			at: number,
+			ctx: Ctx<PiRoamPrincipal>,
+		) => {
 			const task = now().tasks.find((one) => one.id === id);
 			if (task === undefined || task.session === null) return;
 			if (task.request !== "") {
@@ -1119,6 +1160,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			tidy: ({ workspace, now: at }, ctx) =>
 				inTurn(async () => {
 					await see(workspace, ctx);
+					await clear(workspace, at, ctx);
 					const waiting = finished(now());
 					if (waiting.length === 0 && now().away.length === 0) return [];
 					const archived = await things.archivedOf({ workspaces: waiting.map(({ session }) => session) }, ctx);
@@ -1227,15 +1269,22 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					if (mine(id, session) === undefined) return { kind: "kept" };
 					const how = await seeing(session, ctx);
 					if (how !== undefined && how.waiting > 0) return { kind: "more" };
-					const { conversation, settings } = now();
-					const { lands } = settings;
+					const { lands } = now().settings;
 					const landed: Finished = lands ? await landing(id, session, ctx) : { kind: "kept" };
 					if (landed.kind === "conflict") return landed;
 					const at = given.length === 0 ? undefined : await spot(session, ctx);
-					const { pictures } =
+					const place = shelfOf(session);
+					const pictures =
 						at === undefined
-							? { pictures: [] }
-							: await kept(given, { ...at, conversation: conversation ?? session, task: id }, ctx);
+							? []
+							: given
+									.filter((one) => filesOf(one).every((path) => isShelved(path, place)))
+									.map((one) => ({ ...one, machine: at.machine, place, at: Date.now() }));
+					if (pictures.length > 0)
+						await stored.update(
+							(value: Stored) => ({ ...value, shelf: [...value.shelf, ...onShelf(pictures)] }),
+							ctx,
+						);
 					await update(
 						(tasks) =>
 							changed(moved(tasks, id, lands ? "done" : "review", note, Date.now()), id, {
@@ -1250,6 +1299,23 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					goOn(runtime.value, list, workspace);
 					return landed;
 				}),
+			shelf: async ({ session }) => shelfOf(session),
+			show: async ({ tasks: ids }) => {
+				const shown = toShow(now().tasks, ids ?? undefined, Date.now());
+				if (shown.length === 0)
+					throw new RuleError(
+						ids === null
+							? "No piece has pictures to show."
+							: `No pictures of piece ${ids.join(" or ")} are kept.`,
+					);
+				const seen = new Set(now().shelf.flatMap(({ path, seen }) => (seen ? [path] : [])));
+				const unseen = shown.filter(({ picture }) => !seen.has(picture.now.path));
+				if (unseen.length > 0)
+					throw new RuleError(
+						`Look at them yourself first: \`look({ task: ${unseen[0]?.task} })\`, and \`read\` each of its pictures.`,
+					);
+				return shown;
+			},
 			need: ({ task, session, question, options, because, unanswered }, ctx) =>
 				inTurn(async () => {
 					if (task !== LEAD && mine(task, session) === undefined)
@@ -1371,7 +1437,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					const { here: last } = now().watch;
 					if (here && at - last > AWAY) await watching({ here: at, before: last }, ctx);
 					else if (here && at - last > 60_000) await watching({ here: at }, ctx);
-					for (const [id, how] of all) await looked(workspace, id, how, at, ctx);
+					for (const [id, how] of all) await lookedAt(workspace, id, how, at, ctx);
 					await sweep(ctx);
 					await lookBack(ctx);
 					await go(workspace, ctx, 1);
@@ -1460,6 +1526,15 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 						? { commits: [], files: [] }
 						: await made(home, task?.landed ?? [], ahead, ctx).catch(() => ({ commits: [], files: [] }));
 				if (task !== undefined && how !== undefined) signs.set(task.id, { at: how.at, what: how.doing });
+				const looked = new Set(task?.pictures.map((one) => one.now.path));
+				if (now().shelf.some(({ path, seen }) => !seen && looked.has(path)))
+					await stored.update(
+						(value: Stored) => ({
+							...value,
+							shelf: value.shelf.map((one) => (looked.has(one.path) ? { ...one, seen: true } : one)),
+						}),
+						ctx,
+					);
 				return {
 					session,
 					says:

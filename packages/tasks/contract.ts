@@ -64,7 +64,6 @@ export type News = {
 		/** The piece's number, and the request of Pi's own that waits in its session. */
 		readonly task?: number;
 		readonly request?: string;
-		readonly pictures?: { readonly machine: string; readonly path: string; readonly before: string }[];
 	}[];
 };
 export const NewsEntry = tasksPlugin.entry<News>("news");
@@ -98,9 +97,19 @@ export const Word = obj({
 });
 export type Word = Static<typeof Word>;
 
-/** A picture a piece's session made of its work: a file on its machine, with the one of before it (`""`: none). */
-export const Picture = obj({ machine: str(), path: str(), before: str() });
+/** A picture as it is kept, and its size in pixels (0: not known). */
+export const Shot = obj({ path: str(), width: int(), height: int() });
+export type Shot = Static<typeof Shot>;
+/** What a piece's session shows of its work: the view now, the same view before it, and a video of it (`""`: none). */
+const KEPT = { now: Shot, before: nullable(Shot), video: str() };
+export const Kept = obj(KEPT);
+export type Kept = Static<typeof Kept>;
+/** Files on `machine`, in the uploads of `place`, kept since `at`. */
+export const Picture = obj({ ...KEPT, machine: str(), place: WorkspaceId, at: int() });
 export type Picture = Static<typeof Picture>;
+/** One as the chat shows it, with the piece it is of. */
+export const Shown = obj({ task: int(), title: str(), picture: Picture });
+export type Shown = Static<typeof Shown>;
 
 /** What a piece's session is to run on, chosen before it has one; `""`: as the project has it. */
 const ModelOrNull = nullable(obj({ provider: str(), model: str(), thinking: str() }));
@@ -109,7 +118,7 @@ const ModelOrNull = nullable(obj({ provider: str(), model: str(), thinking: str(
 export const CALM = "calm";
 const Wait = str({ max: 200 });
 
-export const Task = obj({
+const TASK = {
 	/** Its number in this project. */
 	id: int(),
 	title: str(),
@@ -143,7 +152,8 @@ export const Task = obj({
 	pictures: arr(Picture),
 	/** What of it is on the main branch: its last commit there and how many up to it, for each time it landed. */
 	landed: arr(obj({ commit: str(), commits: int() })),
-});
+};
+export const Task = obj(TASK);
 export type Task = Static<typeof Task>;
 
 /**
@@ -280,6 +290,7 @@ export const Change = {
 	thinking: opt(ThinkingLevel),
 };
 
+const TaskV8 = obj({ ...TASK, pictures: arr(obj({ machine: str(), path: str(), before: str() })) });
 const TaskV5 = obj({
 	id: int(),
 	title: str(),
@@ -429,7 +440,7 @@ const OutlookV7 = obj({ busy: str(), next: int(), looks: arr(Look) });
 /** Version 6: no number of sessions at once, and what holds a piece back. */
 const TasksKindV6 = TasksKindV5.evolve((e) =>
 	e
-		.state("tasks", arr(Task))
+		.state("tasks", arr(TaskV8))
 		.state("settings", Settings)
 		.args("set", SettingsChange)
 		.addState("outlook", Outlook)
@@ -438,7 +449,7 @@ const TasksKindV6 = TasksKindV5.evolve((e) =>
 /** Version 7: when the conversation looked after the work by itself, which its chat doesn't say. */
 const TasksKindV7 = TasksKindV6.evolve((e) => e.state("outlook", OutlookV7));
 /** Version 8: questions as decisions, each a request of Pi's own. */
-export const TasksKind = TasksKindV7.evolve((e) =>
+const TasksKindV8 = TasksKindV7.evolve((e) =>
 	e
 		.addState("decisions", arr(Decision))
 		/** Answers one, or answers it anew while nothing was built on the first answer. */
@@ -468,6 +479,8 @@ export const TasksKind = TasksKindV7.evolve((e) =>
 			],
 		}),
 );
+/** Version 9: pictures with their size, and videos. */
+export const TasksKind = TasksKindV8.evolve((e) => e.state("tasks", arr(Task)));
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -592,7 +605,7 @@ export const PICTURES_MAX = 4;
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 9,
+	version: 10,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -632,16 +645,12 @@ export const Work = tasksPlugin.remote("work", {
 		archive: method(obj({ sessions: Sessions, stop: bool() }), Handled),
 		restore: method(obj({ sessions: Sessions }), Handled),
 		rename: method(obj({ session: WorkspaceId, name: str({ min: 1, max: 200 }) })),
-		/** A piece's own session: it is done. */
-		finish: method(
-			obj({
-				note: Saying,
-				pictures: arr(obj({ path: str({ min: 1, max: 2_000 }), before: str({ max: 2_000 }) }), {
-					max: PICTURES_MAX,
-				}),
-			}),
-			Finished,
-		),
+		/** The place whose uploads keep what this session shows of its work. */
+		shelf: method(obj({}), WorkspaceId),
+		/** A piece's own session: it is done, and what it shows is on its shelf. */
+		finish: method(obj({ note: Saying, pictures: arr(Kept, { max: PICTURES_MAX }) }), Finished),
+		/** The project's conversation alone: what its chat is to show, of these pieces or of the newest there is. */
+		show: method(obj({ tasks: opt(arr(int(), { min: 1, max: 3 })) }), arr(Shown)),
 		/** A piece's own session, or the project's conversation: only the person can answer this. */
 		need: method(
 			obj({

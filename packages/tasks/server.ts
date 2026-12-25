@@ -31,6 +31,7 @@ import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
+import { toV8 } from "./proof.ts";
 import { DecisionRequest } from "./request.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading as guide } from "./said.ts";
@@ -60,6 +61,7 @@ const settingsV5 = (settings: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS }
 const settingsV4 = ({ archives: _archives, ...settings }: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS });
 const withoutAtOnce = <T extends { readonly atOnce?: number | undefined }>({ atOnce: _atOnce, ...given }: T) => given;
 const SET_AS_IT_IS = { set: { args: withoutAtOnce } };
+const taskV8 = ({ pictures, ...task }: Task) => ({ ...task, pictures: pictures.map(toV8) });
 const taskV5 = ({
 	wait: _wait,
 	trouble: _trouble,
@@ -111,7 +113,9 @@ export default defineFacet((host, self) => {
 			3: { state: { tasks: (tasks) => tasks.map(taskV3), settings: settingsV4 }, methods: SET_AS_IT_IS },
 			4: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV4 }, methods: SET_AS_IT_IS },
 			5: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV5 }, methods: SET_AS_IT_IS },
-			6: { state: { outlook: ({ busy, next }) => ({ busy, next }) } },
+			6: { state: { tasks: (tasks) => tasks.map(taskV8), outlook: ({ busy, next }) => ({ busy, next }) } },
+			7: { state: { tasks: (tasks) => tasks.map(taskV8) } },
+			8: { state: { tasks: (tasks) => tasks.map(taskV8) } },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
@@ -474,6 +478,12 @@ export default defineFacet((host, self) => {
 						ctx,
 					);
 					return null;
+				},
+				shelf: async (_args, ctx) => (await own(ctx)).crew.shelf({ session }, ctx),
+				show: async ({ tasks }, ctx) => {
+					await leading(false, "shows pictures", ctx);
+					const { crew } = await crewAt(ctx);
+					return byTheRules(crew.show({ tasks: tasks ?? null }, ctx));
 				},
 				finish: async ({ note, pictures }, ctx) => {
 					const { crew, at } = await own(ctx);

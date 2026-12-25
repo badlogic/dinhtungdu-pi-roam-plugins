@@ -24,6 +24,9 @@
 - What only you can decide is one card, answered with one press: the recommended answer first and why, "Something else" in your own
   words, questions about it without deciding, one line once answered, and Change while nothing was built on it. The project's
   conversation asks that way too, and each waits in the Inbox as a request of Pi's own.
+- What a piece changed on screen comes with the answer about it: at most three pictures side by side, before and after, large at a
+  press and swiped through, and a video that plays in its place. "Show me" brings the newest again, and the piece's sheet has them.
+- The conversation looks at pictures itself before it shows them, and sends back what is plainly wrong.
 
 ### Changed
 
@@ -31,10 +34,12 @@
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
 - Pieces that end close together, or while Pi is at work, come to it as one, and it says one thing about them or nothing.
 - Work starts without a press, big work too, in projects there before as well. *Ask before big work* turns asking on.
+- Pictures are made small as they are kept, and cleared away after four weeks. They come with the answer, no longer before it.
 
 ### Fixed
 
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
+- A picture that can't be used is said to its session, which gives another, instead of being left out unseen.
 - A piece asked about its own question no longer loses it: the card stays until it is answered.
 - A piece that got an answer and ended its turn is reminded to say how it went, instead of waiting for you.
 - The line about what was done with sessions is one row however long their names: the name is cut, and Undo stands at the end.

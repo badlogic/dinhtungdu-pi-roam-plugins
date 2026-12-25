@@ -165,15 +165,36 @@ it("sees one piece's work closely: commits, files, cost, what its agent said, an
 			pictures: [{ path: join(w.top, "after.png"), before: join(w.top, "before.png") }, { path: "none.png" }],
 		},
 	]);
+	// One that isn't there is said, and nothing is finished by it.
 	await shop.lead(["tell", { task: 1, text: "Finish." }]);
-	assert.equal((await done())[1]?.ok.done, true);
+	const [, refused] = await done();
+	assert.equal(refused?.ok.done, false);
+	assert.match(refused?.ok.next, /none\.png: there is no such file/);
+	await w.idle(session as WorkspaceId);
+	// It ended its turn without a finish, and was asked once how it went.
+	await shop.piece(1, "needs");
+	const again = await w.leave("Pay", [
+		"finish",
+		{ note: "Cards.", pictures: [{ path: join(w.top, "after.png"), before: join(w.top, "before.png") }] },
+	]);
+	await shop.lead(["tell", { task: 1, text: "Finish." }]);
+	assert.equal((await again())[0]?.ok.done, true);
 	const piece = await shop.piece(1, "done");
 	assert.equal(piece.pictures.length, 1);
 	assert.equal(piece.landed.length, 1);
 	const [news] = await shop.entries("news", 1);
-	assert.equal(news?.data.lines[0].pictures.length, 1);
-	assert.match(news?.text ?? "", /The person sees its picture/);
-	const [seen, own] = await shop.lead(["look", { task: 1 }], ["look", { session: shop.conversation }]);
+	assert.match(news?.text ?? "", /It has a picture: look at it, then `show/);
+	// The conversation looks before it shows.
+	const [blind, seen, own, shown] = await shop.lead(
+		["show", {}],
+		["look", { task: 1 }],
+		["look", { session: shop.conversation }],
+		["show", {}],
+	);
+	assert.match(blind?.no ?? "", /Look at them yourself first/);
+	assert.ok(shown?.ok, shown?.no);
+	assert.equal(shown.ok.shown.length, 1);
+	assert.equal(shown.ok.shown[0].picture.before.width, 1);
 	assert.match(seen?.ok.commits[0], /Take cards/);
 	assert.equal(seen?.ok.pictures.length, 1);
 	assert.equal(seen?.ok.answer.length > 0, true);

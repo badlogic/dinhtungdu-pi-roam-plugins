@@ -128,6 +128,10 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **What waits (ours)**, over the message field (`studio/waiting.tsx`): lines without a box, 32 high and 44 on a phone, a sign over the
   field's first button and a cross over its last. More than four scroll and fade out where they go on. The one at work in the
   field is tinted blue, with "Cancel" at its end. Six dots are a handle, and only where there is something to change places with.
+- **Pictures of a result** (`tasks/pictures.tsx`), after Superconductor's: with the answer, at most three side by side, equally high
+  (18rem, a third of a phone's screen at most), corner 14, one hairline over their edge, 8 between. "Before" and "After" under them and
+  no other word, no file name. Large at a press in Pi's own viewer, swiped through. A video is its still with a play mark of 40, plays in
+  its place at a press, silent, and is large at a second. They keep their room before they are loaded; one that is gone takes none.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).
@@ -156,4 +160,5 @@ Verbs on buttons, one to three words. No jargon, no exclamation marks, no "succe
 
 Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/tasks/test/browser.test.ts` takes them:
 `TASKS_BESIDE=studio,selection TASKS_SHOTS=<folder>` for the look with Studio, without `TASKS_BESIDE` for Pi's own. Give your test
-the same two variables. **He judges from pictures:** look at every one yourself first, at full size.
+the same two variables. For what he is shown, a phone's view at twice the pixels, and a film where something moves:
+`packages/tasks/test/film.ts` (`sharp`, `film`; the film needs `ffmpeg`, which is installed). **He judges from pictures:** look at every one yourself first, at full size.

@@ -1,6 +1,6 @@
 // What the project says to a session's agent, and what the agent does about it, takes no room in the chat: its message,
-// the steps after it, what is written on the way. Its answer stands there as any other, and so do a card of new work and a
-// question. How much shows is Pi's own Detail level: at 1 and 2 this, at 3 and 4 all of it, as Pi draws it.
+// the steps after it, what is written on the way. Its answer stands there as any other, and so do a card of new work, a
+// question and pictures. How much shows is Pi's own Detail level: at 1 and 2 this, at 3 and 4 all of it, as Pi draws it.
 //
 // Pi draws a conversation as a flat list of rows and lets a plugin draw only its own, so the rows after our message are
 // marked here, up to the next message, and a style takes their height (`work.module.css`). Marks are set before the
@@ -17,8 +17,8 @@ const HIDDEN = "data-tung-hidden";
 /** Nothing else is there to read, so its line shows. */
 const ALONE = "data-tung-alone";
 const OURS = "[data-tung-quiet]";
-/** What stands in a hidden turn: what it says in the end, and work it began. */
-const STANDS = '[data-transcript-answer="final"], [data-tung-started]';
+/** What stands in a hidden turn: what it says in the end, work it began, and pictures of what is done. */
+const STANDS = '[data-transcript-answer="final"], [data-tung-started], [data-tung-pictures]';
 /** The rows of an agent's work, by how their keys begin: steps, thoughts, calls, what they made, a compaction, words. */
 const WORK = /^(act|th|s|c|n|r|rn|cmp|m|a):/;
 

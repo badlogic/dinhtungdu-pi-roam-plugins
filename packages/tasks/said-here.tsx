@@ -23,7 +23,7 @@ import type {
 	Label,
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { type Decided, type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
 import { DecisionCard } from "./decision.tsx";
 import { openOf } from "./decisions.ts";
@@ -31,6 +31,7 @@ import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import { Compact, Pieces, Proposed } from "./pieces.tsx";
+import { unpacked } from "./proof.ts";
 import { Quiet, useAll } from "./quiet.tsx";
 import { QuietLine } from "./quiet-line.tsx";
 import { WayBack } from "./way-back.tsx";
@@ -66,6 +67,19 @@ function Started({ call }: { readonly call: ItemCall }) {
 	const { list, ids } = (call.subject ?? {}) as { readonly list?: TasksId; readonly ids?: readonly number[] };
 	if (list === undefined || ids === undefined) return null;
 	return <StartedPieces call={call} ids={ids} list={list} />;
+}
+
+/** The pictures the conversation shows with its answer. */
+export const showCard: ToolCard = {
+	describe: (): Label => ({ kind: "agent", verb: messages.message("cardShowed") }),
+	running: (): Label => ({ kind: "agent", verb: messages.message("cardShowing") }),
+	standalone: true,
+	item: ({ call }) => <Showed card={call.subject} />,
+};
+
+function Showed({ card }: { readonly card: unknown }) {
+	const shown = useMemo(() => unpacked(card), [card]);
+	return <Pictures shown={shown} />;
 }
 
 function StartedPieces({
@@ -131,8 +145,8 @@ export function GivenSaid({ entry, committed, session }: EntryRendererProps<Give
 type Line = News["lines"][number];
 
 /**
- * The news of some pieces. The agent hears it and says what matters: here stands only a question, as long as it is open,
- * and the pictures of what is done. With Pi's Detail level high, a line for each.
+ * The news of some pieces. The agent hears it and says what matters: here stands only a question, as long as it is open.
+ * With Pi's Detail level high, a line for each.
  */
 export function NewsSaid({ entry, session }: EntryRendererProps<News>) {
 	const { list, lines } = entry.data;
@@ -140,7 +154,7 @@ export function NewsSaid({ entry, session }: EntryRendererProps<News>) {
 	return list !== undefined && lines.some(({ what }) => what === "needs" || what === "asks") ? (
 		<LiveNews lines={lines} list={list as TasksId} where={where} />
 	) : (
-		<NewsOf asked={NONE} lines={lines} where={where} />
+		<NewsOf asked={NONE} lines={lines} />
 	);
 }
 
@@ -182,28 +196,19 @@ function LiveNews({
 			</div>,
 		);
 	}
-	return <NewsOf asked={asked} lines={lines} where={where} />;
+	return <NewsOf asked={asked} lines={lines} />;
 }
 
-function NewsOf({
-	lines,
-	asked,
-	where,
-}: {
-	readonly lines: readonly Line[];
-	readonly asked: ReadonlyMap<Line, ReactNode>;
-	readonly where: WorkspaceId;
-}) {
+function NewsOf({ lines, asked }: { readonly lines: readonly Line[]; readonly asked: ReadonlyMap<Line, ReactNode> }) {
 	const { t } = useMessages(messages);
 	const all = useAll();
-	const pictures = lines.filter((line) => (line.pictures?.length ?? 0) > 0);
 	return (
-		<Quiet shows={asked.size + pictures.length > 0} turn>
+		<Quiet shows={asked.size > 0} turn>
 			<div className={styles.newsAll} data-tung-news="">
 				<div
 					className={styles.noted}
 					data-tung-all={all ? "" : undefined}
-					data-quiet-line={all && asked.size + pictures.length === 0 ? "" : undefined}
+					data-quiet-line={all && asked.size === 0 ? "" : undefined}
 				>
 					{lines.length === 0 ? <Noted icon={<HistoryIcon />}>{t("woke")}</Noted> : null}
 					{lines.map((line) =>
@@ -211,9 +216,6 @@ function NewsOf({
 					)}
 				</div>
 				{lines.map((line) => asked.get(line))}
-				{pictures.map((line) => (
-					<Pictures key={line.title} pictures={line.pictures ?? []} title={line.title} where={where} />
-				))}
 			</div>
 		</Quiet>
 	);

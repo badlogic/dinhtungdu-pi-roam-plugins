@@ -1,8 +1,9 @@
 // A project's stored work: one value, so a piece's step and what it lets begin are one write.
 import { arr, bool, int, nullable, obj, oneOf, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { Decision, Later, Look, Settings, Task, TasksKind } from "./contract.ts";
+import { Decision, Later, Look, type Picture, Settings, Task, TasksKind } from "./contract.ts";
 import { UNANSWERED } from "./decisions.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { filesOf, type PictureV8, fromV8 as pictureFromV8 } from "./proof.ts";
 import { FRESH } from "./rules.ts";
 
 /** A finished piece's session: `at` when its piece was done, `since` when it was first left alone, `put`: it was archived. */
@@ -68,10 +69,16 @@ const Stored = obj({
 	watch: Watch,
 	/** What was asked of the person, the oldest first. */
 	decisions: arr(Decision),
+	/**
+	 * Every picture and video kept, also those no piece names any more, to be cleared away once they are old. `seen`: the
+	 * conversation has looked at it, and may show it.
+	 */
+	shelf: arr(obj({ machine: str(), path: str(), at: int(), seen: bool() })),
 });
 export type Stored = Static<typeof Stored>;
 
-type TaskV5 = Omit<Task, "wait" | "trouble" | "request" | "cost" | "model" | "pictures" | "landed">;
+type TaskV8 = Omit<Task, "pictures"> & { readonly pictures: readonly PictureV8[] };
+type TaskV5 = Omit<TaskV8, "wait" | "trouble" | "request" | "cost" | "model" | "pictures" | "landed">;
 type TaskV3 = Omit<TaskV5, "said">;
 type TaskV2 = Omit<TaskV3, "worked">;
 
@@ -137,28 +144,44 @@ export const fromV5 = ({ settings: { atOnce: _atOnce, ...settings }, tasks, ...o
 		watch: NOTHING,
 	});
 
-type V7 = Omit<Stored, "decisions">;
+type V7 = Omit<V8, "decisions">;
 
 /** Work of version 7: the questions open then are decisions now, with no request of Pi's own. */
-export const fromV7 = (old: V7): Stored => ({
-	...old,
-	decisions: old.tasks
-		.filter(({ state, trouble, session }) => state === "needs" && trouble === "" && session !== null)
-		.sort((a, b) => a.at - b.at)
-		.map(({ id, session, note, options, at }, nth) => ({
-			...UNANSWERED,
-			id: nth + 1,
-			task: id,
-			session: session as WorkspaceId,
-			question: note,
-			options: options.slice(0, 4),
-			at,
-			told: true,
-		})),
-});
+export const fromV7 = (old: V7): Stored =>
+	fromV8({
+		...old,
+		decisions: old.tasks
+			.filter(({ state, trouble, session }) => state === "needs" && trouble === "" && session !== null)
+			.sort((a, b) => a.at - b.at)
+			.map(({ id, session, note, options, at }, nth) => ({
+				...UNANSWERED,
+				id: nth + 1,
+				task: id,
+				session: session as WorkspaceId,
+				question: note,
+				options: options.slice(0, 4),
+				at,
+				told: true,
+			})),
+	});
+
+type V8 = Omit<Stored, "tasks" | "shelf"> & { readonly tasks: readonly TaskV8[] };
+
+/** What is on the shelf for `pictures`. */
+export const onShelf = (pictures: readonly Picture[]): Stored["shelf"] =>
+	pictures.flatMap((one) => filesOf(one).map((path) => ({ machine: one.machine, path, at: one.at, seen: false })));
+
+/** Work of version 8: the pictures kept so far are cleared away in their time too. */
+export const fromV8 = (old: V8): Stored => {
+	const tasks = old.tasks.map((task) => ({
+		...task,
+		pictures: task.pictures.map((one) => pictureFromV8(one, task.at)),
+	}));
+	return { ...old, tasks, shelf: tasks.flatMap(({ pictures }) => onShelf(pictures)) };
+};
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 8,
+	version: 9,
 	schema: Stored,
 	empty: {
 		tasks: [],
@@ -173,6 +196,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 		later: [],
 		watch: NOTHING,
 		decisions: [],
+		shelf: [],
 	},
 	migrate: (old, from) =>
 		from === 1
@@ -187,5 +211,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 							? fromV5(old as unknown as V5)
 							: from === 6
 								? fromV6(old as unknown as V6)
-								: fromV7(old as unknown as V7),
+								: from === 7
+									? fromV7(old as unknown as V7)
+									: fromV8(old as unknown as V8),
 });

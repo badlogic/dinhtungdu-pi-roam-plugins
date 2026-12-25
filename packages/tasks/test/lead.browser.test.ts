@@ -158,6 +158,8 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					await browser.screenshot(join(w.top, "after.png"));
 					const pictures = [{ path: join(w.top, "after.png"), before: join(w.top, "before.png") }];
 					await w.leave("Add Apple Pay", ["finish", { note: "Apple Pay is in the cart.", pictures }]);
+					// Told of it, the conversation looks at them itself, and shows them with its answer.
+					await w.leave("Shop", ["look", { task: 1 }], ["show", { tasks: [1] }]);
 					await browser.evaluate(
 						`document.querySelector('[data-tung-asked="1"] [data-tung-option="Euro"]').click()`,
 					);
@@ -175,11 +177,11 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 						`Math.max(...[...document.querySelectorAll("[data-tung-picture] img")].map((one) => one.getBoundingClientRect().height))`,
 					);
 					assert.ok(high <= viewport.height * 0.36, `a picture is ${high} high`);
-					await browser.click('figure:last-of-type [data-tung-picture=""]');
-					await browser.wait(there('[role="dialog"] img'));
+					await browser.click('[data-tung-pictures] figure:last-of-type [data-tung-picture=""]');
+					await browser.wait(there("[data-tung-viewer] img"));
 					await shot("picture");
 					await browser.escape();
-					await browser.wait(`!${there('[role="dialog"] img')}`);
+					await browser.wait(`!${there("[data-tung-viewer] img")}`);
 
 					// By itself, with nothing to tell: nothing of it is seen, from its first moment to its last.
 					await w.idle(shop.conversation);

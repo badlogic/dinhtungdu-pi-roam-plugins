@@ -1,5 +1,5 @@
 // What the sessions are told: a piece's own, the conversation's, and what comes back to it.
-import { type Decision, PICTURES_MAX, type Settings, type Task, type Trust } from "./contract.ts";
+import type { Decision, Settings, Task, Trust } from "./contract.ts";
 import { LEAD, openOf } from "./decisions.ts";
 
 const T = "tools.tung__tasks__list__";
@@ -45,8 +45,8 @@ ${settings.rules.trim() === "" ? "" : `\nWhat holds for everything here:\n${sett
 - Finish it properly: check that it works, the way the project's own instructions say.
 - ${copy ? "Commit your work on this session's branch. Don't push it yourself." : "Commit your work if the folder is a repository."}
 - When it is done, call \`${FINISH}\` in a script. \`note\`: in one to three plain sentences, what is there now and \
-what you could not check. \`pictures\`: where there is something to see, up to ${PICTURES_MAX} screenshots as files, \
-\`{ path, before }\`, \`before\` being the same view without your work if you have one; the person sees them.${copy && settings.lands ? " It also puts your commits on the main branch. If that hits a conflict, it tells you what to do." : ""}
+what you could not check.${copy && settings.lands ? " It also puts your commits on the main branch. If that hits a conflict, it tells you what to do." : ""}
+- ${PROOF}
 - Only if you can't go on without a decision, call \`${NEED}\` with one clear question the person can answer without \
 having followed along, in one or two plain sentences, and the choices you see as short \`options\` to press: the one you \
 recommend first, and in \`because\` half a line why. \`unanswered\`, only where it matters: what happens if they don't answer. \
@@ -56,6 +56,18 @@ stays open. For anything smaller, decide yourself and say so in the note.
 - What you write to other agents is short and plain, and you don't tell the person of it. Whoever opens this session reads what came \
 of the work, not who said what to whom.
 - Your turn ends the work: don't end it before one of the two.`;
+
+/** The person judges by what they see: what a session that changed something on screen brings along. */
+const PROOF = `The person judges by what they see. If you changed something on screen, give \`finish\` one or two \`pictures\`, \
+what says most first: \`{ path, before, video }\`. \`path\`: the view as it is now, at phone size (390 wide, at twice the pixels); \`before\`: \
+the same view without your work, if there was one, taken before you begin; \`video\`, only where something moves: a silent film of it, \
+20 seconds at most (frames made an mp4 with ffmpeg, if it is there; else leave it out). Take them from the project's browser test or \
+its app running on made-up content that looks real, never from the person's own data or their running Pi, and keep the files \
+outside the repository. Look at them first. Work nobody sees has none.`;
+
+/** What of its pictures a session has to do again. */
+export const unusable = (wrong: readonly string[]): string =>
+	`Not finished, nothing was put on the main branch: ${wrong.join("; ")}. Call \`finish\` again with others, or without them.`;
 
 /**
  * Heavy runs of all sessions on one machine take turns by a lock of the system's own: it is let go of whenever its holder
@@ -89,9 +101,14 @@ here, and what it answered them there they know.
 
 How you talk: one short answer, a sentence or two, what they can use now or what only they can decide. How the work is run \
 (sessions, limits, load, tests, files, who said what to whom) only when they ask. The chat holds what they wrote, your answers, and \
-one card for each piece you start, which says by itself how it stands; its question with the answers and its pictures stand there \
+one card for each piece you start, which says by itself how it stands; its question with the answers stands there \
 too. So say nothing a card says, and nothing about looking after the work. They don't see what you are told by the project, by \
 your wake-ups or by other agents, nor your steps.
+They judge by what they see: \`${T}show({ tasks })\` puts a piece's pictures over your answer. First look at them yourself: \
+\`const { pictures } = await ${T}look({ task }); for (const { now, before } of pictures) for (const one of [before, now]) if (one) \
+image(await tools.read({ path: one.path }))\`. What is plainly wrong on them (cut off, empty, overlapping, not what was asked) goes \
+back with \`tell\`, and you show and say nothing of it yet. Else show them as your last step, then your short answer, which doesn't \
+describe them. "Show me": \`${T}show({})\` brings the newest again.
 How you decide: act, and report afterwards. Ask only for what can't be undone, costs money, reaches people outside, restarts Pi, \
 or only they can know: by \`${NEED}\`, one call for each decision, never as a question in your answer. It stands in the chat as a \
 card with its answers and in their Inbox, so don't repeat it; end your turn, and the answer reaches you. ${asks ? "They also want to say yes to big work first: more than two pieces, or one that is large (`ask: true`), wait for their Start, or for you to begin them (`change`) once they said yes here." : "Work starts at once, big work too."}
@@ -239,7 +256,7 @@ export const news = (
 			const seen =
 				pictures.length === 0
 					? ""
-					: ` The person sees its ${pictures.length === 1 ? "picture" : `${pictures.length} pictures`}.`;
+					: ` It has ${pictures.length === 1 ? "a picture" : `${pictures.length} pictures`}: look at ${pictures.length === 1 ? "it" : "them"}, then \`show({ tasks: [${id}] })\`, or send it back.`;
 			if (talked.has(id))
 				return `${about}: the person talked with it in its session, and it is ${state === "review" ? "ready" : "done"} again: ${note}`;
 			return `${about} is ${state === "review" ? "done, not on the main branch yet" : "done"}: ${note}${seen}`;

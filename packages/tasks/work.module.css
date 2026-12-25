@@ -627,69 +627,119 @@
 	color: var(--semantic-color-icon-secondary);
 }
 
-/* Side by side, before and after; as high as each other and no more than about a third of a phone's screen. */
+/* Side by side and equally high, whatever their shape: the wider one gets more of the row. No more than about a third of
+ * a phone's screen; by the screen with its bars, so that nothing grows as they go. */
 .pictures {
-	--tall: min(17rem, 34dvh);
-	grid-column: 1 / -1;
+	--tall: min(18rem, 34svh);
 	display: flex;
+	align-items: start;
 	gap: 8px;
 	margin-block: 2px 4px;
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-
-.pictures:has(> :nth-child(2)) {
-	--tall: min(13rem, 30dvh);
 }
 
 .picture {
 	display: grid;
-	flex: 0 1 auto;
+	flex: var(--shape) 1 0;
 	gap: 4px;
-	min-inline-size: 7rem;
+	min-inline-size: 0;
+	max-inline-size: calc(var(--tall) * var(--shape));
 	margin: 0;
 }
 
-.picture > button {
+/* More than fit beside each other, in a piece's sheet: they scroll. */
+.pictures[data-many] {
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.pictures[data-many] .picture {
+	flex: none;
+	inline-size: calc(var(--tall) * var(--shape));
+}
+
+.shot {
+	position: relative;
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: var(--shape);
 	padding: 0;
 	overflow: clip;
 	border: 0;
 	border-radius: var(--semantic-dimension-radius-large);
-	background: none;
-	box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-secondary);
 	cursor: zoom-in;
 }
 
-.picture > button:focus-visible {
+.shot[data-plays] {
+	cursor: pointer;
+}
+
+/* Its edge over it, as a picture is often the colour of the page. */
+.shot::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+	content: "";
+}
+
+.shot:focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: 2px;
 }
 
-.picture img {
-	display: block;
+.shot > :is(img, video) {
+	position: absolute;
+	inset: 0;
 	inline-size: 100%;
-	max-block-size: var(--tall);
+	block-size: 100%;
 	object-fit: cover;
 	object-position: top;
+}
+
+.play {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	inline-size: 40px;
+	block-size: 40px;
+	margin: auto;
+	border-radius: 50%;
+	background: rgb(0 0 0 / 56%);
+	color: #fff;
+}
+
+.play > svg {
+	inline-size: 24px;
+	block-size: 24px;
 }
 
 .picture > figcaption {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+	text-align: center;
 }
 
-.gone {
-	display: grid;
-	place-items: center;
-	min-block-size: 5rem;
-	padding: 8px;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
+/* The stage is black by day too: a look that greys Pi's icons must not take them from it. */
+[data-tung-viewer] {
+	--semantic-color-icon-primary: #fff;
+	--semantic-color-icon-secondary: #fff;
+}
+
+.film {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
 }
 
 /* What isn't the person's to read (`quiet.tsx`) takes no room. No height rather than no row: the list finds the reader's
- * place by where its rows stand. What is said in the end stands, and a card of new work. */
-:root:root [data-row-key][data-tung-hidden]:not(:has([data-transcript-answer="final"], [data-tung-started])) {
+ * place by where its rows stand. What is said in the end stands, a card of new work, and pictures of what is done. */
+:root:root
+	[data-row-key][data-tung-hidden]:not(
+		:has([data-transcript-answer="final"], [data-tung-started], [data-tung-pictures])
+	) {
 	block-size: 0;
 	padding-block: 0;
 	overflow: clip;
@@ -727,7 +777,7 @@
 	display: none;
 }
 
-/* Beside a question or pictures the lines are what a high Detail level is for. */
+/* Beside a question the lines are what a high Detail level is for. */
 [data-tung-shows] .noted:not([data-tung-all]) {
 	display: none;
 }
