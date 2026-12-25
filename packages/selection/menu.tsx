@@ -164,10 +164,15 @@ function Ways({ selected, close }: { readonly selected: Selected; readonly close
 				</Way>
 			)}
 			{selected.session === undefined ? null : <NewSession close={close} quote={quote} session={selected.session} />}
-			<CopyWay close={close} label={t("copy")} name="copy" run={() => copy(selected.markdown, selected.html)}>
+			<CopyWay close={close} label={t("copy")} name="copy" run={() => copy(selected.markdown, selected)}>
 				<CopyIcon />
 			</CopyWay>
-			<CopyWay close={close} label={t("copyText")} name="copy-text" run={() => copy(selected.text)}>
+			<CopyWay
+				close={close}
+				label={t("copyText")}
+				name="copy-text"
+				run={() => copy(selected.text, { parts: selected.textParts })}
+			>
 				<CopyTextIcon />
 			</CopyWay>
 			{selected.session === undefined || selected.entry === undefined ? null : (

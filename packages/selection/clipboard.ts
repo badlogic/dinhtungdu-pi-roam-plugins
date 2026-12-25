@@ -1,13 +1,22 @@
 // What the menu copies. By the browser's own copy: it works also where Pi is open at an address without https, which has
 // no `navigator.clipboard`.
 
-/** Copies `text`, and `html` for what takes it; whether it did. */
-export async function copy(text: string, html?: string): Promise<boolean> {
+import { copyMentionParts, type MentionParts } from "@earendil-works/pi-roam/v1/web/mentions";
+
+/**
+ * Copies `text`, `html` for what takes it, and `parts` (the text with its chips) for a message box of this Pi; whether it
+ * did.
+ */
+export async function copy(
+	text: string,
+	{ html, parts }: { html?: string | undefined; parts?: MentionParts | undefined } = {},
+): Promise<boolean> {
 	let set = false;
 	const onCopy = (event: ClipboardEvent) => {
 		if (event.clipboardData === null) return;
 		event.clipboardData.setData("text/plain", text);
 		if (html !== undefined) event.clipboardData.setData("text/html", html);
+		if (parts !== undefined) copyMentionParts(event.clipboardData, parts);
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		set = true;

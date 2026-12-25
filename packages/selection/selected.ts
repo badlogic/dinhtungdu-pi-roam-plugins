@@ -2,11 +2,14 @@
 // stands.
 import { type SessionId, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { type Words, wordsOf } from "./words.ts";
+import { type MentionParts, pastedMentionParts } from "@earendil-works/pi-roam/v1/web/mentions";
+import { type Chip, type Words, wordsOf } from "./words.ts";
 
 export type Selected = Words & {
 	/** As the browser gives it, a file's chip as its full path. */
 	readonly text: string;
+	/** That with its chips, where it has any. */
+	readonly textParts?: MentionParts;
 	readonly conversation: ConversationKey;
 	readonly session: SessionId | undefined;
 	/** The message it starts in, once kept. */
@@ -25,9 +28,9 @@ export function selectedNow(): Selected | undefined {
 	if (!start || !transcript) return undefined;
 	// Three clicks on the last paragraph end the selection in whatever comes after the conversation.
 	if (!transcript.contains(range.endContainer)) range.setEnd(transcript, transcript.childNodes.length);
-	const text = textOf(selection, transcript);
+	const { text, parts } = copyOf(selection, transcript);
 	if (text.trim() === "") return undefined;
-	const words = wordsOf(range);
+	const words = wordsOf(range, chipsIn(text, parts));
 	if (words.markdown === "") return undefined;
 	const anchor = start.closest<HTMLElement>("[data-scroll-anchor]")?.dataset.scrollAnchor;
 	const entry = /^entry:([1-9]\d*)$/.exec(anchor ?? "")?.[1];
@@ -36,6 +39,7 @@ export function selectedNow(): Selected | undefined {
 	return {
 		...words,
 		text,
+		...(parts !== undefined && { textParts: parts }),
 		conversation: transcript.dataset.transcript as ConversationKey,
 		session: id ? sessionOf(id as WorkspaceId) : undefined,
 		entry: entry === undefined ? undefined : Number(entry),
@@ -44,12 +48,29 @@ export function selectedNow(): Selected | undefined {
 	};
 }
 
-/** The selection's plain text. The transcript's own copy knows its chips' paths: it is asked as a copy would ask it. */
-function textOf(selection: Selection, transcript: HTMLElement): string {
+/** The selection's plain text and chips. The transcript's own copy knows them: it is asked as a copy would ask it. */
+function copyOf(
+	selection: Selection,
+	transcript: HTMLElement,
+): { readonly text: string; readonly parts: MentionParts | undefined } {
 	const clipboardData = new DataTransfer();
 	const asked = new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData });
 	transcript.dispatchEvent(asked);
-	return (asked.defaultPrevented && clipboardData.getData("text/plain")) || selection.toString();
+	const text = asked.defaultPrevented ? clipboardData.getData("text/plain") : "";
+	return text === ""
+		? { text: selection.toString(), parts: undefined }
+		: { text, parts: pastedMentionParts(clipboardData) };
+}
+
+/** The chips among `parts`, each with what `text`, the same in words, says in its place. */
+function chipsIn(text: string, parts: MentionParts = []): Chip[] {
+	const pattern = parts.map((part) =>
+		typeof part === "string" ? part.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") : "([\\s\\S]*?)",
+	);
+	const said = new RegExp(`^${pattern.join("")}$`).exec(text)?.slice(1);
+	return parts
+		.filter((part) => typeof part !== "string")
+		.map((mention, at) => ({ mention, said: said?.[at] ?? mention.label }));
 }
 
 /** A box in the window. */

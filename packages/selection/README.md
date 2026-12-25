@@ -17,6 +17,7 @@ the steps of the agent's work.
 ## How it works
 
 - Quotes and Copy are made from what the page shows, so bold, code, lists, tables and links in the selection come along.
+  A file's chip says its whole path, which the page doesn't show.
 - Without the right to write in a session there is no Quote; where you may not see the place around it, no new session.
 - What isn't a message yet (an answer still being written) has no link.
 - It runs in the page alone: no model is asked, nothing is stored.

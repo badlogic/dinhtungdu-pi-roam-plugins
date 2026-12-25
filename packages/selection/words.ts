@@ -1,7 +1,12 @@
 // The selected words as they were written: the page's elements back to plain HTML, and that to Markdown.
 
-/** What a selection is copied and quoted as. */
-export type Words = { readonly html: string; readonly markdown: string };
+import type { MentionParts } from "@earendil-works/pi-roam/v1/web/mentions";
+
+/** What a selection is copied and quoted as. `parts`: its Markdown with its chips, where it has any. */
+export type Words = { readonly html: string; readonly markdown: string; readonly parts?: MentionParts };
+
+/** A chip in the selection: what a copy says for it (a file's whole path), and the mention itself. */
+export type Chip = { readonly said: string; readonly mention: Exclude<MentionParts[number], string> };
 
 /** Elements kept as they are; any other gives only what is in it. */
 const KEPT = new Set(
@@ -14,8 +19,8 @@ const AROUND = new Set("STRONG B EM I DEL S CODE PRE A UL OL TABLE THEAD TBODY T
 /** The page's own controls and drawings, which nobody wrote. */
 const ASIDE = "button:not([data-mention-copy]), svg, time, style, [aria-hidden='true'], [hidden]";
 
-/** What `range` holds, as written. */
-export function wordsOf(range: Range): Words {
+/** What `range` holds, as written; `chips`: those in it, in order. */
+export function wordsOf(range: Range, chips: readonly Chip[] = []): Words {
 	const page = range.startContainer.ownerDocument as Document;
 	const plain = page.createElement("div");
 	let into: Element = plain;
@@ -27,15 +32,28 @@ export function wordsOf(range: Range): Words {
 		if (AROUND.has(at.tagName)) around.unshift(at);
 	}
 	for (const element of around) into = into.appendChild(bare(element, page));
-	addPlain(range.cloneContents(), into, page);
+	addPlain(range.cloneContents(), into, page, { next: 0, of: chips.length });
 	// A list selected from its third item on goes on from three.
 	const item = elementOf(range.startContainer)?.closest("li");
 	const list = item?.parentElement;
 	const first = plain.querySelector("ol");
 	if (item && first !== null && list instanceof HTMLOListElement)
 		first.start = list.start + [...list.children].indexOf(item);
-	return { html: plain.innerHTML, markdown: markdownOf(plain) };
+	const [html, markdown] = [plain.innerHTML, markdownOf(plain)];
+	if (chips.length === 0) return { html, markdown };
+	const parts = markdown
+		.split(PLACE)
+		.map((part, at) => (at % 2 === 1 ? (chips[Number(part)]?.mention ?? "") : part))
+		.filter((part) => part !== "");
+	const said = (text: string, as = (words: string) => words) =>
+		text.replace(new RegExp(PLACE, "g"), (_, at) => as(chips[Number(at)]?.said ?? ""));
+	return { html: said(html, escaped), markdown: said(markdown), parts };
 }
+
+const escaped = (words: string) => words.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/** Stands for a chip until everything around it is read. */
+const PLACE = /\uE000(\d+)\uE001/;
 
 function elementOf(node: Node): Element | null {
 	return node instanceof Element ? node : node.parentElement;
@@ -50,17 +68,21 @@ function bare(element: Element, page: Document): Element {
 	return copy;
 }
 
-function addPlain(from: Node, into: Element, page: Document): void {
+function addPlain(from: Node, into: Element, page: Document, chips: { next: number; readonly of: number }): void {
 	for (const node of from.childNodes) {
 		if (node.nodeType === Node.TEXT_NODE) into.append(node.nodeValue ?? "");
 		if (!(node instanceof Element)) continue;
+		if (node.matches("[data-mention-copy]") && chips.next < chips.of) {
+			into.append(`\uE000${chips.next++}\uE001`);
+			continue;
+		}
 		// A formula is drawn twice, once hidden, and holds how it was written.
 		const formula = node.querySelector("annotation[encoding='application/x-tex']");
 		if (node.matches(".katex") && formula !== null) into.append(`$${formula.textContent}$`);
 		else if (node.matches(ASIDE)) continue;
-		else if (KEPT.has(node.tagName)) addPlain(node, into.appendChild(bare(node, page)), page);
-		else if (BOXES.has(node.tagName)) addPlain(node, into.appendChild(page.createElement("div")), page);
-		else addPlain(node, into, page);
+		else if (KEPT.has(node.tagName)) addPlain(node, into.appendChild(bare(node, page)), page, chips);
+		else if (BOXES.has(node.tagName)) addPlain(node, into.appendChild(page.createElement("div")), page, chips);
+		else addPlain(node, into, page, chips);
 	}
 }
 
