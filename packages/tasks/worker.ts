@@ -66,7 +66,7 @@ import {
 	When,
 	Work,
 } from "./contract.ts";
-import { LimitRules, OF_PIECES } from "./limits.ts";
+import { LimitRules, OF_PIECES, Silences } from "./limits.ts";
 import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { packed, SHELF } from "./proof.ts";
@@ -162,6 +162,11 @@ export default defineFacet((host, self) => {
 		self.contribute(LimitRules, async (context) =>
 			(await work((held, ctx) => held.isPiece({}, ctx), context)) ? OF_PIECES : undefined,
 		);
+		/** Why the run that ends now does, where no person stopped it. */
+		let silence: { readonly why: string; readonly again: boolean } | undefined;
+		self.contribute(Silences, (ended) => {
+			silence = ended;
+		});
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: tasksPlugin.id("watch"),
@@ -193,11 +198,18 @@ export default defineFacet((host, self) => {
 						},
 						onRunEnd: (end, api) => {
 							if (!isMain(api.conversationId)) return;
-							const stopped = end.kind === "unanswered" && end.reason === "aborted";
+							const aborted = end.kind === "unanswered" && end.reason === "aborted";
+							const ended = aborted ? silence : undefined;
+							silence = undefined;
+							const stopped = aborted && ended === undefined;
 							now.running = false;
 							if (end.kind === "unanswered" && end.reason === "nothing_to_answer") return;
+							// Its model is asked once more, and it goes on.
+							if (ended?.again === true) return;
 							const failed =
-								end.kind === "answered" || stopped ? null : (end.detail ?? end.reason).slice(0, 2_000);
+								end.kind === "answered" || stopped
+									? null
+									: (ended?.why ?? end.detail ?? end.reason).slice(0, 2_000);
 							report("saying a turn ended", (held, ctx) =>
 								held.ended({ run: String(end.taskId), failed, stopped }, ctx),
 							);

@@ -1,4 +1,6 @@
 // Commands that would never end, on a real server: each ends at its limit, or at a Stop, and nothing of it is left.
+process.env.LIMITS_LEFT_MS = "500";
+
 import assert from "node:assert/strict";
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -91,6 +93,18 @@ describe("a command without an end", { concurrency: 4 }, () => {
 		assert.ok(Date.now() - pressed < 5_000);
 		assert.deepEqual(await running(`${WORD}-stop`), []);
 		assert.deepEqual(await running(`${WORD}-stop-helper`), []);
+	});
+
+	it("that ends by itself leaves no browser of a test that is gone", { timeout: 45_000 }, async () => {
+		await writeFile(
+			join(folder, "browses.mjs"),
+			`import { spawn } from "node:child_process";
+			spawn("sleep", ["9997"], { argv0: "${WORD}-headless", detached: true, stdio: "ignore" }).unref(); setTimeout(() => process.exit(), 2500);`,
+		);
+		const session = await on.session("browser", [["bash", { command: `${node} browses.mjs; echo over` }]]);
+		await on.until(session, /Done\./, AROUND);
+		for (let tries = 0; tries < 40 && (await running(`${WORD}-headless`)).length > 0; tries++) await pause(50);
+		assert.deepEqual(await running(`${WORD}-headless`), []);
 	});
 
 	it("that ends by itself leaves what it began in the background", { timeout: 45_000 }, async () => {

@@ -11,7 +11,7 @@ import {
 	ToolTask,
 } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { GivenUp, Rules } from "./contract.ts";
+import { Rules, Silences } from "./contract.ts";
 import { Guard } from "./guard.ts";
 import { limitsPlugin } from "./plugin.ts";
 import { marked } from "./processes.ts";
@@ -29,12 +29,12 @@ const pause = (ms: number) => new Promise<undefined>((resolve) => setTimeout(res
 
 export default defineFacet((host) => {
 	host.serve(Rules, { compose: (table) => [...table.values()].map(({ value }) => value) });
-	host.serve(GivenUp, { compose: (table) => [...table.values()].map(({ value }) => value) });
+	host.serve(Silences, { compose: (table) => [...table.values()].map(({ value }) => value) });
 	contribute(host, limitsPlugin.id("commands"), (self) => {
 		const harness = self.registry(SessionHarness);
 		const rules = self.registry(Rules);
 		const settings = self.registry(SessionSettings);
-		const givenUp = self.registry(GivenUp);
+		const silences = self.registry(Silences);
 		const guard = new Guard();
 		const calls = new Map<string, { readonly mark: string; readonly seconds: number; readonly from: number }>();
 		const runs = new Runs(() => harness.value, {
@@ -47,13 +47,16 @@ export default defineFacet((host) => {
 				return one !== undefined && Date.now() - one.from > one.seconds * 1_000 + OVERTIME;
 			},
 			endCommands: () => guard.endAll(),
-			gaveUp: (why) => {
-				for (const hears of givenUp.value) hears(why);
+			silent: (what) => {
+				for (const hears of silences.value) hears(what);
 			},
 		});
 		self.open(
 			async () => runs,
-			(open) => open.close(),
+			(open) => {
+				open.close();
+				guard.close();
+			},
 		);
 
 		const limit = async (context: Context): Promise<Limit> => {
@@ -140,7 +143,7 @@ export default defineFacet((host) => {
 							const isOver = notes.some(({ message }) => TIMED_OUT.test(message));
 							const isStopped = notes.some(({ code }) => code === "aborted" || code === "abandoned");
 							if (!isOver && !isStopped) {
-								guard.forget(one.mark);
+								guard.done(one.mark);
 								return undefined;
 							}
 							const left = await guard.end(one.mark);

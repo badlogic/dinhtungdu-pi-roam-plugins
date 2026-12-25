@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { marked, processesIn, treeOf } from "../processes.ts";
+import { marked, processesIn, strays, treeOf } from "../processes.ts";
 import { ANYWHERE, ended, strictest, verdictOn } from "../rules.ts";
 
 const PIECE = { usual: 300, most: 900 };
@@ -52,4 +52,19 @@ it("finds all a command started, also what leads a group of its own", () => {
 it("takes a number given to another process since for that other one", () => {
 	const known = list([20, 10, 10, "sleep 9"]);
 	assert.deepEqual(treeOf(list([20, 1, 10, "mail", "Fri Dec 25 18:59:40 2026"]), "limit:a", known), []);
+});
+
+it("tells a test's browser that is left behind from one that was meant to stay", () => {
+	const left = list(
+		[22, 1, 22, "chrome --headless=new"],
+		[23, 1, 23, "chrome --headless=new"],
+		[24, 1, 24, "node server"],
+	);
+	const starters = new Map([
+		[22, "node --test"],
+		[23, "/bin/bash -c chrome --headless=new &"],
+		[24, "node --test"],
+	]);
+	assert.deepEqual(pids(strays(left, starters)), [22]);
+	assert.deepEqual(strays(list([22, 21, 22, "chrome --headless=new"]), starters), []);
 });

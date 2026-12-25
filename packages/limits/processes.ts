@@ -53,3 +53,13 @@ export function treeOf(all: readonly Process[], mark: string, known: readonly Pr
 	}
 	return [...ours.values()].filter(({ pid }) => pid > 1);
 }
+
+const BROWSER = /headless/i;
+const SHELL = /^(\S*\/)?-?(ba|z|da|k|)sh(\s|$)/;
+
+/** Test browsers among `ours` whose test is gone. One a shell began itself was meant to stay. `starters`: what began each. */
+export const strays = (ours: readonly Process[], starters: ReadonlyMap<number, string>): Process[] =>
+	ours.filter(({ pid, parent, args }) => {
+		const starter = starters.get(pid);
+		return parent === 1 && BROWSER.test(args) && starter !== undefined && !SHELL.test(starter);
+	});

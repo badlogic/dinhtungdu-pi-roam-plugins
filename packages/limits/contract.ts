@@ -9,10 +9,13 @@ export type Rule = (context: Context) => Promise<Limit | undefined>;
 
 export const Rules = limitsPlugin.registry<Rule, readonly Rule[]>("rules", { version: 1 });
 
-/** Hears that a session's run was given up, as its model didn't answer twice: before it ends. For who looks after it. */
-export type GaveUp = (why: string) => void;
+/**
+ * Hears that a run is ended as its model didn't answer, before it is: `again`, it is asked once more and goes on; else it
+ * was given up. For who looks after the session, to whom it would look like a Stop.
+ */
+export type Hears = (ended: { readonly why: string; readonly again: boolean }) => void;
 
-export const GivenUp = limitsPlugin.registry<GaveUp, readonly GaveUp[]>("given-up", { version: 1 });
+export const Silences = limitsPlugin.registry<Hears, readonly Hears[]>("silences", { version: 1 });
 
 /** In the conversation, where a run was given up: only shown. */
 export const GaveUpEntry = limitsPlugin.entry<{ minutes: number }>("gave-up");
