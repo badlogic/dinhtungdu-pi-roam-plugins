@@ -31,7 +31,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const rowOf = (workspace: string) => `[data-coding-row="${workspace}"]`;
 const HOME = "[data-tung-home]";
 const LAST = `${HOME} [data-tung-conversation]`;

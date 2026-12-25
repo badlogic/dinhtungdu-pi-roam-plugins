@@ -187,6 +187,11 @@
 	background: transparent;
 }
 
+/* Tasks presses a held project's row in. The one in use fills its card instead: a smaller box in it would be two. */
+.rail [class*="_rail_line"]:has(> [data-tung-held][data-active]) {
+	scale: 1;
+}
+
 .top {
 	display: flex;
 	flex-direction: column;

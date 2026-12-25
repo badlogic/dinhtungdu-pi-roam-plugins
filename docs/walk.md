@@ -75,7 +75,8 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Hover** and **Tab:** each answers the pointer, each has one whole ring, in the order the eye goes; Escape closes the topmost
       thing alone and puts the focus back
 - [ ] **Right click** a row: Pi's menu, the same as "…"
-- [ ] **Hold** on a phone: a row, an icon of the foot, words in an answer (Safari's own selection)
+- [ ] **Hold** on a phone: a project's row (its conversation opens before the finger lifts, and nothing after), another row, an icon of the
+      foot, words in an answer (Safari's own selection)
 - [ ] **Swipe:** right over a chat opens the drawer, also over code; from the very edge it is Safari's own Back; left closes it; over
       the foot's apps it scrolls and opens nothing
 - [ ] **Drag:** a pane's tab, a divider, a session into another project; let go outside

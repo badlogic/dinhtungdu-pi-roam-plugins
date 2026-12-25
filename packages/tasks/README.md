@@ -6,6 +6,8 @@ Makes a project's home the place you work from: one ongoing conversation, and un
   said there last; press that to open it. The sidebar has no row for it: the project's own
   is marked as open while you are in it. It has the project's name, also after you rename the project. Rename the conversation
   itself and your name stays.
+- **Hold the project's row** in the sidebar, with a finger or the mouse, to go straight into the conversation; a tap opens the
+  project's page. The row's menu has **Open conversation** too, for the keyboard and a screen reader.
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
 - **It asks before big work**: more than two pieces, or something large, wait for your **Start**. Smaller work begins at once.
@@ -66,6 +68,9 @@ at once, and the rules every session reads. Say "from now on …" in the convers
   Pi's own start screen is back.
 - Pi has no setting that leaves a session out of the sidebar, so a style hides the conversation's row. Pinned, it stands under
   Pinned as any session does, and is the open row itself. Turn the plugin off and it is an ordinary row again.
+- A hold is half a second without moving: moving a finger scrolls, moving a mouse drags the project's link. On a touch screen a
+  project can't be dragged, as a finger that rests is a hold, and on a tablet the row's menu is behind its "…" alone. A project
+  with no conversation yet opens its page. An iPhone gives no vibration, as Safari has none for pages.
 - The conversation of a project inside another place takes a new project name with your next message from its home, not at once.
 - Two aims that don't belong together: make a second project on the same folder.
 

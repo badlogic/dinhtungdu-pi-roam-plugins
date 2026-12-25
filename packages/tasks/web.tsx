@@ -2,11 +2,12 @@
 import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { pageHold, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
+import { CodingRailActions } from "@earendil-works/pi-roam/v1/web/coding";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { DidEntry, GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
 import { DidSaid } from "./did.tsx";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
-import { ConversationIsTheProject } from "./in-sidebar.ts";
+import { ConversationIsTheProject, OPEN_CONVERSATION } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { GivenSaid, NewsSaid, startCard, WaitingHere } from "./said-here.tsx";
@@ -32,5 +33,6 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, DidEntry, DidSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	pageHold(self, ConversationIsTheProject);
+	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
 	self.contribute(Translations, messages.translations);
 });
