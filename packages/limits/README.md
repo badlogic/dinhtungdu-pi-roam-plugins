@@ -17,7 +17,8 @@ No session stands still: whatever an agent waits for has an end.
   you goes on with it.
 - **Any other tool that shows nothing** for 15 minutes is ended alone, and its agent hears why. One that doesn't even listen to that,
   or to your Stop, has its session's own worker begun anew half a minute later: the session goes on where it was.
-- **You see what takes long**: from a minute on a quiet line over the message field says "Runs tests, 3 min".
+- **You see what takes long**: from a minute on a quiet line over the message field says "Runs tests, 3 min". It stands in the row
+  with the subagents' bar and Share, and only where it fits whole between them.
 
 There is nothing to set.
 
@@ -48,7 +49,8 @@ On a session's worker (`contract.ts`): a plugin that knows more about a session 
 
 `rules.ts` says how long, `processes.ts` what belongs to a command, `guard.ts` follows and ends it. `silence.ts` says what hangs in a run,
 `runs.ts` watches and ends it. `worker.ts` ties both to Pi's hooks around a tool's call and a request (`HarnessPlugins`, `ToolTask`,
-`GenerationTask`). `long.ts` reads from a conversation what runs for a while, `long-run.tsx` shows it.
+`GenerationTask`). `long.ts` reads from a conversation what runs for a while, `long-run.tsx` shows it, and
+`in-row.ts` finds it a place in Coding's own row, as Pi has no slot there.
 
 `test/commands.test.ts` and `test/silence.test.ts` do on a real server what never ends. `test/ten.test.ts` has ten sessions do only that, side by
 side; `LIMITS_RUN_MINUTES=60` goes on with it for an hour.

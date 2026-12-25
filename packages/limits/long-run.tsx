@@ -1,11 +1,12 @@
-// What a command is about that runs for a while: a quiet line under the message field, and the same words for other
+// What a command is about that runs for a while: a quiet line over the message field, and the same words for other
 // plugins' cards.
 import { type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
-import { TerminalIcon, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { createPortal, TerminalIcon, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps, EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useEffect, useState } from "react";
+import { usePlaceInRow } from "./in-row.ts";
 import styles from "./limits.module.css";
 import { runningIn, WHILE } from "./long.ts";
 import { messages } from "./messages.ts";
@@ -38,18 +39,23 @@ export function LongRunHere({ where }: ComposerButtonProps) {
 
 function Line({ session, conversation }: { readonly session: SessionId; readonly conversation: ConversationKey }) {
 	const words = useWords(session, conversation);
-	return words === undefined ? null : (
-		<div className={styles.line} data-limits-long="" ref={asHighAsTheIcons}>
-			<TerminalIcon />
-			<span>{words}</span>
-		</div>
+	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+	const place = usePlaceInRow(anchor, words ?? "", styles.place ?? "");
+	if (words === undefined) return null;
+	return (
+		<>
+			<span className={styles.anchor} ref={setAnchor} />
+			{place === undefined
+				? null
+				: createPortal(
+						<div className={styles.line} data-limits-long="">
+							<TerminalIcon />
+							<span>{words}</span>
+						</div>,
+						place,
+					)}
+		</>
 	);
-}
-
-/** Coding's icons at the other end of the row are as high as the look and the screen have them: level with them. */
-function asHighAsTheIcons(line: HTMLElement | null): void {
-	const icons = line?.closest("[data-main-foot]")?.querySelector<HTMLElement>("[data-coding-here]");
-	if (line && icons) line.style.blockSize = `${icons.offsetHeight}px`;
 }
 
 export function LongRunWords({ session, children }: { readonly session: SessionId; readonly children: ReactNode }) {

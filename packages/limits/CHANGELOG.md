@@ -9,3 +9,7 @@
 - What a command is about that runs for longer than a minute, in a line over the message field.
 - The browser of a test that is gone is ended too.
 - One that asks for too long is refused, with where a thing that must keep running belongs.
+
+### Fixed
+
+- The line of a long command is never drawn over the subagents' bar or anything else in its row: it stands beside them, or not at all where there is no room.
