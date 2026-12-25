@@ -1,7 +1,6 @@
 // When a session gets a title, what the model is asked and what its answer gives. Pure, so tests read it without a
 // session.
-/** A turn of the conversation as the request quotes it. */
-export type Turn = { readonly by: "user" | "agent"; readonly text: string };
+import type { Turn } from "./turns.ts";
 
 /** The title this plugin gave last, and whether it was checked again after a later answer. */
 export type Given = { readonly title: string; readonly checked: boolean };
@@ -37,7 +36,10 @@ export function isDue(name: string, said: string, given: Given | null): boolean 
 	return name !== "" && name === nameFrom(said);
 }
 
-/** The name Pi Roam gives a session whose first message is `said`: the same rule as its own `nameFrom`. */
+/**
+ * The name Pi Roam gives a session whose first message is `said`: the rule of its own `nameFrom`, which it offers no
+ * plugin. `test/title.test.ts` holds the two to each other.
+ */
 export function nameFrom(said: string): string {
 	const words = said.replace(/[\s\p{Cc}]+/gu, " ").trim();
 	if (words.length <= FIRST_MESSAGE_NAME_MAX) return words;

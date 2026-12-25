@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { askedIn, KEY_MAX, QUOTED_MAX, quoted, REPLIES_MAX, type Turn } from "../ask.ts";
+import { askedIn, KEY_MAX, QUOTED_MAX, quoted, REPLIES_MAX } from "../ask.ts";
 import { cheapest } from "../cheap.ts";
 import { placeOf } from "../find.ts";
 import { strokeOf } from "../stroke.ts";
+import type { Turn } from "../turns.ts";
 
 it("quotes the newest turns that fit, oldest first, and keeps the end of a long answer", () => {
 	const turns: Turn[] = Array.from({ length: 60 }, (_, at) => ({
@@ -64,9 +65,11 @@ it("picks the cheapest model with a price below the session's own", () => {
 		info("free", 0, 0),
 		info("tiny", 0.01, 0.01, 8_000),
 	];
-	assert.equal(cheapest(offered, "opus")?.model, "haiku");
-	assert.equal(cheapest(offered, "haiku"), undefined);
-	assert.equal(cheapest(offered, "gone"), undefined);
+	const best = (own: string, orOwn = false, inPerOut = 60) => cheapest(offered, { own, inPerOut, orOwn })?.model;
+	assert.equal(best("opus"), "haiku");
+	assert.equal(best("haiku"), undefined);
+	assert.equal(best("haiku", true), "haiku");
+	assert.equal(best("gone", true), undefined);
 });
 
 it("draws the same stroke for the same line, whatever its length", () => {

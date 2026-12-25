@@ -1,6 +1,5 @@
 // What the model is asked, and what its answer gives. Pure, so tests read it without a session.
-/** A turn of the conversation as the request quotes it. */
-export type Turn = { readonly by: "user" | "agent"; readonly text: string };
+import type { Turn } from "./turns.ts";
 
 /** How many replies show at most. */
 export const REPLIES_MAX = 4;

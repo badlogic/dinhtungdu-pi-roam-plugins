@@ -13,13 +13,12 @@ import {
 	reportError,
 	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
-import { type ConversationKey, conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import { type ConversationKey, conversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	admitBySessionAccess,
 	defineExtension,
 	type EntryId,
-	type EntryRecord,
 	GenerationTask,
 	hook,
 	type RunEndApi,
@@ -37,19 +36,22 @@ import {
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
-import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted, type Turn } from "./ask.ts";
+import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted } from "./ask.ts";
 import { abilities } from "./can.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
 import { Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
 import { type Offered, offeredIn } from "./drawn.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
+import { type Turn, textOf, turnOf } from "./turns.ts";
 
 /** How long the model may take: later, the person has moved on. */
 const TIMEOUT = 60_000;
 /** How many entries one read takes, and how many are read at most: tool calls and results are entries too. */
 const PAGE = 100;
 const ENTRIES_MAX = 2_000;
+/** Some 6,000 tokens in and 100 out. */
+const IN_PER_OUT = 60;
 /** The agent's tool by name. */
 const SWITCH = "tung__replies__switch";
 
@@ -130,8 +132,7 @@ export default defineFacet((host) => {
 				const asked: Callable | undefined =
 					(await cheapModel(
 						{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
-						chosen.provider,
-						chosen.modelId,
+						{ provider: chosen.provider, own: chosen.modelId, inPerOut: IN_PER_OUT, orOwn: false },
 						context,
 					)) ??
 					(own && { models: api.models, model: own });
@@ -183,7 +184,7 @@ export default defineFacet((host) => {
 					BACKGROUND_CONTEXT,
 				);
 				const last = page.items[0];
-				const turn = last === undefined ? undefined : turnOf(last);
+				const turn = last === undefined ? undefined : turnOf(last, "people");
 				if (turn?.by === "agent") offered = offeredIn(turn.text);
 			} catch (error) {
 				reportError("replies: reading the answer", error, BACKGROUND_CONTEXT);
@@ -272,7 +273,7 @@ async function turnsUpTo(
 		for (const entry of page.items) {
 			const author = inputAuthor(entry);
 			if (author?.kind === "person") said.add(author.person);
-			const turn = turnOf(entry);
+			const turn = turnOf(entry, "people");
 			if (turn === undefined) continue;
 			turns.push(turn);
 			length += turn.text.length;
@@ -281,26 +282,4 @@ async function turnsUpTo(
 		cursor = page.next;
 	} while (cursor !== undefined && length < QUOTED_MAX && read < ENTRIES_MAX);
 	return { turns: turns.reverse(), said: [...said] };
-}
-
-/** The turn `entry` is: a person's message, or an answer that called no tool. */
-function turnOf(entry: EntryRecord): Turn | undefined {
-	const message = entry.model?.[0];
-	if (message?.role === "assistant") {
-		if (message.content.some((part) => part.type === "toolCall")) return undefined;
-		const text = textOf(message.content);
-		return text === "" ? undefined : { by: "agent", text };
-	}
-	if (message?.role !== "user" || inputAuthor(entry)?.kind !== "person" || typeof message.content === "string")
-		return undefined;
-	const text = textOf(saidParts(message.content, entry));
-	return text === "" ? undefined : { by: "user", text };
-}
-
-/** The words of a message's parts. */
-function textOf(parts: readonly { readonly type: string; readonly text?: string }[]): string {
-	return parts
-		.map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-		.join("")
-		.trim();
 }

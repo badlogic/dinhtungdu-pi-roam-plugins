@@ -1,8 +1,6 @@
 // What the model is asked, and what its answer gives. Pure, so tests read it without a session.
 import type { Action } from "./contract.ts";
-
-/** A turn of the conversation as the request quotes it. */
-export type Turn = { readonly by: "user" | "agent"; readonly text: string };
+import type { Turn } from "./turns.ts";
 
 const LATEST_MAX = 5_000;
 const TURN_MAX = 700;

@@ -1,7 +1,9 @@
 // When a session is due a title, what the model is asked and what its answer gives, without a session.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { isDue, nameFrom, quoted, RECENT_MAX, TITLE_MAX, type Turn, titleIn } from "../title.ts";
+import { nameFrom as pisNameFrom } from "../../../node_modules/@earendil-works/pi-roam/plugins/sessions/naming.ts";
+import { isDue, nameFrom, quoted, RECENT_MAX, TITLE_MAX, titleIn } from "../title.ts";
+import type { Turn } from "../turns.ts";
 
 it("titles a session named by its first message, checks that title once, and leaves every other name", () => {
 	const said = `Please  fix\nthe export ${"on Safari ".repeat(20)}`;
@@ -36,4 +38,17 @@ it("reads a title from an answer, and none from a reply to the conversation", ()
 	assert.equal(titleIn("Title: **Đổi tên phiên**\n"), "Đổi tên phiên");
 	assert.equal(titleIn(" \n"), undefined);
 	assert.equal(titleIn("x".repeat(TITLE_MAX + 1)), undefined);
+});
+
+it("knows the name Pi gives a session by its own rule", () => {
+	const long = "x".repeat(99);
+	for (const said of [
+		"",
+		" \n",
+		"Fix  the\texport\u0007 now",
+		`${long} yz`,
+		`${long}😀 and on`,
+		`${"wörter ".repeat(40)}`,
+	])
+		assert.equal(nameFrom(said), pisNameFrom(said), JSON.stringify(said));
 });

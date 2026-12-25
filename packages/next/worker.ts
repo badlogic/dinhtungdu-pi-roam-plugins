@@ -8,25 +8,27 @@ import {
 	reportError,
 	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
-import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import { conversationId } from "@earendil-works/pi-roam/v1/harness";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	admitBySessionAccess,
 	type Conversation,
-	type EntryRecord,
 	LiveDoc,
 	recordUsage,
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
 import { type InterfaceHeld, SessionHarness, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
-import { INSTRUCTIONS, pickedIn, quoted, TURNS_MAX, type Turn } from "./ask.ts";
+import { INSTRUCTIONS, pickedIn, quoted, TURNS_MAX } from "./ask.ts";
 import { cheapModel } from "./cheap.ts";
 import { type Action, Next } from "./contract.ts";
 import { nextPlugin } from "./plugin.ts";
+import { type Turn, textOf, turnOf } from "./turns.ts";
 
 /** How long the model may take: later, the person has moved on. */
 const TIMEOUT = 20_000;
+/** Some 2,000 tokens in and 20 out. */
+const IN_PER_OUT = 100;
 /** How many entries are read at most: tool calls and results are entries too. */
 const PAGE = 100;
 const PAGES_MAX = 5;
@@ -62,8 +64,7 @@ export default defineFacet((host) => {
 				const { session, host: worker } = runtime.value;
 				const asked = await cheapModel(
 					{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
-					chosen.provider,
-					chosen.modelId,
+					{ provider: chosen.provider, own: chosen.modelId, inPerOut: IN_PER_OUT, orOwn: true },
 					context,
 				);
 				if (asked === undefined) return null;
@@ -126,7 +127,7 @@ async function turnsOf(conversation: Conversation, context: Context): Promise<{ 
 		const page = await conversation.entries({ order: "descending" }, PAGE, cursor, context);
 		last ||= page.items[0]?.id ?? 0;
 		for (const entry of page.items) {
-			const turn = turnOf(entry);
+			const turn = turnOf(entry, "people");
 			if (turn !== undefined) turns.push(turn);
 			if (turns.length > TURNS_MAX) break;
 		}
@@ -134,26 +135,4 @@ async function turnsOf(conversation: Conversation, context: Context): Promise<{ 
 		if (cursor === undefined || turns.length > TURNS_MAX) break;
 	}
 	return { turns: turns.reverse(), last };
-}
-
-/** The turn `entry` is: a person's message, or an answer that called no tool. */
-function turnOf(entry: EntryRecord): Turn | undefined {
-	const message = entry.model?.[0];
-	if (message?.role === "assistant") {
-		if (message.content.some((part) => part.type === "toolCall")) return undefined;
-		const text = textOf(message.content);
-		return text === "" ? undefined : { by: "agent", text };
-	}
-	if (message?.role !== "user" || inputAuthor(entry)?.kind !== "person" || typeof message.content === "string")
-		return undefined;
-	const text = textOf(saidParts(message.content, entry));
-	return text === "" ? undefined : { by: "user", text };
-}
-
-/** The words of a message's parts. */
-function textOf(parts: readonly { readonly type: string; readonly text?: string }[]): string {
-	return parts
-		.map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-		.join("")
-		.trim();
 }

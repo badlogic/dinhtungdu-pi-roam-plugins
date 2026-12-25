@@ -16,12 +16,11 @@ import {
 	withAbortSignal,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import { conversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
 	defineExtension,
 	type EntryId,
-	type EntryRecord,
 	GenerationTask,
 	hook,
 	type RunEndApi,
@@ -39,10 +38,13 @@ import {
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { cheapModel } from "./cheap.ts";
 import { titlesPlugin } from "./plugin.ts";
-import { INSTRUCTIONS, isDue, quoted, RECENT_MAX, type Turn, titleIn } from "./title.ts";
+import { INSTRUCTIONS, isDue, quoted, RECENT_MAX, titleIn } from "./title.ts";
+import { saidIn, type Turn, textOf, turnOf } from "./turns.ts";
 
 /** How long the model may take. */
 const TIMEOUT = 60_000;
+/** Some 2,000 tokens in and 10 out. */
+const IN_PER_OUT = 200;
 /** How many entries one read takes, and how many are read at most: tool calls and results are entries too. */
 const PAGE = 100;
 const ENTRIES_MAX = 2_000;
@@ -108,8 +110,7 @@ export default defineFacet((host) => {
 			const asked =
 				(await cheapModel(
 					{ session, host: worker, held, code: (kind) => code.value.get(kind)?.value },
-					chosen.provider,
-					chosen.modelId,
+					{ provider: chosen.provider, own: chosen.modelId, inPerOut: IN_PER_OUT, orOwn: false },
 					context,
 				)) ??
 				(own && { models: api.models, model: own });
@@ -213,7 +214,7 @@ async function recentTurns(api: RunEndApi, last: EntryId, context: Context): Pro
 	do {
 		const page = await api.entries({ maxEntryId: last, order: "descending" }, PAGE, cursor, context);
 		for (const entry of page.items) {
-			const turn = turnOf(entry);
+			const turn = turnOf(entry, "anyone");
 			if (turn === undefined) continue;
 			turns.push(turn);
 			length += turn.text.length;
@@ -222,32 +223,4 @@ async function recentTurns(api: RunEndApi, last: EntryId, context: Context): Pro
 		cursor = page.next;
 	} while (cursor !== undefined && length < RECENT_MAX && read < ENTRIES_MAX);
 	return turns.reverse();
-}
-
-/** The turn `entry` is: an input, or an answer that called no tool. */
-function turnOf(entry: EntryRecord): Turn | undefined {
-	const message = entry.model?.[0];
-	if (message?.role === "assistant") {
-		if (message.content.some((part) => part.type === "toolCall")) return undefined;
-		const text = textOf(message.content);
-		return text === "" ? undefined : { by: "agent", text };
-	}
-	if (inputAuthor(entry) === undefined) return undefined;
-	const text = saidIn(entry);
-	return text === "" ? undefined : { by: "user", text };
-}
-
-/** The said words of input `entry`, without its sender block and expansions. */
-function saidIn(entry: EntryRecord): string {
-	const message = entry.model?.[0];
-	if (message?.role !== "user" || typeof message.content === "string") return "";
-	return textOf(saidParts(message.content, entry));
-}
-
-/** The words of a message's parts. */
-function textOf(parts: readonly { readonly type: string; readonly text?: string }[]): string {
-	return parts
-		.map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-		.join("")
-		.trim();
 }
