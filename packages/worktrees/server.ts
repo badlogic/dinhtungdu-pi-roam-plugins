@@ -14,10 +14,12 @@ import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Start, Worktree } from "./contract.ts";
 import { Keeper, serveHooks, serveKeeper, serveWorktrees, toTheEnd } from "./keeper.ts";
 import { tellReplies } from "./replies.ts";
+import { serveSettings } from "./settings.server.ts";
 import { serveStore, TreeStore } from "./store.ts";
 
 export default defineFacet((host) => {
 	serveStore(host);
+	serveSettings(host);
 	serveKeeper(host);
 	serveHooks(host);
 	serveWorktrees(host);
@@ -58,30 +60,8 @@ export default defineFacet((host) => {
 	host.serve(
 		Start,
 		({ workspace }, _principal, _admitted, self) => {
-			const store = self.get(TreeStore, {});
 			const keeper = self.get(Keeper, {});
-			const on = self.derive(
-				[self.liveQuery(store.places.one, { workspace }, { first: 1 })],
-				([{ rows }]) => rows[0]?.on === true,
-			);
-			const pulls = self.derive(
-				[self.liveQuery(store.ways.one, { workspace }, { first: 1 })],
-				([{ rows }]) => rows[0]?.pulls === true,
-			);
-			return {
-				on,
-				pulls,
-				look: async (_args, ctx) => {
-					const place = (await store.places.one.page({ workspace }, 1, ctx)).items[0];
-					return keeper.place({ workspace, ready: place?.on === true }, ctx);
-				},
-				set: async ({ on }, ctx) => {
-					await store.putPlace({ workspace, on }, ctx);
-					if (on) await keeper.place({ workspace, ready: true }, ctx);
-					return null;
-				},
-				go: ({ pulls }, ctx) => store.putWay({ workspace, pulls }, ctx),
-			};
+			return { look: (_args, ctx) => keeper.place({ workspace }, ctx) };
 		},
 		{
 			// Whoever may start a session there.

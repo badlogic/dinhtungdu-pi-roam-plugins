@@ -11,6 +11,7 @@ import styles from "./button.module.css";
 import { type Look, Start, Worktree } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { MoveSheet, TreeSheet } from "./sheet.tsx";
+import { useSettings } from "./use-settings.ts";
 
 export function WorktreeButton({ where }: ComposerButtonProps) {
 	const { workspace, session, conversation } = where;
@@ -28,16 +29,15 @@ function MainOnly({ session, conversation }: InSession) {
 	) : null;
 }
 
-const ON = ["on"] as const;
+const NONE = [] as const;
 
 function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
-	const hold = useHeld(Start, { workspace }, ON);
+	const hold = useHeld(Start, { workspace }, NONE);
 	const start = hold.kind === "ready" ? hold.held.plain : undefined;
-	const on = hold.kind === "ready" && hold.held.data.on;
+	const chosen = useSettings(workspace);
 	const [offered, setOffered] = useState(false);
 	const looking = useAction(start);
-	const action = useAction(start);
 	const look = useEffectEvent(async () => {
 		// The answer also gets the next worktree ready, while the person writes.
 		const done = await looking.overlap((ctx) => start!.look({}, ctx));
@@ -47,7 +47,9 @@ function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
 	useEffect(() => {
 		if (ready) void look();
 	}, [ready]);
-	if (start === undefined || !offered) return null;
+	if (!offered || chosen?.change === undefined) return null;
+	const { change, error, pending } = chosen;
+	const { on } = chosen.settings;
 	return (
 		<>
 			<Button
@@ -57,12 +59,14 @@ function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
 				density="compact"
 				hierarchy="tertiary"
 				iconStart={<CallSplitIcon />}
-				onClick={() => void action.run((ctx) => start.set({ on: !on }, ctx))}
+				onClick={async () => {
+					if (!pending && (await change({ on: !on }))) await look();
+				}}
 				title={t(on ? "startOn" : "startOff")}
 			>
 				<span className={styles.name}>{t("worktree")}</span>
 			</Button>
-			<ErrorLine text={action.error} />
+			<ErrorLine text={error} />
 		</>
 	);
 }

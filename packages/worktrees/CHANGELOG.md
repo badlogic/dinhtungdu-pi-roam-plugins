@@ -10,6 +10,7 @@
 - The pull request in the sheet is one row, its colour saying if it is well, broken or waits on you, with one button under it for the next step: also where `gh` is missing or not signed in (the agent sets it up), and one press where it conflicts.
 - Other plugins' server code can ask what is in a session's copy that main doesn't have.
 - The row under the message field stays one line on a phone: the button is its sign alone there, amber where a copy couldn't be made, and the copy's name is in its sheet. Where there is room the name shows, a long one cut with "…".
+- Both choices of a project, whether new sessions start in a copy and where finished work goes, are in its Settings under Worktrees, as Pi's own settings are: the nearest at or above a session counts. The switch under the message field and "Finished work" in the sheet change the same ones. What was set before is carried over.
 
 ### Fixed
 

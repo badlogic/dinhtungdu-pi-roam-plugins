@@ -7,6 +7,14 @@ const commits = (n: number) => (n === 1 ? "1 commit" : `${n} commits`);
 export const messages = worktreesPlugin.messages({
 	en: {
 		worktree: "Worktree",
+		// The settings of a place.
+		settings: "Worktrees",
+		tickRead: "See how sessions use worktrees",
+		tickEdit: "Change how sessions use worktrees",
+		hiddenLine:
+			"Disabled here: new sessions work in the project's folder, and finished work goes straight to the main branch.",
+		starts: "New sessions start in a copy",
+		startsHint: "A copy of the project of their own, dependencies included, so they never edit the same files.",
 		// The switch on the start screen.
 		startOn: "New sessions here start in a copy of their own. Press to work in the project's folder.",
 		startOff: "New sessions here work in the project's folder. Press to give each a copy of its own.",
@@ -42,6 +50,7 @@ export const messages = worktreesPlugin.messages({
 		goes: "Finished work",
 		goesFor: "In every session of this project",
 		goesMain: (base: string) => `To ${base}`,
+		toMain: "Push to the main branch",
 		goesPull: "Pull request",
 		toMainHint: "Right away, without a review",
 		toPull: "Open a pull request",

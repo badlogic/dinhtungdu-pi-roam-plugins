@@ -35,6 +35,7 @@ import { messages } from "./messages.ts";
 import { newName } from "./names.ts";
 import { worktreesPlugin } from "./plugin.ts";
 import { PullError, Pulls } from "./pulls.ts";
+import { settingsAt } from "./settings.server.ts";
 import { type Tree, TreeStore } from "./store.ts";
 import { agentOf, locationOf, ProgramError, reached } from "./where.ts";
 
@@ -61,8 +62,8 @@ export const Keeper = worktreesPlugin.local("keeper", {
 		pull: method(ofSession, PullLook),
 		publish: method(ofSession, Published),
 		merge: method(obj({ session: SessionId, number: int(), head: str() }), Merged),
-		/** Whether the place's folder is in a repository; with `ready`, gets its spare ready behind the answer. */
-		place: method(obj({ workspace: WorkspaceId, ready: bool() }), obj({ repository: bool() })),
+		/** Whether the place's folder is in a repository; where its sessions start in one, gets the next ready behind the answer. */
+		place: method(obj({ workspace: WorkspaceId }), obj({ repository: bool() })),
 		/** Before a session's worker starts: a new one's worktree is made, a restored one's put back. Never refuses. */
 		starting: method(ofSession),
 		/** Takes away what nobody needs any more: archived sessions' worktrees with nothing left in them, old spares. */
@@ -179,6 +180,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			await move(session, { machine: at.machine, folder: folder as FolderPath }, ctx);
 			refill(git, (await parentOf(session, ctx)) ?? session, at.machine, root);
 		};
+		const settingsOf = (workspace: WorkspaceId, context: Context) =>
+			asServer((ctx) => settingsAt(workspace, ctx), context);
 		const parentOf = (session: SessionId, context: Context) =>
 			asServer(async (ctx) => (await ctx.get(Workspace, { workspace: session })).info.value.parent, context);
 
@@ -188,11 +191,10 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (tree === undefined || tree.path === "") throw refused(messages.message("none"));
 			return { tree, git: await repositoriesAt(session, tree.machine, ctx) };
 		};
-		/** The place whose sessions go one way with this one, and whether that is through pull requests. */
+		/** The place the session is in, and whether finished work goes out through pull requests there. */
 		const goes = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
-			const place = await parentOf(session, ctx);
-			if (place === null) return { place, pulls: false };
-			return { place, pulls: (await store.ways.one.page({ workspace: place }, 1, ctx)).items[0]?.pulls === true };
+			const { pulls } = await settingsOf(session, ctx);
+			return { place: await parentOf(session, ctx), pulls };
 		};
 		/** The way of `tree` through a pull request, its machine reached through `workspace`. */
 		const pullsOf = async (tree: Tree, workspace: WorkspaceId, ctx: Context): Promise<Pulls> => {
@@ -282,8 +284,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					await inLine(tree.machine, tree.root, () => git.restore(tree.root, tree.path, tree.branch, ctx));
 				return;
 			}
-			const place = await parentOf(session, ctx);
-			if (place === null || !(await isOn(place, ctx))) return;
+			if (!(await settingsOf(session, ctx)).on) return;
 			const fresh = await asServer(async (server) => {
 				const conversations = await (await agentOf(session, server)).conversations.watch(server);
 				const { rows } = conversations.value;
@@ -317,8 +318,6 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				reportError(`worktrees: ${session} starts without one`, error);
 			}
 		};
-		const isOn = async (workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
-			(await store.places.one.page({ workspace }, 1, ctx)).items[0]?.on === true;
 
 		return {
 			look: async ({ session }, ctx) => {
@@ -410,14 +409,14 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 					.catch((error: unknown) => reportError("worktrees: deleting one", error));
 				return null;
 			},
-			place: async ({ workspace, ready }, ctx) => {
+			place: async ({ workspace }, ctx) => {
 				const { location } = await asServer((server) => nearestDefaults(workspace, server), ctx);
 				if (location?.kind !== "folder") return { repository: false };
 				const { machine, folder } = location.location;
 				const git = await machineAt(workspace, machine, ctx);
 				const repo = await git?.find(folder, ctx);
 				if (git === undefined || repo === undefined || repo.linked) return { repository: false };
-				if (ready) refill(git, workspace, machine, repo.root);
+				if ((await settingsOf(workspace, ctx)).on) refill(git, workspace, machine, repo.root);
 				return { repository: true };
 			},
 			starting: async ({ session }, ctx) => {

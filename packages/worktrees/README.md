@@ -4,10 +4,23 @@ Gives a session its own copy of the project (a git worktree), so sessions never 
 
 - **Where you begin a session** in a project with a git repository, **Worktree** under the message box is a switch: while it
   is on, every new session of that project starts in a copy of its own. It stays as you leave it, for everyone in the project.
+  The same switch is in the project's Settings, under **Worktrees**.
 - **In a session**, the same place shows the copy's name, such as *swift-otter*; on a phone its sign alone. Press it to see
   what isn't on the main branch yet, and for the next step: ask the agent to commit, **Push to main**, bring in what's new,
   or delete the copy.
 - A session that works in the project's folder can move to a copy of its own there too.
+
+## The settings
+
+**Worktrees** in a place's Settings has both choices: whether new sessions start in a copy, and where finished work goes. It
+works as Pi's own settings do: the nearest at or above a session counts, so what is set in Global holds for every project
+without its own, and a project gets its own with **Override here** or the first press on the switch. **Disable here** means:
+in the project's folder, and straight to the main branch.
+
+People who may start sessions there (Editors) change them, everyone else there reads them, and an agent changes them only as
+an Admin, as with Pi's session defaults. They are removed with their project. What was set before they were in Settings is
+carried over by itself, an archived project's once it is restored. Until then a choice made for the sessions right in Global
+was theirs alone; from then on it holds for projects without a choice of their own too.
 
 ## Why it is quick
 
@@ -40,7 +53,7 @@ The branch is the one the project's folder was on when the session began.
 ## Or through a pull request
 
 For a project that doesn't push straight to main: in the worktree's sheet, **Finished work** → **Open a pull request**. It
-holds for every session of the project; to change it, a person has to be allowed to start sessions there.
+holds for every session of the project, and is in the project's Settings too.
 
 - The sheet's button then pushes the copy's branch and opens the request, with the commits' own words for its title and text.
 - After that the sheet shows it as one row, pressed to see it on GitHub: green when it can be merged or is, red when a check
@@ -76,6 +89,13 @@ not a wall.
 
 Tried on this device, a Mac. It is written for Linux and for machines over SSH too, but not tried there. Windows machines get
 none.
+
+## For other plugins
+
+`contract.server.ts`, for server code: `Worktrees.begin({ session })` moves a session into a copy of its own,
+`Worktrees.land({ session })` puts its commits on the branch they came from, and `Worktrees.standing({ session })` says what it
+has that this branch doesn't. It checks no caller. Copy the file's contract and hold the two to each other in a test, as
+`packages/tasks/worktrees.ts` does. Nothing else in here is for others: no attribute, no table, no file.
 
 ## Develop
 

@@ -1,5 +1,5 @@
-// Which session has which worktree, where new sessions start in one, how a place's work goes out, and which repositories
-// have a spare. Server code of this plugin only: it checks no caller.
+// Which session has which worktree, which repositories have a spare, and what is left of the first version's tables of
+// each place's choices (now `settings.ts`). Server code of this plugin only: it checks no caller.
 import {
 	arr,
 	bool,
@@ -48,11 +48,12 @@ const SPARE = {
 export const Spare = obj(SPARE);
 export type Spare = Static<typeof Spare>;
 
+/**
+ * The first version's: whether a place's new sessions start in a worktree, and whether its work goes out as a request. Pi
+ * keeps a table under the name of the object that serves it, so these stay with `TreeStore`.
+ */
 const PLACE = { workspace: WorkspaceId, on: bool() };
-const Place = obj(PLACE);
-
 const WAY = { workspace: WorkspaceId, pulls: bool() };
-const Way = obj(WAY);
 
 /** A session whose work went out as a pull request, and the comments its agent was sent: their ids, a space between. */
 const REQUEST = { session: SessionId, comments: str() };
@@ -70,15 +71,15 @@ export const TreeStore = worktreesPlugin.local("store", {
 	members: {
 		trees: queries(Tree, { one: obj({ session: SessionId }), all: obj({}) }),
 		spares: queries(Spare, { all: obj({}) }),
-		places: queries(Place, { one: obj({ workspace: WorkspaceId }) }),
-		ways: queries(Way, { one: obj({ workspace: WorkspaceId }) }),
 		requests: queries(Request, { one: obj({ session: SessionId }) }),
 		put: method(Tree),
 		drop: method(obj({ session: SessionId })),
 		putSpare: method(Spare),
 		dropSpare: method(obj({ machine: str<MachineId>(), root: str() })),
-		putPlace: method(Place),
-		putWay: method(Way),
+		/** What the first version kept of each place, until it is carried over. */
+		places: queries(obj(PLACE), { all: obj({}) }),
+		ways: queries(obj(WAY), { all: obj({}) }),
+		forgetPlace: method(obj({ workspace: WorkspaceId })),
 		hear: method(obj({ session: SessionId, comments: arr(str()) })),
 	},
 });
@@ -107,18 +108,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			places: self.queries(
 				places,
 				{ map: (row) => ({ ...row }) },
-				{
-					one: ({ workspace }: { workspace: WorkspaceId }) =>
-						query(Places).where((row) => eq(row.workspace, workspace)),
-				},
+				{ all: (_params: Record<string, never>) => query(Places) },
 			),
 			ways: self.queries(
 				ways,
 				{ map: (row) => ({ ...row }) },
-				{
-					one: ({ workspace }: { workspace: WorkspaceId }) =>
-						query(Ways).where((row) => eq(row.workspace, workspace)),
-				},
+				{ all: (_params: Record<string, never>) => query(Ways) },
 			),
 			requests: self.queries(
 				requests,
@@ -146,14 +141,10 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					tx.delete(spares, key);
 					return null;
 				}, ctx),
-			putPlace: (row, ctx) =>
+			forgetPlace: (key, ctx) =>
 				self.tx(async (tx) => {
-					tx.put(places, row);
-					return null;
-				}, ctx),
-			putWay: (row, ctx) =>
-				self.tx(async (tx) => {
-					tx.put(ways, row);
+					tx.delete(places, key);
+					tx.delete(ways, key);
 					return null;
 				}, ctx),
 			hear: ({ session, comments }, ctx) =>

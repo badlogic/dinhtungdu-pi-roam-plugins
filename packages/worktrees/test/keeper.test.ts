@@ -13,6 +13,7 @@ import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type FolderPath,
+	idOf,
 	type PiRoamPrincipal,
 	sessionOf,
 	ThingsList,
@@ -25,8 +26,9 @@ import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environme
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { owner as machineOwner, testServer, within } from "@earendil-works/pi-roam/v1/testing";
-import { Start, Worktree } from "../contract.ts";
+import { Worktree } from "../contract.ts";
 import { Keeper } from "../keeper.ts";
+import { SettingsKind } from "../settings.ts";
 import { Hub } from "./hub.ts";
 
 it("finishes making, landing and deleting a copy after the person's page is gone", async () => {
@@ -128,10 +130,14 @@ it("finishes making, landing and deleting a copy after the person's page is gone
 		await comes("the copy on it", async () => (await git(next, "rev-parse", "HEAD")) === newest);
 
 		// Merged on GitHub's page as one commit, an archived session's copy has nothing left in it.
-		await (await t.client(owner, context)).root(
-			async (ctx) => (await ctx.get(Start, { workspace: pi })).go({ pulls: true }, ctx),
-			context,
-		);
+		await (await t.client(owner, context)).root(async (ctx) => {
+			const listed = await ctx.get(ThingsList, { workspace: pi, kind: SettingsKind.name, from: "here" });
+			const { rows } = await until(listed.list, (now) => now.rows.length > 0, within("the settings", ctx));
+			const thing = rows[0] === undefined ? undefined : idOf(SettingsKind, rows[0]);
+			assert.ok(thing);
+			const settings = await ctx.get(SettingsKind.contract, { workspace: pi, thing });
+			await withTicks(settings, "edit")?.change({ pulls: true }, ctx);
+		}, context);
 		for (const file of ["tea.ts", "tea.ts"]) {
 			await writeFile(join(next, file), `${await git(next, "rev-parse", "HEAD")}\n`);
 			await git(next, "add", ".");

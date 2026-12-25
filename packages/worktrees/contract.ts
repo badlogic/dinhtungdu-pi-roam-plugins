@@ -1,5 +1,4 @@
-// What the page asks the server for: a session's worktree and its pull request, and what the sessions of a
-// place do: start in a worktree or not, push to main or open a pull request.
+// What the page asks the server for: a session's worktree and its pull request, and whether a place could have any.
 import {
 	arr,
 	bool,
@@ -136,18 +135,15 @@ export const Worktree = worktreesPlugin.remote("worktree", {
 	},
 });
 
-/** Whether new sessions of a place start in a worktree, and how their work goes out, for whoever may start one there. */
+/** A place where sessions are begun, for whoever may start one there. */
 export const Start = worktreesPlugin.remote("start", {
-	version: 2,
+	version: 3,
 	params: { workspace: WorkspaceId },
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { on: bool(), pulls: bool() },
+	state: {},
 	methods: {
-		/** Whether the place's folder is in a repository; gets the next worktree ready when they start in one. */
+		/** Whether the place's folder is in a repository; gets the next worktree ready when sessions start in one. */
 		look: method(obj({}), obj({ repository: bool() })),
-		set: method(obj({ on: bool() })),
-		/** Whether finished work of the place's sessions goes out as a pull request. */
-		go: method(obj({ pulls: bool() })),
 	},
 });

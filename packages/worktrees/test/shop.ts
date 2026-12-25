@@ -34,7 +34,8 @@ export const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 type Script = Parameters<typeof testModelProvider>[1]["script"];
 
-export async function openServer(script: Script = []) {
+/** `plugin`: another version of this one, for what it leaves behind. */
+export async function openServer(script: Script = [], plugin = ROOT) {
 	const top = await realpath(await mkdtemp(join(tmpdir(), "worktrees-server-")));
 	const root = join(top, "shop");
 	const git = async (cwd: string, ...args: string[]) =>
@@ -45,7 +46,7 @@ export async function openServer(script: Script = []) {
 	await writeFile(join(root, "cart.ts"), "1\n");
 	await git(root, "add", ".");
 	await git(root, "commit", "-qm", "The shop");
-	const t = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
+	const t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
 	const owner = await machineOwner(t, context);
 	const asServer = <T>(does: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => t.host.root(does, context);
 	const pi = await asServer(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx));

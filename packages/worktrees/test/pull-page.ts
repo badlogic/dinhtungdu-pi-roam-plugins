@@ -136,7 +136,8 @@ export async function openShop(size: "desktop" | "phone", script: Script = [], b
 		await browser.wait(`(document.querySelector("${CHIP}")?.dataset.tungWorktree ?? "") !== ""`);
 		const name = await browser.evaluate<string>(`document.querySelector("${CHIP}").dataset.tungWorktree`);
 		const tree = join(top, ".worktrees/shop", name);
-		return { browser, server, hub, shop, tree, press, openSheet, closeSheet, shot, close };
+		const open = (path: string) => page.open(`${path}?app=${CodingApp}`);
+		return { browser, server, hub, shop, tree, project, open, press, openSheet, closeSheet, shot, close };
 	} catch (error) {
 		await close();
 		throw error;
