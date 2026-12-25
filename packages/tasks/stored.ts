@@ -1,7 +1,8 @@
 // A project's stored work: one value, so a piece's step and what it lets begin are one write.
-import { arr, bool, int, nullable, obj, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { AT_ONCE, Settings, Task, TasksKind } from "./contract.ts";
+import { arr, bool, int, nullable, obj, oneOf, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { Later, Settings, Task, TasksKind } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { FRESH } from "./rules.ts";
 
 /** A finished piece's session: `at` when its piece was done, `since` when it was first left alone, `put`: it was archived. */
 export const Away = obj({ session: WorkspaceId, at: int(), since: int(), put: bool() });
@@ -10,6 +11,26 @@ export type Away = Static<typeof Away>;
 /** A session of the project: its name, where it is, and when something last happened in it, as it was last noted. */
 export const Known = obj({ session: WorkspaceId, name: str(), parent: WorkspaceId, at: int() });
 export type Known = Static<typeof Known>;
+
+/** What the project keeps in mind for its conversation, all moments in epoch ms, `0`: never. */
+export const Watch = obj({
+	/** Its next wake-up, `0`: none, and why it set it. */
+	next: int(),
+	why: str(),
+	/** The wake-ups it didn't set itself, and what the last was about (`report.ts`, `netDue`). */
+	woken: arr(int()),
+	mark: str(),
+	/** When a person last had it open, and when they had the time before that. */
+	here: int(),
+	before: int(),
+	/** When a person last said or pressed something about the work, and when pieces began since. */
+	heard: int(),
+	begun: arr(int()),
+	/** The machine new pieces would work on, while it is too busy for them, else `""`. */
+	busy: str(),
+});
+export type Watch = Static<typeof Watch>;
+const NOTHING: Watch = { next: 0, why: "", woken: [], mark: "", here: 0, before: 0, heard: 0, begun: [], busy: "" };
 
 const Stored = obj({
 	tasks: arr(Task),
@@ -26,11 +47,20 @@ const Stored = obj({
 	away: arr(Away),
 	/** The project's sessions as last seen: Pi shows its Archive to people alone, so this is how one in it is known. */
 	known: arr(Known),
+	/** The pieces that were finished before words set them to work once more, and how they stood then. */
+	again: arr(obj({ task: int(), was: oneOf("done", "review") })),
+	/** What the conversation does once pieces are done. */
+	later: arr(Later),
+	watch: Watch,
 });
 export type Stored = Static<typeof Stored>;
 
+type TaskV5 = Omit<Task, "wait" | "trouble" | "request" | "cost" | "model" | "pictures" | "landed">;
+type TaskV3 = Omit<TaskV5, "said">;
+type TaskV2 = Omit<TaskV3, "worked">;
+
 type V1 = {
-	readonly tasks: readonly (Omit<Task, "options" | "state" | "worked" | "said"> & {
+	readonly tasks: readonly (Omit<TaskV2, "options" | "state"> & {
 		readonly state: "waiting" | "working" | "needs" | "review" | "done";
 	})[];
 	readonly settings: { readonly running: boolean; readonly atOnce: number; readonly lands: boolean };
@@ -38,61 +68,70 @@ type V1 = {
 };
 
 /** A list of version 1: what hadn't begun there was started by hand, so it waits for a yes here. */
-export const fromV1 = ({ tasks, settings, nudged }: V1): Stored => ({
-	tasks: tasks.map((task) => ({
-		...task,
-		after: [...task.after],
-		options: [],
-		worked: 0,
-		said: [],
-		state:
-			task.state === "waiting"
-				? "proposed"
-				: task.state === "needs" && task.note === "It was stopped."
-					? "stopped"
-					: task.state,
-	})),
-	settings: { atOnce: settings.atOnce, lands: settings.lands, asks: true, rules: "", archives: true },
-	conversation: null,
-	unheard: [],
-	nudged: [...nudged],
-	trusted: true,
-	away: [],
-	known: [],
-});
+export const fromV1 = ({ tasks, settings, nudged }: V1): Stored =>
+	fromV2({
+		tasks: tasks.map((task) => ({
+			...task,
+			after: [...task.after],
+			options: [],
+			state:
+				task.state === "waiting"
+					? "proposed"
+					: task.state === "needs" && task.note === "It was stopped."
+						? "stopped"
+						: task.state,
+		})),
+		settings: { atOnce: settings.atOnce, lands: settings.lands, asks: true, rules: "" },
+		conversation: null,
+		unheard: [],
+		nudged: [...nudged],
+	});
 
-type V2 = Omit<V4, "tasks"> & { readonly tasks: readonly Omit<Task, "worked" | "said">[] };
+type V2 = Omit<V4, "tasks"> & { readonly tasks: readonly TaskV2[] };
 
 /** Work of version 2: how long it took so far isn't known. */
 export const fromV2 = (old: V2): Stored => fromV3({ ...old, tasks: old.tasks.map((task) => ({ ...task, worked: 0 })) });
 
-type V3 = Omit<V4, "tasks"> & { readonly tasks: readonly Omit<Task, "said">[] };
+type V3 = Omit<V4, "tasks"> & { readonly tasks: readonly TaskV3[] };
 
 export const fromV3 = (old: V3): Stored => fromV4({ ...old, tasks: old.tasks.map((task) => ({ ...task, said: [] })) });
 
-type V4 = Omit<Stored, "settings" | "trusted" | "away" | "known"> & { readonly settings: Omit<Settings, "archives"> };
+type V4 = Omit<V5, "settings" | "trusted" | "away" | "known"> & { readonly settings: Omit<V5["settings"], "archives"> };
 
 /** Work of version 4: the conversation is trusted and what is finished is put away, with nothing to press. */
-export const fromV4 = (old: V4): Stored => ({
+export const fromV4 = (old: V4): Stored =>
+	fromV5({ ...old, settings: { ...old.settings, archives: true }, trusted: true, away: [], known: [] });
+
+type V5 = Omit<Stored, "tasks" | "settings" | "again" | "later" | "watch"> & {
+	readonly tasks: readonly TaskV5[];
+	readonly settings: Settings & { readonly atOnce: number };
+};
+
+/** Work of version 5: work starts without a yes from now on, as nobody had to choose that it asks; no number at once. */
+export const fromV5 = ({ settings: { atOnce: _atOnce, ...settings }, tasks, ...old }: V5): Stored => ({
 	...old,
-	settings: { ...old.settings, archives: true },
-	trusted: true,
-	away: [],
-	known: [],
+	settings: { ...settings, asks: false },
+	tasks: tasks.map((task) => ({ ...task, ...FRESH })),
+	again: [],
+	later: [],
+	watch: NOTHING,
 });
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 5,
+	version: 6,
 	schema: Stored,
 	empty: {
 		tasks: [],
-		settings: { atOnce: AT_ONCE, lands: true, asks: true, rules: "", archives: true },
+		settings: { lands: true, asks: false, rules: "", archives: true },
 		conversation: null,
 		unheard: [],
 		nudged: [],
 		trusted: true,
 		away: [],
 		known: [],
+		again: [],
+		later: [],
+		watch: NOTHING,
 	},
 	migrate: (old, from) =>
 		from === 1
@@ -101,5 +140,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 				? fromV2(old as unknown as V2)
 				: from === 3
 					? fromV3(old as unknown as V3)
-					: fromV4(old as unknown as V4),
+					: from === 4
+						? fromV4(old as unknown as V4)
+						: fromV5(old as unknown as V5),
 });

@@ -1,6 +1,7 @@
 // What a list of tasks allows: what may be begun, what may wait for what. Values in, values out.
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./contract.ts";
+import { CALM, type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./contract.ts";
+import type { Pace } from "./load.ts";
 import type { Away, Known, Stored } from "./stored.ts";
 
 /** A change the list doesn't allow, in words a person or an agent reads. */
@@ -8,18 +9,42 @@ export class RuleError extends Error {}
 
 export const TASKS_MAX = 300;
 
-/** The tasks to begin now, first in the list first: nothing they wait for is left, and there is room for them. */
-export function startable(tasks: readonly Task[], { atOnce }: Pick<Settings, "atOnce">): Task[] {
+/** What a piece has before anything came of it. */
+export const FRESH = {
+	wait: "",
+	trouble: "",
+	request: "",
+	cost: 0,
+	model: null,
+	pictures: [],
+	landed: [],
+} satisfies Partial<Task>;
+
+/**
+ * The tasks to begin now, first in the list first: nothing they wait for is left. What waits for a calm moment has it
+ * only on a machine at ease, and on one that has too much already nothing begins.
+ */
+export function startable(tasks: readonly Task[], pace: Pace): Task[] {
+	if (pace === "full") return [];
 	const done = new Set(tasks.filter(({ state }) => state === "done").map(({ id }) => id));
-	const room = atOnce - tasks.filter(({ state }) => state === "working").length;
-	return tasks
-		.filter(({ state, after }) => state === "waiting" && after.every((id) => done.has(id)))
-		.slice(0, Math.max(0, room));
+	return tasks.filter(
+		({ state, after, wait }) =>
+			state === "waiting" &&
+			(wait === "" || (wait === CALM && pace === "calm")) &&
+			after.every((id) => done.has(id)),
+	);
 }
 
-/** Whether the person is asked before `count` pieces start; `ask`: the agent finds they should be. */
+/** How many pieces may begin without a word from a person: a start that never ends stops here. */
+export const RUNAWAY = 40;
+
+/** Whether nobody has said anything since far too many pieces began. */
+export const isRunaway = ({ begun, heard }: Pick<Stored["watch"], "begun" | "heard">, most = RUNAWAY): boolean =>
+	begun.filter((at) => at > heard).length >= most;
+
+/** Whether the person is asked before `count` pieces start; `ask`: the agent finds they should be, set or not. */
 export const isBig = (count: number, ask: boolean, { asks }: Pick<Settings, "asks">): boolean =>
-	asks && (ask || count > UNASKED);
+	ask || (asks && count > UNASKED);
 
 /** What a person may stop: what works or has a question, and what would begin by itself. */
 export const STOPPABLE: readonly TaskState[] = ["working", "needs", "waiting"];
@@ -34,7 +59,8 @@ export function added(
 		throw new RuleError(`A project holds at most ${TASKS_MAX} pieces of work.`);
 	const first = Math.max(0, ...tasks.map(({ id }) => id)) + 1;
 	const next = given.map(
-		({ title, brief, after }, index): Task => ({
+		({ title, brief, after, wait, model, thinking }, index): Task => ({
+			...FRESH,
 			id: first + index,
 			title: title.trim(),
 			brief: brief.trim(),
@@ -46,11 +72,25 @@ export function added(
 			at,
 			worked: 0,
 			said: [],
+			wait: (wait ?? "").trim(),
+			model: chosenModel(model, thinking),
 		}),
 	);
 	const all = [...tasks, ...next];
 	checked(all);
 	return { tasks: all, ids: next.map(({ id }) => id) };
+}
+
+/** The model a piece is to run on, as far as it was chosen: what is left open is the project's. */
+export const chosenModel = (model: NewTask["model"], thinking: NewTask["thinking"]): Task["model"] =>
+	model === undefined && thinking === undefined
+		? null
+		: { provider: "", model: "", ...model, thinking: thinking ?? "" };
+
+/** With piece `id` ahead of all others that wait. */
+export function ahead(tasks: readonly Task[], id: number): Task[] {
+	const task = taskOf(tasks, id);
+	return [task, ...tasks.filter((one) => one !== task)];
 }
 
 export function taskOf(tasks: readonly Task[], id: number): Task {
@@ -73,7 +113,7 @@ export const workedOn = ({ state, at, worked }: Pick<Task, "state" | "at" | "wor
 	state === "working" ? worked + Math.max(0, now - at) : worked;
 
 export const moved = (tasks: readonly Task[], id: number, state: TaskState, note: string, at: number): Task[] =>
-	changed(tasks, id, { state, note, at, options: [] });
+	changed(tasks, id, { state, note, at, options: [], trouble: "", request: "", wait: "" });
 
 /** How much can be said to a piece before it begins. */
 const WORDS_MAX = 50;

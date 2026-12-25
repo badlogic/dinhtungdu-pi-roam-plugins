@@ -61,7 +61,7 @@ const STEP = callAnswer("codemode", {
 		const sh = async (command) => (await tools.bash({ command })).output ?? "";
 		if (!(await sh("pwd")).includes(".worktrees")) {
 			if ((await tools[T + "read"]({})).tasks.length > 0) return "nothing new";
-			return await tools[T + "start"]({ pieces: ["Add Apple Pay", "Show the total", "Say when it arrives"].map((title, at) => ({ title, brief: at === 0 ? ${JSON.stringify(BRIEF)} : "In the cart." })) });
+			return await tools[T + "start"]({ pieces: ["Add Apple Pay", "Show the total", "Say when it arrives"].map((title, at) => ({ title, brief: at === 0 ? ${JSON.stringify(BRIEF)} : "In the cart." })), ask: true });
 		}
 		if ((await sh("mkdir ../asked 2>/dev/null && echo first")).includes("first"))
 			return await tools[T + "need"]({ question: "Show prices in euro or in dollars?", options: ["Euro", "Dollars"] });
@@ -247,7 +247,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 			const list = lists.value.rows[0]?.thing as TasksId;
 			await lists.stop();
 			const crew = await ctx.get(Crew, { list });
-			await crew.tell({ workspace: project, task: 1, text: "Google Pay can wait.", by: null }, ctx);
+			await crew.tell({ workspace: project, task: 1, text: "Google Pay can wait.", by: null, when: "now" }, ctx);
 		}, context);
 		await browser.click(`${group("proposed")} [data-tung-piece] button`);
 		await browser.wait(

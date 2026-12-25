@@ -233,7 +233,7 @@ describe("a trusted conversation", () => {
 			conversation,
 			["sessions", { archived: true }],
 			["restore", { sessions: [mine] }],
-			["say", { session: mine, text: "Go on." }],
+			["tell", { session: mine, text: "Go on." }],
 		);
 		assert.deepEqual(
 			away?.ok.map((one: Any) => [one.session, one.state]),
@@ -254,8 +254,8 @@ describe("a trusted conversation", () => {
 			],
 		);
 		await idle(mine);
-		const [read] = await as(conversation, ["answers", { session: mine }]);
-		assert.equal(read?.ok.answers.at(-1).text, "Done.");
+		const [read] = await as(conversation, ["look", { session: mine }]);
+		assert.equal(read?.ok.answer, "Done.");
 	});
 
 	it("reaches nothing outside its project, and no project's conversation", async () => {
@@ -269,9 +269,9 @@ describe("a trusted conversation", () => {
 			conversation,
 			["archive", { sessions: [theirs, loose, conversation, other] }],
 			["rename", { session: theirs, name: "Mine now" }],
-			["answers", { session: loose }],
-			["say", { session: theirs, text: "Hi." }],
-			["interrupt", { session: theirs }],
+			["look", { session: loose }],
+			["tell", { session: theirs, text: "Hi." }],
+			["stop", { session: theirs }],
 			["restore", { sessions: [theirs] }],
 			["rename", { session: conversation, name: "Boss" }],
 		);
@@ -303,7 +303,7 @@ describe("a trusted conversation", () => {
 				["archive", { sessions: [victim] }],
 				["rename", { session: victim, name: "x" }],
 				["sessions", {}],
-				["say", { session: victim, text: "Hi." }],
+				["tell", { session: victim, text: "Hi." }],
 			);
 			assert.equal(came.length, 4);
 			for (const one of came)

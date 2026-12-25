@@ -9,8 +9,9 @@ import {
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { type ControlAnswer, SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import type { Did, Handled, Session, Task } from "./contract.ts";
+import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
+import type { Did, Handled, Session, Task, Told, When } from "./contract.ts";
+import { delivered } from "./deliver.ts";
 import { Lines } from "./lines.ts";
 import { areArchived, bringBack, type Found, isAtWork, liveIn, putAway, rename, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
@@ -162,33 +163,19 @@ export async function renamed(
 	return { ...found, name, was: found.name };
 }
 
-export async function answers(
-	{ project }: Project,
-	{ session, entries }: { readonly session: WorkspaceId; readonly entries: number },
-	ctx: Server,
-): Promise<ControlAnswer> {
-	await sessionIn(project, session, ctx);
-	return (await ctx.get(SessionControl, { session: sessionOf(session) })).answer({ entries }, ctx);
-}
-
 /** Says something to a session that does no piece of the project's work. */
 export async function say(
 	{ project, leads }: Project,
-	{ session, text }: { readonly session: WorkspaceId; readonly text: string },
+	{ session, text, when }: { readonly session: WorkspaceId; readonly text: string; readonly when: When },
 	ctx: Server,
-): Promise<Found> {
+): Promise<{ readonly found: Found; readonly told: Told }> {
 	const found = await sessionIn(project, session, ctx);
 	if (await leads(session, ctx)) throw new RuleError(LEADS);
-	await (await ctx.get(SessionControl, { session: sessionOf(session) })).send(
-		{
-			text,
-			author: { kind: "plugin", plugin: tasksPlugin.name, name: "Project" },
-			requestId: `say:${crypto.randomUUID()}`,
-			whenBusy: "followUp",
-		},
-		ctx,
-	);
-	return found;
+	const control = await ctx.get(SessionControl, { session: sessionOf(session) });
+	const author = { kind: "plugin", plugin: tasksPlugin.name, name: "Project" } as const;
+	const requestId = `say:${crypto.randomUUID()}`;
+	const send = (whenBusy: "steer" | "followUp") => control.send({ text, author, requestId, whenBusy }, ctx);
+	return { found, told: await delivered(session, when, send, ctx) };
 }
 
 export async function interrupt({ project, leads }: Project, session: WorkspaceId, ctx: Server) {

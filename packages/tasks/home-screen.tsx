@@ -22,7 +22,7 @@ import {
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { Composer, type ComposerPart, TranscriptColumn, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
 import { doingOf, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
@@ -33,10 +33,11 @@ import { SettingsSheet } from "./settings.tsx";
 import styles from "./work.module.css";
 
 export const HOME_READ = ["info"] as const;
-const WORK_READ = ["tasks", "settings", "conversation"] as const;
+const WORK_READ = ["tasks", "settings", "conversation", "outlook"] as const;
 
 /** The groups under the box, what the person has to do something about first. */
 const GROUPS: readonly TaskState[] = ["needs", "proposed", "review", "working", "waiting", "stopped", "done"];
+const LOOKED_AT: readonly TaskState[] = ["working", "waiting"];
 /** How many of those done show at first. */
 const FEW = 5;
 
@@ -69,7 +70,7 @@ function Work({
 	const [all, setAll] = useState(false);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (data === undefined) return null;
-	const { tasks, settings, conversation } = data;
+	const { tasks, settings, conversation, outlook } = data;
 	const groups = GROUPS.map((state) => {
 		const pieces = tasks.filter((task) => task.state === state);
 		return {
@@ -78,6 +79,8 @@ function Work({
 			others: others.filter((other) => other.state === state),
 		};
 	}).filter(({ pieces, others }) => pieces.length + others.length > 0);
+	/** Where the next look is said: beside what is going on, once. */
+	const looks = outlook.next === 0 ? undefined : groups.find(({ state }) => LOOKED_AT.includes(state))?.state;
 	const begun = conversation !== null || groups.length > 0;
 	const every = (does: "start" | "stop") => void action.run((ctx) => run?.[does]({ task: null }, ctx));
 	return (
@@ -122,6 +125,11 @@ function Work({
 					<section className={styles.group} data-tung-group={state} key={state}>
 						<div className={styles.groupHead}>
 							<h2 className={styles.heading}>{t(state)}</h2>
+							{state !== looks ? null : (
+								<span className={styles.looks} data-tung-next-look="">
+									{t("next", t("clock", outlook.next))}
+								</span>
+							)}
 							{state !== "working" || run === undefined || pieces.length < 2 ? null : (
 								<Button
 									className={styles.quiet}
@@ -145,7 +153,12 @@ function Work({
 								start={() => every("start")}
 							/>
 						) : (
-							<Pieces all={tasks} pieces={state === "done" && !all ? pieces.slice(0, FEW) : pieces} run={run} />
+							<Pieces
+								all={tasks}
+								busy={outlook.busy}
+								pieces={state === "done" && !all ? pieces.slice(0, FEW) : pieces}
+								run={run}
+							/>
 						)}
 						<Others others={others} />
 						{state === "done" && !all && pieces.length > FEW ? (
@@ -205,6 +218,8 @@ function Talk({ session }: { readonly session: WorkspaceId }) {
 }
 
 const VIEW = ["view"] as const;
+/** How long a message waits for its conversation to be reached (ms). */
+const REACHED = 20_000;
 
 /** The conversation's box: what was said there last opens it, and what is sent goes there and opens it. */
 function Box({ session, conversation }: { readonly session: WorkspaceId; readonly conversation: ConversationKey }) {
@@ -218,6 +233,11 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const working = feed.kind === "ready" && now?.kind !== "said";
 	const said = working ? words(now) : now?.kind === "said" ? now.text : last;
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
+	// Who writes at once, before the conversation is here, waits for it with their message: it is no error.
+	const latest = useRef(send);
+	useEffect(() => {
+		latest.current = send;
+	}, [send]);
 	const where = useMemo(
 		() => ({ workspace: session, session: sessionOf(session), conversation }),
 		[session, conversation],
@@ -241,8 +261,10 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 				footer={footer}
 				header={header}
 				send={async (parts, { whenBusy }, context) => {
-					if (send === undefined) throw new Error(t("thinking"));
-					await send.submit({ parts: [...parts], whenBusy, requestId: uuidv7() }, context);
+					for (const from = Date.now(); latest.current === undefined && Date.now() - from < REACHED; )
+						await new Promise((resolve) => setTimeout(resolve, 50));
+					if (latest.current === undefined) throw new Error(t("notReached"));
+					await latest.current.submit({ parts: [...parts], whenBusy, requestId: uuidv7() }, context);
 					links.open({ kind: "workspace", workspace: session });
 				}}
 				slots={SLOTS}

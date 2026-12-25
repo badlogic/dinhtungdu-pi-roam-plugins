@@ -11,6 +11,7 @@ import {
 	lit,
 	method,
 	nullable,
+	num,
 	obj,
 	oneOf,
 	opt,
@@ -23,7 +24,7 @@ import {
 	viewer,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { ControlAnswer } from "@earendil-works/pi-roam/v1/sessions";
+import { ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 
@@ -52,13 +53,28 @@ export const DidEntry = tasksPlugin.entry<Did>("did");
 
 /** What the conversation hears of its pieces, as its transcript shows it. */
 export type News = {
-	readonly lines: { readonly title: string; readonly what: "done" | "needs"; readonly session?: string }[];
+	/** The project's work, for what its lines show live; not in news of before. */
+	readonly list?: string;
+	readonly lines: {
+		readonly title: string;
+		readonly what: "done" | "needs" | "failed" | "asks";
+		readonly session?: string;
+		/** Since when it waits on the person so: what it says later is news of its own. */
+		readonly at?: number;
+		/** The piece's number, and the request of Pi's own that waits in its session. */
+		readonly task?: number;
+		readonly request?: string;
+		readonly pictures?: { readonly machine: string; readonly path: string; readonly before: string }[];
+	}[];
 };
 export const NewsEntry = tasksPlugin.entry<News>("news");
 
-/** How many sessions work at once: at most, and until someone says otherwise. */
-export const AT_ONCE_MAX = 8;
-export const AT_ONCE = 3;
+/** The conversation's own wake-up, as its transcript shows it: why it was set, when it came, and how late (ms). */
+export type Woke = { readonly why: string; readonly at: number; readonly late: number };
+export const WokeEntry = tasksPlugin.entry<Woke>("woke");
+
+/** Pages and lists of before had a number of sessions at once, up to 8. */
+const AT_ONCE_WAS = int({ min: 1, max: 8 });
 
 /** How many pieces start without being asked about. */
 export const UNASKED = 2;
@@ -77,6 +93,17 @@ export const Word = obj({
 	by: str(),
 });
 export type Word = Static<typeof Word>;
+
+/** A picture a piece's session made of its work: a file on its machine, with the one of before it (`""`: none). */
+export const Picture = obj({ machine: str(), path: str(), before: str() });
+export type Picture = Static<typeof Picture>;
+
+/** What a piece's session is to run on, chosen before it has one; `""`: as the project has it. */
+const ModelOrNull = nullable(obj({ provider: str(), model: str(), thinking: str() }));
+
+/** What a piece waits for that isn't another piece: `""` nothing, `calm` a moment the machine has room, else why. */
+export const CALM = "calm";
+const Wait = str({ max: 200 });
 
 export const Task = obj({
 	/** Its number in this project. */
@@ -97,17 +124,38 @@ export const Task = obj({
 	/** How long its session worked on it until then (ms), without the time it waited or stood still. */
 	worked: int(),
 	said: arr(Word),
+	/** Why it is held back (`CALM`, or the conversation's words), `""`: it isn't. */
+	wait: Wait,
+	/**
+	 * What it `needs` when that isn't an answer to its question: its session `failed`, or asks for something itself; or
+	 * it `talks` with the person there and has answered them.
+	 */
+	trouble: oneOf("", "failed", "asks", "talks"),
+	/** The request of Pi's own its session waits on, `""`: none. */
+	request: str(),
+	/** What its session cost so far (dollars, at list price). */
+	cost: num(),
+	model: ModelOrNull,
+	pictures: arr(Picture),
+	/** What of it is on the main branch: its last commit there and how many up to it, for each time it landed. */
+	landed: arr(obj({ commit: str(), commits: int() })),
 });
 export type Task = Static<typeof Task>;
 
 const SettingsV4 = obj({
-	atOnce: int({ min: 1, max: AT_ONCE_MAX }),
+	atOnce: AT_ONCE_WAS,
 	lands: bool(),
 	asks: bool(),
 	rules: str({ max: 8_000 }),
 });
+const SettingsV5 = obj({
+	atOnce: AT_ONCE_WAS,
+	lands: bool(),
+	asks: bool(),
+	rules: str({ max: 8_000 }),
+	archives: bool(),
+});
 export const Settings = obj({
-	atOnce: int({ min: 1, max: AT_ONCE_MAX }),
 	/** Finished work goes on the main branch by itself. */
 	lands: bool(),
 	/** The person is asked before more than `UNASKED` pieces start. */
@@ -118,15 +166,21 @@ export const Settings = obj({
 	archives: bool(),
 });
 export type Settings = Static<typeof Settings>;
+const SettingsChangeV5 = obj({
+	atOnce: opt(AT_ONCE_WAS),
+	lands: opt(bool()),
+	asks: opt(bool()),
+	rules: opt(str({ max: 8_000 })),
+	archives: opt(bool()),
+});
 export const SettingsChange = obj({
-	atOnce: opt(int({ min: 1, max: AT_ONCE_MAX })),
 	lands: opt(bool()),
 	asks: opt(bool()),
 	rules: opt(str({ max: 8_000 })),
 	archives: opt(bool()),
 });
 const SettingsChangeV4 = obj({
-	atOnce: opt(int({ min: 1, max: AT_ONCE_MAX })),
+	atOnce: opt(AT_ONCE_WAS),
 	lands: opt(bool()),
 	asks: opt(bool()),
 	rules: opt(str({ max: 8_000 })),
@@ -144,9 +198,47 @@ const Brief = str({ min: 1, max: 20_000 });
 const After = arr(int(), { max: 50 });
 const Words = str({ min: 1, max: 20_000 });
 
-export const NewTask = obj({ title: Title, brief: Brief, after: opt(After) });
+const NewTaskV1 = obj({ title: Title, brief: Brief, after: opt(After) });
+/** A model as `pi__providers__model_provider` names it; a level left out is the project's. */
+export const Model = obj({ provider: str({ max: 200 }), model: str({ max: 200 }) });
+export const NewTask = obj({
+	title: Title,
+	brief: Brief,
+	after: opt(After),
+	wait: opt(Wait),
+	model: opt(Model),
+	thinking: opt(ThinkingLevel),
+});
 export type NewTask = Static<typeof NewTask>;
 
+/** What can be changed about a piece. All but its title and model is about one not begun yet. */
+export const Change = {
+	title: opt(Title),
+	brief: opt(Brief),
+	after: opt(After),
+	/** Holds it back, `""` no longer. */
+	wait: opt(Wait),
+	/** Ahead of all others that wait. */
+	first: opt(bool()),
+	/** Now, whatever it waits for. */
+	begin: opt(bool()),
+	model: opt(Model),
+	thinking: opt(ThinkingLevel),
+};
+
+const TaskV5 = obj({
+	id: int(),
+	title: str(),
+	brief: str(),
+	after: arr(int()),
+	state: TaskState,
+	session: nullable(WorkspaceId),
+	note: str(),
+	options: arr(str()),
+	at: int(),
+	worked: int(),
+	said: arr(Word),
+});
 const TaskV3 = obj({
 	id: int(),
 	title: str(),
@@ -180,7 +272,7 @@ const TaskV1 = obj({
 	note: str(),
 	at: int(),
 });
-const SettingsV1 = obj({ running: bool(), atOnce: int({ min: 1, max: AT_ONCE_MAX }), lands: bool() });
+const SettingsV1 = obj({ running: bool(), atOnce: AT_ONCE_WAS, lands: bool() });
 
 /** Version 1: a list with a page of its own, started and paused by hand. */
 const TasksKindV1 = tasksPlugin.thing("list", {
@@ -189,10 +281,10 @@ const TasksKindV1 = tasksPlugin.thing("list", {
 	input: obj({}),
 	state: { tasks: arr(TaskV1), settings: SettingsV1 },
 	methods: {
-		add: method(obj({ tasks: arr(NewTask, { min: 1, max: 50 }) }), arr(int())),
+		add: method(obj({ tasks: arr(NewTaskV1, { min: 1, max: 50 }) }), arr(int())),
 		change: method(obj({ task: int(), title: opt(Title), brief: opt(Brief), after: opt(After) })),
 		remove: method(obj({ task: int() })),
-		set: method(obj({ running: opt(bool()), atOnce: opt(int({ min: 1, max: AT_ONCE_MAX })), lands: opt(bool()) })),
+		set: method(obj({ running: opt(bool()), atOnce: opt(AT_ONCE_WAS), lands: opt(bool()) })),
 		answer: method(obj({ task: int(), text: Words })),
 		land: method(obj({ task: int() }), obj({ landed: bool() })),
 		done: method(obj({ task: int() })),
@@ -246,13 +338,13 @@ const TasksKindV2 = TasksKindV1.evolve((e) =>
 /** Version 3: how long each piece was worked on. */
 const TasksKindV3 = TasksKindV2.evolve((e) => e.state("tasks", arr(TaskV3)));
 /** Version 4: what was said about a piece before it began. */
-const TasksKindV4 = TasksKindV3.evolve((e) => e.state("tasks", arr(Task)));
+const TasksKindV4 = TasksKindV3.evolve((e) => e.state("tasks", arr(TaskV5)));
 /** Version 5: finished sessions are archived, and the conversation manages the project's sessions while it is trusted to. */
-export const TasksKind = TasksKindV4.evolve(
+const TasksKindV5 = TasksKindV4.evolve(
 	(e) =>
 		e
-			.state("settings", Settings)
-			.args("set", SettingsChange)
+			.state("settings", SettingsV5)
+			.args("set", SettingsChangeV5)
 			.addMethod("trust", obj({}), Trust)
 			.addMethod("setTrusted", obj({ on: bool() }), Trust)
 			.changeTick("run", {
@@ -275,6 +367,17 @@ export const TasksKind = TasksKindV4.evolve(
 			.addTick("entrust", { label: messages.message("tickEntrust"), gives: ["read", "setTrusted"] }),
 	{ for: { entrust: "people" }, atLeast: { entrust: admin } },
 );
+/** What the page says beside the pieces: a machine too busy for more (its name, or `""`), and the next look (`0`: none). */
+export const Outlook = obj({ busy: str(), next: int() });
+/** Version 6: no number of sessions at once, and what holds a piece back. */
+export const TasksKind = TasksKindV5.evolve((e) =>
+	e
+		.state("tasks", arr(Task))
+		.state("settings", Settings)
+		.args("set", SettingsChange)
+		.addState("outlook", Outlook)
+		.changeTick("read", { gives: ["tasks", "settings", "conversation", "outlook"] }),
+);
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -283,6 +386,8 @@ export const Finished = union([
 	/** Nothing to land, or landing is the person's here. */
 	obj({ kind: lit("kept") }),
 	obj({ kind: lit("conflict"), files: arr(str()) }),
+	/** Something was said to its session that it hasn't read: it isn't done. */
+	obj({ kind: lit("more") }),
 ]);
 export type Finished = Static<typeof Finished>;
 
@@ -296,14 +401,77 @@ export const Conversations = tasksPlugin.remote("conversations", {
 	methods: {},
 });
 
+/** A piece as the conversation reads it, in few words. */
+export const Row = obj({
+	id: int(),
+	title: str(),
+	state: TaskState,
+	session: nullable(WorkspaceId),
+	/** How it stands, in one line. */
+	says: str(),
+	note: str(),
+	options: arr(str()),
+	after: arr(int()),
+	wait: str(),
+	at: int(),
+	minutes: int(),
+	cost: num(),
+});
+
+export const Later = obj({ after: arr(int()), text: str() });
+export type Later = Static<typeof Later>;
+
+const OVERVIEW = {
+	settings: obj({ lands: bool(), asks: bool(), archives: bool() }),
+	/** Those open, and those done lately; `more`: how many done before. */
+	tasks: arr(Row),
+	more: int(),
+	/** What the pieces have to run on, a line for each machine, and how long they usually take. */
+	machines: arr(str()),
+	usual: str(),
+	/** The conversation's own wake-up, and what it does once some pieces are done. */
+	wake: nullable(obj({ at: int(), why: str() })),
+	later: arr(Later),
+	/** What happened since the person was last here. */
+	since: obj({ at: int(), lines: arr(str()) }),
+	/** Dollars at list price: all pieces, and this conversation. */
+	cost: obj({ pieces: num(), here: num() }),
+};
+/** The project's pieces and what bears on them. */
+export const PiecesNow = obj(OVERVIEW);
 export const Overview = obj({
-	settings: Settings,
-	tasks: arr(Task),
+	...OVERVIEW,
 	/** The project's other sessions, which a person began outside its conversation: those up, and those idle lately. */
 	others: arr(
 		obj({ session: WorkspaceId, name: str(), state: oneOf("working", "failed", "needs", "idle"), touchedAt: int() }),
 	),
 });
+
+/** One piece's or session's work, looked at closely. */
+export const Seen = obj({
+	session: nullable(WorkspaceId),
+	says: str(),
+	brief: str(),
+	/** What its agent said last, and when. */
+	answer: str(),
+	at: int(),
+	commits: arr(str()),
+	files: arr(str()),
+	uncommitted: arr(str()),
+	/** The project's checks (`tung.checks`) of its files as they are, `""` where that isn't on. */
+	checks: str(),
+	cost: num(),
+	pictures: arr(Picture),
+});
+export type Seen = Static<typeof Seen>;
+
+/** How words reach a session: at its next step, once its turn is over, or in place of what it is at. */
+export const When = oneOf("now", "after", "instead");
+export type When = Static<typeof When>;
+
+/** How words were delivered, in words. */
+export const Told = obj({ how: oneOf("now", "after", "instead", "began", "kept"), says: str() });
+export type Told = Static<typeof Told>;
 
 /** A session of the project, whoever began it. `piece`: the number of the piece it does. */
 export const Session = obj({
@@ -324,9 +492,14 @@ export const Handled = obj({
 export type Handled = Static<typeof Handled>;
 export const Sessions = arr(WorkspaceId, { min: 1, max: 50 });
 
+const Saying = str({ min: 1, max: 4_000 });
+/** A piece by its number, or another session of the project. */
+const Whom = { task: opt(int()), session: opt(WorkspaceId) };
+export const PICTURES_MAX = 4;
+
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 7,
+	version: 8,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -335,20 +508,30 @@ export const Work = tasksPlugin.remote("work", {
 		/** What its agent is told of its part, `""` for a session that has none. */
 		told: method(obj({}), str()),
 		read: method(obj({}), Overview),
+		look: method(obj(Whom), Seen),
 		/** Splits pieces off. `proposed`: they wait for the person's yes. */
 		start: method(
 			obj({ pieces: arr(NewTask, { min: 1, max: 30 }), ask: bool() }),
-			obj({ list: TasksId, ids: arr(int()), proposed: bool() }),
+			obj({ list: TasksId, ids: arr(int()), proposed: bool(), waits: str() }),
 		),
 		/** Makes a session a person began on their own a piece, and has it go on with `text`. Answers its number. */
 		take: method(obj({ session: WorkspaceId, text: Words }), obj({ list: TasksId, ids: arr(int()) })),
-		/** Says something to a piece's session, which goes on with it. */
-		tell: method(obj({ task: int(), text: Words })),
-		stop: method(oneOrAll),
+		/** Says something to a piece's session, or to another of the project's, which goes on with it. */
+		tell: method(obj({ ...Whom, text: Words, when: When }), Told),
+		/** A piece, a session, or (`task: null`) every piece. */
+		stop: method(obj({ task: opt(nullable(int())), session: opt(WorkspaceId) }), obj({ stopped: bool() })),
+		change: method(obj({ task: int(), ...Change }), obj({ says: str() })),
 		again: method(one),
 		remove: method(one),
 		done: method(one),
 		land: method(one, obj({ landed: bool() })),
+		/** The project's conversation alone, and only as the person's message has it: takes a landed piece back. */
+		undo: method(one, obj({ task: int(), done: bool() })),
+		/** The project's conversation alone: when it looks at its work next, or what it does once pieces are done. */
+		wake: method(
+			obj({ at: opt(int()), after: opt(arr(int(), { min: 1, max: 50 })), why: str({ max: 2_000 }) }),
+			obj({ next: int(), later: arr(Later) }),
+		),
 		set: method(SettingsChange),
 		/** The project's conversation alone, while it is trusted: every session of the project. */
 		sessions: method(obj({ archived: bool() }), arr(Session)),
@@ -356,15 +539,19 @@ export const Work = tasksPlugin.remote("work", {
 		archive: method(obj({ sessions: Sessions, stop: bool() }), Handled),
 		restore: method(obj({ sessions: Sessions }), Handled),
 		rename: method(obj({ session: WorkspaceId, name: str({ min: 1, max: 200 }) })),
-		/** What a session's agent answered last. */
-		answers: method(obj({ session: WorkspaceId, entries: int({ min: 1, max: 100 }) }), ControlAnswer),
-		say: method(obj({ session: WorkspaceId, text: Words })),
-		interrupt: method(obj({ session: WorkspaceId }), obj({ stopped: bool() })),
 		/** A piece's own session: it is done. */
-		finish: method(obj({ note: str({ min: 1, max: 4_000 }) }), Finished),
+		finish: method(
+			obj({
+				note: Saying,
+				pictures: arr(obj({ path: str({ min: 1, max: 2_000 }), before: str({ max: 2_000 }) }), {
+					max: PICTURES_MAX,
+				}),
+			}),
+			Finished,
+		),
 		/** A piece's own session: it can't go on without an answer. */
-		need: method(obj({ question: str({ min: 1, max: 4_000 }), options: arr(str({ min: 1, max: 60 }), { max: 4 }) })),
-		/** Its agent goes on after it needed something. */
+		need: method(obj({ question: Saying, options: arr(str({ min: 1, max: 60 }), { max: 4 }) })),
+		/** A run of its agent began. */
 		resumed: method(obj({})),
 		/** A run of its agent ended; `failed`: why, when it did not answer; `stopped`: someone stopped it. */
 		ended: method(obj({ run: str({ max: 200 }), failed: nullable(str({ max: 2_000 })), stopped: bool() })),

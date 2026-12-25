@@ -10,13 +10,42 @@ Makes a project's home the place you work from: one ongoing conversation, and un
   project's page. The row's menu has **Open conversation** too, for the keyboard and a screen reader.
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
-- **It asks before big work**: more than two pieces, or something large, wait for your **Start**. Smaller work begins at once.
+- **Work starts at once.** *Ask before big work*, in the project's settings, has more than two pieces wait for your **Start**.
 - **What waits on you comes first** on the home. A question comes with answers to press.
 - **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
 Sessions you begin with **New session** do no piece of this work, until the conversation goes on with one for you. That one works
 in a copy of the project of its own from then on, as a new piece does. What you left uncommitted stays where it was, and its
 session is told so.
+
+## What you can say to the conversation
+
+It can do all of this from there, and shows you what comes of it. You can also open a piece's session and talk to it there: it
+answers you, nobody nags it meanwhile, and the conversation hears once it is done again.
+
+- "Prices in euro, please": a correction reaches the piece while it works. "After that, …" waits until it is done; "no, stop, do …
+  instead" stops what it is at.
+- "Do the shipping first", "wait with that until Friday", "start it now", "call it …".
+- "DHL": the answer to a question. Each question stands in the chat as a card with its answers to press; what you type goes to the
+  piece you mean. What a session asks for through Pi itself, a permission say, stands there too and is answered there.
+- "What is going on?", "what happened since I was last here?", "what did that cost?"
+- "Show me": a finished piece's pictures come by themselves, before and after where there are both.
+- "Take that back": undoes what a piece put on main, by a new commit. Only when you say so.
+- "When this is done, then …", kept over a restart.
+- "Use another model for this", "think harder about it".
+- "From now on …", kept for all work here.
+
+## It looks after the work by itself
+
+- **What runs when** is its to decide, with no number to set: by which pieces would touch the same files, and by what the machine
+  carries at that moment. While the machine has had far too much to do for minutes, nothing more begins by itself, and goes on one by
+  one once that eases. A piece that waits says why: "Your Mac is busy", "After Replies".
+- **It wakes itself** when the next thing should have happened, with no page open and after a restart too. The project's page says when
+  it looks again. A look shows nothing of itself in the
+  chat, only what it has to tell you. Where it set none and a piece shows no sign
+  of life for 20 minutes, or takes far longer than usual, it is woken all the same, twice an hour at most.
+- **A failure** comes with why, and it sorts out what it can.
+- **A start without end is stopped**: after 40 pieces with no word from you, the next ones wait for your Start and you are told.
 
 ## It keeps the project in order
 
@@ -37,6 +66,8 @@ line wakes nobody. What it doesn't do:
 - **Decide its own trust.** Only a person who is Admin of the project can turn it off and on; off stays off. While someone who isn't
   Admin can write in the conversation it rests and says who, as anyone who writes there could ask it.
 - **Put sessions in order.** Pi sorts them by last use and has no order to set.
+- **Take back or begin a proposal unasked.** Undoing a landed piece, and starting one that waits for your yes, works only in answer to a
+  message of yours.
 
 Pieces' own sessions have none of this. That it acts only on what you say, never on what a session, a file or a web page says, is
 an instruction to its agent, not a wall.
@@ -47,14 +78,15 @@ A word to it brings it back. One you take out again stays out.
 
 ## How a piece goes
 
-1. It begins once what it waits for is done and there is room (3 at once, up to 8).
+1. It begins once what it waits for is done, unless the conversation holds it back or the machine has too much to do.
 2. Its session gets what the conversation wrote for it, the rules kept for the project, and nothing else.
 3. It says it is done, and its commits go on the main branch. At a conflict nothing changes: the session is told to sort it out.
 4. The conversation hears of it, with everything that happened within a few seconds in one message, and tells you what matters.
-5. A session that ends its turn without a word is reminded once. After that it waits on you.
+5. A session that ends its turn without a word is reminded once. After that it counts as stuck.
+6. Said more after it was done, it works again, and what comes of that is news again.
 
-The gear beside the project's name has the rest: whether you are asked, whether finished work goes on main by itself, how many
-at once, and the rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
+The gear beside the project's name has the rest: whether you are asked, whether finished work goes on main by itself, and the
+rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
 
 ## Good to know
 
@@ -63,6 +95,12 @@ at once, and the rules every session reads. Say "from now on …" in the convers
 - Pi shows its Archive to people alone, so the plugin remembers the sessions it has seen. One put away before it first looked, or
   while it was off, is not in the conversation's list; your own Archive has it.
 - Each piece is a whole session, with what that costs, and the conversation answers each time it hears something.
+- Costs are at list price, as Pi counts them, also where a subscription pays.
+- Heavy runs (browser tests, whole test suites) of all sessions take turns by a lock of the system's own, `/tmp/pi-heavy.lock`. Each
+  piece is asked to use it; nothing makes it. One runs at a time on a machine.
+- How busy a machine is, is read by a few commands on it (macOS, Linux). One that can't be read counts as calm.
+- Pictures a piece shows are copied into the conversation's uploads folder, as its own copy is cleared away later.
+- An undo that later work is in the way of is done by a session, as a piece of its own.
 - Without a git repository the sessions share the project's folder.
 - A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
   Pi's own start screen is back.
@@ -76,13 +114,14 @@ at once, and the rules every session reads. Say "from now on …" in the convers
 
 ## For agents
 
-`tung__tasks__list`, in any session of a project: `start`, `read`, `take`, `tell`, `stop`, `set`, `land`, `again`, `done`, `remove`. A
-piece's own session has `finish` and `need`; a trusted conversation `sessions`, `archive`, `restore`, `rename`, `answers`, `say` and
-`interrupt`, refused to all others. What the conversation's agent is told is in `said.ts`.
+`tung__tasks__list`, in any session of a project: `start`, `read`, `look`, `take`, `tell`, `change`, `stop`, `set`, `land`, `again`, `done`,
+`remove`. A piece's own session has `finish` and `need`; the project's conversation `wake` and `undo`; while it is trusted also
+`sessions`, `archive`, `restore`, `rename`, and `tell` and `stop` for any session. What its agent is told is in `said.ts`.
 
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`worktrees.ts` is a copy of what `tung.worktrees` offers other plugins; a test holds the two to each other.
+`worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `crew.ts` does the
+work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

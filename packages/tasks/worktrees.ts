@@ -1,5 +1,5 @@
 // What `tung.worktrees` lets other plugins' server code do, as its `contract.server.ts` declares it: a copy, since a
-// plugin's build takes nothing from a folder beside it. `test/worktrees.test.ts` holds the two to each other.
+// plugin's build takes nothing from a folder beside it. `test/copies.test.ts` holds the two to each other.
 import { arr, bool, int, lit, method, obj, plugin, SessionId, str, union } from "@earendil-works/pi-roam/v1";
 
 const ofSession = obj({ session: SessionId });

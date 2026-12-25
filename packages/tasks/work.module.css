@@ -467,18 +467,6 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-.stepper {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	font-variant-numeric: tabular-nums;
-}
-
-.stepper > span {
-	min-inline-size: 20px;
-	text-align: center;
-}
-
 .next[class] {
 	flex: none;
 	inline-size: 100%;
@@ -615,29 +603,179 @@
 	margin-block-start: 4px;
 }
 
-.news {
+.newsAll {
 	display: grid;
-	gap: 4px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	gap: 6px;
 }
 
-.news > li {
+/* In the message that brought them: its cards within its edge. */
+.newsAll .here {
+	margin-inline: 0;
+}
+
+.news {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
 	gap: 8px;
+	overflow-wrap: anywhere;
 }
 
-.news > li > svg {
+.news > svg {
 	inline-size: 16px;
 	block-size: 16px;
 	color: var(--semantic-color-icon-secondary);
 }
 
-.news > [data-what="needs"] > svg {
-	color: light-dark(#a8620a, #f5b95f);
+/* Side by side, before and after; as high as each other and no more than about a third of a phone's screen. */
+.pictures {
+	--tall: min(17rem, 34dvh);
+	grid-column: 1 / -1;
+	display: flex;
+	gap: 8px;
+	margin-block: 2px 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.pictures:has(> :nth-child(2)) {
+	--tall: min(13rem, 30dvh);
+}
+
+.picture {
+	display: grid;
+	flex: 0 1 auto;
+	gap: 4px;
+	min-inline-size: 7rem;
+	margin: 0;
+}
+
+.picture > button {
+	padding: 0;
+	overflow: clip;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-large);
+	background: none;
+	box-shadow: 0 0 0 1px var(--semantic-color-border-secondary);
+	cursor: zoom-in;
+}
+
+.picture > button:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.picture img {
+	display: block;
+	inline-size: 100%;
+	max-block-size: var(--tall);
+	object-fit: cover;
+	object-position: top;
+}
+
+.picture > figcaption {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.gone {
+	display: grid;
+	place-items: center;
+	min-block-size: 5rem;
+	padding: 8px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* A look at the work by itself, as a quiet line. */
+.woke {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* No message of anyone's: without the bubble, its sender and its time. */
+:root [data-transcript-entry="tung.tasks.woke"] [data-transcript-user] {
+	grid-template-areas: "bubble";
+	grid-template-columns: minmax(0, 1fr);
+}
+
+:root [data-transcript-entry="tung.tasks.woke"] [data-transcript-user] > :not(:has(.woke)),
+:root [data-transcript-entry="tung.tasks.woke"] :has(> [data-transcript-drawn]) > :not([data-transcript-drawn]) {
+	display: none;
+}
+
+:root [data-transcript-entry="tung.tasks.woke"] :has(> [data-transcript-drawn]) {
+	max-inline-size: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+
+/* It takes no room while there is anything else to read: neither its line nor the steps of its work, from the first
+ * moment on, so nothing moves. What it says in the end is an answer as any. No height rather than no row: the list finds
+ * the reader's place by where its rows stand. Where nothing but such looks is loaded, their lines show. */
+:root
+	:has(> [data-row-key] [data-transcript-answer="final"])
+	> [data-row-key]:has(> [data-transcript-entry="tung.tasks.woke"]),
+:root
+	:has(> [data-row-key] [data-transcript-answer="final"])
+	> [data-row-key]:has(> [data-transcript-entry="tung.tasks.woke"])
+	+ [data-row-key]:has([data-transcript-activity]) {
+	block-size: 0;
+	padding-block: 0;
+	overflow: clip;
+	content-visibility: hidden;
+}
+
+.woke > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 28px;
+	list-style: none;
+	cursor: pointer;
+}
+
+.woke > summary::-webkit-details-marker {
+	display: none;
+}
+
+.woke > summary > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.woke time {
+	font-variant-numeric: tabular-nums;
+}
+
+.woke > p {
+	margin: 0 0 4px 24px;
+	overflow-wrap: anywhere;
+}
+
+.looks {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.looks + button {
+	margin-inline-start: 8px;
+}
+
+/* What its session asks for by itself, in Pi's own card. */
+.request {
+	padding: 0 var(--tung-row-inset) 12px calc(var(--tung-row-inset) + 45px);
+}
+
+.request :is(h1, h2, h3, h4) {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 500;
 }
 
 /* Beside the model's name: how many wait on the person. */

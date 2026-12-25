@@ -4,7 +4,7 @@
 
 - A project's home with one ongoing conversation, and under it the work it has going.
 - Work split off to sessions of their own, several at once, each in its own copy of the project, landed on main when done.
-- Big work waits for a yes, questions come with answers to press, and everything can be stopped and gone on with.
+- Big work can wait for a yes, questions come with answers to press, and everything can be stopped and gone on with.
 - The home as Pi's start screen, and every session in it as Home shows one, those a person began among them; what waits on the person in amber.
 - How long each piece took, and has taken so far; proposals say what they are about, and are started from a button always in sight.
 - The sidebar has no row for a project's conversation: while it is open, the project's row looks as any other open row, folded too, with Pi's own sidebar and with Studio's. A pinned one stays under Pinned.
@@ -14,9 +14,21 @@
   and stops them, each with a line that can be undone. On for every project; an Admin can turn it off.
 - Sessions of finished pieces go to the Archive by themselves after a while, and a word brings one back.
 - A session the conversation goes on with works in a copy of the project of its own.
+- A project can be run from its conversation alone: it corrects a piece while it works, orders and holds what waits, looks closely at
+  one, takes a landed one back, chooses its model, and keeps what is to be done once others are done.
+- Questions, what a session asks for through Pi, failures, and pictures before and after come into the conversation, to be answered there.
+- The conversation wakes itself when it is time to look, and the chat shows nothing of it when there is nothing to tell.
+- How much runs side by side follows from what the machine carries, not from a number; what waits says why.
+
+### Changed
+
+- Work starts without a press, big work too, in projects there before as well. *Ask before big work* turns asking on.
 
 ### Fixed
 
 - The line about what was done with sessions is one row however long their names: the name is cut, and Undo stands at the end.
 - What is said to a piece before it begins is kept, shown on it, and given to its session in the order it was said. It was lost.
 - Something said to a proposed piece no longer starts it: that is the person's yes alone.
+- A finished piece that is told more is at work again, and what comes of it is told. It stayed "done" and nobody heard.
+- A person who talks with a piece in its session is left in peace, and it isn't taken for stuck.
+- A first message written on a project's home before its conversation was reached is sent, not refused.

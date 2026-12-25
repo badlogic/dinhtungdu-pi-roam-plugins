@@ -1,8 +1,6 @@
-// How work is done in a project: whether the person is asked, where finished work goes, how many at once, and what holds
-// for every piece.
-import { Button, IconButton, TextArea } from "@earendil-works/elanor-react";
+// How work is done in a project: whether the person is asked, where finished work goes, and what holds for every piece.
+import { Button, TextArea } from "@earendil-works/elanor-react";
 import {
-	AddIcon,
 	ErrorLine,
 	type Held,
 	RowList,
@@ -10,10 +8,9 @@ import {
 	SwitchRow,
 	useAction,
 	useMessages,
-	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useEffectEvent, useState } from "react";
-import { AT_ONCE_MAX, type Settings, type TasksKind, type Trust } from "./contract.ts";
+import type { Settings, TasksKind, Trust } from "./contract.ts";
 import { messages } from "./messages.ts";
 import type { Run } from "./pieces.tsx";
 import styles from "./work.module.css";
@@ -36,7 +33,6 @@ export function SettingsSheet({
 	const { t } = useMessages(messages);
 	const action = useAction(run);
 	const [rules, setRules] = useState(settings.rules);
-	const { atOnce } = settings;
 	const set = (change: Partial<Settings>) => void action.run((ctx) => run.set(change, ctx));
 	const [trust, setTrust] = useState<Trust>();
 	const looking = useAction(run);
@@ -89,33 +85,6 @@ export function SettingsSheet({
 							onChange={(on) => void give(on)}
 						/>
 					)}
-					<ValueRow
-						control={
-							<span className={styles.stepper}>
-								<IconButton
-									aria-label={`${t("atOnce")} −`}
-									density="compact"
-									disabled={atOnce <= 1 || action.pending}
-									hierarchy="secondary"
-									onClick={() => set({ atOnce: atOnce - 1 })}
-								>
-									<Minus />
-								</IconButton>
-								<span data-tung-at-once="">{atOnce}</span>
-								<IconButton
-									aria-label={`${t("atOnce")} +`}
-									density="compact"
-									disabled={atOnce >= AT_ONCE_MAX || action.pending}
-									hierarchy="secondary"
-									onClick={() => set({ atOnce: atOnce + 1 })}
-								>
-									<AddIcon />
-								</IconButton>
-							</span>
-						}
-						description={t("atOnceHint")}
-						label={t("atOnce")}
-					/>
 				</RowList>
 				<div className={styles.field}>
 					<span>{t("rules")}</span>
@@ -155,12 +124,3 @@ const rowsOf = (text: string) =>
 			text.split("\n").reduce((rows, line) => rows + 1 + Math.floor(line.length / 64), 0),
 		),
 	);
-
-/** Pi has a plus and no minus: this one is drawn as wide and as thick as that. */
-function Minus() {
-	return (
-		<svg aria-hidden="true" fill="currentColor" viewBox="0 -960 960 960">
-			<path d="M212-444v-72h536v72H212Z" />
-		</svg>
-	);
-}

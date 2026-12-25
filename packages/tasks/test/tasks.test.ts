@@ -59,13 +59,13 @@ const asOwner = async <T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promis
  * A step every session of the project takes: the conversation starts `titles` the first time, a piece does `piece`.
  * They tell themselves apart by the first word a piece's session may say of itself, which the conversation may not.
  */
-const step = (titles: readonly string[], piece: string) =>
+const step = (titles: readonly (string | { title: string; after: number[] })[], piece: string) =>
 	callAnswer("codemode", {
 		code: `
 			const T = "tung__tasks__list__";
 			const { tasks } = await tools[T + "read"]({});
 			if (tasks.length === 0)
-				return await tools[T + "start"]({ pieces: ${JSON.stringify(titles.map((title) => ({ title, brief: "It." })))} });
+				return await tools[T + "start"]({ pieces: ${JSON.stringify(titles.map((one) => ({ ...(typeof one === "string" ? { title: one } : one), brief: "It." })))} });
 			const { session } = await tools.pi__sessions__session__config({}).then(async ({ name }) => ({ session: name }));
 			if (session === "Shop") return "nothing";
 			${piece}`,
@@ -258,9 +258,9 @@ describe("a piece of a project's work", () => {
 		assert.ok(heard.length <= 3);
 	});
 
-	it("waits for a yes when there are more than two, and begins one at a time where only one may", async () => {
+	it("waits for a yes when there are more than two and a person wants to be asked", async () => {
 		await begin([step(["A", "B", "C"], does('finish({ note: "There." })')), "Done.", "Fine.", "Fine."], {
-			atOnce: 1,
+			asks: true,
 		});
 		await piece(3, "proposed");
 		await run((held, ctx) => held.start({ task: 1 }, ctx));
@@ -272,17 +272,14 @@ describe("a piece of a project's work", () => {
 	});
 
 	it("keeps what is said to it before it begins, and begins with all of it", async () => {
-		await begin(
-			[
-				step(
-					["First", "Second"],
-					`await tools.bash({ command: "sleep 4" }); ${does('finish({ note: "There." })')}`,
-				),
-				"Done.",
-				"Fine.",
-			],
-			{ atOnce: 1 },
-		);
+		await begin([
+			step(
+				["First", { title: "Second", after: [1] }],
+				`await tools.bash({ command: "sleep 4" }); ${does('finish({ note: "There." })')}`,
+			),
+			"Done.",
+			"Fine.",
+		]);
 		await piece(1, "working");
 		// A person says something, then the conversation; and a stop in between is no reason to lose it.
 		await run((held, ctx) => held.answer({ task: 2, text: "In euro." }, ctx));
@@ -290,7 +287,7 @@ describe("a piece of a project's work", () => {
 		await piece(2, "stopped");
 		await asServer(async (ctx) => {
 			const crew = await ctx.get(Crew, { list });
-			await crew.tell({ workspace: project, task: 2, text: "Keep it short.", by: null }, ctx);
+			await crew.tell({ workspace: project, task: 2, text: "Keep it short.", by: null, when: "now" }, ctx);
 		});
 		const waiting = await piece(2, "waiting");
 		assert.equal(waiting.session, null);
@@ -316,7 +313,9 @@ describe("a piece of a project's work", () => {
 	});
 
 	it("still waits for the person's yes when something is said to it", async () => {
-		await begin([step(["A", "B", "C"], does('finish({ note: "There." })')), "Done.", "Fine.", "Fine."]);
+		await begin([step(["A", "B", "C"], does('finish({ note: "There." })')), "Done.", "Fine.", "Fine."], {
+			asks: true,
+		});
 		await piece(1, "proposed");
 		await run((held, ctx) => held.answer({ task: 1, text: "In euro." }, ctx));
 		await new Promise((resolve) => setTimeout(resolve, 1_000));

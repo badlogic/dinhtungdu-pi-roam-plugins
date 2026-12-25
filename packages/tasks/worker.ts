@@ -21,13 +21,15 @@ import {
 	str,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { ControlAnswer } from "@earendil-works/pi-roam/v1/sessions";
+import { conversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import {
+	type AfterToolsDecision,
 	chord,
 	defineExtension,
+	defineTask,
 	GenerationTask,
 	hook,
+	hookTask,
 	section,
 	WorkerBusy,
 	WorkerRuntime,
@@ -40,41 +42,81 @@ import {
 	SessionSettings,
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Handled, NewTask, Overview, Session, Sessions, SettingsChange, TasksId, TasksKind, Work } from "./contract.ts";
+import {
+	CALM,
+	Change,
+	Handled,
+	Later,
+	NewTask,
+	Overview,
+	PICTURES_MAX,
+	Seen,
+	Session,
+	Sessions,
+	SettingsChange,
+	TasksId,
+	TasksKind,
+	Told,
+	When,
+	Work,
+} from "./contract.ts";
 import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { conflicted } from "./said.ts";
+import { serveSight } from "./sight.worker.ts";
 
 const INSTRUCTIONS = `The work of the project this session is in: pieces done by sessions of their own, each in its own copy of the project \
-(git worktree), side by side. The person sees them on the project's home and answers there.
+(git worktree). The person sees them on the project's home and in its conversation, and answers there.
 
-\`start\` splits pieces off; \`tell\` says something to one's session; \`read\` shows how all stand. Numbers name them. You are told \
-when one is done or has a question, so never wait or poll. \`finish\` and \`need\` are for a piece's own session only.`;
+\`start\` splits pieces off, \`change\` says what runs when, \`tell\` says something to one, \`read\` shows how all stand and \`look\` one \
+closely. Numbers name them. The project's conversation is told when one is done or has a question, so never wait or poll. \
+\`finish\` and \`need\` are for a piece's own session only.`;
+
+/** Ends a run without a word: what a wake-up that found nothing to tell asks for. */
+const Hush = defineTask<null, { phase: "done" }, AfterToolsDecision>({
+	name: tasksPlugin.id("hush"),
+	version: 1,
+	initial: () => ({ phase: "done" }),
+	phases: {
+		done: (_task, runtime, context) =>
+			runtime.commit(
+				() => ({ status: "terminal", outcome: { status: "completed", result: { terminate: true } } }),
+				context,
+			),
+	},
+	abort: (_task, runtime, context) =>
+		runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
+});
 
 export default defineFacet((host, self) => {
 	serveLines(host);
-	/** Where the agent's question stands: `said` in this turn, then `open` until its next one. */
-	const question: { stands: "none" | "said" | "open" } = { stands: "none" };
+	serveSight(host);
+	/** The main conversation's run: whether the project knows that one is under way, and whether it is to end unsaid. */
+	const now = { running: false, hushed: false };
 	thingTools(self, TasksKind, {
 		description:
-			"The project's work: split pieces off to sessions of their own, several at once, tell them more, see how they stand.",
+			"The project's work: split pieces off to sessions of their own, tell them more, decide what runs when, see how they stand.",
 		instructions: INSTRUCTIONS,
 		tools: ({ here }) => [
 			start(here),
 			read(here),
+			look(here),
 			take(here),
 			tell(here),
+			change(here),
 			stop(here),
+			wake(here, () => {
+				now.hushed = true;
+			}),
 			set(here),
 			land(here),
 			one(here, "again", "Begins a piece anew, in a new session with a new copy"),
 			one(here, "done", "Marks a piece done, whatever its session says; nothing of it is put on the main branch"),
 			one(here, "remove", "Takes a piece off the project's home; its session stays"),
+			undo(here),
 			...manage(here),
 			finish(here),
-			need(here, () => {
-				question.stands = "said";
-			}),
+			need(here),
 		],
 	});
 	contribute(host, tasksPlugin.id("watch"), (self) => {
@@ -99,6 +141,7 @@ export default defineFacet((host, self) => {
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: tasksPlugin.id("watch"),
+				tasks: [Hush],
 				sections: [
 					section("project", async ({ conversationId }, context) => {
 						if (!isMain(conversationId)) return undefined;
@@ -109,17 +152,25 @@ export default defineFacet((host, self) => {
 				hooks: [
 					hook(GenerationTask, {
 						beforeRequest: (_request, api) => {
-							if (question.stands === "open" && isMain(api.conversationId)) {
-								question.stands = "none";
+							if (!now.running && isMain(api.conversationId)) {
+								now.running = true;
+								now.hushed = false;
 								report("saying it goes on", (held, ctx) => held.resumed({}, ctx));
 							}
 							return undefined;
 						},
+						afterTools: async (_assistant, _results, api, context) => {
+							if (!now.hushed || !isMain(api.conversationId)) return undefined;
+							now.hushed = false;
+							// Never to a person: what they say is answered.
+							const { items } = await api.entries({ order: "descending" }, 100, undefined, context);
+							const by = items.map(inputAuthor).find((author) => author !== undefined);
+							return by === undefined || by.kind === "person" ? undefined : { tasks: [hookTask(Hush, null)] };
+						},
 						onRunEnd: (end, api) => {
 							if (!isMain(api.conversationId)) return;
 							const stopped = end.kind === "unanswered" && end.reason === "aborted";
-							// What a person says to a session stopped or asking sets it going again.
-							if (question.stands === "said" || stopped) question.stands = "open";
+							now.running = false;
 							if (end.kind === "unanswered" && end.reason === "nothing_to_answer") return;
 							const failed =
 								end.kind === "answered" || stopped ? null : (end.detail ?? end.reason).slice(0, 2_000);
@@ -153,26 +204,34 @@ const Started = obj({ list: TasksId, ids: arr(int()), next: str() });
 /** What a start began, for its card: a settled script keeps nothing else of its calls. */
 const startedOf = (_args: unknown, outcome: { readonly structuredOutput?: unknown } | undefined) => {
 	const { list, ids } = (outcome?.structuredOutput ?? {}) as Partial<Static<typeof Started>>;
-	return list === undefined || ids === undefined ? undefined : { list, ids: [...ids] };
+	// A call that failed began none: said as `null`, as it is kept as JSON.
+	return list === undefined || ids === undefined ? null : { list, ids: [...ids] };
 };
+
+const LEAD = "For the project's own conversation.";
+const task = int();
+const MODEL =
+	"`model` ({ provider, model } from `pi__providers__model_provider`) and `thinking`: what it runs on, only when the person asks for another.";
+const WAIT = `\`wait\`: hold it back, by a reason in a few words a person may read, or "${CALM}" for until the machine has room (it then begins by itself).`;
 
 function start(here: Here) {
 	return defineTool({
 		name: "start",
-		description:
-			"Splits pieces of work off to sessions of their own, in the order they matter, and answers their numbers. `brief`: all its session needs to know, it hears nothing else of this conversation: the goal, what counts as done and how to check it, decisions, files that matter, what is not its job. `after`: numbers of pieces to be done first; ones started in the same call count on from the highest number there is. `ask: true`: let the person say yes first, for something large or hard to undo; more than two at once are asked about anyway unless the person turned that off.",
+		description: `Splits pieces of work off to sessions of their own, in the order they matter, and answers their numbers. Each begins at once unless you say otherwise. \`brief\`: all its session needs to know, it hears nothing else of this conversation: the goal, what counts as done and how to check it, decisions, files that matter, what is not its job. \`after\`: numbers of pieces to be done first; ones started in the same call count on from the highest number there is. ${WAIT} ${MODEL} \`ask: true\`: let the person say yes first, for what can't be undone or costs a lot.`,
 		parameters: obj({ pieces: arr(NewTask, { min: 1, max: 30 }), ask: opt(bool()) }),
 		structuredOutputSchema: Started,
 		subject: startedOf as never,
 		execute: async ({ pieces, ask }, _api, context) => {
-			const { list, ids, proposed } = await act(
+			const { list, ids, proposed, waits } = await act(
 				here,
 				(work, ctx) => work.start({ pieces, ask: ask === true }, ctx),
 				context,
 			);
 			const next = proposed
 				? "Proposed: the person sees them with a Start button. Say in a sentence or two what you propose, and end your turn."
-				: "Started. Say briefly what you began, and end your turn.";
+				: waits !== ""
+					? `Not begun yet. ${waits}`
+					: "Started. Set your next wake-up, say briefly what you began, and end your turn.";
 			return answered({ list, ids: [...ids], next });
 		},
 	});
@@ -182,7 +241,7 @@ function read(here: Here) {
 	return defineTool({
 		name: "read",
 		description:
-			"Reads the project's work: its settings and each piece with its number, state (proposed, waiting, working, needs, review, stopped, done), session and last note. `others`: sessions the person began on their own, with when something last happened in them; `take` goes on with one.",
+			"Reads how all of the project's work stands, in one call: each piece with its number, state and a line that says how it is (`says`), its last note, its cost; `machines`: what they run on, how busy it is; `usual`: how long pieces take here; `wake`, `later`: what you set; `since`: what happened since the person was last here; `cost`: in dollars at list price; `others`: sessions the person began on their own, `take` goes on with one.",
 		parameters: Nothing,
 		structuredOutputSchema: Overview,
 		replay: "safe",
@@ -190,7 +249,22 @@ function read(here: Here) {
 	});
 }
 
-const task = int();
+const Whom = {
+	task: opt(described(task, "A piece's number.")),
+	session: opt(described(WorkspaceId, "Or a session of the project that does no piece, from `sessions` or `others`.")),
+};
+
+function look(here: Here) {
+	return defineTool({
+		name: "look",
+		description:
+			"Looks at one piece's work closely, or at a session's: what it is at, its brief, what its agent said last, its commits and changed files, what isn't committed, the project's checks, its cost, and its pictures as files (`read` shows you one).",
+		parameters: obj(Whom),
+		structuredOutputSchema: Seen,
+		replay: "safe",
+		execute: async (given, _api, context) => answered(await act(here, (work, ctx) => work.look(given, ctx), context)),
+	});
+}
 
 function take(here: Here) {
 	return defineTool({
@@ -211,26 +285,75 @@ function tell(here: Here) {
 	return defineTool({
 		name: "tell",
 		description:
-			"Says something to a piece's session, which goes on with it: more to do, a change, the answer to its question. It knows its own work but not this conversation.",
-		parameters: obj({ task, text: str({ min: 1, max: 20_000 }) }),
-		structuredOutputSchema: Nothing,
-		execute: async (given, _api, context) => {
-			await act(here, (work, ctx) => work.tell(given, ctx), context);
-			return answered(DONE);
-		},
+			'Says something to a piece\'s session, which goes on with it: a correction, more to do, the answer to its question. It knows its own work but not this conversation. `when`: "now" (as it is if left out), it reads it at its next step; "after", once what it is at is done; "instead", what it is at is stopped first. Answers how it was delivered.',
+		parameters: obj({ ...Whom, text: str({ min: 1, max: 20_000 }), when: opt(When) }),
+		structuredOutputSchema: Told,
+		execute: async ({ when, ...given }, _api, context) =>
+			answered(await act(here, (work, ctx) => work.tell({ ...given, when: when ?? "now" }, ctx), context)),
+	});
+}
+
+function change(here: Here) {
+	return defineTool({
+		name: "change",
+		description: `Changes a piece. One not begun: \`first\` puts it ahead of the others that wait, \`begin: true\` begins it now whatever it waits for (a proposed one only once the person said yes here), \`after\` says anew what it waits for, \`wait: ""\` no longer holds it back; \`title\`, \`brief\`. ${WAIT} One that began has its \`title\` and its model. ${MODEL}`,
+		parameters: obj({ task, ...Change }),
+		structuredOutputSchema: obj({ says: str() }),
+		execute: async (given, _api, context) =>
+			answered(await act(here, (work, ctx) => work.change(given, ctx), context)),
 	});
 }
 
 function stop(here: Here) {
 	return defineTool({
 		name: "stop",
-		description: "Stops a piece, or with `task: null` all of them. `tell` sets one going again.",
-		parameters: obj({ task: nullable(int()) }),
-		structuredOutputSchema: Nothing,
-		execute: async (given, _api, context) => {
-			await act(here, (work, ctx) => work.stop(given, ctx), context);
-			return answered(DONE);
+		description: "Stops a piece, a session, or with `task: null` all pieces. `tell` sets one going again.",
+		parameters: obj({ task: opt(nullable(int())), session: Whom.session }),
+		structuredOutputSchema: obj({ stopped: bool() }),
+		execute: async (given, _api, context) => answered(await act(here, (work, ctx) => work.stop(given, ctx), context)),
+	});
+}
+
+function wake(here: Here, hush: () => void) {
+	return defineTool({
+		name: "wake",
+		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word, for when there is nothing to tell the person.`,
+		parameters: obj({
+			minutes: opt(int({ min: 0, max: 60 * 24 * 30 })),
+			at: opt(int({ min: 1 })),
+			after: opt(arr(int(), { min: 1, max: 50 })),
+			why: opt(str({ max: 2_000 })),
+			quiet: opt(bool()),
+		}),
+		structuredOutputSchema: obj({ next: opt(int()), later: arr(Later) }),
+		execute: async ({ minutes, at, after, why, quiet }, _api, context) => {
+			const given = minutes === undefined || minutes === 0 ? at : Date.now() + minutes * 60_000;
+			const { next, later } = await act(
+				here,
+				(work, ctx) =>
+					work.wake(
+						{
+							...(given === undefined ? {} : { at: given }),
+							...(after === undefined ? {} : { after }),
+							why: why ?? "",
+						},
+						ctx,
+					),
+				context,
+			);
+			if (quiet === true) hush();
+			return answered({ ...(next === 0 ? {} : { next }), later });
 		},
+	});
+}
+
+function undo(here: Here) {
+	return defineTool({
+		name: "undo",
+		description: `${LEAD} Takes back what a piece put on the main branch, by a new commit; nothing is rewritten. Only when the person just asked for it. It is done as a piece of its own; \`done: false\`: later work is in the way, and its session sorts that out.`,
+		parameters: obj({ task }),
+		structuredOutputSchema: obj({ task, done: bool() }),
+		execute: async (given, _api, context) => answered(await act(here, (work, ctx) => work.undo(given, ctx), context)),
 	});
 }
 
@@ -238,7 +361,7 @@ function set(here: Here) {
 	return defineTool({
 		name: "set",
 		description:
-			"Changes how work is done in this project, when the person asks for it. `rules`: what every piece's session is told besides its own brief, the whole text (it replaces what is kept; `read` gives it). `atOnce`: how many side by side. `lands`: finished work goes on the main branch by itself. `asks`: the person is asked before big work. `archives`: the sessions of finished pieces go to the Archive by themselves.",
+			"Changes how work is done in this project, when the person asks for it. `rules`: what every piece's session is told besides its own brief, the whole text (it replaces what is kept). `lands`: finished work goes on the main branch by itself. `asks`: the person is asked before big work. `archives`: the sessions of finished pieces go to the Archive by themselves.",
 		parameters: SettingsChange,
 		structuredOutputSchema: Nothing,
 		execute: async (given, _api, context) => {
@@ -300,33 +423,6 @@ function manage(here: Here) {
 				return answered(DONE);
 			},
 		}),
-		defineTool({
-			name: "answers",
-			description: `${ONLY} Reads what a session's agent answered last, the newest at the end, among its newest \`entries\` entries (10 by default), and whether it works now.`,
-			parameters: obj({ session, entries: opt(int({ min: 1, max: 100 })) }),
-			structuredOutputSchema: ControlAnswer,
-			replay: "safe",
-			execute: async ({ session, entries }, _api, context) =>
-				answered(await act(here, (work, ctx) => work.answers({ session, entries: entries ?? 10 }, ctx), context)),
-		}),
-		defineTool({
-			name: "say",
-			description: `${ONLY} Writes to a session, which goes on with it once it is free.`,
-			parameters: obj({ session, text: str({ min: 1, max: 20_000 }) }),
-			structuredOutputSchema: Nothing,
-			execute: async (given, _api, context) => {
-				await act(here, (work, ctx) => work.say(given, ctx), context);
-				return answered(DONE);
-			},
-		}),
-		defineTool({
-			name: "interrupt",
-			description: `${ONLY} Stops what a session's agent is at. \`stopped: false\`: it wasn't at anything.`,
-			parameters: obj({ session }),
-			structuredOutputSchema: obj({ stopped: bool() }),
-			execute: async (given, _api, context) =>
-				answered(await act(here, (work, ctx) => work.interrupt(given, ctx), context)),
-		}),
 	];
 }
 
@@ -342,15 +438,25 @@ const one = (here: Here, name: "again" | "done" | "remove", description: string)
 		},
 	});
 
+const MORE =
+	"Not finished: more was said to you, which reaches you now or as your turn ends. Do that, then call `finish` again.";
+
 function finish(here: Here) {
 	return defineTool({
 		name: "finish",
 		description:
-			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch. `note`: one to three plain sentences on what is there now and what you couldn't check. Answers what to do when it can't be put there.",
-		parameters: obj({ note: str({ min: 1, max: 4_000 }) }),
+			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch. `note`: one to three plain sentences on what is there now and what you couldn't check. `pictures`: screenshots of it as files (png, jpg, webp, gif), each with the same view `before` if there is one; the person sees them. Answers what to do when it can't be put there.",
+		parameters: obj({
+			note: str({ min: 1, max: 4_000 }),
+			pictures: opt(
+				arr(obj({ path: str({ min: 1, max: 2_000 }), before: opt(str({ max: 2_000 })) }), { max: PICTURES_MAX }),
+			),
+		}),
 		structuredOutputSchema: obj({ done: bool(), next: str() }),
-		execute: async (given, _api, context) => {
+		execute: async ({ note, pictures = [] }, _api, context) => {
+			const given = { note, pictures: pictures.map(({ path, before }) => ({ path, before: before ?? "" })) };
 			const finished = await act(here, (work, ctx) => work.finish(given, ctx), context);
+			if (finished.kind === "more") return answered({ done: false, next: MORE });
 			if (finished.kind === "conflict") return answered({ done: false, next: conflicted(finished.files) });
 			const next = finished.kind === "landed" ? "It is on the main branch. End your turn." : "Noted. End your turn.";
 			return answered({ done: true, next });
@@ -358,7 +464,7 @@ function finish(here: Here) {
 	});
 }
 
-function need(here: Here, said: () => void) {
+function need(here: Here) {
 	return defineTool({
 		name: "need",
 		description:
@@ -370,7 +476,6 @@ function need(here: Here, said: () => void) {
 		structuredOutputSchema: Nothing,
 		execute: async ({ question, options }, _api, context) => {
 			await act(here, (work, ctx) => work.need({ question, options: options ?? [] }, ctx), context);
-			said();
 			return answered(DONE);
 		},
 	});

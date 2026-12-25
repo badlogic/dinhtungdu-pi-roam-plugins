@@ -12,7 +12,7 @@ changelog and tests.
 | [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
 | [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: quote it, discuss it in a new session, copy it, link to it |
 | [`tung.studio`](packages/studio) | A simpler way around Pi and a calmer look: the apps on every page, a Home of what needs you, a creature for every session |
-| [`tung.tasks`](packages/tasks) | A project's home as one ongoing conversation: it splits work off to sessions of their own, several at once, and shows what waits on you |
+| [`tung.tasks`](packages/tasks) | A project run from one ongoing conversation: it splits work off to sessions of their own, looks after them by itself, and shows what waits on you |
 | [`tung.titles`](packages/titles) | Short session titles, written by a cheap model after the first answer and checked after the second |
 | [`tung.tour`](packages/tour) | A large change explained as a few steps in the order they make sense, with every changed file in one of them |
 | [`tung.tutor`](packages/tutor) | A Socratic tutor with skill levels worked out from graded answers, and spaced review |

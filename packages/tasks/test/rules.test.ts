@@ -1,24 +1,26 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import type { Task } from "../contract.ts";
+import { CALM, type Task } from "../contract.ts";
 import {
 	added,
+	ahead,
 	changed,
 	finished,
 	isBig,
+	isRunaway,
 	moved,
 	noted,
 	QUIET,
+	RUNAWAY,
 	RuleError,
 	startable,
 	tidied,
 	without,
 	workedOn,
 } from "../rules.ts";
-import { fromV1, fromV3, type Stored } from "../stored.ts";
+import { fromV1, fromV3, fromV5, type Stored } from "../stored.ts";
 
-const ROOM = { atOnce: 2 };
 const list = (...after: number[][]): Task[] =>
 	added(
 		[],
@@ -28,30 +30,42 @@ const list = (...after: number[][]): Task[] =>
 const ids = (tasks: readonly Task[]) => tasks.map(({ id }) => id);
 
 describe("what may begin", () => {
-	it("begins the first ones there is room for, in order", () => {
-		const tasks = list([], [], []);
-		assert.deepEqual(ids(startable(tasks, ROOM)), [1, 2]);
-		assert.deepEqual(ids(startable(moved(tasks, 1, "working", "", 1), ROOM)), [2]);
+	it("begins all that nothing holds back, in order, by what the machine carries and no number", () => {
+		const tasks = list([], [], [], []);
+		assert.deepEqual(ids(startable(tasks, "calm")), [1, 2, 3, 4]);
+		assert.deepEqual(ids(startable(tasks, "busy")), [1, 2, 3, 4]);
+		assert.deepEqual(startable(tasks, "full"), []);
+		const held = changed(changed(tasks, 1, { wait: CALM }), 2, { wait: "Until Ann saw it" });
+		assert.deepEqual(ids(startable(held, "calm")), [1, 3, 4]);
+		assert.deepEqual(ids(startable(held, "busy")), [3, 4]);
+		assert.deepEqual(ids(startable(ahead(tasks, 3), "calm")), [3, 1, 2, 4]);
+	});
+
+	it("stops a start without end, until a person says something", () => {
+		const begun = Array.from({ length: RUNAWAY }, (_, at) => at + 10);
+		assert.equal(isRunaway({ begun, heard: 0 }), true);
+		assert.equal(isRunaway({ begun, heard: 10 }), false);
 	});
 
 	it("keeps one waiting until everything before it is done", () => {
 		let tasks = list([], [], [1, 2]);
 		for (const state of ["working", "needs", "review", "stopped", "proposed"] as const) {
 			tasks = moved(moved(tasks, 1, "done", "", 1), 2, state, "", 1);
-			assert.deepEqual(ids(startable(tasks, ROOM)), []);
+			assert.deepEqual(ids(startable(tasks, "calm")), []);
 		}
-		assert.deepEqual(ids(startable(moved(tasks, 2, "done", "", 1), ROOM)), [3]);
+		assert.deepEqual(ids(startable(moved(tasks, 2, "done", "", 1), "calm")), [3]);
 	});
 
 	it("begins nothing the person hasn't said yes to", () => {
-		assert.deepEqual(startable(added([], [{ title: "A", brief: "b" }], 0, "proposed").tasks, ROOM), []);
+		assert.deepEqual(startable(added([], [{ title: "A", brief: "b" }], 0, "proposed").tasks, "calm"), []);
 	});
 
-	it("asks from the third piece on, for what the agent finds large, and never when that is off", () => {
+	it("asks for what the agent finds it should, and from the third piece on where a person turned that on", () => {
 		assert.equal(isBig(2, false, { asks: true }), false);
 		assert.equal(isBig(3, false, { asks: true }), true);
 		assert.equal(isBig(1, true, { asks: true }), true);
-		assert.equal(isBig(30, true, { asks: false }), false);
+		assert.equal(isBig(30, false, { asks: false }), false);
+		assert.equal(isBig(1, true, { asks: false }), true);
 	});
 });
 
@@ -101,8 +115,9 @@ it("reads a list of version 1: nothing in it begins without a yes, and what was 
 		tasks.map(({ state }) => state),
 		["proposed", "stopped", "needs", "done"],
 	);
-	assert.deepEqual(startable(tasks, settings), []);
-	assert.equal(settings.asks, true);
+	assert.deepEqual(startable(tasks, "calm"), []);
+	assert.equal(settings.asks, false, "it starts without a press from now on");
+	assert.equal("atOnce" in settings, false);
 });
 
 it("reads work of version 3: nothing was said to its pieces before they began", () => {
@@ -120,6 +135,23 @@ it("reads work of version 3: nothing was said to its pieces before they began", 
 	assert.equal(read.settings.archives, true);
 });
 
+it("reads work of version 5: big work starts without a press, nothing counts how many, and the rest stays", () => {
+	const { wait, trouble, request, cost, model, pictures, landed, ...old } = list([])[0] as Task;
+	const read = fromV5({
+		tasks: [old],
+		settings: { atOnce: 6, lands: false, asks: true, rules: "Never on Fridays.", archives: false },
+		conversation: null,
+		unheard: [1],
+		nudged: [],
+		trusted: false,
+		away: [],
+		known: [],
+	});
+	assert.deepEqual(read.settings, { lands: false, asks: false, rules: "Never on Fridays.", archives: false });
+	assert.deepEqual(read.tasks, [{ ...old, wait, trouble, request, cost, model, pictures, landed }]);
+	assert.deepEqual([read.trusted, read.unheard, read.watch.next], [false, [1], 0]);
+});
+
 describe("finished sessions", () => {
 	const at = 1_000;
 	const session = "s1" as WorkspaceId;
@@ -127,7 +159,7 @@ describe("finished sessions", () => {
 		tasks: changed(list([]), 1, { state: "done", session, at, ...change }),
 		unheard: [],
 		away: [],
-		settings: { atOnce: 3, lands: true, asks: true, rules: "", archives: true },
+		settings: { lands: true, asks: true, rules: "", archives: true },
 		...rest,
 	});
 	const seen = { live: new Set([session]), alone: new Set([session]) };

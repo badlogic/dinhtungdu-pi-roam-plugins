@@ -1,20 +1,22 @@
 // The project's work as rows, each as Home shows a session: its face, its name, what it is at and since when. What waits
 // on the person stands out as a card with the answer on it. The project's home and its conversation draw the same ones.
 import { Button, IconButton, Input } from "@earendil-works/elanor-react";
-import type { EpochMs } from "@earendil-works/pi-roam/v1";
+import type { EpochMs, RequestId } from "@earendil-works/pi-roam/v1";
 import {
 	type Action,
 	ErrorLine,
 	type Held,
 	MoreHorizIcon,
+	RequestSheet,
 	StopCircleIcon,
 	useAction,
 	useLinks,
 	useMessages,
+	useRequest,
 } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useState } from "react";
-import type { Task, TasksKind } from "./contract.ts";
+import { CALM, type Task, type TasksKind } from "./contract.ts";
 import { plain } from "./doing.ts";
 import { DoingLine } from "./doing-line.tsx";
 import { Face, type Mood, moodOf } from "./face.tsx";
@@ -87,15 +89,21 @@ export function Pieces({
 	pieces,
 	all,
 	run,
+	busy = "",
+	plain: bare = false,
 }: {
 	readonly pieces: readonly Task[];
 	readonly all: readonly Task[];
 	readonly run: Run | undefined;
+	/** The machine that is too busy for those that wait, `""`: none is. */
+	readonly busy?: string;
+	/** Rows alone: what waits on the person has its answers elsewhere. */
+	readonly plain?: boolean;
 }) {
 	return (
 		<ul className={styles.rows}>
 			{pieces.map((piece) => (
-				<Piece all={all} key={piece.id} piece={piece} run={run} />
+				<Piece all={all} busy={busy} key={piece.id} piece={piece} plain={bare} run={run} />
 			))}
 		</ul>
 	);
@@ -165,30 +173,38 @@ function Piece({
 	piece,
 	all,
 	run,
+	busy,
+	plain: bare,
 }: {
 	readonly piece: Task;
 	readonly all: readonly Task[];
 	readonly run: Run | undefined;
+	readonly busy: string;
+	readonly plain: boolean;
 }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction(run);
 	const [more, setMore] = useState(false);
-	const { id, title, state, session, note, at } = piece;
+	const { id, title, state, session, note, at, wait, trouble, request } = piece;
 	const before = all.filter((one) => piece.after.includes(one.id) && one.state !== "done").map((one) => one.title);
 	const line = (() => {
 		switch (state) {
 			case "working":
 				return session === null ? t("starting") : <DoingLine session={session} working />;
 			case "waiting":
-				return before.length > 0 ? t("waitsFor", before.join(", ")) : t("soon");
+				if (before.length > 0) return t("waitsFor", before.join(", "));
+				if (wait !== "" && wait !== CALM) return wait;
+				return busy !== "" ? t("busy", busy) : t(wait === CALM ? "calm" : "soon");
 			case "proposed":
 				return aboutOf(piece);
+			case "needs":
+				return trouble === "asks" ? t("asksFor") : note;
 			default:
 				return note;
 		}
 	})();
-	const waits = state === "needs" || state === "review";
+	const waits = !bare && (state === "needs" || state === "review");
 	return (
 		<li className={waits ? styles.asks : undefined} data-state={state} data-tung-piece={id}>
 			<Row
@@ -220,7 +236,22 @@ function Piece({
 				session={session}
 				to={session === null ? () => setMore(true) : links.href({ kind: "workspace", workspace: session })}
 			/>
-			{run === undefined || session === null ? null : state === "needs" ? (
+			{!waits || run === undefined || session === null ? null : request !== "" ? (
+				<div className={styles.request}>
+					<Asked request={request as RequestId} />
+				</div>
+			) : trouble === "failed" ? (
+				<div className={styles.answers}>
+					<Button
+						data-tung-piece-act="tryAgain"
+						hierarchy="secondary"
+						onClick={() => void action.run((ctx) => run.goOn({ task: id }, ctx))}
+						pending={action.pending}
+					>
+						{t("tryAgain")}
+					</Button>
+				</div>
+			) : state === "needs" ? (
 				<Answer action={action} piece={piece} run={run} />
 			) : state === "review" ? (
 				<div className={styles.answers}>
@@ -273,6 +304,11 @@ function Act({ piece, run, action }: { readonly piece: Task; readonly run: Run; 
 			{t(name)}
 		</Button>
 	);
+}
+
+/** What its session asks for through Pi itself, with Pi's own form: answered here as it would be there. */
+function Asked({ request }: { readonly request: RequestId }) {
+	return <RequestSheet state={useRequest(request)} />;
 }
 
 /** A question's answers to press, and a field for any other. */
