@@ -1,6 +1,7 @@
 // A project's stored work: one value, so a piece's step and what it lets begin are one write.
 import { arr, bool, int, nullable, obj, oneOf, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { Later, Look, Settings, Task, TasksKind } from "./contract.ts";
+import { Decision, Later, Look, Settings, Task, TasksKind } from "./contract.ts";
+import { UNANSWERED } from "./decisions.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { FRESH } from "./rules.ts";
 
@@ -65,6 +66,8 @@ const Stored = obj({
 	/** What the conversation does once pieces are done. */
 	later: arr(Later),
 	watch: Watch,
+	/** What was asked of the person, the oldest first. */
+	decisions: arr(Decision),
 });
 export type Stored = Static<typeof Stored>;
 
@@ -115,26 +118,47 @@ type V4 = Omit<V5, "settings" | "trusted" | "away" | "known"> & { readonly setti
 export const fromV4 = (old: V4): Stored =>
 	fromV5({ ...old, settings: { ...old.settings, archives: true }, trusted: true, away: [], known: [] });
 
-type V6 = Omit<Stored, "watch"> & { readonly watch: Omit<Watch, "looks"> };
-export const fromV6 = (old: V6): Stored => ({ ...old, watch: { ...old.watch, looks: [] } });
+type V6 = Omit<V7, "watch"> & { readonly watch: Omit<Watch, "looks"> };
+export const fromV6 = (old: V6): Stored => fromV7({ ...old, watch: { ...old.watch, looks: [] } });
 
-type V5 = Omit<Stored, "tasks" | "settings" | "again" | "later" | "watch"> & {
+type V5 = Omit<V6, "tasks" | "settings" | "again" | "later" | "watch"> & {
 	readonly tasks: readonly TaskV5[];
 	readonly settings: Settings & { readonly atOnce: number };
 };
 
 /** Work of version 5: work starts without a yes from now on, as nobody had to choose that it asks; no number at once. */
-export const fromV5 = ({ settings: { atOnce: _atOnce, ...settings }, tasks, ...old }: V5): Stored => ({
+export const fromV5 = ({ settings: { atOnce: _atOnce, ...settings }, tasks, ...old }: V5): Stored =>
+	fromV6({
+		...old,
+		settings: { ...settings, asks: false },
+		tasks: tasks.map((task) => ({ ...task, ...FRESH })),
+		again: [],
+		later: [],
+		watch: NOTHING,
+	});
+
+type V7 = Omit<Stored, "decisions">;
+
+/** Work of version 7: the questions open then are decisions now, with no request of Pi's own. */
+export const fromV7 = (old: V7): Stored => ({
 	...old,
-	settings: { ...settings, asks: false },
-	tasks: tasks.map((task) => ({ ...task, ...FRESH })),
-	again: [],
-	later: [],
-	watch: NOTHING,
+	decisions: old.tasks
+		.filter(({ state, trouble, session }) => state === "needs" && trouble === "" && session !== null)
+		.sort((a, b) => a.at - b.at)
+		.map(({ id, session, note, options, at }, nth) => ({
+			...UNANSWERED,
+			id: nth + 1,
+			task: id,
+			session: session as WorkspaceId,
+			question: note,
+			options: options.slice(0, 4),
+			at,
+			told: true,
+		})),
 });
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 7,
+	version: 8,
 	schema: Stored,
 	empty: {
 		tasks: [],
@@ -148,6 +172,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 		again: [],
 		later: [],
 		watch: NOTHING,
+		decisions: [],
 	},
 	migrate: (old, from) =>
 		from === 1
@@ -160,5 +185,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 						? fromV4(old as unknown as V4)
 						: from === 5
 							? fromV5(old as unknown as V5)
-							: fromV6(old as unknown as V6),
+							: from === 6
+								? fromV6(old as unknown as V6)
+								: fromV7(old as unknown as V7),
 });

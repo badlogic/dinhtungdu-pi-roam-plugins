@@ -215,6 +215,12 @@
 	list-style: none;
 }
 
+/* Decisions, one under the other. */
+.decisions {
+	display: grid;
+	gap: 8px;
+}
+
 .row {
 	position: relative;
 	display: grid;

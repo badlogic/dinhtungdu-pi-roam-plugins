@@ -21,6 +21,9 @@
 - How much runs side by side follows from what the machine carries, not from a number; what waits says why.
 - What a piece was told is one quiet line in its session. A press unfolds it.
 - A project's conversation has no lines of what Pi did there ("Ran 2 scripts"), only the sign that it works. Pi's Detail level at With thinking or Every step shows them.
+- What only you can decide is one card, answered with one press: the recommended answer first and why, "Something else" in your own
+  words, questions about it without deciding, one line once answered, and Change while nothing was built on it. The project's
+  conversation asks that way too, and each waits in the Inbox as a request of Pi's own.
 
 ### Changed
 
@@ -31,6 +34,8 @@
 
 ### Fixed
 
+- A piece asked about its own question no longer loses it: the card stays until it is answered.
+- A piece that got an answer and ended its turn is reminded to say how it went, instead of waiting for you.
 - The line about what was done with sessions is one row however long their names: the name is cut, and Undo stands at the end.
 - What is said to a piece before it begins is kept, shown on it, and given to its session in the order it was said. It was lost.
 - Something said to a proposed piece no longer starts it: that is the person's yes alone.

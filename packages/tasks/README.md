@@ -11,7 +11,7 @@ Makes a project's home the place you work from: one ongoing conversation, and un
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
 - **Work starts at once.** *Ask before big work*, in the project's settings, has more than two pieces wait for your **Start**.
-- **What waits on you comes first** on the home. A question comes with answers to press.
+- **What waits on you comes first** on the home. A decision comes as a card with its answers to press.
 - **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
 Sessions you begin with **New session** do no piece of this work, until the conversation goes on with one for you. That one works
@@ -40,14 +40,32 @@ answers you, nobody nags it meanwhile, and the conversation hears once it is don
 - "Prices in euro, please": a correction reaches the piece while it works. "After that, …" waits until it is done; "no, stop, do …
   instead" stops what it is at.
 - "Do the shipping first", "wait with that until Friday", "start it now", "call it …".
-- "DHL": the answer to a question. Each question stands in the chat as a card with its answers to press; what you type goes to the
-  piece you mean. What a session asks for through Pi itself, a permission say, stands there too and is answered there.
+- "DHL": the answer to a decision, see below. What a session asks for through Pi itself, a permission say, stands there too and is
+  answered there.
 - "What is going on?", "what happened since I was last here?", "what did that cost?"
 - "Show me": a finished piece's pictures come by themselves, before and after where there are both.
 - "Take that back": undoes what a piece put on main, by a new commit. Only when you say so.
 - "When this is done, then …", kept over a restart.
 - "Use another model for this", "think harder about it".
 - "From now on …", kept for all work here.
+
+## When only you can decide
+
+What the conversation, or a piece through it, can't decide itself stands in the chat as one card: the question in a sentence or two,
+up to four answers to press, the recommended one first with half a line why. Where it matters it says what happens if you don't answer.
+
+- **One press** and it goes on at once. The card folds to one line, the question and your answer.
+- **Something else** puts the cursor in the message field: write it in your words.
+- **Ask about it first** ("what does the second mean?"): it is explained, and the card stays open.
+- **Change** stands on the line until something was built on the answer: a file its session changed, or work the conversation began.
+  After that, say in the chat what should be different.
+- **Several** are a card each, the oldest first. The project's page says "2 decisions". Scrolled away, **To the decision** under the
+  message field leads back.
+- **It is one of Pi's own requests**, so it waits in the Inbox too, counts there, and can be answered there; with
+  [`tung.notify`](../notify) your phone hears of it as of any other. Declined there, Pi takes what it would recommend.
+
+One nobody answers in 90 days, as long as Pi keeps a request, is Pi's to decide too. In a project without a git repository an answer to
+a piece can't be changed, as nothing tells whether it was built on.
 
 ## It looks after the work by itself
 
@@ -132,7 +150,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 ## For agents
 
 `tung__tasks__list`, in any session of a project: `start`, `read`, `look`, `take`, `tell`, `change`, `stop`, `set`, `land`, `again`, `done`,
-`remove`. A piece's own session has `finish` and `need`; the project's conversation `wake` and `undo`; while it is trusted also
+`remove`. A piece's own session has `finish`; it and the project's conversation have `need`, which asks the person for a decision, and
+`decide`, which keeps what they answered in words; the project's conversation `wake` and `undo`; while it is trusted also
 `sessions`, `archive`, `restore`, `rename`, and `tell` and `stop` for any session. What its agent is told is in `said.ts`.
 
 ## Develop
@@ -140,5 +159,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `detail.ts` copies the
 name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
+A decision is Pi's request `tung.tasks.decision` (`request.ts`), raised by the session that asks (`worker.ts`) and followed by the server
+(`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere.
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

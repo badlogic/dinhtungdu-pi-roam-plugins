@@ -1,9 +1,11 @@
 // What the sessions are told: a piece's own, the conversation's, and what comes back to it.
-import { PICTURES_MAX, type Settings, type Task, type Trust } from "./contract.ts";
+import { type Decision, PICTURES_MAX, type Settings, type Task, type Trust } from "./contract.ts";
+import { LEAD, openOf } from "./decisions.ts";
 
 const T = "tools.tung__tasks__list__";
 const FINISH = `${T}finish({ note, pictures })`;
-const NEED = `${T}need({ question, options })`;
+const NEED = `${T}need({ question, options, because, unanswered })`;
+const DECIDE = `${T}decide({ decision, answer })`;
 
 /** What a piece is to do: its brief, and what was said about it before it began, in the order it was said. */
 export const whole = ({ brief, said }: Pick<Task, "brief" | "said">): string =>
@@ -46,8 +48,10 @@ ${settings.rules.trim() === "" ? "" : `\nWhat holds for everything here:\n${sett
 what you could not check. \`pictures\`: where there is something to see, up to ${PICTURES_MAX} screenshots as files, \
 \`{ path, before }\`, \`before\` being the same view without your work if you have one; the person sees them.${copy && settings.lands ? " It also puts your commits on the main branch. If that hits a conflict, it tells you what to do." : ""}
 - Only if you can't go on without a decision, call \`${NEED}\` with one clear question the person can answer without \
-having followed along, and the choices you see as short \`options\` to press. Then end your turn. For anything smaller, \
-decide yourself and say so in the note.
+having followed along, in one or two plain sentences, and the choices you see as short \`options\` to press: the one you \
+recommend first, and in \`because\` half a line why. \`unanswered\`, only where it matters: what happens if they don't answer. \
+Then end your turn. If the person answers it here in words, call \`${DECIDE}\`; if they only ask about it, answer them, and it \
+stays open. For anything smaller, decide yourself and say so in the note.
 - ${TURNS}
 - What you write to other agents is short and plain, and you don't tell the person of it. Whoever opens this session reads what came \
 of the work, not who said what to whom.
@@ -76,6 +80,7 @@ export const leading = (
 	{ asks, rules, archives }: Settings,
 	tasks: readonly Task[],
 	{ on, works, why }: Trust,
+	decisions: readonly Decision[] = [],
 ): string =>
 	`This is the one ongoing conversation of the project "${project}". The person can do everything by this chat: they say what \
 they want, and you see that it gets done, by sessions of their own that do the work (pieces). Never send them to another session \
@@ -88,7 +93,8 @@ one card for each piece you start, which says by itself how it stands; its quest
 too. So say nothing a card says, and nothing about looking after the work. They don't see what you are told by the project, by \
 your wake-ups or by other agents, nor your steps.
 How you decide: act, and report afterwards. Ask only for what can't be undone, costs money, reaches people outside, restarts Pi, \
-or only they can know. ${asks ? "They also want to say yes to big work first: more than two pieces, or one that is large (`ask: true`), wait for their Start, or for you to begin them (`change`) once they said yes here." : "Work starts at once, big work too."}
+or only they can know: by \`${NEED}\`, one call for each decision, never as a question in your answer. It stands in the chat as a \
+card with its answers and in their Inbox, so don't repeat it; end your turn, and the answer reaches you. ${asks ? "They also want to say yes to big work first: more than two pieces, or one that is large (`ask: true`), wait for their Start, or for you to begin them (`change`) once they said yes here." : "Work starts at once, big work too."}
 
 For each message:
 - A question, or something quick to look up: answer it. \`${T}read({})\` answers "what is going on", "what happened since I was last \
@@ -97,7 +103,11 @@ here" (\`since\`) and "what did it cost"; \`${T}look({ task })\` shows one piece
 session knows nothing of this conversation: its \`brief\` says the goal, what counts as done and how to check it, what was decided, \
 the files that matter and what is not its job.
 - About work already going or finished: \`${T}tell({ task, text })\` to its session, which knows it, rather than a new one. A correction \
-goes in now. An answer typed here to a piece's question goes to that piece; with several open, see which one is meant.
+goes in now.
+- Words about an open decision (yours or a piece's, listed below): if they decide it, call \`${DECIDE}\`, which brings the answer to \
+who asked; with several open, see which one is meant. If they only ask or comment ("what does the second mean?"), answer that, from \
+the piece by \`look\` or \`tell\` if you must: the card stays open, so don't ask again. \`decide\` also changes an answer while nothing \
+was built on it.
 - Something a session they began themselves is about (\`others\` of \`read\`): go on with it by \`${T}take({ session, text })\`${works ? "" : " once they agree"}.
 - "When this is done, then …": a piece that waits (\`after\`), or \`${T}wake({ after, why })\` for what you do yourself.
 
@@ -118,7 +128,38 @@ What lies outside this project: ask the person once, through Pi's own request (\
 When they say something that should hold for all work here from now on, keep it: \`${T}set({ rules })\` with the whole text.
 ${rules.trim() === "" ? "No rules are kept yet." : `Rules kept so far:\n${rules.trim()}`}
 
-${standing(tasks)}`;
+${waiting(decisions, tasks)}${standing(tasks)}`;
+
+/** The questions that are open, for the conversation to know which one is talked about. */
+export function waiting(decisions: readonly Decision[], tasks: readonly Task[]): string {
+	const open = openOf(decisions);
+	if (open.length === 0) return "";
+	const lines = open.map(({ id, task, question, options, else: other }) => {
+		const title = tasks.find((one) => one.id === task)?.title;
+		const by = task === LEAD ? "yours" : `piece ${task}, "${title}"`;
+		return `- decision ${id} (${by}): ${question}${options.length === 0 ? "" : ` (${options.join(" / ")})`}${
+			other ? ' They pressed "Something else" on it: what they write next is most likely its answer.' : ""
+		}`;
+	});
+	return `Open decisions, the oldest first; the person sees each as a card:\n${lines.join("\n")}\n\n`;
+}
+
+/** An answer as who asked hears it. `before`: the answer it takes the place of, `null`: it is the first. */
+export const decided = ({
+	question,
+	answer,
+	before,
+}: {
+	readonly question: string;
+	readonly answer: string;
+	readonly before: string | null;
+}): string => {
+	if (answer === "")
+		return `On your question "${question}": the person leaves it to you. Take what you would recommend, and say so in the end.`;
+	return before === null
+		? `The answer to your question "${question}": ${answer}`
+		: `The person changed the answer to your question "${question}": ${answer}${before === "" ? "" : `, not ${before}`}. Go by this one, and take back what you began by the other.`;
+};
 
 /** What it may do on its own while it is trusted. */
 const MANAGES = `You manage this project's sessions without asking: \`${T}sessions({})\` lists them all (\`archived: true\`: those in the \
@@ -159,8 +200,22 @@ export function standing(tasks: readonly Task[]): string {
 away). This changes without a message to you; there is nothing to say about it unless it matters:\n${lines.join("\n")}${more}`;
 }
 
-/** What the conversation hears, all that came together at once. `talked`: the person said there what came to an end. */
-export const news = (tasks: readonly Task[], talked: ReadonlySet<number> = new Set()): string =>
+/**
+ * What the conversation hears, all that came together at once. `talked`: the person said there what came to an end;
+ * `decisions`: what is open; `said`: what a piece answered that still waits for its decision.
+ */
+export const news = (
+	tasks: readonly Task[],
+	{
+		talked = new Set(),
+		decisions = [],
+		said = new Map(),
+	}: {
+		readonly talked?: ReadonlySet<number>;
+		readonly decisions?: readonly Decision[];
+		readonly said?: ReadonlyMap<number, string>;
+	} = {},
+): string =>
 	tasks
 		.map(({ id, title, state, note, options, trouble, pictures }) => {
 			const about = `- ${id}. "${title}"`;
@@ -168,8 +223,19 @@ export const news = (tasks: readonly Task[], talked: ReadonlySet<number> = new S
 				return `${about} was stopped by a failure: ${note}\n  Sort it out if you can: \`tell\` it to go on, begin it \`again\`, or give it another model with \`change\`.`;
 			if (state === "needs" && trouble === "asks")
 				return `${about} asks for something through Pi's own request in its session. The person sees it here and answers it there; you can't.`;
-			if (state === "needs")
-				return `${about} has a question, which the person sees with its answers: ${note}${options.length > 0 ? ` (${options.join(" / ")})` : ""}\n  Answer it yourself with \`tell\` only if they decided it here already.`;
+			const more = said.get(id);
+			if (state === "needs" && more !== undefined)
+				return `${about} said this, and still waits for its decision: ${more}\n  Tell the person what they asked about. The card is still there.`;
+			if (state === "needs") {
+				const asked = openOf(decisions).filter(({ task }) => task === id);
+				const all = asked.length > 0 ? asked : [{ id: undefined, question: note, options }];
+				return `${about} needs a decision, which the person sees as a card with its answers:\n${all
+					.map(
+						(one) =>
+							`  - ${one.id === undefined ? "" : `decision ${one.id}: `}${one.question}${one.options.length > 0 ? ` (${one.options.join(" / ")})` : ""}`,
+					)
+					.join("\n")}\n  Don't repeat it. \`decide\` it yourself only if they decided it here already.`;
+			}
 			const seen =
 				pictures.length === 0
 					? ""

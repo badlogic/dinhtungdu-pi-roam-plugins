@@ -98,6 +98,13 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   somewhere is its words and a chevron. What stands above or below it lines up with it: text on text, icon over icon.
 - **What a row opens** (**ours**): what came of it, such as its last run's session. With nothing yet, the sheet behind its "…".
 - **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
+- **Decision** (`tasks/decision.tsx`): the card of what only he can decide, after Conductor's. The question 500, one or two sentences;
+  the recommended answer first, the one main button, "Recommended:" and half a line why beside it; the others secondary, "Something
+  else" as words, all in one row that wraps. **Ours:** answered it is a quiet line, question and answer, the question cut first; the
+  answer isn't said a second time as a message. On amber a secondary button's ground is ink at 8 to 12%, by Elanor's token. Pi's
+  own request carries it: a new kind of question to a person is one of those, never a card with a list of its own.
+- **Way back (ours):** to something that waits and is scrolled away, amber words with an arrow in the row under the message field, only
+  while it is out of sight.
 - **Sheet:** Pi's `RowSheet`. Name and state, what there is to know, **one** full-width button for the next step, then rows with
   icons for the rest, what deletes last and red.
 - **Form:** Pi's rows (`SwitchRow`, `ValueRow`) with one short line under the label; a longer text in a field that grows.

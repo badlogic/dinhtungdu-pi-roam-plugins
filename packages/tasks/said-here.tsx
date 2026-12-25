@@ -1,6 +1,7 @@
 // The project's work inside a conversation: the pieces a start split off as live cards, what a piece was told and the
 // news of the others in few words, and the way back to what waits on the person.
 import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
 	ChatBubbleIcon,
 	CheckIcon,
@@ -23,17 +24,20 @@ import type {
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import type { ReactNode } from "react";
-import { type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
+import { type Decided, type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
+import { DecisionCard } from "./decision.tsx";
+import { openOf } from "./decisions.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import { Compact, Pieces, Proposed } from "./pieces.tsx";
 import { Quiet, useAll } from "./quiet.tsx";
 import { QuietLine } from "./quiet-line.tsx";
+import { WayBack } from "./way-back.tsx";
 import styles from "./work.module.css";
 
 const STARTED = ["tasks", "outlook"] as const;
-const TASKS = ["tasks"] as const;
+const ASKED = ["tasks", "decisions"] as const;
 
 /** How many pieces a call splits off, as the model gave them. */
 function countOf({ args }: CardCall): number {
@@ -47,6 +51,15 @@ export const startCard: ToolCard = {
 	summary: (count) => ({ message: messages.message("cardStarted", count), count }),
 	standalone: true,
 	item: Started,
+};
+
+/** Its card is the request Pi puts there: the call is a step as any. */
+export const needCard: ToolCard = {
+	describe: (): Label => ({ kind: "agent", verb: messages.message("cardAsked") }),
+	running: (): Label => ({ kind: "agent", verb: messages.message("cardAsking") }),
+	input: () => null,
+	detail: () => null,
+	callDetail: () => null,
 };
 
 function Started({ call }: { readonly call: ItemCall }) {
@@ -142,11 +155,23 @@ function LiveNews({
 	readonly lines: readonly Line[];
 	readonly where: WorkspaceId;
 }) {
-	const hold = useThing(TasksKind, where, list, TASKS);
+	const hold = useThing(TasksKind, where, list, ASKED);
 	const tasks = hold.kind === "ready" ? hold.held.data.tasks : [];
+	const decisions = hold.kind === "ready" ? hold.held.data.decisions : [];
 	const run = hold.kind === "ready" ? hold.held.can.run : undefined;
 	const asked = new Map<Line, ReactNode>();
 	for (const line of lines) {
+		// A question stands as its card, and its answer in the same place.
+		const decision = decisions.find(({ task, at }) => task === line.task && at === line.at);
+		if (decision !== undefined) {
+			asked.set(
+				line,
+				<div className={styles.here} data-tung-asked={decision.task} key={decision.id}>
+					<DecisionCard by id={decision.id} list={list} where={where} />
+				</div>,
+			);
+			continue;
+		}
 		// As it was asked then: what it asks later stands where that came. One that failed is the agent's to sort out.
 		const piece = tasks.find(({ id, state, at }) => id === line.task && state === "needs" && at === line.at);
 		if (piece === undefined || piece.trouble === "failed") continue;
@@ -252,38 +277,65 @@ export function ToldSaid({ entry }: EntryRendererProps<ToldTo>) {
 	);
 }
 
-/** In the row under the box of the project's conversation: how many of its pieces wait on the person, and the way to them. */
+/** The answer to a decision as who asked hears it: its card says it already. */
+export function DecidedSaid({ entry }: EntryRendererProps<Decided>) {
+	const { t } = useMessages(messages);
+	const all = useAll();
+	const { question, answer } = entry.data;
+	return (
+		<Quiet shows={false} turn={false}>
+			<div className={styles.newsAll} data-quiet-line={all ? "" : undefined}>
+				<div className={styles.noted}>
+					<Noted icon={<CheckIcon />}>
+						{question} · {answer === "" ? t("leftToPi") : answer}
+					</Noted>
+				</div>
+			</div>
+		</Quiet>
+	);
+}
+
+/** In the row under the box: the way back to an open decision, else how many of the project's pieces wait on the person. */
 export function WaitingHere({ where }: ComposerButtonProps) {
-	return where.session === undefined ? null : <WaitingOf session={sessionOf(where.workspace)} />;
+	return where.session === undefined ? null : (
+		<WaitingOf conversation={where.conversation} session={sessionOf(where.workspace)} />
+	);
 }
 
 const INFO = ["info"] as const;
-const WORK = ["tasks", "conversation"] as const;
+const WORK = ["tasks", "conversation", "decisions"] as const;
 
-function WaitingOf({ session }: { readonly session: ReturnType<typeof sessionOf> }) {
+type Here = { readonly session: ReturnType<typeof sessionOf>; readonly conversation: ConversationKey | undefined };
+
+function WaitingOf({ session, conversation }: Here) {
 	const lists = useThings(session, { kind: TasksKind });
 	const place = useWorkspace(session, INFO);
 	const parent = place.kind === "ready" ? place.held.data.info.parent : null;
 	const list = lists.kind === "ready" ? lists.rows.find((row) => row.from === parent) : undefined;
 	if (list === undefined || parent === null) return null;
-	return <Waiting list={list.thing as TasksId} project={parent} session={session} />;
+	return <Waiting conversation={conversation} list={list.thing as TasksId} project={parent} session={session} />;
 }
 
 function Waiting({
 	list,
 	session,
 	project,
-}: {
-	readonly list: TasksId;
-	readonly session: ReturnType<typeof sessionOf>;
-	readonly project: WorkspaceId;
-}) {
+	conversation: at,
+}: Here & { readonly list: TasksId; readonly project: WorkspaceId }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const hold = useThing(TasksKind, session, list, WORK);
 	if (hold.kind !== "ready") return null;
-	const { tasks, conversation } = hold.held.data;
-	if (conversation !== session) return null;
+	const { tasks, conversation, decisions } = hold.held.data;
+	const { run } = hold.held.can;
+	const leads = (conversation as string | null) === session;
+	const open = openOf(decisions).filter((one) => one.told && (leads || (one.session as string) === session));
+	// One thing at a time: a decision has its own way back, and what else waits is said once none is open.
+	if (open.length > 0)
+		return run === undefined || at === undefined ? null : (
+			<WayBack conversation={at} decisions={open} list={list} run={run} session={session} />
+		);
+	if (!leads) return null;
 	const count = tasks.filter(({ state }) => state === "needs" || state === "proposed").length;
 	if (count === 0) return null;
 	return (

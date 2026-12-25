@@ -9,26 +9,33 @@ import {
 	invalid,
 	type PiRoamPrincipal,
 	type Reference,
+	Request,
+	type RequestId,
 	type SessionId,
 	sessionOf,
 	ThingsList,
 	Workspace,
 	type WorkspaceId,
+	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { ServerRuntime, serveRequestTypes, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { serveAsked } from "./asked.ts";
 import { serveClock } from "./clock.ts";
 import { Conversations, type Did, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
+import { decisionOf, LEAD, openOf } from "./decisions.ts";
 import { serveMachines } from "./machine.ts";
 import * as manage from "./manage.ts";
 import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
+import { DecisionRequest } from "./request.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading as guide } from "./said.ts";
 import { AwakeInProject } from "./sessions.ts";
+import { serveSettling } from "./settling.ts";
 import { seen } from "./sight.ts";
 import { CONVERSATION, serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
@@ -76,8 +83,11 @@ const taskV2 = (task: Task) => {
 const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
 	principal?.kind === "person" ? { person: principal.person, name: principal.name } : null;
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	serveRequestTypes(self, [DecisionRequest]);
 	serveStore(host);
+	serveAsked(host);
+	serveSettling(host);
 	serveCrew(host);
 	serveNaming(host);
 	serveProjects(host);
@@ -112,6 +122,21 @@ export default defineFacet((host) => {
 				goOn(runtime.value, thing, workspace);
 				return null;
 			};
+			const decide = async (decision: number, text: string, ctx: Ctx<PiRoamPrincipal>) => {
+				await byTheRules(
+					(async () => {
+						const { state, request } = decisionOf(stored.value.value.decisions, decision);
+						// Pi's request is settled first, and by them: of two who answer at once one comes second.
+						if (state === "open" && request !== "")
+							await withTicks(await ctx.get(Request, { request: request as RequestId }), "respond")?.answer(
+								{ answer: { text } },
+								ctx,
+							);
+						await crew.decide({ workspace, decision, text, by: personOf(ctx) }, ctx);
+					})(),
+				);
+				return {};
+			};
 			const trust = (ctx: Ctx<PiRoamPrincipal>) => {
 				const { trusted, conversation } = stored.value.value;
 				return runtime.value.host.root(
@@ -129,6 +154,13 @@ export default defineFacet((host) => {
 						next: watch.next,
 						looks: watch.looks,
 					})),
+				decisions: () => self.derive([stored.value], ([now]) => now.decisions),
+				decide: ({ decision, text }, ctx) => decide(decision, text, ctx),
+				other: async (given, ctx) => {
+					await crew.other(given, ctx);
+					return {};
+				},
+				find: async (given, ctx) => ({ entry: await byTheRules(crew.find(given, ctx)) }),
 				trust: (_args, ctx) => trust(ctx),
 				setTrusted: async ({ on }, ctx) => {
 					await stored.update((now: Stored) => ({ ...now, trusted: on }), ctx);
@@ -150,6 +182,11 @@ export default defineFacet((host) => {
 				remove: ({ task }, ctx) => change((now) => ({ ...now, tasks: without(now.tasks, task) }), ctx),
 				set: (given, ctx) => change((now) => ({ ...now, settings: { ...now.settings, ...given } }), ctx),
 				answer: async ({ task, text }, ctx) => {
+					const [first] = openOf(stored.value.value.decisions).filter((one) => one.task === task);
+					if (first !== undefined) {
+						await decide(first.id, text, ctx);
+						return null;
+					}
 					await byTheRules(crew.tell({ workspace, task, text, by: personOf(ctx), when: "now" }, ctx));
 					return null;
 				},
@@ -203,18 +240,35 @@ export default defineFacet((host) => {
 				runtime.value.host.root(async (server) => {
 					const { workspace } = await work(server);
 					const held = await server.get(TasksKind.contract, { workspace, thing: list });
-					return { settings: held.settings!.value, tasks: [...held.tasks!.value] };
+					return {
+						settings: held.settings!.value,
+						tasks: [...held.tasks!.value],
+						decisions: [...held.decisions!.value],
+					};
 				}, ctx);
+			/** Whether a person's message has it do what it does now. */
+			const isAsked = async (ctx: Ctx<PiRoamPrincipal>) =>
+				(await runtime.value.host.root((server) => seen(session as string as WorkspaceId, server, true), ctx))
+					?.asked === true;
+			/** Who may ask the person for a decision: a piece's session, or the project's conversation (`LEAD`). */
+			const asker = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const row = await rowOf(ctx);
+				if (row === undefined)
+					throw invalid("args", "tasks: this session is part of no project's work: ask by Pi's own `ask`");
+				return { ...row, crew: await crewOf(row.list, ctx) };
+			};
+			/** The project's work to do something with it: what the conversation was told before is built on by that. */
+			const acting = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const at = await crewAt(ctx);
+				await at.crew.acted({ session }, ctx);
+				return at;
+			};
 			/** Refused but for the project's conversation; `asked`: and but for what a person's message has it do. */
 			const leading = async (asked: boolean, what: string, ctx: Ctx<PiRoamPrincipal>) => {
 				const row = await rowOf(ctx);
 				if (row?.task !== CONVERSATION) throw invalid("args", `tasks: only a project's own conversation ${what}`);
 				if (!asked) return;
-				const how = await runtime.value.host.root(
-					(server) => seen(session as string as WorkspaceId, server, true),
-					ctx,
-				);
-				if (how?.asked !== true)
+				if (!(await isAsked(ctx)))
 					throw invalid("args", `tasks: only a person's own message has it ${what}: ask them first`);
 			};
 			/** The sessions up in the project that are neither its pieces' nor the one asking. */
@@ -324,7 +378,7 @@ export default defineFacet((host) => {
 				},
 				tell: async ({ task, session: to, text, when }, ctx) => {
 					if (task !== undefined) {
-						const { crew, workspace } = await crewAt(ctx);
+						const { crew, workspace } = await acting(ctx);
 						return byTheRules(crew.tell({ workspace, task, text, by: null, when }, ctx));
 					}
 					if (to === undefined) throw invalid("args", "tasks: name a `task` or a `session`");
@@ -342,7 +396,7 @@ export default defineFacet((host) => {
 					if (one === undefined) {
 						if (task === undefined)
 							throw invalid("args", "tasks: name a `task`, a `session`, or `task: null` for all");
-						const { crew, workspace } = await crewAt(ctx);
+						const { crew, workspace } = await acting(ctx);
 						await byTheRules(crew.stop({ workspace, task }, ctx));
 						return { stopped: true };
 					}
@@ -359,9 +413,9 @@ export default defineFacet((host) => {
 					if (row?.task !== CONVERSATION) return "";
 					return runtime.value.host.root(async (server) => {
 						const { name } = (await server.get(Workspace, { workspace: row.workspace })).info.value;
-						const { settings, tasks } = await workOf(row.list, server);
+						const { settings, tasks, decisions } = await workOf(row.list, server);
 						const held = await server.get(TasksKind.contract, { workspace: row.workspace, thing: row.list });
-						return guide(name, settings, tasks, await held.trust!({}, server));
+						return guide(name, settings, tasks, await held.trust!({}, server), decisions);
 					}, ctx);
 				},
 				read: async (_args, ctx) => {
@@ -371,12 +425,12 @@ export default defineFacet((host) => {
 					return { ...(await crew.read({ workspace }, ctx)), others };
 				},
 				start: async ({ pieces, ask }, ctx) => {
-					const { crew, workspace, list } = await crewAt(ctx);
+					const { crew, workspace, list } = await acting(ctx);
 					const begun = await byTheRules(crew.split({ workspace, pieces, ask }, ctx));
 					return { list, ...begun };
 				},
 				change: async (given, ctx) => {
-					const { crew, workspace, list } = await crewAt(ctx);
+					const { crew, workspace, list } = await acting(ctx);
 					// Their yes, given here in words, is as good as the press on Start; nobody else's is.
 					const { tasks } = await workOf(list, ctx);
 					if (given.begin === true && tasks.find(({ id }) => id === given.task)?.state === "proposed")
@@ -385,7 +439,7 @@ export default defineFacet((host) => {
 				},
 				undo: async ({ task }, ctx) => {
 					await leading(true, "take a landed piece back", ctx);
-					const { crew, workspace } = await crewAt(ctx);
+					const { crew, workspace } = await acting(ctx);
 					// To its end, though the one who asked is gone: half a way back is none.
 					return byTheRules(
 						runtime.value.host.root((server) => crew.undo({ workspace, task }, server), BACKGROUND_CONTEXT),
@@ -397,15 +451,15 @@ export default defineFacet((host) => {
 					return byTheRules(crew.wake({ at: at ?? null, after: after ?? [], why }, ctx));
 				},
 				take: async ({ session, text }, ctx) => {
-					const { crew, workspace, list } = await crewAt(ctx);
+					const { crew, workspace, list } = await acting(ctx);
 					return { list, ids: [await byTheRules(crew.take({ workspace, session, text }, ctx))] };
 				},
 				again: async ({ task }, ctx) => {
-					const { crew, workspace } = await crewAt(ctx);
+					const { crew, workspace } = await acting(ctx);
 					return byTheRules(crew.again({ workspace, task }, ctx));
 				},
 				land: async ({ task }, ctx) => {
-					const { crew, workspace } = await crewAt(ctx);
+					const { crew, workspace } = await acting(ctx);
 					return { landed: (await byTheRules(crew.land({ workspace, task }, ctx))).kind !== "conflict" };
 				},
 				remove: ({ task }, ctx) => change("remove", task, ctx),
@@ -425,9 +479,23 @@ export default defineFacet((host) => {
 					const { crew, at } = await own(ctx);
 					return crew.finish({ ...at, note, pictures }, ctx);
 				},
-				need: async ({ question, options }, ctx) => {
-					const { crew, at } = await own(ctx);
-					return crew.need({ ...at, question, options }, ctx);
+				need: async (given, ctx) => {
+					const { crew, list, workspace, task } = await asker(ctx);
+					return { list, decision: await byTheRules(crew.need({ workspace, task, session, ...given }, ctx)) };
+				},
+				asked: async (given, ctx) => {
+					const { crew, workspace } = await asker(ctx);
+					return byTheRules(crew.asked({ workspace, session, ...given }, ctx));
+				},
+				decide: async ({ decision, answer }, ctx) => {
+					const { crew, list, workspace, task } = await asker(ctx);
+					const { decisions } = await workOf(list, ctx);
+					const about = await byTheRules((async () => decisionOf(decisions, decision))());
+					if (task !== LEAD && (about.session as string) !== session)
+						throw invalid("args", "tasks: that is another session's decision");
+					if (!(await isAsked(ctx)))
+						throw invalid("args", "tasks: only the person's own message decides it: leave it open");
+					return byTheRules(crew.decide({ workspace, decision, text: answer, by: null }, ctx));
 				},
 				resumed: async (_args, ctx) => {
 					const row = await rowOf(ctx);

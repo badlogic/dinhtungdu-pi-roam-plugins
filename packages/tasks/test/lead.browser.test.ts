@@ -131,10 +131,10 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 
 					// Both ask: each a card of its own, with its answers, in the conversation.
 					await browser.wait(`document.querySelectorAll("[data-tung-asked]").length === 2`);
-					await browser.wait(there('[data-tung-asked="1"] [data-tung-piece-option="Euro"]'));
-					await browser.wait(there('[data-tung-asked="2"] [data-tung-piece-answer]'));
+					await browser.wait(there('[data-tung-asked="1"] [data-tung-option="Euro"]'));
+					await browser.wait(there('[data-tung-asked="2"] [data-tung-decision-other]'));
 					assert.equal(
-						await browser.evaluate(`document.querySelectorAll('[data-tung-piece-option="Euro"]').length`),
+						await browser.evaluate(`document.querySelectorAll('[data-tung-option="Euro"]').length`),
 						1,
 						"asked once",
 					);
@@ -143,15 +143,18 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					for (const { session } of await shop.tasks()) if (session !== null) await w.idle(session);
 					await shot("asked");
 					await w.leave("Send parcels", ["bash", { command: "sleep 40" }]);
-					await type("DHL, and yes", ["tell", { task: 2, text: "DHL, with tracking." }]);
-					await browser.wait(`!${there('[data-tung-asked="2"]')}`);
+					const decision = (await shop.held(async (held) => held.decisions.value)).find(
+						(one: { readonly task: number }) => one.task === 2,
+					).id;
+					await type("DHL, and yes", ["decide", { decision, answer: "DHL, with tracking." }]);
+					await browser.wait(there('[data-tung-asked="2"] [data-tung-decided]'));
 
 					// A press answers the other, and what comes of it is shown.
 					await browser.screenshot(join(w.top, "after.png"));
 					const pictures = [{ path: join(w.top, "after.png"), before: join(w.top, "before.png") }];
 					await w.leave("Add Apple Pay", ["finish", { note: "Apple Pay is in the cart.", pictures }]);
 					await browser.evaluate(
-						`document.querySelector('[data-tung-asked="1"] [data-tung-piece-option="Euro"]').click()`,
+						`document.querySelector('[data-tung-asked="1"] [data-tung-option="Euro"]').click()`,
 					);
 					await browser.wait(`document.querySelectorAll('[data-tung-picture=""] img').length === 2`);
 					// The first card changed in place, and is still the only one of its piece.
@@ -185,6 +188,17 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 							const [facts] = await (await ctx.get(Things, {})).factsOf({ rows: [shop.conversation] }, ctx);
 							return (facts?.summary as { answeredAt: number } | undefined)?.answeredAt;
 						});
+					// What came last has settled, and the list is at its very end: a little short of it Pi counts as there, and
+					// the next row takes it on.
+					for (let [last, same] = ["", 0]; same < 4; await pause(250)) {
+						const now = await seen();
+						same = now === last ? same + 1 : 0;
+						last = now;
+						if (same === 0)
+							await browser.evaluate(
+								`(() => { const list = document.querySelector("[data-transcript-scroller]"); list.scrollTop = list.scrollHeight; })()`,
+							);
+					}
 					const [before, read] = [await seen(), await answered()];
 					await browser.evaluate(
 						`(() => { const list = document.querySelector("[data-transcript-scroller]"); const seen = window.moved = new Set(); const look = () => { seen.add([list.scrollTop, list.scrollHeight].join()); requestAnimationFrame(look); }; look(); })()`,
@@ -230,7 +244,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 						`[...document.querySelectorAll("[data-tung-asked] button")].find((one) => one.textContent === "Submit").click()`,
 					);
 					assert.equal((await went())[0]?.ok.done, true, "it goes on with the answer");
-					await browser.wait(`!${there("[data-tung-asked]")}`);
+					await browser.wait(`!${says("May I order a test label?")}`);
 
 					// The project's page says what waits and why, and when it looks again.
 					await page.open(`/at/w/${shop.workspace}?app=${CodingApp}`);

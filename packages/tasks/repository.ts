@@ -45,6 +45,14 @@ export async function touched({ env, folder }: At, files: readonly string[], ctx
 	return Math.round(Math.max(Number(out.trim()) * 1000 || 0, ...dates));
 }
 
+/** The files as they are, in one line: another one once a commit or a file changed. `""` without a repository. */
+export async function printOf(at: At, ctx: Context): Promise<string> {
+	const head = await headOf(at, ctx);
+	if (head === "") return "";
+	const files = await uncommitted(at, ctx);
+	return [head, await touched(at, files, ctx), ...files].join("|").slice(0, 4_000);
+}
+
 /** The commits of a piece and the files they changed: those on the main branch, and those its copy still has alone. */
 export async function made(at: At, landed: Task["landed"], ahead: number, ctx: Context) {
 	const ranges = [

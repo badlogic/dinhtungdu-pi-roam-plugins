@@ -24,6 +24,8 @@ import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/
 import { Composer, type ComposerPart, TranscriptColumn, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
+import { DecisionCard } from "./decision.tsx";
+import { openOf } from "./decisions.ts";
 import { doingOf, isByItself, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
 import { messages } from "./messages.ts";
@@ -33,7 +35,7 @@ import { SettingsSheet } from "./settings.tsx";
 import styles from "./work.module.css";
 
 export const HOME_READ = ["info"] as const;
-const WORK_READ = ["tasks", "settings", "conversation", "outlook"] as const;
+const WORK_READ = ["tasks", "settings", "conversation", "outlook", "decisions"] as const;
 
 /** The groups under the box, what the person has to do something about first. */
 const GROUPS: readonly TaskState[] = ["needs", "proposed", "review", "working", "waiting", "stopped", "done"];
@@ -71,8 +73,12 @@ function Work({
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (data === undefined) return null;
 	const { tasks, settings, conversation, outlook } = data;
+	const decisions = openOf(data.decisions);
+	/** Whether the piece's question stands over the rest as a decision. */
+	const asks = ({ id, state, trouble }: Task) =>
+		state === "needs" && trouble === "" && decisions.some(({ task }) => task === id);
 	const groups = GROUPS.map((state) => {
-		const pieces = tasks.filter((task) => task.state === state);
+		const pieces = tasks.filter((task) => task.state === state && !asks(task));
 		return {
 			state,
 			pieces: state === "waiting" || state === "proposed" ? pieces : pieces.sort((a, b) => b.at - a.at),
@@ -81,7 +87,7 @@ function Work({
 	}).filter(({ pieces, others }) => pieces.length + others.length > 0);
 	/** Where the next look is said: beside what is going on, once. */
 	const looks = outlook.next === 0 ? undefined : groups.find(({ state }) => LOOKED_AT.includes(state))?.state;
-	const begun = conversation !== null || groups.length > 0;
+	const begun = conversation !== null || groups.length > 0 || decisions.length > 0;
 	const every = (does: "start" | "stop") => void action.run((ctx) => run?.[does]({ task: null }, ctx));
 	return (
 		<div
@@ -121,6 +127,18 @@ function Work({
 					)}
 				</div>
 				<ErrorLine text={action.error} />
+				{decisions.length === 0 ? null : (
+					<section className={styles.group} data-tung-decisions={decisions.length}>
+						<div className={styles.groupHead}>
+							<h2 className={styles.heading}>{t("decisions", decisions.length)}</h2>
+						</div>
+						<div className={styles.decisions}>
+							{decisions.map(({ id }) => (
+								<DecisionCard by id={id} key={id} list={list} where={workspace} />
+							))}
+						</div>
+					</section>
+				)}
 				{groups.map(({ state, pieces, others }) => (
 					<section className={styles.group} data-tung-group={state} key={state}>
 						<div className={styles.groupHead}>

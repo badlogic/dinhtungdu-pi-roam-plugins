@@ -11,7 +11,9 @@ import {
 import { conversationId, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { InboxDoc, LiveDoc, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import { DecidedEntry } from "./contract.ts";
 import { doingOf } from "./doing.ts";
+import { DecisionRequest } from "./request.ts";
 import { Sight } from "./sight.ts";
 
 /** How far back it looks: far enough for what was done last, and for when a person last wrote. */
@@ -51,7 +53,8 @@ export function serveSight(host: FacetHost<PiRoamPrincipal>): void {
 										.flatMap((part) => (part.type === "text" ? [part.text] : []))
 										.join("");
 								const by = inputAuthor(entry)?.kind;
-								last ??= by;
+								// An answer to its question is no talk: it goes on with its piece by it.
+								last ??= by === "person" && entry.kind === DecidedEntry.kind ? "plugin" : by;
 								if (person === 0 && by === "person") {
 									person = message?.timestamp ?? 0;
 									asked = run !== undefined && (first === undefined || entry.id >= first);
@@ -79,7 +82,10 @@ export function serveSight(host: FacetHost<PiRoamPrincipal>): void {
 					return {
 						...now,
 						cost: spent.reduce((sum, one) => sum + (one.cost?.total ?? 0), 0),
-						requests: rows.map(({ request, type }) => ({ request, type })),
+						// A decision is followed on its own (`decide`, `settling.ts`).
+						requests: rows
+							.filter(({ type }) => type !== DecisionRequest.name)
+							.map(({ request, type }) => ({ request, type })),
 					};
 				},
 			};

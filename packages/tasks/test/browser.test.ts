@@ -266,7 +266,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.size(DESKTOP);
 		await still('[data-tung-group-act="proposed"]');
 		await browser.click('[data-tung-group-act="proposed"]');
-		await browser.wait(pieces("needs", 1));
+		await browser.wait(there('[data-tung-decisions="1"]'));
 		await browser.wait(there(`${group("working")} [data-tung-other="${own}"]`));
 		await shot("home-needs-desktop");
 		await browser.click("[data-tung-home-settings]");
@@ -286,16 +286,16 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-work-settings]")}`);
 		await browser.size(PHONE);
-		await browser.wait(there('[data-tung-piece-option="Euro"]'));
-		await still('[data-tung-piece-option="Euro"]');
+		await browser.wait(there('[data-tung-option="Euro"]'));
+		await still('[data-tung-option="Euro"]');
 		await shot("home-needs-phone");
 		// All that can be done about a piece is behind its one button; the project's settings beside its name.
-		await browser.click("[data-tung-piece-more]");
+		await browser.click("[data-tung-group] [data-tung-piece-more]");
 		await browser.wait(there("[data-tung-piece-sheet] [data-tung-piece-session]"));
 		await shot("piece-sheet-phone");
 		await browser.escape();
 		await browser.wait(`!${there("[data-tung-piece-sheet]")}`);
-		await browser.click('[data-tung-piece-option="Euro"]');
+		await browser.click('[data-tung-option="Euro"]');
 		await browser.wait(pieces("done", 3));
 		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("all on main")`);
 		await shot("home-done-phone");

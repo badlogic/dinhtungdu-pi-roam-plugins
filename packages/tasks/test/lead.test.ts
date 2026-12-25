@@ -256,8 +256,9 @@ describe("what a piece waits on the person with", () => {
 		const all = async () => (await shop.entries("news", 1)).flatMap(({ data }) => data.lines);
 		await w.eventually("both", async () => (await all()).length === 2);
 		assert.deepEqual((await all()).map((one: Any) => [one.task, one.what, one.at > 0]).sort(), [
-			[1, "needs", true],
-			[2, "needs", true],
+			// By requests of Pi's own, which tell the person by themselves.
+			[1, "asks", true],
+			[2, "asks", true],
 		]);
 		const done = await w.leave("Pay", ["finish", { note: "In euro." }]);
 		await shop.lead(["tell", { task: 1, text: "Euro" }]);

@@ -209,6 +209,9 @@ for (const studio of [false, true]) {
 				"Open conversation",
 			);
 			await shot("menu");
+			// The sheet grows once more as its last actions come: a press before that meets the one under it.
+			await wait(400);
+			await browser.settled(entry);
 			await browser.click(entry);
 			await inConversation();
 			await closed();

@@ -146,6 +146,56 @@ export const Task = obj({
 });
 export type Task = Static<typeof Task>;
 
+/**
+ * One question only the person can answer, asked by a piece's session or, with `task` 0, by the project's conversation.
+ * Pi's own request (`request`) carries it to the Inbox; how it stands, and its answer, are kept here.
+ */
+export const Decision = obj({
+	id: int(),
+	task: int(),
+	/** Who asked, and hears the answer. */
+	session: WorkspaceId,
+	/** Pi's request for it, `""`: none. */
+	request: str(),
+	question: str(),
+	/** Up to four answers to press, the one recommended first where `because` says why. */
+	options: arr(str()),
+	because: str(),
+	/** What happens if nobody answers, `""`: nothing worth a word. */
+	unanswered: str(),
+	at: int(),
+	/** `left`: the person leaves it to Pi; `closed`: it no longer matters. */
+	state: oneOf("open", "answered", "left", "closed"),
+	answer: str(),
+	/** How often it was answered: a change is an answer too. */
+	answers: int(),
+	/** The files as they were when the answer came, and whether something was built on it since. */
+	print: str(),
+	built: bool(),
+	/** The conversation has its card. */
+	told: bool(),
+	/** The person pressed "Something else": what they write next is about it. */
+	else: bool(),
+});
+export type Decision = Static<typeof Decision>;
+
+/** What is asked, as Pi's request keeps it (`request.ts`) and its card draws it before anything else is known. */
+export const Question = obj({
+	/** Who asked: whoever reads it there reaches the project's work from there too. */
+	session: WorkspaceId,
+	list: str(),
+	decision: int(),
+	question: str({ max: 4_000 }),
+	options: arr(str(), { max: 4 }),
+	because: str(),
+	unanswered: str(),
+});
+export type Question = Static<typeof Question>;
+
+/** An answer on its way to who asked. Its card shows it, so the message itself takes no room. */
+export type Decided = { readonly decision: number; readonly question: string; readonly answer: string };
+export const DecidedEntry = tasksPlugin.entry<Decided>("decided");
+
 const SettingsV4 = obj({
 	atOnce: AT_ONCE_WAS,
 	lands: bool(),
@@ -386,7 +436,38 @@ const TasksKindV6 = TasksKindV5.evolve((e) =>
 		.changeTick("read", { gives: ["tasks", "settings", "conversation", "outlook"] }),
 );
 /** Version 7: when the conversation looked after the work by itself, which its chat doesn't say. */
-export const TasksKind = TasksKindV6.evolve((e) => e.state("outlook", OutlookV7));
+const TasksKindV7 = TasksKindV6.evolve((e) => e.state("outlook", OutlookV7));
+/** Version 8: questions as decisions, each a request of Pi's own. */
+export const TasksKind = TasksKindV7.evolve((e) =>
+	e
+		.addState("decisions", arr(Decision))
+		/** Answers one, or answers it anew while nothing was built on the first answer. */
+		.addMethod("decide", obj({ decision: int(), text: Words }), obj({}))
+		/** The next thing the person writes is about this one. */
+		.addMethod("other", obj({ decision: int() }), obj({}))
+		/** Where its card stands in the transcript of `session`: an entry's id, `0` for nowhere. */
+		.addMethod("find", obj({ decision: int(), session: WorkspaceId }), obj({ entry: int() }))
+		.changeTick("read", { gives: ["tasks", "settings", "conversation", "outlook", "decisions"] })
+		.changeTick("run", {
+			gives: [
+				"read",
+				"remove",
+				"set",
+				"answer",
+				"land",
+				"done",
+				"again",
+				"talk",
+				"start",
+				"stop",
+				"goOn",
+				"trust",
+				"decide",
+				"other",
+				"find",
+			],
+		}),
+);
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -502,13 +583,16 @@ export type Handled = Static<typeof Handled>;
 export const Sessions = arr(WorkspaceId, { min: 1, max: 50 });
 
 const Saying = str({ min: 1, max: 4_000 });
+/** An answer on a button, and why it is the one recommended. */
+export const Option = str({ min: 1, max: 60 });
+export const Half = str({ max: 120 });
 /** A piece by its number, or another session of the project. */
 const Whom = { task: opt(int()), session: opt(WorkspaceId) };
 export const PICTURES_MAX = 4;
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 8,
+	version: 9,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -558,8 +642,20 @@ export const Work = tasksPlugin.remote("work", {
 			}),
 			Finished,
 		),
-		/** A piece's own session: it can't go on without an answer. */
-		need: method(obj({ question: Saying, options: arr(str({ min: 1, max: 60 }), { max: 4 }) })),
+		/** A piece's own session, or the project's conversation: only the person can answer this. */
+		need: method(
+			obj({
+				question: Saying,
+				options: arr(Option, { max: 4 }),
+				because: Half,
+				unanswered: str({ max: 300 }),
+			}),
+			obj({ list: TasksId, decision: int() }),
+		),
+		/** Pi's request for it stands (`""`: it couldn't be made, and nothing was asked). */
+		asked: method(obj({ decision: int(), request: str() })),
+		/** What the person decided in words, by whom they said it to. */
+		decide: method(obj({ decision: int(), answer: Saying })),
 		/** A run of its agent began. */
 		resumed: method(obj({})),
 		/** A run of its agent ended; `failed`: why, when it did not answer; `stopped`: someone stopped it. */

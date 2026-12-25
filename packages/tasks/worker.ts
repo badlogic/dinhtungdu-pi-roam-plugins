@@ -30,6 +30,7 @@ import {
 	GenerationTask,
 	hook,
 	hookTask,
+	raiseAsAgents,
 	section,
 	WorkerBusy,
 	WorkerRuntime,
@@ -42,12 +43,15 @@ import {
 	SessionSettings,
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
+import { serveAsker } from "./asker.worker.ts";
 import {
 	CALM,
 	Change,
+	Half,
 	Handled,
 	Later,
 	NewTask,
+	Option,
 	Overview,
 	PICTURES_MAX,
 	Seen,
@@ -62,6 +66,7 @@ import {
 } from "./contract.ts";
 import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { DecisionRequest } from "./request.ts";
 import { conflicted } from "./said.ts";
 import { serveSight } from "./sight.worker.ts";
 
@@ -70,7 +75,8 @@ const INSTRUCTIONS = `The work of the project this session is in: pieces done by
 
 \`start\` splits pieces off, \`change\` says what runs when, \`tell\` says something to one, \`read\` shows how all stand and \`look\` one \
 closely. Numbers name them. The project's conversation is told when one is done or has a question, so never wait or poll. \
-\`finish\` and \`need\` are for a piece's own session only.`;
+\`finish\` is for a piece's own session only. \`need\` asks the person for a decision, for a piece's session and the project's \
+conversation, and \`decide\` keeps the answer they gave in words.`;
 
 /** Ends a run without a word: what a wake-up that found nothing to tell asks for. */
 const Hush = defineTask<null, { phase: "done" }, AfterToolsDecision>({
@@ -91,6 +97,7 @@ const Hush = defineTask<null, { phase: "done" }, AfterToolsDecision>({
 export default defineFacet((host, self) => {
 	serveLines(host);
 	serveSight(host);
+	serveAsker(host);
 	/** The main conversation's run: whether the project knows that one is under way, and whether it is to end unsaid. */
 	const now = { running: false, hushed: false };
 	thingTools(self, TasksKind, {
@@ -117,6 +124,7 @@ export default defineFacet((host, self) => {
 			...manage(here),
 			finish(here),
 			need(here),
+			decide(here),
 		],
 	});
 	contribute(host, tasksPlugin.id("watch"), (self) => {
@@ -473,14 +481,39 @@ function need(here: Here) {
 	return defineTool({
 		name: "need",
 		description:
-			"For a session begun for a piece of the project's work: says what decision it can't go on without, in one clear question. `options`: up to 4 short answers the person can press. The answer reaches you as a message: end your turn.",
+			"For a session begun for a piece of the project's work, and for the project's own conversation: asks the person for one decision only they can make. It stands in the chat as a card and in their Inbox, answered with one press; call it once for each decision. `question`: one or two plain sentences they understand without having followed along. `options`: up to 4 short answers to press, the one you recommend first. `because`: half a line why you recommend that one. `unanswered`: what happens if they don't answer, half a sentence, only where it matters. The answer reaches you as a message: end your turn.",
 		parameters: obj({
 			question: str({ min: 1, max: 4_000 }),
-			options: opt(arr(str({ min: 1, max: 60 }), { max: 4 })),
+			options: opt(arr(Option, { max: 4 })),
+			because: opt(Half),
+			unanswered: opt(str({ max: 300 })),
 		}),
+		structuredOutputSchema: obj({ decision: int(), next: str() }),
+		execute: async ({ question, options = [], because = "", unanswered = "" }, _api, context) => {
+			const given = { question, options, because, unanswered };
+			const { list, decision } = await act(here, (work, ctx) => work.need(given, ctx), context);
+			const input = { session: here.info.value.workspace, list, decision, ...given };
+			let request = "";
+			try {
+				request = (await raiseAsAgents(DecisionRequest, { input, why: "" }, context)).request;
+			} finally {
+				// Without its request nobody would see it: then nothing was asked.
+				await act(here, (work, ctx) => work.asked({ decision, request }, ctx), context);
+			}
+			return answered({ decision, next: "Asked. Don't repeat the question; end your turn." });
+		},
+	});
+}
+
+function decide(here: Here) {
+	return defineTool({
+		name: "decide",
+		description:
+			"Keeps what the person decided in words, here, about an open decision (its number): it reaches who asked, and its card folds. `answer`: what they decided, in their words or as one of its options. Only for a decision they made, never for a question or a comment about it. On one answered already it changes the answer, as long as nothing was built on it.",
+		parameters: obj({ decision: int(), answer: str({ min: 1, max: 4_000 }) }),
 		structuredOutputSchema: Nothing,
-		execute: async ({ question, options }, _api, context) => {
-			await act(here, (work, ctx) => work.need({ question, options: options ?? [] }, ctx), context);
+		execute: async (given, _api, context) => {
+			await act(here, (work, ctx) => work.decide(given, ctx), context);
 			return answered(DONE);
 		},
 	});
