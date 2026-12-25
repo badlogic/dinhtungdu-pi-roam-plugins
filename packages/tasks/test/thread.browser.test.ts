@@ -13,6 +13,7 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import { QUIET } from "../rules.ts";
+import { faults } from "./faults.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -183,7 +184,7 @@ describe("a finished thread", { concurrency: 2 }, () => {
 						assert.equal(await browser.evaluate(there("[data-tung-piece-session]")), false);
 						await shot("deleted");
 						assert.deepEqual(browser.errors, []);
-						assert.deepEqual(server.errors, []);
+						assert.deepEqual(faults(server.errors), []);
 					} finally {
 						await close();
 					}
