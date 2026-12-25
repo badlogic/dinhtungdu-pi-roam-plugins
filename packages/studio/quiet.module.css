@@ -241,6 +241,20 @@
 	}
 }
 
+/* On a phone a chat goes up and down alone: whatever in it is wider than the screen scrolls in itself, and can't make the
+ * list wider. Clipped at the rows' box, which is the screen's width there, so what sticks still does; the box holds what is
+ * placed by itself in a row too, which would widen the list past it. */
+@media (width < 48rem) {
+	:root [data-transcript-scroller] {
+		overflow-x: hidden;
+	}
+
+	:root [data-transcript-scroller] > * {
+		position: relative;
+		overflow-x: clip;
+	}
+}
+
 /* Says that a line is there, whoever drew it; it moves nothing. */
 :root [data-quiet-line] {
 	animation: studio-quiet-here 1ms;

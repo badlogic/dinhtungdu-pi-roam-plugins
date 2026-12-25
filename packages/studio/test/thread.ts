@@ -165,6 +165,43 @@ export const THREAD: readonly Step[] = [
 	{ by: "Polish", text: "Search is done and on main.", answers: ["Search is fast now, and on main."] },
 ];
 
+/** Entries wider than a phone: long links and paths, code, tables, and what an answer draws. */
+const FAR =
+	"a/very/long/folder/that/goes/on/and/on/without/any/room/to/break/in/it/at/all/packages/studio/quiet-runs.module.css";
+const drawn = (s: string) => `Here.\n\n\`\`\`openui-lang\n${s}\n\`\`\``;
+export const WIDE: readonly Step[] = [
+	{
+		by: "you",
+		text: `see https://example.com/${FAR} and \`${FAR}\` ${"x".repeat(120)}`,
+		answers: [`See https://example.com/${FAR} and \`/Users/ann/${FAR}\` and ${"y".repeat(120)}`],
+	},
+	{
+		by: "you",
+		text: "code",
+		answers: [
+			"```ts\nexport const total = (rows: readonly Row[]) => rows.reduce((sum, { price, count }) => sum + price * count, 0) + somethingElseThatIsLong;\n```\n\n| A | B | C | D | E | F |\n| --- | --- | --- | --- | --- | --- |\n| somethinglong | anotherlong | thirdlongword | fourthlongword | fifthlongword | sixth |",
+		],
+	},
+	{
+		by: "you",
+		text: "table",
+		answers: [
+			drawn(
+				`root = Card([t, b])\nt = Table([Col("Automation name", ["Look after", "b"]), Col("When it runs", ["Every day at nine", "x"]), Col("Last result", ["All of it is fine", "y"]), Col("Something", ["All of it is fine", "y"]), Col("Actions here", ["All of it is fine", "y"])])\nb = BarChart(["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], [Series("Search", [1,2,3,4,5,6,7])])`,
+			),
+		],
+	},
+	{
+		by: "you",
+		text: "ideas",
+		answers: [
+			drawn(
+				`root = Card([i, c, t, ch, car, ask])\ni = Ideas([Idea("Automations", "Prompts that run once, daily, on chosen weekdays or every so often.", "info", "clock")])\nc = Choices(["Setup","Backup","Writers"], [Choice("SQLite","My pick",["None","Copy one file","One at a time"],"database"), Choice("Postgres","When you outgrow",["A server to run","A scheduled dump","Many"],"server")])\nt = TagBlock(["one long tag of words", "another long tag of words", "third"])\nch = ContextCardBlock([ContextCardItem("a", Tag("Worktrees: pull requests"), "Add on to the existing plugin, for projects that don't push straight to main."), ContextCardItem("b", Tag("tung.tour", null, "sm", "info"), "A large change explained as a few steps, in an order that makes sense.")])\ncar = Carousel([[TextContent("one one one")],[TextContent("two")],[TextContent("three")]])\nask = Ask(["Show the yearly price of all of it", "Delete exports after thirty days", "Keep them"])`,
+			),
+		],
+	},
+];
+
 /** Opened in the project's conversation once all of `steps` were said and answered. */
 export async function openThread({
 	viewport,
