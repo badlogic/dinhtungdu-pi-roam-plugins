@@ -185,6 +185,15 @@
 	}
 }
 
+@media (width < 48rem) {
+	.needs {
+		justify-content: center;
+		inline-size: 44px;
+		block-size: 44px;
+		padding: 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.lifted {
 		transition: none;

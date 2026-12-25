@@ -200,15 +200,7 @@ for (const viewport of [DESKTOP, PHONE])
 		async () => {
 			const { page, made } = await open(viewport);
 			const { browser } = page;
-			const go = async (to: string) => {
-				// Home is in a phone's dock, the rest under its Pi mark.
-				if (viewport === PHONE && to !== app(StudioHome)) {
-					await browser.click("[data-studio-apps]");
-					await browser.wait(`document.querySelector('${to}') !== null`);
-					await new Promise((done) => setTimeout(done, 250));
-				}
-				await browser.click(to);
-			};
+			const go = (to: string) => browser.click(to);
 			const settings = `location.pathname.endsWith("/settings") && document.querySelector("[data-coding-app]") === null`;
 			const inbox = `location.pathname.endsWith("/~inbox") && document.documentElement.hasAttribute("data-studio-alone")`;
 			const lit = () =>
@@ -217,14 +209,15 @@ for (const viewport of [DESKTOP, PHONE])
 				);
 			try {
 				for (const from of [CodingApp, TUTOR, StudioHome]) {
-					await go(app(from));
+					// It begins in Coding, where a phone's press on Coding is for its list.
+					if (from !== CodingApp) await go(app(from));
 					await browser.wait(`new URLSearchParams(location.search).get("app") === "${from}"`);
 					await go('[data-studio-global="settings"]');
 					await browser.wait(settings);
-					if (viewport === DESKTOP) assert.deepEqual(await lit(), ["settings"]);
+					assert.deepEqual(await lit(), ["settings"]);
 					await go('[data-studio-global="inbox"]');
 					await browser.wait(inbox);
-					if (viewport === DESKTOP) assert.deepEqual(await lit(), ["inbox"]);
+					assert.deepEqual(await lit(), ["inbox"]);
 					// Coding's own list and the way to it are no part of it.
 					assert.equal(
 						await browser.evaluate(
@@ -456,6 +449,64 @@ it("goes round on a phone with nothing but the page", { skip: BROWSER_SKIP }, as
 		await browser.wait(`${files} !== undefined`);
 		await browser.evaluate(`${files}.click()`);
 		await browser.wait(`document.querySelectorAll("[data-coding-strip] [data-coding-chip]").length === 2`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("goes anywhere from a phone's foot, by name and in one press", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(PHONE);
+	const { browser } = page;
+	/** The dock ends the window, the page ends on it, and one place in it is lit: `name`. */
+	const stands = async (name: string) => {
+		await browser.wait(`document.querySelector("[data-studio-dock] [aria-current]")?.textContent === "${name}"`);
+		const [ends, top, bottom, window] = await browser.evaluate<number[]>(
+			`(() => { const d = document.querySelector("[data-studio-dock]").getBoundingClientRect(); return [document.querySelector("[data-frame] > main").getBoundingClientRect().bottom, d.top, d.bottom, innerHeight]; })()`,
+		);
+		assert.deepEqual([ends, bottom], [top, window], name);
+	};
+	const list = `(document.querySelector("[data-studio-rail]")?.getBoundingClientRect().width ?? 0) > 0`;
+	try {
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+		await stands("Coding");
+		// The places of all of Pi, and none of an app's own: Coding's sessions are in its list.
+		assert.deepEqual(
+			await browser.evaluate(
+				`[...document.querySelectorAll("[data-studio-dock] a, [data-studio-dock] button")].map((each) => each.textContent)`,
+			),
+			["Home", "Coding", "Tutor", "Inbox", "Settings"],
+		);
+		assert.equal(
+			await browser.evaluate(`document.querySelector("[data-studio-dock] [data-studio-creature]") === null`),
+			true,
+		);
+		for (const [to, name] of [
+			[app(StudioHome), "Home"],
+			[app(TUTOR), "Tutor"],
+			['[data-studio-global="inbox"]', "Inbox"],
+			['[data-studio-global="settings"]', "Settings"],
+			[app(CodingApp), "Coding"],
+		] as const) {
+			await browser.click(`[data-studio-dock] ${to}`);
+			await stands(name);
+		}
+		// Coding is where it was left; pressed again, it opens its list, from which another session is a press away.
+		await shows(page, made.asks);
+		assert.equal(await browser.evaluate(list), false);
+		await browser.click(`[data-studio-dock] ${app(CodingApp)}`);
+		await browser.wait(list);
+		await browser.wait(
+			`document.querySelector('[data-studio-rail] [data-coding-row="${made.quiet}"] [data-coding-row-name]') !== null`,
+		);
+
+		// A keyboard that takes room from the page takes the dock's.
+		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);
+		await stands("Coding");
+		await browser.size({ ...PHONE, height: PHONE.height - 320 });
+		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height === 0`);
+		await browser.size(PHONE);
+		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height > 0`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);

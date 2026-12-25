@@ -1,8 +1,8 @@
 // The title bar's end, the same on every page: who needs the person, the apps by name, what is no app's (`globals.ts`)
-// and the account. Pi's own bar draws the rest. A phone has all of it at its foot (`dock.tsx`).
+// and the account. Pi's own bar draws the rest. A phone has the apps at its foot (`dock.tsx`).
 import { useCommand, useLinkHref, useLinks, useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { type TitleBarViewProps, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import { moodOf, useAwake } from "./awake.ts";
 import styles from "./bar.module.css";
 import { GoHome, NextWaiting } from "./commands.ts";
@@ -10,6 +10,7 @@ import { CreatureTile } from "./creature.tsx";
 import { Dock } from "./dock.tsx";
 import { BeforePage, usePageKey } from "./flight.tsx";
 import { useGlobals } from "./globals.ts";
+import { useLifted } from "./lifted.ts";
 import { messages } from "./messages.ts";
 import { useApps } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
@@ -22,13 +23,25 @@ export function StudioBar(model: TitleBarViewProps) {
 	const { BuiltIn, account } = model;
 	const narrow = useNarrowViewport();
 	const page = usePageKey();
+	const session = useShownSession();
 	// A phone bar shared with the host has the host's own switcher and menu.
 	if (useSharedPhoneBar()) return <BuiltIn {...model} />;
-	// A phone's stands at the thumb (`dock.tsx`); its bar keeps the list and the name.
+	// A phone goes round at its foot (`dock.tsx`). Its bar is about what is shown: a session's name has the room, and
+	// where there is none, the person.
 	if (narrow)
 		return (
 			<>
-				<BuiltIn {...model} account={<BeforePage page={page} />} home={null} />
+				<BuiltIn
+					{...model}
+					account={
+						<>
+							<BeforePage page={page} />
+							<NeedsYou narrow />
+							{session === undefined ? account : null}
+						</>
+					}
+					home={null}
+				/>
 				<Dock />
 			</>
 		);
@@ -38,7 +51,7 @@ export function StudioBar(model: TitleBarViewProps) {
 			account={
 				<>
 					<BeforePage page={page} />
-					<NeedsYou />
+					<NeedsYou narrow={false} />
 					<AppTabs />
 					{account}
 				</>
@@ -102,29 +115,8 @@ function AppTabs() {
 	);
 }
 
-/** Keeps `card` under the app in use, gliding as it changes. */
-function useLifted(list: RefObject<HTMLElement | null>, card: RefObject<HTMLElement | null>, key: string): void {
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `key` is what moves it.
-	useLayoutEffect(() => {
-		const root = list.current;
-		const lifted = card.current;
-		if (root === null || lifted === null) return;
-		const place = () => {
-			const cell = root.querySelector<HTMLElement>("[aria-current]");
-			lifted.toggleAttribute("data-on", cell !== null);
-			if (cell === null) return;
-			lifted.style.transform = `translateX(${cell.offsetLeft}px)`;
-			lifted.style.inlineSize = `${cell.offsetWidth}px`;
-		};
-		place();
-		const resized = new ResizeObserver(place);
-		for (const cell of root.children) if (cell !== lifted) resized.observe(cell);
-		return () => resized.disconnect();
-	}, [list, card, key]);
-}
-
 /** Who needs the person, but for the session they look at. A press goes to the one that has waited longest. */
-function NeedsYou() {
+function NeedsYou({ narrow }: { readonly narrow: boolean }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const here = useShownSession();
@@ -149,7 +141,7 @@ function NeedsYou() {
 			type="button"
 		>
 			<CreatureTile id={first.row} mood={moodOf(first)} stand="needs" />
-			<span>{words}</span>
+			{narrow ? null : <span>{words}</span>}
 		</button>
 	);
 }
