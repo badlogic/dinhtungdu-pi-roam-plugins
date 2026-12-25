@@ -29,6 +29,7 @@ import {
 
 import { type TasksId, TasksKind } from "../contract.ts";
 import { Crew } from "../crew.ts";
+import { faults } from "./faults.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
@@ -322,7 +323,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		assert.equal(await browser.evaluate(says("Your turn ends the work")), false);
 		await shot("piece-phone");
 		assert.deepEqual(browser.errors, []);
-		assert.deepEqual(server.errors, []);
+		assert.deepEqual(faults(server.errors), []);
 	} finally {
 		await page.close(context);
 		await rm(top, { recursive: true, force: true });

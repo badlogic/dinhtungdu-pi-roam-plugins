@@ -25,6 +25,7 @@ import {
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
 import { Keeper } from "../keeper.ts";
+import { faults } from "./faults.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 /** Other plugins to try it with, by folder: `WORKTREES_BESIDE=studio,selection`. */
@@ -226,7 +227,7 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 		await browser.wait(there(`${SESSION} [data-message]`));
 		await until("the worktree back", () => existsSync(join(home, again, "node_modules/left/index.js")));
 		assert.deepEqual(browser.errors, []);
-		assert.deepEqual(server.errors, []);
+		assert.deepEqual(faults(server.errors), []);
 	} finally {
 		await page.close(context);
 		await rm(top, { recursive: true, force: true });

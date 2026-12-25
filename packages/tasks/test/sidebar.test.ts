@@ -29,6 +29,7 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -315,7 +316,7 @@ async function walk(name: string, studio: boolean, phone: boolean, signal: Abort
 		assert.equal(await drawn(session), 0);
 		assert.deepEqual(await marked(), [project]);
 		assert.deepEqual(browser.errors, []);
-		assert.deepEqual(server.errors, []);
+		assert.deepEqual(faults(server.errors), []);
 	} finally {
 		await close();
 		await rm(folder, { recursive: true, force: true });

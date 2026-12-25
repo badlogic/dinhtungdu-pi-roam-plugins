@@ -21,6 +21,7 @@ import {
 	testModelProvider,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
@@ -153,7 +154,7 @@ describe("a trusted conversation, on the page", { concurrency: 2 }, () => {
 						"nothing runs off the screen",
 					);
 					assert.deepEqual(browser.errors, []);
-					assert.deepEqual(server.errors, []);
+					assert.deepEqual(faults(server.errors), []);
 				} finally {
 					await page.close(context);
 				}

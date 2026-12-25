@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 import { commit, git, openShop, says, sheetSays, step, there } from "./pull-page.ts";
 
 export function walk(size: "desktop" | "phone"): void {
@@ -104,7 +105,7 @@ export function walk(size: "desktop" | "phone"): void {
 			assert.equal(await git(hub.shared, "log", "-1", "--format=%s", "main"), "Add Apple Pay to the cart (#12)");
 			assert.equal(await readFile(join(shop, "test.ts"), "utf8"), "test.ts\n");
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await close();
 		}

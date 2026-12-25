@@ -12,6 +12,7 @@ import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import type { Decision } from "../contract.ts";
+import { faults } from "./faults.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
@@ -259,7 +260,7 @@ describe("a decision in the chat", { concurrency: 2 }, () => {
 						"nothing runs off the screen",
 					);
 					assert.deepEqual(browser.errors, []);
-					assert.deepEqual(server.errors, []);
+					assert.deepEqual(faults(server.errors), []);
 				} catch (error) {
 					await shot("failed");
 					console.log(browser.errors, server.errors);

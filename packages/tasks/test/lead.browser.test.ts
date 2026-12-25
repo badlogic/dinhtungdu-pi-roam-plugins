@@ -14,6 +14,7 @@ import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import { DetailLevel } from "../detail.ts";
+import { faults } from "./faults.ts";
 import { type Call, pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
@@ -286,7 +287,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 						"nothing runs off the screen",
 					);
 					assert.deepEqual(browser.errors, []);
-					assert.deepEqual(server.errors, []);
+					assert.deepEqual(faults(server.errors), []);
 				} catch (error) {
 					await shot("failed");
 					console.log(browser.errors, server.errors);

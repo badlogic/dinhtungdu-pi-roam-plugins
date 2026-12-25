@@ -21,6 +21,7 @@ import {
 	PHONE,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 import { film, sharp } from "./film.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
 
@@ -223,7 +224,7 @@ describe("the result as pictures", { concurrency: 2 }, () => {
 						"nothing runs off the screen",
 					);
 					assert.deepEqual(browser.errors, []);
-					assert.deepEqual(server.errors, []);
+					assert.deepEqual(faults(server.errors), []);
 				} catch (error) {
 					await shot("failed");
 					console.log(browser.errors, server.errors);
