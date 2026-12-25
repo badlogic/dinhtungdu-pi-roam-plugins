@@ -2,7 +2,7 @@
 // and the account. Pi's own bar draws the rest. A phone has the apps at its foot (`dock.tsx`).
 import { useCommand, useLinkHref, useLinks, useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { type TitleBarViewProps, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { moodOf, useAwake } from "./awake.ts";
 import styles from "./bar.module.css";
 import { GoHome, NextWaiting } from "./commands.ts";
@@ -63,6 +63,19 @@ export function StudioBar(model: TitleBarViewProps) {
 
 /** More than these by name would crowd the tabs beside them: then only the one in use says its name. */
 const NAMED = 4;
+/** As these few would in a window no wider than this, a tablet's or a turned phone's: the last of the bar was cut off. */
+const TIGHT = "(width < 76rem)";
+
+function useTight(): boolean {
+	return useSyncExternalStore(
+		(tell) => {
+			const asked = matchMedia(TIGHT);
+			asked.addEventListener("change", tell);
+			return () => asked.removeEventListener("change", tell);
+		},
+		() => matchMedia(TIGHT).matches,
+	);
+}
 
 function AppTabs() {
 	const { t } = useMessages(messages);
@@ -72,13 +85,14 @@ function AppTabs() {
 	const list = useRef<HTMLElement>(null);
 	const card = useRef<HTMLSpanElement>(null);
 	const now = apps.find((app) => app.now)?.id ?? globals.find((each) => each.now)?.id;
-	useLifted(list, card, `${now} ${apps.length} ${globals.length}`);
+	const crowded = useTight() || apps.length > NAMED;
+	useLifted(list, card, `${now} ${apps.length} ${globals.length} ${crowded}`);
 	useCommand(GoHome, toggle);
 	return (
 		<nav
 			aria-label={t("apps")}
 			className={styles.apps}
-			data-crowded={apps.length > NAMED ? "" : undefined}
+			data-crowded={crowded ? "" : undefined}
 			data-studio-apps=""
 			ref={list}
 		>
@@ -90,7 +104,7 @@ function AppTabs() {
 					data-studio-app={id}
 					href={href}
 					key={id}
-					title={apps.length > NAMED ? title : undefined}
+					title={crowded ? title : undefined}
 				>
 					<Icon />
 					<span>{title}</span>

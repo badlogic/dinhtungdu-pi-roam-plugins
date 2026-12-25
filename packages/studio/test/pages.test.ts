@@ -231,4 +231,50 @@ it("starts the sidebar at the top from its first moment, hidden or not", { skip:
 	}
 });
 
+it("keeps all of the bar in a turned phone's window and in a tablet's", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(DESKTOP);
+	const { browser } = page;
+	try {
+		// Another session waits meanwhile, so the bar has the most to hold.
+		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);
+		await browser.wait(`document.querySelector("[data-studio-needs]") !== null`);
+		for (const width of [768, 932, 1024, 1180]) {
+			await browser.size({ width, height: 420, phone: false });
+			await browser.wait(`document.querySelector("[data-studio-apps][data-crowded]") !== null`);
+			const ends =
+				await browser.evaluate<number>(`Math.max(...[...document.querySelectorAll("[data-frame] > header :is(a, button)")]
+				.map((each) => each.getBoundingClientRect().right))`);
+			assert.ok(ends <= width, `${ends} in ${width}`);
+		}
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("brings in sight what a press unfolds at the foot of the sidebar", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(PHONE);
+	const { browser } = page;
+	const fold = "[data-coding-drawer] [data-coding-fold]";
+	const press = async (from: string, to: string) => {
+		await browser.click(`${fold}[aria-expanded="${from}"]`);
+		await browser.wait(`document.querySelector('${fold}[aria-expanded="${to}"]') !== null`);
+	};
+	try {
+		await page.open(`/at/w/${made.asks}?app=${CodingApp}`);
+		await browser.size({ ...PHONE, height: 260 });
+		await browser.click("[data-coding-rail-open]");
+		await browser.wait(`document.querySelector("${fold}") !== null`);
+		await press("true", "false");
+		await press("false", "true");
+		await browser.wait(`(() => {
+			const rows = ["${made.asks}", "${made.applies}"].map((id) =>
+				document.querySelector('[data-coding-drawer] [data-coding-row="' + id + '"]')?.getBoundingClientRect());
+			const list = document.querySelector("[data-coding-drawer] [data-coding-rail-scroll]").getBoundingClientRect();
+			return rows.every((row) => row !== undefined && row.bottom <= list.bottom && row.top >= list.top);
+		})()`);
+	} finally {
+		await page.close(context);
+	}
+});
+
 run();

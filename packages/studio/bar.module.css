@@ -122,6 +122,10 @@
 	block-size: 44px;
 }
 
+.person[class]:focus-visible {
+	border-radius: 50%;
+}
+
 /* A mark on the ground in light as in dark, where Pi's own is the ground's colour. */
 .person [data-person-initial] {
 	inline-size: 28px;
@@ -155,6 +159,29 @@
 
 .needs:active {
 	scale: 0.97;
+}
+
+/* Pi keeps half of the bar for a title, which in a window of a laptop's width left the person two letters of their name. The
+ * session's needs only what stands over the sidebar and a few words more. */
+@media (width >= 48rem) {
+	:root:root:root [data-title-bar] [class*="_title_bar_bounded"] {
+		max-inline-size: max(50%, 100% - 22rem);
+	}
+
+	:root [data-title-bar] [data-account] {
+		flex: none;
+	}
+}
+
+/* In a narrow window who needs the person is the creature alone, as on a phone. */
+@media (48rem <= width < 62rem) {
+	.needs {
+		padding: 0 3px;
+	}
+
+	.needs > span:last-child {
+		display: none;
+	}
 }
 
 /* A phone's way to the list is a small list: a dot and a name, thrice, in the creatures' own pixels and on their tile,
