@@ -239,16 +239,53 @@
 	font-size: var(--studio-text);
 }
 
-/* A finger's size where fingers press. */
+/*
+ * On a phone a button looks 36 high, as the cards and words around it are small, and answers a finger over 44: its
+ * `::after` reaches 4 past its upper and lower edge. No further, so that two over each other, never closer than Pi's
+ * 4, each keep all that is seen of them, and not sideways, where another button stands or the page would scroll. The
+ * text button beside one ("Decline") is of its height and type, so both stand on one line.
+ */
 @media (width < 48rem) {
 	:root
-		[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not(
-			[data-icon-button],
-			[class*="_rows_row"] *
-		) {
+		[class*="button-module_root"]:is(
+			[data-hierarchy="primary"],
+			[data-hierarchy="secondary"],
+			:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) ~ *,
+			:has(~ :is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]))
+		):not([data-icon-button], [class*="_rows_row"] *, [data-terminal-keys] *) {
+		min-block-size: 36px;
+		font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: -4px 0;
+		}
+	}
+
+	/* These stay large: they run from edge to edge, alone at the end of a sheet or a page, the one thing left to do
+	 * there. A thumb goes for them without looking, and at 36 so wide a bar would pass for a row or a field. */
+	:root
+		[class*="button-module_root"]:is(
+			[class*="stack-module_alignStretch"]:not([class*="stack-module_row"]) > *,
+			[class*="_make_step_foot"] > *,
+			[class*="_plugins_page_apply"] > *,
+			[class*="_defaults_act_continue"],
+			[class*="_first_run_trigger"],
+			[class*="_sign_in_form_wide"] > *,
+			[class*="_sheet_next"],
+			[class*="_work_next"],
+			[class*="_tour_foot"] > *,
+			[class*="_tutor_form"] > *,
+			[class*="_automations_save"]
+		):is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) {
 		min-block-size: 44px;
 		border-radius: var(--studio-pane-radius);
 		font-size: var(--studio-work);
+
+		&::after {
+			content: none;
+		}
 	}
 }
 
