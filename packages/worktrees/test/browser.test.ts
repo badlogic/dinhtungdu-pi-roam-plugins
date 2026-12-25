@@ -186,8 +186,10 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 		await shot("leave-phone");
 		await browser.click('[data-tung-worktree-sheet="leave"] [data-things-confirm-go]');
 		await browser.wait(`document.querySelector(${JSON.stringify(CHIP)})?.dataset.tungWorktree === ""`);
-		assert.equal(existsSync(tree), false);
-		assert.equal(await git(shop, "branch", "--list", `pi/${name}`), "");
+		await until(
+			"the copy and its branch gone",
+			async () => !existsSync(tree) && (await git(shop, "branch", "--list", `pi/${name}`)) === "",
+		);
 
 		// And into one again, from the session.
 		await browser.wait(`!${there("[data-tung-worktree-sheet]")}`);

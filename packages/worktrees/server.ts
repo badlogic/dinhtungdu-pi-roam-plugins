@@ -9,10 +9,10 @@ import {
 	type Watchable,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { callerOfPrincipal, givesTo } from "@earendil-works/pi-roam/v1/server";
+import { callerOfPrincipal, givesTo, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Start, Worktree } from "./contract.ts";
-import { Keeper, serveHooks, serveKeeper, serveWorktrees } from "./keeper.ts";
+import { Keeper, serveHooks, serveKeeper, serveWorktrees, toTheEnd } from "./keeper.ts";
 import { serveStore, TreeStore } from "./store.ts";
 
 export default defineFacet((host) => {
@@ -25,6 +25,7 @@ export default defineFacet((host) => {
 		({ session }, _principal, _admitted, self) => {
 			const store = self.get(TreeStore, {});
 			const keeper = self.get(Keeper, {});
+			const runtime = self.registry(ServerRuntime);
 			return {
 				now: self.derive([self.liveQuery(store.trees.one, { session }, { first: 1 })], ([{ rows }]) => {
 					const [tree] = rows;
@@ -33,10 +34,10 @@ export default defineFacet((host) => {
 					return { name, branch, base, problem };
 				}),
 				look: (_args, ctx) => keeper.look({ session }, ctx),
-				begin: (_args, ctx) => keeper.begin({ session }, ctx),
-				update: (_args, ctx) => keeper.update({ session }, ctx),
-				land: (_args, ctx) => keeper.land({ session, working: false }, ctx),
-				leave: (_args, ctx) => keeper.leave({ session }, ctx),
+				begin: () => toTheEnd(runtime.value, (held, ctx) => held.begin({ session }, ctx)),
+				update: () => toTheEnd(runtime.value, (held, ctx) => held.update({ session }, ctx)),
+				land: () => toTheEnd(runtime.value, (held, ctx) => held.land({ session, working: false }, ctx)),
+				leave: () => toTheEnd(runtime.value, (held, ctx) => held.leave({ session }, ctx)),
 			};
 		},
 		{

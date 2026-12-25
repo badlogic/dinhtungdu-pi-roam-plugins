@@ -406,11 +406,21 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
+/**
+ * Does something with the keeper to its end, whoever asked and however long they stay: git cut off in the middle of a
+ * rebase or a delete leaves a mess, and a page may close at any time.
+ */
+export const toTheEnd = <T>(
+	{ host }: Pick<ServerRuntime, "host">,
+	does: (keeper: Reference<typeof Keeper>, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
+): Promise<T> => host.root(async (ctx) => does(await ctx.get(Keeper, {}), ctx), BACKGROUND_CONTEXT);
+
 /** What other plugins may ask (`contract.server.ts`). */
 export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(Worktrees, (_params, self) => {
 		const keeper = self.get(Keeper, {});
 		const store = self.get(TreeStore, {});
+		const runtime = self.registry(ServerRuntime);
 		const hasTree = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
 			const tree = (await store.trees.one.page({ session }, 1, ctx)).items[0];
 			return tree !== undefined && tree.path !== "";
@@ -419,14 +429,14 @@ export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
 			begin: async ({ session }, ctx) => {
 				if (await hasTree(session, ctx)) return { made: true };
 				if (!(await keeper.look({ session }, ctx)).repository) return { made: false };
-				await keeper.begin({ session }, ctx);
+				await toTheEnd(runtime.value, (keeper, server) => keeper.begin({ session }, server));
 				return { made: true };
 			},
 			land: async ({ session }, ctx) => {
 				if (!(await hasTree(session, ctx))) return { kind: "nothing" };
 				const { ahead, dirty } = await keeper.look({ session }, ctx);
 				if (ahead === 0 && dirty === 0) return { kind: "nothing" };
-				return keeper.land({ session, working: true }, ctx);
+				return toTheEnd(runtime.value, (keeper, server) => keeper.land({ session, working: true }, server));
 			},
 		};
 	});
