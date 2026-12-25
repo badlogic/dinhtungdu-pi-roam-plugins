@@ -54,7 +54,7 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **A project's home:** no conversation yet; the line over the message box that opens it, at rest and at work;
       pieces proposed, waiting, working, with a question, in review, stopped, done; the sheet of each; the gear's settings; "Show all"
 - [ ] **A session:** nothing said, working, a long answer, a question, failed, a card, a sent picture, a drawn answer, suggested
-      replies, quiet lines ("Archived 2 sessions · Undo"); the steps opened; text selected (its small menu)
+      replies, sessions put away (nothing of it shows); the steps opened; text selected (its small menu)
 - [ ] **Under the message box:** model (with none chosen too), Worktree and its sheet, where it works, context, cost; attach; checks' mark
 - [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info, Checks,
       Tour, New…; two side by side, one above the other, resized, closed

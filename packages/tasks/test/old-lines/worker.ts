@@ -1,11 +1,10 @@
 // Writes a line in the main conversation of this worker's session (`lines.ts`): an entry that is only shown.
-import { allow, constant, deny, type FacetHost, type PiRoamPrincipal, until } from "@earendil-works/pi-roam/v1";
+import { allow, constant, defineFacet, deny, type JsonValue, until } from "@earendil-works/pi-roam/v1";
 import { conversationId } from "@earendil-works/pi-roam/v1/harness";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { type Did, DidEntry } from "./contract.ts";
 import { Lines } from "./lines.ts";
 
-export function serveLines(host: FacetHost<PiRoamPrincipal>): void {
+export default defineFacet((host) => {
 	host.serve(
 		Lines,
 		(_params, _principal, _admitted, self) => {
@@ -27,7 +26,7 @@ export function serveLines(host: FacetHost<PiRoamPrincipal>): void {
 						await conversation.admit(tx, {
 							type: "write",
 							requestId: id,
-							entry: { kind: DidEntry.kind, data: data as Did },
+							entry: { kind: "tung.tasks.did", data: data as JsonValue },
 						});
 					}, ctx);
 					return null;
@@ -39,4 +38,4 @@ export function serveLines(host: FacetHost<PiRoamPrincipal>): void {
 				constant(principal.kind === "server" ? allow({}) : deny("tasks: the server alone writes here")),
 		},
 	);
-}
+});

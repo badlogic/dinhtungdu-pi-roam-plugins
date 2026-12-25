@@ -164,16 +164,17 @@ const begun = async (): Promise<WorkspaceId> => {
 		return task?.state === "needs" && task.session !== null ? task.session : undefined;
 	});
 };
-/** The lines the conversation shows of what was done, once there are `count`. */
-const lines = (count: number) =>
+/** What the conversation holds of what was done with sessions. */
+const lines = () =>
 	asOwner(async (ctx) => {
 		const held = await ctx.get(AgentConversation, { session: sessionOf(conversation), conversation: ROOT_MAIN });
-		const linesOf = (view: unknown) =>
-			((view as { entries?: readonly { kind: string; data: Any }[] } | null)?.entries ?? [])
-				.filter(({ kind }) => kind === "tung.tasks.did")
-				.map(({ data }) => data);
-		const view = await until(held.view!, (now) => linesOf(now).length >= count, within(`${count} lines`, ctx));
-		return linesOf(view);
+		type Held = { entries?: readonly { kind: string }[] } | null;
+		const view = await until(
+			held.view!,
+			(now) => ((now as Held)?.entries ?? []).length > 0,
+			within("the conversation", ctx),
+		);
+		return ((view as Held)?.entries ?? []).filter(({ kind }) => kind === "tung.tasks.did");
 	});
 const providerOf = (name: string, script: Parameters<typeof testModelProvider>[1]["script"]) =>
 	asServer(async (ctx) => {
@@ -210,7 +211,7 @@ afterEach(async () => {
 });
 
 describe("a trusted conversation", () => {
-	it("archives, restores, renames, reads and writes to sessions a person began, and each leaves a line", async () => {
+	it("archives, restores, renames, reads and writes to sessions a person began, and leaves nothing in the chat", async () => {
 		const mine = await made("Untitled");
 		await as(mine);
 		const [listed, renamed, archived] = await as(
@@ -243,19 +244,10 @@ describe("a trusted conversation", () => {
 		assert.ok(wrote?.ok, wrote?.no);
 		assert.equal(await isArchived(mine), false);
 		assert.equal(await nameOf(mine), "Dark mode");
-		const said = await lines(4);
-		assert.deepEqual(
-			said.map(({ did, sessions }) => [did, sessions[0].name, sessions[0].was]),
-			[
-				["renamed", "Dark mode", "Untitled"],
-				["archived", "Dark mode", ""],
-				["restored", "Dark mode", ""],
-				["told", "Dark mode", ""],
-			],
-		);
 		await idle(mine);
 		const [read] = await as(conversation, ["answers", { session: mine }]);
 		assert.equal(read?.ok.answers.at(-1).text, "Done.");
+		assert.deepEqual(await lines(), []);
 	});
 
 	it("reaches nothing outside its project, and no project's conversation", async () => {
@@ -403,7 +395,7 @@ describe("finished work", () => {
 		return piece;
 	};
 
-	it("goes to the Archive a while after the conversation heard of it, says so in one line, and a word brings it back", async () => {
+	it("goes to the Archive a while after the conversation heard of it, without a line, and a word brings it back", async () => {
 		const piece = await finished();
 		// Not before it was told, however long ago it was done.
 		assert.deepEqual(await tidy(QUIET * 3), []);
@@ -411,21 +403,16 @@ describe("finished work", () => {
 		await idle(conversation);
 		assert.deepEqual(await tidy(0), []);
 		assert.equal(await isArchived(piece), false);
+		const before = (await answered(conversation)).length;
 		assert.deepEqual(await tidy(QUIET + 1_000), [piece]);
 		assert.equal(await isArchived(piece), true);
-		const [said] = await lines(1);
-		assert.equal(said.finished, true);
-		assert.deepEqual(
-			said.sessions.map(({ name }: Any) => name),
-			["One"],
-		);
-		const before = (await answered(conversation)).length;
 		await asOwner(async (ctx) =>
 			withTicks(await heldAs(ctx), "run")!.answer({ task: 1, text: "One more thing." }, ctx),
 		);
 		assert.equal(await isArchived(piece), false);
 		assert.equal((await tasks())[0]?.state, "working");
-		assert.equal((await answered(conversation)).length, before, "the line woke nobody");
+		assert.equal((await answered(conversation)).length, before, "nothing to read, so it stays read");
+		assert.deepEqual(await lines(), []);
 	});
 
 	it("stays while something in it is not on main, and once a person took it out again", async () => {

@@ -15,6 +15,8 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - **Tung:** a bar is for "quick switching to what matters"; what is seldom needed goes out of the way.
 - **Tung:** "Do schedule quietly", of a run whose whole prompt stood in the chat. What runs by itself is quiet there: one line
   with its name and the time, a press for the rest (`automations/said-here.tsx`).
+- **Tung** circled "Archived …, finished · Undo" in a chat: he doesn't want it. Looking after sessions (archive, rename, write to,
+  stop) leaves nothing there, no line, no icon, no gap. What failed and needs him is in the agent's answer.
 - **Tung:** no label for what is plain already, no button where the whole row can be pressed: a chevron is enough.
 - **Ours:** if it needs explaining, cut it. One thing on a screen stands out, all else is quiet.
 

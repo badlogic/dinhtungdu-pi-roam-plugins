@@ -11,11 +11,12 @@
 - Hold a project's row in the sidebar to go straight into its conversation; a tap opens its page. Its menu has Open conversation too.
 - A project's conversation has its project's name, so the title over it, Home and the Inbox say which project it is. It follows when the project is renamed; a name you gave it stays.
 - The project's conversation keeps the project's sessions in order without asking: it archives, restores, renames, reads, writes to
-  and stops them, each with a line that can be undone. On for every project; an Admin can turn it off.
+  and stops them. On for every project; an Admin can turn it off.
 - Sessions of finished pieces go to the Archive by themselves after a while, and a word brings one back.
 - A session the conversation goes on with works in a copy of the project of its own.
 
 ### Fixed
 
+- What is done to keep the sessions in order leaves no line in the chat, and those already there no longer show. "Bring it back" is the way back.
 - What is said to a piece before it begins is kept, shown on it, and given to its session in the order it was said. It was lost.
 - Something said to a proposed piece no longer starts it: that is the person's yes alone.

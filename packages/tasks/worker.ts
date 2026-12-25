@@ -41,7 +41,6 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Handled, NewTask, Overview, Session, Sessions, SettingsChange, TasksId, TasksKind, Work } from "./contract.ts";
-import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { conflicted } from "./said.ts";
 
@@ -52,7 +51,6 @@ const INSTRUCTIONS = `The work of the project this session is in: pieces done by
 when one is done or has a question, so never wait or poll. \`finish\` and \`need\` are for a piece's own session only.`;
 
 export default defineFacet((host, self) => {
-	serveLines(host);
 	/** Where the agent's question stands: `said` in this turn, then `open` until its next one. */
 	const question: { stands: "none" | "said" | "open" } = { stands: "none" };
 	thingTools(self, TasksKind, {
