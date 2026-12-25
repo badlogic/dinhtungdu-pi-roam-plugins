@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Goal, Result } from "../contract.ts";
-import { afterFailure, commandsIn, endOf, failureOf, standingOf, suggested } from "../rules.ts";
+import { afterFailure, commandsIn, endOf, failureOf, gistOf, standingOf, suggested } from "../rules.ts";
 
 const result = (command: string, state: Result["state"], output = "", exit = state === "passed" ? 0 : 1): Result => ({
 	command,
@@ -83,5 +83,29 @@ describe("a goal", () => {
 		assert.equal(after(goal, "a", "a").over, "");
 		assert.equal(after(goal, "a", "a", "a").over, "same");
 		assert.equal(after(goal, "a", "b", "a", "a").over, "same");
+	});
+});
+
+describe("what is shown of an output at first", () => {
+	const passed = Array.from({ length: 30 }, (_, n) => `✔ handles error ${n} (0.3ms)`);
+	it("is all of a short one", () => {
+		assert.equal(gistOf("expected 3, got 2"), "expected 3, got 2");
+	});
+	it("begins where it says what failed, without the steps to it", () => {
+		const steps = Array.from({ length: 9 }, (_, n) => `    at step${n} (cart.ts:${n}:1)`);
+		const gist = gistOf([...passed, "", "✖ adds tax", "  2 !== 3", ...steps, "ℹ fail 1"].join("\n"));
+		assert.equal(
+			gist.slice(gist.indexOf("✖")),
+			"✖ adds tax\n  2 !== 3\n    at step0 (cart.ts:0:1)\n    at step1 (cart.ts:1:1)\n    …\nℹ fail 1",
+		);
+	});
+	it("has the file over its first problem, and no more than a phone shows", () => {
+		const problems = Array.from({ length: 40 }, (_, n) => `  ${n}:1  error  'x' is not used`);
+		const gist = gistOf(["> eslint .", "", "src/cart.ts", ...problems].join("\n")).split("\n");
+		assert.deepEqual([gist[0], gist[1], gist.length], ["src/cart.ts", problems[0], 12]);
+		assert.ok(gistOf(`Error: ${"x".repeat(9_000)}`).length <= 1_001);
+	});
+	it("is the end of one that names no failure", () => {
+		assert.ok(gistOf([...passed, "0 errors", "done"].join("\n")).endsWith("0 errors\ndone"));
 	});
 });

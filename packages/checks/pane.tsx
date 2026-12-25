@@ -1,8 +1,9 @@
-// The checks beside a conversation: how they stand, each command with the end of its output, Run, and the goal. Before
-// there are any it is where they are named.
-import { Button } from "@earendil-works/elanor-react";
+// The checks beside a conversation: how they stand, each command with what it said, Run, and the goal. Before there are
+// any it is where they are named.
+import { Button, IconButton } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import {
+	EditIcon,
 	ErrorLine,
 	ExpandMoreIcon,
 	useAction,
@@ -15,7 +16,8 @@ import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
 import styles from "./checks.module.css";
 import { type Now, type Result, SessionChecks } from "./contract.ts";
-import { GoalPart } from "./goal.tsx";
+import { Output } from "./excerpt.tsx";
+import { GoalPart, Going } from "./goal.tsx";
 import { messages } from "./messages.ts";
 import { type Checks, Proposal, Setup } from "./setup.tsx";
 import { Sign } from "./standing.tsx";
@@ -34,11 +36,18 @@ function Shown({ session }: { readonly session: SessionId }) {
 	if (hold.kind !== "ready") return null;
 	const { plain: checks } = hold.held;
 	const { now } = hold.held.data;
-	const { commands, proposed, problem, looked } = now;
+	const { commands, proposed, problem, looked, goal } = now;
 	if (!looked) return null;
-	if (problem !== null && commands.length === 0) return <p className={styles.pane}>{inWords(problem)}</p>;
+	if (problem !== null && commands.length === 0)
+		return (
+			<p className={`${styles.pane} ${styles.quietly}`} data-tung-checks-problem="">
+				{inWords(problem)}
+			</p>
+		);
+	const going = goal?.over === "";
 	return (
 		<div className={styles.pane} data-tung-checks-pane="">
+			{going ? <Going checks={checks} goal={goal} /> : null}
 			{proposed === null ? null : <Proposal checks={checks} commands={commands} proposed={proposed} />}
 			{editing ? (
 				<Setup checks={checks} commands={commands} onDone={() => setEditing(false)} />
@@ -46,7 +55,7 @@ function Shown({ session }: { readonly session: SessionId }) {
 				<>
 					<Standings checks={checks} now={now} onEdit={() => setEditing(true)} />
 					{problem === null ? null : <ErrorLine text={inWords(problem)} />}
-					<GoalPart checks={checks} goal={now.goal} />
+					{going ? null : <GoalPart checks={checks} failing={now.standing === "failed"} goal={goal} />}
 				</>
 			) : proposed === null ? (
 				<Setup checks={checks} commands={commands} />
@@ -69,14 +78,8 @@ function Standings({
 	const stopping = useAction(checks);
 	const { standing, commands, results, at, moved, goal } = now;
 	const runs = standing === "running";
-	const said = {
-		none: "",
-		running: "",
-		unknown: t("unknownLine"),
-		passed: t("passedLine"),
-		failed: t("failedLine"),
-		stale: t(moved ? "movedLine" : "staleLine"),
-	}[standing];
+	// A goal runs them by itself, and its Stop is over them.
+	const going = goal?.over === "";
 	// Commands changed since: what the old ones said is of no use, what is run next is.
 	const shown = commands.map(
 		(command): Result =>
@@ -88,8 +91,9 @@ function Standings({
 				took: 0,
 			},
 	);
+	const wrong = shown.find(({ state }) => state === "failed");
 	return (
-		<section className={styles.standings}>
+		<section className={styles.part}>
 			<div className={styles.top}>
 				<Sign of={standing} />
 				<h3 className={styles.title} data-tung-checks-standing={standing}>
@@ -100,7 +104,7 @@ function Standings({
 						<TimeAgo at={at as never} />
 					</span>
 				)}
-				{runs ? (
+				{going ? null : runs ? (
 					<Button
 						data-tung-checks-stop=""
 						hierarchy="secondary"
@@ -110,78 +114,73 @@ function Standings({
 						{t("stop")}
 					</Button>
 				) : (
-					<Button
-						data-tung-checks-run=""
-						hierarchy={standing === "passed" ? "secondary" : "primary"}
-						onClick={() => void running.run((ctx) => checks.run({}, ctx))}
-						pending={running.pending}
-					>
-						{t(at === 0 ? "run" : "runAgain")}
-					</Button>
+					<>
+						<IconButton
+							aria-label={t("edit")}
+							className={styles.change}
+							data-tung-checks-edit=""
+							hierarchy="tertiary"
+							onClick={onEdit}
+							title={t("edit")}
+						>
+							<EditIcon />
+						</IconButton>
+						<Button
+							data-tung-checks-run=""
+							hierarchy={standing === "passed" || standing === "failed" ? "secondary" : "primary"}
+							onClick={() => void running.run((ctx) => checks.run({}, ctx))}
+							pending={running.pending}
+						>
+							{t(at === 0 ? "run" : "runAgain")}
+						</Button>
+					</>
 				)}
 			</div>
-			{said === "" ? null : <p className={styles.hint}>{said}</p>}
+			{standing === "stale" ? (
+				<p className={`${styles.hint} ${styles.under}`}>{t(moved ? "movedLine" : "staleLine")}</p>
+			) : null}
 			<ErrorLine text={running.error ?? stopping.error} />
 			<ul className={styles.results} data-stale={standing === "stale" ? "" : undefined}>
 				{shown.map((result) => (
-					<Command key={`${result.command} ${result.state}`} result={result} />
+					<Command first={result === wrong} key={`${result.command} ${result.state}`} result={result} />
 				))}
 			</ul>
-			{runs || goal?.over === "" ? null : (
-				<div>
-					<Button
-						className={styles.quiet}
-						data-tung-checks-edit=""
-						density="compact"
-						hierarchy="tertiary"
-						onClick={onEdit}
-					>
-						{t("edit")}
-					</Button>
-				</div>
-			)}
 		</section>
 	);
 }
 
-/** One command; what a failed one said is open from the start. */
-function Command({ result }: { readonly result: Result }) {
+/** One command, a press for what it said; the first that failed is open from the start. */
+function Command({ result, first }: { readonly result: Result; readonly first: boolean }) {
 	const { t } = useMessages(messages);
 	const { command, state, exit, output, took } = result;
 	const over = state === "passed" || state === "failed";
-	const [open, setOpen] = useState(state === "failed");
-	const end =
-		state === "failed" ? (exit === null ? t("noExit") : t("exit", exit)) : state === "passed" ? t("took", took) : "";
+	const [open, setOpen] = useState(first);
 	return (
-		<li className={styles.result} data-tung-check={command} data-state={state}>
+		<li data-state={state} data-tung-check={command}>
 			<button
 				aria-expanded={over ? open : undefined}
-				className={styles.command}
+				aria-label={t("result", command, t(state))}
+				className={styles.row}
 				disabled={!over}
 				onClick={() => setOpen(!open)}
 				type="button"
 			>
 				<Sign of={state} />
-				<code>{command}</code>
-				<span className={styles.end}>{end}</span>
+				<code className={styles.code} data-open={open ? "" : undefined}>
+					{command}
+				</code>
+				<span className={styles.end}>
+					{!over ? "" : state === "failed" && exit === null ? t("noExit") : t("took", took)}
+				</span>
 				<span aria-hidden="true" className={styles.fold} data-open={open ? "" : undefined}>
 					{over ? <ExpandMoreIcon /> : null}
 				</span>
 			</button>
 			{over && open ? (
-				output === "" ? (
-					<p className={styles.empty}>{t("noOutput")}</p>
-				) : (
-					<pre className={styles.output} ref={toEnd}>
-						{output}
-					</pre>
-				)
+				<div className={styles.under}>
+					{output === "" ? <p className={styles.hint}>{t("noOutput")}</p> : <Output text={output} />}
+				</div>
 			) : null}
 		</li>
 	);
 }
-
-/** What went wrong is said at the end. */
-const toEnd = (element: HTMLPreElement | null) => {
-	if (element !== null) element.scrollTop = element.scrollHeight;
-};

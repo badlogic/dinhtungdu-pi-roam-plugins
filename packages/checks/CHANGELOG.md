@@ -1,3 +1,16 @@
+## [Unreleased]
+
+### Changed
+
+- The mark in the message box is a sign alone while there is nothing to do, "Failed" in red when they failed, and "Try 2" while Pi works towards a goal.
+- A failed command shows what went wrong first, not the end of a stack trace, and all of it on the page itself, not in a small window to scroll in.
+- A goal is one row, "Give Pi a goal", which opens to its field. While one goes on it stands first, with the only Stop; after one that didn't come true its words are there to start again.
+- The pane is as wide as its view allows, without a box around the commands, and says nothing twice. A pencil beside Run changes the commands.
+
+### Fixed
+
+- More than 12 commands are refused in words, before they are sent.
+
 ## [0.1.0]
 
 ### Added

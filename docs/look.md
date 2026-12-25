@@ -86,6 +86,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **Empty state:** say in one line what will be here, and one button if there is something to begin. No row of disabled buttons.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
+  Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).
+- **Long output:** what went wrong first, about 12 lines, and "Show all" on the page itself: no small window to scroll in on a
+  phone (**ours**).
 - **Header:** what is shown, by name, at the top left; settings of it a small gear beside the name. No second title below.
 
 ## Words on screen

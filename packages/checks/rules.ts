@@ -88,6 +88,37 @@ export function endOf(output: string, kept = OUTPUT_KEPT): string {
 	return `…\n${line < 0 || line > 500 ? end : end.slice(line + 1)}`;
 }
 
+/** A line that says what failed, and lines that name such words without it: what passed, a count of none, a command. */
+const FAILS =
+	/^\s*(?:✖|✗|✘|×|❌|not ok\b|FAIL|E\s{2,})|\b(?:error|fail(?:ed|ures?)|panic|exception|traceback|expected)\b|Error\b/i;
+const FINE = /^\s*(?:✔|✓|√|ok\b|PASS|>|ℹ)|\b0 (?:errors?|fail(?:ed|ures?)?)\b/i;
+/** How much of an output shows before all of it is asked for. */
+const GIST = { lines: 12, length: 1_000 };
+
+/** A step of the way to an error: two say where it was, the rest is for whoever asks for all of it. */
+const STEP = /^\s*(?:at\s\S|File ")/;
+const STEPS = 2;
+
+/** The part of an output that says how it went: from the first line that says what failed, or its end. */
+export function gistOf(output: string): string {
+	let steps = 0;
+	const lines = output.split("\n").flatMap((line) => {
+		steps = STEP.test(line) ? steps + 1 : 0;
+		if (steps <= STEPS) return [line];
+		return steps === STEPS + 1 ? [line.replace(/\S.*/, "…")] : [];
+	});
+	const found = lines.findIndex((line) => FAILS.test(line) && !FINE.test(line));
+	// A few lines more than shown are no reason to hide them.
+	if (lines.length <= GIST.lines + 3 && output.length <= GIST.length) return lines.join("\n");
+	const last = Math.max(0, lines.length - GIST.lines);
+	// With the line above it, which often is the file it is about.
+	const above = found > 0 && !FINE.test(lines[found - 1] ?? "") && lines[found - 1]?.trim() !== "" ? 1 : 0;
+	const from = found < 0 ? last : Math.min(found - above, last);
+	const text = lines.slice(from, from + GIST.lines).join("\n");
+	if (text.length <= GIST.length) return text.trimEnd();
+	return found < 0 ? `…${text.slice(-GIST.length)}` : `${text.slice(0, GIST.length)}…`;
+}
+
 /**
  * What names a failure, the same whenever it comes back: the commands that failed and what they said, without what
  * differs from one run to the next (times, temporary folders, the order tests end in).

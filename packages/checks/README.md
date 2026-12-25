@@ -5,11 +5,13 @@ Pi itself runs a project's checks, such as `npm run check` and `npm test`, so "i
 - **Name the commands once.** In a session, **+** and then **Checks** shows what the project's `package.json` or `Makefile` suggests;
   change it and press **Use these**. They hold for every session in that folder, its worktrees too. Or ask Pi for checks: it
   proposes them, and nothing changes until you press.
-- **One mark in the message box**, beside Send: Passed, Failed, Out of date, Running, or Not run yet. Nothing where no commands are
-  set. A press shows each command, the end of its output, and Run.
+- **One mark in the message box**, beside Send: a tick when they passed, "Failed" in red, a clock when something changed since, a
+  ring before they ran; "Try 2" while Pi works towards a goal. Nothing where no commands are set. A press shows each command, what
+  went wrong first (all of it is one press away), and Run. The pencil changes the commands.
 - **A result is of exactly the files it ran on**, committed or not. Change one and it is out of date; put it back, or commit the
   same files, and it counts again.
-- **A goal**: under the checks, say what should be true when it's done. Whenever the agent's turn ends the checks run, and while one
+- **A goal**: under the checks, **Give Pi a goal** and say what should be true when it's done. While the checks fail, that they pass
+  stands there already. Whenever the agent's turn ends the checks run, and while one
   fails the agent gets its output and goes on. It ends when they pass, after 5 tries (or as many as you set), when you stop it or
   the agent, and when the same failure comes back twice. It goes on with no page open, and after a restart of Pi.
 
@@ -42,5 +44,6 @@ test, as `packages/tasks/worktrees.ts` does.
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`rules.ts` decides, `tree.ts` is git and the shell, `keeper.ts` runs, `goals.ts` goes on. `CHECKS_SHOTS=<folder>` keeps the browser
-test's screenshots, `CHECKS_BESIDE=studio` runs it with other plugins on.
+`rules.ts` decides (also what of an output shows first), `tree.ts` is git and the shell, `keeper.ts` runs, `goals.ts` goes on. `CHECKS_SHOTS=<folder>` keeps the browser
+test's screenshots, `CHECKS_LOOKS=<folder>` a picture of every state in four sizes and themes (two minutes and more),
+`CHECKS_BESIDE=studio` runs both with other plugins on.

@@ -124,9 +124,14 @@ it("names the checks, runs them, and has the agent go on until they pass", { ski
 		await browser.click("[data-tung-checks-run]");
 		await browser.wait(marked("failed"));
 		await browser.wait(says("expected 3, got 2"));
+		assert.equal(await browser.text(MARK), "Failed");
 		await shot("failed-desktop");
 
-		await browser.type("[data-tung-goal-text]", "The total is 3, and the tests say so.");
+		// Failing, the goal at hand is that they pass; any other is typed over it.
+		await browser.click("[data-tung-goal-begin]");
+		assert.equal(await browser.evaluate('document.querySelector("[data-tung-goal-text]").value'), "The checks pass.");
+		await browser.evaluate('document.querySelector("[data-tung-goal-text]").select()');
+		await browser.call("Input.insertText", { text: "The total is 3, and the tests say so." });
 		await browser.click("[data-tung-goal-start]");
 		await browser.wait(there('[data-tung-goal="going"]'));
 		await browser.wait(there('[data-tung-said="again"]'));
@@ -198,7 +203,9 @@ it("shows what an agent proposes and the checks on a phone", { skip: BROWSER_SKI
 		await browser.click("[data-tung-checks-run]");
 		await browser.wait(there('[data-tung-checks-standing="failed"]'));
 		await shot("failed-phone");
-		await browser.type("[data-tung-goal-text]", "The total is 3.");
+		await browser.click("[data-tung-goal-begin]");
+		await browser.wait(there("[data-tung-goal-text]"));
+		await shot("goal-phone");
 		await browser.click("[data-tung-goal-start]");
 		await browser.wait(there('[data-tung-goal="reached"]'));
 		await shot("reached-phone");
@@ -209,6 +216,9 @@ it("shows what an agent proposes and the checks on a phone", { skip: BROWSER_SKI
 			`${SESSION} [data-composer-send], ${SESSION} [data-composer] button[type="submit"]`,
 		);
 		const mark = await browser.box(MARK);
+		// All is well: a tick, no word, a finger's size.
+		assert.equal(await browser.text(MARK), "");
+		assert.deepEqual([mark.width, mark.height], [36, 36]);
 		assert.ok(mark.x + mark.width <= send.x + 1, `the mark stands before Send: ${JSON.stringify([mark, send])}`);
 		await shot("passed-phone");
 		await end();
