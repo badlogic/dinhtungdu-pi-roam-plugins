@@ -6,6 +6,7 @@ changelog and tests.
 | Plugin | What it does |
 | --- | --- |
 | [`tung.next`](packages/next) | A hand-drawn arrow at the best thing to press next, anywhere in Pi, whichever plugin it belongs to |
+| [`tung.project`](packages/project) | A list of tasks Pi works through by itself: a session for each, several at once, each in its own copy of the project |
 | [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
 | [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: quote it, discuss it in a new session, copy it, link to it |
 | [`tung.studio`](packages/studio) | A simpler way around Pi and a calmer look: the apps on every page, a Home of what needs you, a creature for every session |

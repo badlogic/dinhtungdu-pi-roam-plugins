@@ -27,6 +27,7 @@ import { ServerRuntime, Things, type WorkerRunner, WorkerRunnerWraps } from "@ea
 import { MachineConnections, type MachineHost, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults, SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
+import { Worktrees } from "./contract.server.ts";
 import { LandAnswer, Look, UpdateAnswer } from "./contract.ts";
 import { GitError, homeOf, type Repo, Repositories } from "./git.ts";
 import { messages } from "./messages.ts";
@@ -49,7 +50,8 @@ export const Keeper = worktreesPlugin.local("keeper", {
 		look: method(ofSession, Look),
 		begin: method(ofSession),
 		update: method(ofSession, UpdateAnswer),
-		land: method(ofSession, LandAnswer),
+		/** `working`: also while the agent works, for its own call. */
+		land: method(obj({ session: SessionId, working: bool() }), LandAnswer),
 		leave: method(ofSession),
 		/** Whether the place's folder is in a repository; with `ready`, gets its spare ready behind the answer. */
 		place: method(obj({ workspace: WorkspaceId, ready: bool() }), obj({ repository: bool() })),
@@ -207,7 +209,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			return { tree, git: await reached(session, tree.machine, ctx) };
 		};
 		/** Refused while something in the worktree would be lost or mixed up. */
-		const settled = async (session: SessionId, { tree, git }: Awaited<ReturnType<typeof own>>, ctx: Context) => {
+		const idle = async (session: SessionId, ctx: Context) => {
 			const working = await asServer(async (server) => {
 				const place = await server.get(Workspace, { workspace: session });
 				const activity = await place.activity?.watch(server);
@@ -217,6 +219,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return attention === "working";
 			}, ctx);
 			if (working) throw refused(messages.message("working"));
+		};
+		const committed = async ({ tree, git }: Awaited<ReturnType<typeof own>>, ctx: Context) => {
 			const standing = await git.standing(tree.path, tree.base, ctx);
 			if (standing.dirty > 0) throw refused(messages.message("dirty", standing.dirty));
 			return standing;
@@ -342,14 +346,16 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			},
 			update: async ({ session }, ctx) => {
 				const mine = await own(session, ctx);
-				await inWords(settled(session, mine, ctx));
+				await idle(session, ctx);
+				await inWords(committed(mine, ctx));
 				const { tree, git } = mine;
 				const done = await inWords(inLine(tree.machine, tree.root, () => git.update(tree.path, tree.base, ctx)));
 				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
 			},
-			land: async ({ session }, ctx) => {
+			land: async ({ session, working }, ctx) => {
+				if (!working) await idle(session, ctx);
 				const mine = await own(session, ctx);
-				const { ahead } = await inWords(settled(session, mine, ctx));
+				const { ahead } = await inWords(committed(mine, ctx));
 				if (ahead === 0) throw refused(messages.message("nothing"));
 				const { tree, git } = mine;
 				const done = await inWords(
@@ -395,6 +401,32 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				);
 				await store.drop({ session }, ctx);
 				return null;
+			},
+		};
+	});
+}
+
+/** What other plugins may ask (`contract.server.ts`). */
+export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
+	host.serve(Worktrees, (_params, self) => {
+		const keeper = self.get(Keeper, {});
+		const store = self.get(TreeStore, {});
+		const hasTree = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
+			const tree = (await store.trees.one.page({ session }, 1, ctx)).items[0];
+			return tree !== undefined && tree.path !== "";
+		};
+		return {
+			begin: async ({ session }, ctx) => {
+				if (await hasTree(session, ctx)) return { made: true };
+				if (!(await keeper.look({ session }, ctx)).repository) return { made: false };
+				await keeper.begin({ session }, ctx);
+				return { made: true };
+			},
+			land: async ({ session }, ctx) => {
+				if (!(await hasTree(session, ctx))) return { kind: "nothing" };
+				const { ahead, dirty } = await keeper.look({ session }, ctx);
+				if (ahead === 0 && dirty === 0) return { kind: "nothing" };
+				return keeper.land({ session, working: true }, ctx);
 			},
 		};
 	});

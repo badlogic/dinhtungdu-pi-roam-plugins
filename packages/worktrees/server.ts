@@ -12,13 +12,14 @@ import {
 import { callerOfPrincipal, givesTo } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Start, Worktree } from "./contract.ts";
-import { Keeper, serveHooks, serveKeeper } from "./keeper.ts";
+import { Keeper, serveHooks, serveKeeper, serveWorktrees } from "./keeper.ts";
 import { serveStore, TreeStore } from "./store.ts";
 
 export default defineFacet((host) => {
 	serveStore(host);
 	serveKeeper(host);
 	serveHooks(host);
+	serveWorktrees(host);
 	host.serve(
 		Worktree,
 		({ session }, _principal, _admitted, self) => {
@@ -34,7 +35,7 @@ export default defineFacet((host) => {
 				look: (_args, ctx) => keeper.look({ session }, ctx),
 				begin: (_args, ctx) => keeper.begin({ session }, ctx),
 				update: (_args, ctx) => keeper.update({ session }, ctx),
-				land: (_args, ctx) => keeper.land({ session }, ctx),
+				land: (_args, ctx) => keeper.land({ session, working: false }, ctx),
 				leave: (_args, ctx) => keeper.leave({ session }, ctx),
 			};
 		},
