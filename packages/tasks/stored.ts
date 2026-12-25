@@ -1,20 +1,56 @@
-// A list's stored state: one value, so a task's step and what it lets begin are one write.
-import { arr, nullable, obj, type Static, WorkspaceId } from "@earendil-works/pi-roam/v1";
+// A project's stored work: one value, so a piece's step and what it lets begin are one write.
+import { arr, int, nullable, obj, type Static, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { AT_ONCE, Settings, Task, TasksKind } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
 
 const Stored = obj({
 	tasks: arr(Task),
 	settings: Settings,
-	/** The session that hears of what needs a decision, and when everything is done. */
-	lead: nullable(WorkspaceId),
-	/** The tasks reminded once to say how they ended. */
+	/** The project's conversation: it hears how its pieces go. */
+	conversation: nullable(WorkspaceId),
+	/** The pieces whose news the conversation has yet to hear. */
+	unheard: arr(int()),
+	/** The sessions reminded once to say how it went. */
 	nudged: arr(WorkspaceId),
 });
 export type Stored = Static<typeof Stored>;
 
+type V1 = {
+	readonly tasks: readonly (Omit<Task, "options" | "state"> & {
+		readonly state: "waiting" | "working" | "needs" | "review" | "done";
+	})[];
+	readonly settings: { readonly running: boolean; readonly atOnce: number; readonly lands: boolean };
+	readonly nudged: readonly WorkspaceId[];
+};
+
+/** A list of version 1: what hadn't begun there was started by hand, so it waits for a yes here. */
+export const fromV1 = ({ tasks, settings, nudged }: V1): Stored => ({
+	tasks: tasks.map((task) => ({
+		...task,
+		after: [...task.after],
+		options: [],
+		state:
+			task.state === "waiting"
+				? "proposed"
+				: task.state === "needs" && task.note === "It was stopped."
+					? "stopped"
+					: task.state,
+	})),
+	settings: { atOnce: settings.atOnce, lands: settings.lands, asks: true, rules: "" },
+	conversation: null,
+	unheard: [],
+	nudged: [...nudged],
+});
+
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 1,
+	version: 2,
 	schema: Stored,
-	empty: { tasks: [], settings: { running: false, atOnce: AT_ONCE, lands: true }, lead: null, nudged: [] },
+	empty: {
+		tasks: [],
+		settings: { atOnce: AT_ONCE, lands: true, asks: true, rules: "" },
+		conversation: null,
+		unheard: [],
+		nudged: [],
+	},
+	migrate: (old) => fromV1(old as unknown as V1),
 });

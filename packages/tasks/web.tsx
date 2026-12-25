@@ -1,23 +1,32 @@
-// The project's tasks on the page: the list's view, and the texts.
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+// A project's work on the page: the project's home, the live cards in its conversation, and the texts.
+import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { Recommended, TaskAltIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
-import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { TasksKind, TasksView } from "./contract.ts";
+import { TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
+import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
+import { HOME_READ, HomeScreen } from "./home-screen.tsx";
 import { messages } from "./messages.ts";
-import { OpenTasks } from "./open-tasks.tsx";
 import { tasksPlugin } from "./plugin.ts";
-import { TASKS_READ, TasksScreen } from "./tasks-screen.tsx";
+import { GivenSaid, NewsSaid, startCard, WaitingHere } from "./said-here.tsx";
 
 export default defineFacet((_host, self) => {
-	thingPage(self, TasksKind, {
-		title: messages.message("tasks"),
-		icon: TaskAltIcon,
-		views: [
-			{ id: TasksView, title: messages.message("tasks"), area: "main", component: TasksScreen, read: TASKS_READ },
-		],
+	workspaceView(self, {
+		id: HomeView,
+		title: messages.message("home"),
+		component: HomeScreen,
+		read: HOME_READ,
+		kinds: [Project],
 	});
-	composerPart(self, { slot: "below", part: tasksPlugin.id("open"), component: OpenTasks });
-	self.contribute(Recommended, [{ place: Project, kinds: [TasksKind] }]);
+	// The project keeps it for its home: no row and no page of its own.
+	thingPage(self, TasksKind, {
+		title: messages.message("work"),
+		icon: TaskAltIcon,
+		views: [],
+		configuration: true,
+	});
+	toolCard(self, agentTool(TasksKind.name, "start"), startCard);
+	entryRenderer(self, GivenEntry, GivenSaid);
+	entryRenderer(self, NewsEntry, NewsSaid);
+	composerPart(self, { slot: "below", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	self.contribute(Translations, messages.translations);
 });

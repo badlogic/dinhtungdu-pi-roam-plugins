@@ -1,31 +1,41 @@
 # Tasks
 
-A list of tasks for a project that Pi works through by itself: each task gets a session of its own, in its own copy of the
-project (`tung.worktrees`), several at once.
+Makes a project's home the place you work from: one ongoing conversation, and under it everything it has going.
 
-- **Tasks**, under the message box where you begin a session of a project, opens the list.
-- **Plan with Pi**: say what you want. A session looks at the project, splits the work into tasks with you and starts them.
-  It is told when a task needs a decision and when nothing is left to do, and tells you.
-- Or **Add a task** yourself, and press **Start**. **Pause** begins nothing new; what is being worked on goes on.
-- The list shows what **needs you** first. Answer there, or open the task's session and talk to it.
+- **Open a project** and say what you want. It goes to the project's one conversation, which never ends. The box shows what was
+  said there last; press that to open it.
+- **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
+  copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
+- **It asks before big work**: more than two pieces, or something large, wait for your **Start**. Smaller work begins at once.
+- **What waits on you comes first** on the home. A question comes with answers to press.
+- **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
-## How a task goes
+Sessions you begin with **New session** stay outside all this.
 
-1. It begins once the tasks it waits for are done and there is room (3 at once, up to 8: in Settings).
-2. Its session gets the task's text and nothing else: what it should know has to be in there.
-3. It says it is done, and its commits go on the main branch. At a conflict nothing changes: the session is told to sort it
-   out and say so again. With **Push finished work to main** off, the task waits for your press instead.
-4. A session that ends its turn without a word is reminded once. After that the task needs you.
+## How a piece goes
 
-Nothing checks the work but the session itself and the repository's own git hooks: what it couldn't check is in its note.
+1. It begins once what it waits for is done and there is room (3 at once, up to 8).
+2. Its session gets what the conversation wrote for it, the rules kept for the project, and nothing else.
+3. It says it is done, and its commits go on the main branch. At a conflict nothing changes: the session is told to sort it out.
+4. The conversation hears of it, with everything that happened within a few seconds in one message, and tells you what matters.
+5. A session that ends its turn without a word is reminded once. After that it waits on you.
 
-Each task is a whole session, with what that costs. A project without a git repository works too, but then the sessions share
-its folder.
+The gear at the foot of the home has the rest: whether you are asked, whether finished work goes on main by itself, how many at
+once, and the rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
+
+## Good to know
+
+- Nothing checks the work but the session itself and the repository's own git hooks. What it couldn't check is in its note.
+- Each piece is a whole session, with what that costs, and the conversation answers each time it hears something.
+- Without a git repository the sessions share the project's folder.
+- A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
+  Pi's own start screen is back.
+- Two aims that don't belong together: make a second project on the same folder.
 
 ## For agents
 
-`tung__tasks__list`: `make`, `read`, `add`, `change`, `remove`, `run`, `answer`, `land`, `done`, `again`. A task's own session
-has `finish` and `need`. A list made in a session starts its sessions beside that one.
+`tung__tasks__list`, in any session of a project: `start`, `read`, `tell`, `stop`, `set`, `land`, `again`, `done`, `remove`. A piece's own
+session has `finish` and `need`. What the conversation's agent is told is in `said.ts`.
 
 ## Develop
 

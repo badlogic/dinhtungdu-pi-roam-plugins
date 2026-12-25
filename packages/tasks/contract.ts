@@ -1,6 +1,6 @@
-// The project's tasks (`tung.tasks.list`): what is to be done, what waits for what, and where each task stands. People
-// and agents add tasks and start the list; each task then gets a session of its own. That session says how it ended
-// through `Work`, which only it can reach.
+// A project's work (`tung.tasks.list`, one per project, a configuration): the pieces its conversation split off, each done
+// by a session of its own, and where each stands. People steer it from the project's home. The sessions reach it through
+// `Work`: the conversation starts and follows pieces there, a piece's own session says how it went.
 import {
 	arr,
 	bool,
@@ -25,74 +25,103 @@ import {
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 
-export const TasksView = tasksPlugin.view("list");
+/** A project's home: its message box with what is going on under it. */
+export const HomeView = tasksPlugin.view("home");
+
+/** A piece's first message, as its transcript shows it: the words of the piece, without what every session is told. */
+export type Given = { readonly title: string; readonly brief: string };
+export const GivenEntry = tasksPlugin.entry<Given>("given");
+
+/** What the conversation hears of its pieces, as its transcript shows it. */
+export type News = { readonly lines: { readonly title: string; readonly what: "done" | "needs" }[] };
+export const NewsEntry = tasksPlugin.entry<News>("news");
 
 /** How many sessions work at once: at most, and until someone says otherwise. */
 export const AT_ONCE_MAX = 8;
 export const AT_ONCE = 3;
 
+/** How many pieces start without being asked about. */
+export const UNASKED = 2;
+
 /**
- * `waiting`: not begun; `working`: its session is on it; `needs`: it needs a person or the lead; `review`: finished, its
- * work not on the main branch yet; `done`.
+ * `proposed`: waits for the person's yes; `waiting`: begins when there is room and nothing before it is left; `working`;
+ * `needs`: has a question; `review`: finished, not on the main branch yet; `stopped`: by a person; `done`.
  */
-export const TaskState = oneOf("waiting", "working", "needs", "review", "done");
+export const TaskState = oneOf("proposed", "waiting", "working", "needs", "review", "stopped", "done");
 export type TaskState = Static<typeof TaskState>;
 
 export const Task = obj({
-	/** Its number in this list. */
+	/** Its number in this project. */
 	id: int(),
 	title: str(),
 	/** What its session is told. */
 	brief: str(),
-	/** The tasks to be done before it. */
+	/** The ones to be done before it. */
 	after: arr(int()),
 	state: TaskState,
 	session: nullable(WorkspaceId),
-	/** What its session last said of it: what was done, or what it needs. */
+	/** What its session last said of it: what was done, or its question. */
 	note: str(),
+	/** Short answers to its question to press, none for an open one. */
+	options: arr(str()),
 	/** When it came into this state (epoch ms). */
 	at: int(),
 });
 export type Task = Static<typeof Task>;
 
 export const Settings = obj({
-	/** Tasks are begun as soon as they can be. */
-	running: bool(),
 	atOnce: int({ min: 1, max: AT_ONCE_MAX }),
-	/** A finished task's work goes on the main branch by itself. */
+	/** Finished work goes on the main branch by itself. */
 	lands: bool(),
+	/** The person is asked before more than `UNASKED` pieces start. */
+	asks: bool(),
+	/** What every piece's session is told besides its own piece. */
+	rules: str({ max: 8_000 }),
 });
 export type Settings = Static<typeof Settings>;
+export const SettingsChange = obj({
+	atOnce: opt(int({ min: 1, max: AT_ONCE_MAX })),
+	lands: opt(bool()),
+	asks: opt(bool()),
+	rules: opt(str({ max: 8_000 })),
+});
 
 const Title = str({ min: 1, max: 200 });
 const Brief = str({ min: 1, max: 20_000 });
 const After = arr(int(), { max: 50 });
+const Words = str({ min: 1, max: 20_000 });
 
 export const NewTask = obj({ title: Title, brief: Brief, after: opt(After) });
 export type NewTask = Static<typeof NewTask>;
 
-export const TasksKind = tasksPlugin.thing("list", {
+const TaskV1 = obj({
+	id: int(),
+	title: str(),
+	brief: str(),
+	after: arr(int()),
+	state: oneOf("waiting", "working", "needs", "review", "done"),
+	session: nullable(WorkspaceId),
+	note: str(),
+	at: int(),
+});
+const SettingsV1 = obj({ running: bool(), atOnce: int({ min: 1, max: AT_ONCE_MAX }), lands: bool() });
+
+/** Version 1: a list with a page of its own, started and paused by hand. */
+const TasksKindV1 = tasksPlugin.thing("list", {
 	version: 1,
 	make: { atLeast: editor },
 	input: obj({}),
-	state: { tasks: arr(Task), settings: Settings },
+	state: { tasks: arr(TaskV1), settings: SettingsV1 },
 	methods: {
-		/** Adds tasks, in this order; `after` may name one added here by the number it gets. Answers their numbers. */
 		add: method(obj({ tasks: arr(NewTask, { min: 1, max: 50 }) }), arr(int())),
 		change: method(obj({ task: int(), title: opt(Title), brief: opt(Brief), after: opt(After) })),
-		/** Takes a task off the list. Its session stays. */
 		remove: method(obj({ task: int() })),
 		set: method(obj({ running: opt(bool()), atOnce: opt(int({ min: 1, max: AT_ONCE_MAX })), lands: opt(bool()) })),
-		/** Tells a task's session something, and it goes on. */
-		answer: method(obj({ task: int(), text: str({ min: 1, max: 20_000 }) })),
-		/** Puts a finished task's work on the main branch. A conflict goes back to its session. */
+		answer: method(obj({ task: int(), text: Words })),
 		land: method(obj({ task: int() }), obj({ landed: bool() })),
-		/** Marks a task done, whatever its session says. */
 		done: method(obj({ task: int() })),
-		/** Begins a task anew, in a new session. */
 		again: method(obj({ task: int() })),
-		/** Opens a session that plans `wish` with the person and puts the tasks here. */
-		plan: method(obj({ wish: str({ min: 1, max: 20_000 }) }), WorkspaceId),
+		plan: method(obj({ wish: Words }), WorkspaceId),
 	},
 	ticks: {
 		read: { label: messages.message("tickRead"), gives: ["tasks", "settings"], atLeast: viewer },
@@ -102,15 +131,42 @@ export const TasksKind = tasksPlugin.thing("list", {
 			gives: ["read", "add", "change", "remove", "set", "answer", "land", "done", "again", "plan"],
 			atLeast: editor,
 		},
-		/** As Run, for the agents of any session in the project: the one that plans is one of them. */
 		lead: {
-			label: messages.message("tickLead"),
+			label: messages.message("tickRun"),
 			for: "agents",
 			gives: ["read", "add", "change", "remove", "set", "answer", "land", "done", "again"],
 			atLeast: participant,
 		},
 	},
 });
+
+const one = obj({ task: int() });
+/** One piece, or (`null`) every one it can be done to. */
+const oneOrAll = obj({ task: nullable(int()) });
+
+/** Version 2: a project's one conversation and what it has going, on the project's home. */
+export const TasksKind = TasksKindV1.evolve((e) =>
+	e
+		.state("tasks", arr(Task))
+		.state("settings", Settings)
+		.addState("conversation", nullable(WorkspaceId))
+		.args("set", SettingsChange)
+		.removeMethod("add")
+		.removeMethod("plan")
+		.removeMethod("change")
+		/** The project's conversation, made when there is none (left). */
+		.addMethod("talk", obj({}), WorkspaceId)
+		/** Says yes to what is proposed. */
+		.addMethod("start", oneOrAll, obj({}))
+		/** Stops what is going on or would begin. */
+		.addMethod("stop", oneOrAll, obj({}))
+		.addMethod("goOn", one, obj({}))
+		.removeTick("lead")
+		.changeTick("read", { gives: ["tasks", "settings", "conversation"] })
+		.changeTick("run", {
+			gives: ["read", "remove", "set", "answer", "land", "done", "again", "talk", "start", "stop", "goOn"],
+		}),
+);
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -122,19 +178,39 @@ export const Finished = union([
 ]);
 export type Finished = Static<typeof Finished>;
 
-/** The task a session was begun for, for that session's own agents. */
+export const Overview = obj({ settings: Settings, tasks: arr(Task) });
+
+/** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 1,
+	version: 2,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
 	state: {},
 	methods: {
+		/** What its agent is told of its part, `""` for a session that has none. */
+		told: method(obj({}), str()),
+		read: method(obj({}), Overview),
+		/** Splits pieces off. `proposed`: they wait for the person's yes. */
+		start: method(
+			obj({ pieces: arr(NewTask, { min: 1, max: 30 }), ask: bool() }),
+			obj({ list: TasksId, ids: arr(int()), proposed: bool() }),
+		),
+		/** Says something to a piece's session, which goes on with it. */
+		tell: method(obj({ task: int(), text: Words })),
+		stop: method(oneOrAll),
+		again: method(one),
+		remove: method(one),
+		done: method(one),
+		land: method(one, obj({ landed: bool() })),
+		set: method(SettingsChange),
+		/** A piece's own session: it is done. */
 		finish: method(obj({ note: str({ min: 1, max: 4_000 }) }), Finished),
-		need: method(obj({ question: str({ min: 1, max: 4_000 }) })),
+		/** A piece's own session: it can't go on without an answer. */
+		need: method(obj({ question: str({ min: 1, max: 4_000 }), options: arr(str({ min: 1, max: 60 }), { max: 4 }) })),
 		/** Its agent goes on after it needed something. */
 		resumed: method(obj({})),
-		/** A run of its agent ended; `failed`: why, when it did not answer. */
-		ended: method(obj({ run: str({ max: 200 }), failed: nullable(str({ max: 2_000 })) })),
+		/** A run of its agent ended; `failed`: why, when it did not answer; `stopped`: someone stopped it. */
+		ended: method(obj({ run: str({ max: 200 }), failed: nullable(str({ max: 2_000 })), stopped: bool() })),
 	},
 });

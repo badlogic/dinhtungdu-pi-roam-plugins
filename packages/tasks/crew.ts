@@ -1,7 +1,10 @@
-// What makes a list go: begins what can be begun, and moves a task on when its session says how it went. One step after
-// another in each list. Server code of this plugin only: it checks no caller, and acts as the server.
+// What makes a project's work go: begins what can be begun, moves a piece on when its session says how it went, and keeps
+// the project's conversation told. One step after another in each project. Server code of this plugin only: it checks no
+// caller, and acts as the server.
 import {
+	arr,
 	BACKGROUND_CONTEXT,
+	bool,
 	type Context,
 	type Ctx,
 	type FacetHost,
@@ -10,56 +13,76 @@ import {
 	method,
 	nullable,
 	obj,
+	PersonId,
 	type PiRoamPrincipal,
 	reportError,
 	SessionId,
 	sessionOf,
 	str,
-	Workspace,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { Finished, type Task, TasksId } from "./contract.ts";
+import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
-import { changed, isAtRest, moved, startable, taskOf } from "./rules.ts";
-import { begun, conflicted, NUDGE, needed, planned, rested } from "./said.ts";
+import { added, changed, isBig, moved, STOPPABLE, startable, taskOf } from "./rules.ts";
+import { begun, conflicted, NUDGE, news } from "./said.ts";
 import { WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 import { Worktrees } from "./worktrees.ts";
 
+/** Where the project's work lives: the project itself. */
 const At = { workspace: WorkspaceId };
+const One = { ...At, task: int() };
+const OneOrAll = { ...At, task: nullable(int()) };
+/** A step a piece's own session reports. */
+const Own = { ...One, session: SessionId };
+
+type Entry = { readonly kind: string; readonly data: unknown };
+type Said = { readonly person: PersonId; readonly name: string } | null;
+
+/** How long news is collected before the conversation hears it, so that what happens together is said once. */
+const GATHER = 4_000;
+
+/** The number a conversation has in the store, in place of a piece's. */
+export const CONVERSATION = 0;
 
 export const Crew = tasksPlugin.local("crew", {
-	version: 1,
+	version: 2,
 	params: { list: TasksId },
 	members: {
-		/** Begins what can be begun. `ended`: the step behind it, after which the lead may hear that all is at rest. */
-		go: method(obj({ ...At, ended: nullable(str()) })),
-		answer: method(obj({ ...At, task: int(), text: str() })),
-		land: method(obj({ ...At, task: int() }), Finished),
-		plan: method(obj({ ...At, wish: str() }), WorkspaceId),
-		finish: method(obj({ ...At, task: int(), session: SessionId, note: str() }), Finished),
-		need: method(obj({ ...At, task: int(), session: SessionId, question: str() })),
-		resumed: method(obj({ task: int(), session: SessionId })),
-		ended: method(obj({ ...At, task: int(), session: SessionId, run: str(), failed: nullable(str()) })),
+		/** Begins what can be begun. */
+		go: method(obj(At)),
+		/** Tells the conversation what it has yet to hear, a little later, so that what happens together is said once. */
+		hear: method(obj({})),
+		talk: method(obj(At), WorkspaceId),
+		split: method(obj({ ...At, pieces: arr(NewTask), ask: bool() }), obj({ ids: arr(int()), proposed: bool() })),
+		start: method(obj(OneOrAll)),
+		stop: method(obj(OneOrAll)),
+		/** `by`: the person who says it; left out, the project does. */
+		tell: method(obj({ ...One, text: str(), by: nullable(obj({ person: PersonId, name: str() })) })),
+		again: method(obj(One)),
+		land: method(obj(One), Finished),
+		finish: method(obj({ ...Own, note: str() }), Finished),
+		need: method(obj({ ...Own, question: str(), options: arr(str()) })),
+		resumed: method(obj(Own)),
+		ended: method(obj({ ...Own, run: str(), failed: nullable(str()), stopped: bool() })),
 	},
 });
 
-/** Has the list go on behind the caller's answer, for as long as it takes: whoever asked may be gone by then. */
-export function goOn(
-	{ host }: Pick<ServerRuntime, "host">,
-	list: TasksId,
-	workspace: WorkspaceId,
-	ended: string | null = null,
-): void {
+/** Has the conversation hear the news, held until it did: with no page open nothing else holds the project's work. */
+function hearOf({ host }: Pick<ServerRuntime, "host">, list: TasksId): void {
 	void host
-		.root(
-			async (ctx) => void (await (await ctx.get(Crew, { list })).go({ workspace, ended }, ctx)),
-			BACKGROUND_CONTEXT,
-		)
+		.root(async (ctx) => void (await (await ctx.get(Crew, { list })).hear({}, ctx)), BACKGROUND_CONTEXT)
+		.catch((error: unknown) => reportError("tasks: telling the conversation", error));
+}
+
+/** Has the work go on behind the caller's answer, for as long as it takes: whoever asked may be gone by then. */
+export function goOn({ host }: Pick<ServerRuntime, "host">, list: TasksId, workspace: WorkspaceId): void {
+	void host
+		.root(async (ctx) => void (await (await ctx.get(Crew, { list })).go({ workspace }, ctx)), BACKGROUND_CONTEXT)
 		.catch((error: unknown) => reportError("tasks: going on", error));
 }
 
@@ -79,69 +102,95 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		const asServer = <T>(run: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>, context: Context) =>
 			runtime.value.host.root(run, context);
 		const now = () => stored.value.value;
-		const update = (change: (value: Stored) => Stored, ctx: Ctx<PiRoamPrincipal>) => stored.update(change, ctx);
-		/** The task, while `session` is the one doing it. */
+		const update = (change: (tasks: readonly Task[]) => Task[], ctx: Ctx<PiRoamPrincipal>) =>
+			stored.update((value: Stored) => ({ ...value, tasks: change(value.tasks) }), ctx);
+		/** The piece, while `session` is the one doing it. */
 		const mine = (id: number, session: SessionId): Task | undefined =>
 			now().tasks.find((task) => task.id === id && task.session === session);
+		const sessionOfTask = (id: number): WorkspaceId => {
+			const { session } = taskOf(now().tasks, id);
+			if (session === null) throw invalid("args", "tasks", { message: messages.message("noSession") });
+			return session;
+		};
 
-		const nameOf = async (ctx: Ctx<PiRoamPrincipal>) => (await things.nameOf({ thing: list }, ctx)) ?? "Tasks";
-		const tell = (session: WorkspaceId, text: string, id: string, context: Context) =>
+		const tell = (
+			session: WorkspaceId,
+			text: string,
+			id: string,
+			context: Context,
+			{ entry, by = null }: { readonly entry?: Entry; readonly by?: Said } = {},
+		) =>
 			asServer(
 				async (ctx) =>
 					(await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 						{
 							text,
-							author: { kind: "plugin", plugin: tasksPlugin.name, name: "Tasks" },
+							author:
+								by === null
+									? { kind: "plugin", plugin: tasksPlugin.name, name: "Project" }
+									: { kind: "person", ...by },
 							requestId: id,
 							whenBusy: "followUp",
+							...(entry === undefined ? {} : { entry }),
 						},
 						ctx,
 					),
 				context,
 			);
-		const tellLead = async (text: string, id: string, ctx: Ctx<PiRoamPrincipal>) => {
-			const { lead } = now();
-			if (lead === null) return;
-			const [state] = await things.archivedOf({ workspaces: [lead] }, ctx);
-			if (state?.archived !== false) return;
-			await tell(lead, text, id, ctx).catch((error: unknown) => reportError("tasks: telling the lead", error));
-		};
+		const isLive = async (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
+			(await things.archivedOf({ workspaces: [session] }, ctx))[0]?.archived === false;
 
-		/** Makes a session where the list's sessions belong: beside the list's own when it lives in one. */
-		const makeSession = async (workspace: WorkspaceId, name: string, ctx: Ctx<PiRoamPrincipal>) => {
-			const place = await asServer(async (server) => {
-				const { kind, parent } = (await server.get(Workspace, { workspace })).info.value;
-				return kind === SessionWorkspace.name && parent !== null ? parent : workspace;
-			}, ctx);
-			const { model } = await asServer((server) => nearestDefaults(place, server), ctx);
-			if (model === null) throw invalid("args", "tasks: no model", { message: messages.message("noModel") });
-			const { workspace: made } = await asServer(
-				(server) =>
-					makeWorkspace(
-						things,
-						SessionWorkspace,
-						{ workspace: place, name, input: {}, by: { kind: "plugin", plugin: tasksPlugin.name } },
-						server,
-					),
+		/** Notes that the conversation should hear of piece `id`, and sees that it does. */
+		const report = async (id: number, ctx: Ctx<PiRoamPrincipal>) => {
+			await stored.update(
+				(value: Stored) => ({ ...value, unheard: [...value.unheard.filter((one) => one !== id), id] }),
 				ctx,
 			);
-			return made;
+			hearOf(runtime.value, list);
+		};
+		let gathering = false;
+		const hear = async (ctx: Ctx<PiRoamPrincipal>) => {
+			const { conversation, unheard, tasks } = now();
+			const about = tasks.filter(
+				({ id, state }) => unheard.includes(id) && (state === "done" || state === "review" || state === "needs"),
+			);
+			if (about.length > 0 && conversation !== null && (await isLive(conversation, ctx))) {
+				const lines = about.map(({ title, state }) => ({ title, what: state === "needs" ? "needs" : "done" }));
+				// The same news after a crash is the same message: heard once.
+				const id = `news:${about.map((task) => `${task.id}-${task.at}`).join(":")}`;
+				await tell(conversation, news(about), id.slice(0, 200), ctx, {
+					entry: { kind: NewsEntry.kind, data: { lines } },
+				});
+			}
+			await stored.update(
+				(value: Stored) => ({ ...value, unheard: value.unheard.filter((id) => !unheard.includes(id)) }),
+				ctx,
+			);
+		};
+
+		const makeSession = async (workspace: WorkspaceId, name: string, ctx: Ctx<PiRoamPrincipal>) => {
+			const { model } = await asServer((server) => nearestDefaults(workspace, server), ctx);
+			if (model === null) throw invalid("args", "tasks: no model", { message: messages.message("noModel") });
+			const by = { kind: "plugin", plugin: tasksPlugin.name } as const;
+			const made = await asServer(
+				(server) => makeWorkspace(things, SessionWorkspace, { workspace, name, input: {}, by }, server),
+				ctx,
+			);
+			return made.workspace;
 		};
 
 		const begin = async (task: Task, workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) => {
 			const session = await makeSession(workspace, task.title, ctx);
-			// Known before anything of it runs: what it says finds its task, and a crash here begins no second one.
+			// Known before anything of it runs: what it says finds its piece, and a crash here begins no second one.
 			await store.put({ session: sessionOf(session), list, workspace, task: task.id }, ctx);
 			await update(
-				(value) => ({
-					...value,
-					tasks: changed(value.tasks, task.id, { state: "working", session, note: "", at: Date.now() }),
-				}),
+				(tasks) => changed(tasks, task.id, { state: "working", session, note: "", options: [], at: Date.now() }),
 				ctx,
 			);
 			const { made: copy } = await worktrees.begin({ session: sessionOf(session) }, ctx);
-			const text = begun(task, { list: await nameOf(ctx), copy, lands: now().settings.lands });
-			await tell(session, text, `begin:${session}`, ctx);
+			await tell(session, begun(task, { copy, settings: now().settings }), `begin:${session}`, ctx, {
+				entry: { kind: GivenEntry.kind, data: { title: task.title, brief: task.brief } },
+			});
 		};
 		const go = async (workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) => {
 			for (;;) {
@@ -150,112 +199,182 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				try {
 					await begin(task, workspace, ctx);
 				} catch (error) {
-					reportError(`tasks: beginning task ${task.id}`, error);
+					reportError(`tasks: beginning ${task.id}`, error);
 					const why = error instanceof Error ? error.message : String(error);
-					await update(
-						(value) => ({
-							...value,
-							tasks: moved(value.tasks, task.id, "needs", `It couldn't be begun: ${why}`, Date.now()),
-						}),
-						ctx,
-					);
+					await update((tasks) => moved(tasks, task.id, "needs", `It couldn't be begun: ${why}`, Date.now()), ctx);
 				}
 			}
 		};
-		/** After a step: what it lets begin, and a word to the lead when nothing goes on by itself. */
-		const after = async (workspace: WorkspaceId, id: string, ctx: Ctx<PiRoamPrincipal>) => {
-			await go(workspace, ctx);
-			const { tasks, settings } = now();
-			if (isAtRest(tasks, settings)) await tellLead(rested(tasks), `rest:${id}`, ctx);
-		};
-		const landing = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<Finished> => {
-			const landed = await worktrees.land({ session }, ctx);
+		const landing = async (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<Finished> => {
+			const landed = await worktrees.land({ session: sessionOf(session) }, ctx);
 			if (landed.kind === "conflict") return { kind: "conflict", files: [...landed.files] };
 			return landed.kind === "nothing" ? { kind: "kept" } : { kind: "landed", commits: landed.commits };
 		};
+		/** The pieces `task` names, or every one in one of `states`. */
+		const chosen = (task: number | null, states: readonly Task["state"][]): Task[] =>
+			task === null
+				? now().tasks.filter(({ state }) => states.includes(state))
+				: [taskOf(now().tasks, task)].filter(({ state }) => states.includes(state));
 
 		return {
-			go: ({ workspace, ended }, ctx) =>
+			go: ({ workspace }, ctx) =>
 				inTurn(async () => {
-					if (ended === null) await go(workspace, ctx);
-					else await after(workspace, ended, ctx);
+					await go(workspace, ctx);
+					if (now().unheard.length > 0) hearOf(runtime.value, list);
 					return null;
 				}),
-			answer: ({ task: id, text }, ctx) =>
+			hear: async (_args, ctx) => {
+				if (gathering) return null;
+				gathering = true;
+				try {
+					await new Promise((resolve) => setTimeout(resolve, GATHER));
+				} finally {
+					gathering = false;
+				}
+				return inTurn(async () => {
+					await hear(ctx);
+					return null;
+				});
+			},
+			talk: ({ workspace }, ctx) =>
+				inTurn(async () => {
+					const { conversation } = now();
+					if (conversation !== null && (await isLive(conversation, ctx))) return conversation;
+					const session = await makeSession(workspace, "Conversation", ctx);
+					await store.put({ session: sessionOf(session), list, workspace, task: CONVERSATION }, ctx);
+					await stored.update((value: Stored) => ({ ...value, conversation: session }), ctx);
+					return session;
+				}),
+			split: ({ workspace, pieces, ask }, ctx) =>
+				inTurn(async () => {
+					const proposed = isBig(pieces.length, ask, now().settings);
+					let ids: number[] = [];
+					await update((tasks) => {
+						const next = added(tasks, pieces, Date.now(), proposed ? "proposed" : "waiting");
+						ids = next.ids;
+						return next.tasks;
+					}, ctx);
+					if (!proposed) goOn(runtime.value, list, workspace);
+					return { ids, proposed };
+				}),
+			start: ({ workspace, task }, ctx) =>
+				inTurn(async () => {
+					const at = Date.now();
+					const ids = chosen(task, ["proposed"]).map(({ id }) => id);
+					await update((tasks) => ids.reduce((all, id) => moved(all, id, "waiting", "", at), [...tasks]), ctx);
+					goOn(runtime.value, list, workspace);
+					return null;
+				}),
+			stop: ({ task }, ctx) =>
+				inTurn(async () => {
+					const at = Date.now();
+					const those = chosen(task, STOPPABLE);
+					// Stopped here first: what their sessions then say of their end changes nothing.
+					await update(
+						(tasks) => those.reduce((all, { id }) => moved(all, id, "stopped", "", at), [...tasks]),
+						ctx,
+					);
+					await Promise.all(
+						those.map(async ({ session, state }) => {
+							if (session === null || state !== "working") return;
+							await asServer(
+								async (server) =>
+									void (await (
+										await server.get(SessionControl, { session: sessionOf(session) })
+									).stop({}, server)),
+								ctx,
+							);
+						}),
+					);
+					return null;
+				}),
+			tell: ({ workspace, task: id, text, by }, ctx) =>
 				inTurn(async () => {
 					const { session } = taskOf(now().tasks, id);
-					if (session === null) throw invalid("args", "tasks", { message: messages.message("notWaiting") });
-					await tell(session, text, `answer:${crypto.randomUUID()}`, ctx);
-					await update((value) => ({ ...value, tasks: moved(value.tasks, id, "working", "", Date.now()) }), ctx);
+					// Stopped before it began: it begins, and its words are for later.
+					if (session === null) await update((tasks) => moved(tasks, id, "waiting", "", Date.now()), ctx);
+					else {
+						await tell(session, text, `tell:${crypto.randomUUID()}`, ctx, { by });
+						await update((tasks) => moved(tasks, id, "working", "", Date.now()), ctx);
+					}
+					goOn(runtime.value, list, workspace);
+					return null;
+				}),
+			again: ({ workspace, task }, ctx) =>
+				inTurn(async () => {
+					await update(
+						(tasks) =>
+							changed(tasks, task, { state: "waiting", session: null, note: "", options: [], at: Date.now() }),
+						ctx,
+					);
+					goOn(runtime.value, list, workspace);
 					return null;
 				}),
 			land: ({ workspace, task: id }, ctx) =>
 				inTurn(async () => {
-					const { session, note } = taskOf(now().tasks, id);
-					if (session === null) throw invalid("args", "tasks", { message: messages.message("notWaiting") });
-					const landed = await landing(sessionOf(session), ctx);
+					const session = sessionOfTask(id);
+					const { note } = taskOf(now().tasks, id);
+					const landed = await landing(session, ctx);
 					if (landed.kind === "conflict") {
 						await tell(session, conflicted(landed.files), `conflict:${crypto.randomUUID()}`, ctx);
-						await update(
-							(value) => ({ ...value, tasks: moved(value.tasks, id, "working", "", Date.now()) }),
-							ctx,
-						);
+						await update((tasks) => moved(tasks, id, "working", "", Date.now()), ctx);
 						return landed;
 					}
-					await update((value) => ({ ...value, tasks: moved(value.tasks, id, "done", note, Date.now()) }), ctx);
-					await after(workspace, `${id}:${Date.now()}`, ctx);
+					await update((tasks) => moved(tasks, id, "done", note, Date.now()), ctx);
+					goOn(runtime.value, list, workspace);
 					return landed;
 				}),
-			plan: async ({ workspace, wish }, ctx) => {
-				const [line = ""] = wish.trim().split("\n");
-				const session = await makeSession(workspace, line.slice(0, 80), ctx);
-				await update((value) => ({ ...value, lead: session }), ctx);
-				await tell(session, planned(wish.trim(), list), `plan:${session}`, ctx);
-				return session;
-			},
 			finish: ({ workspace, task: id, session, note }, ctx) =>
 				inTurn(async () => {
 					if (mine(id, session) === undefined) return { kind: "kept" };
 					const { lands } = now().settings;
 					const landed: Finished = lands ? await landing(session, ctx) : { kind: "kept" };
 					if (landed.kind === "conflict") return landed;
-					const state = lands ? "done" : "review";
-					await update((value) => ({ ...value, tasks: moved(value.tasks, id, state, note, Date.now()) }), ctx);
+					await update((tasks) => moved(tasks, id, lands ? "done" : "review", note, Date.now()), ctx);
+					await report(id, ctx);
 					// The answer goes first: its session's turn ends while the next ones begin.
-					goOn(runtime.value, list, workspace, `${id}:${session}`);
+					goOn(runtime.value, list, workspace);
 					return landed;
 				}),
-			need: ({ task: id, session, question }, ctx) =>
+			need: ({ workspace, task: id, session, question, options }, ctx) =>
 				inTurn(async () => {
 					if (mine(id, session) === undefined) return null;
 					await update(
-						(value) => ({ ...value, tasks: moved(value.tasks, id, "needs", question, Date.now()) }),
+						(tasks) =>
+							changed(tasks, id, { state: "needs", note: question, options: [...options], at: Date.now() }),
 						ctx,
 					);
-					await tellLead(needed(taskOf(now().tasks, id)), `need:${session}:${Date.now()}`, ctx);
+					await report(id, ctx);
+					goOn(runtime.value, list, workspace);
 					return null;
 				}),
 			resumed: ({ task: id, session }, ctx) =>
 				inTurn(async () => {
-					if (mine(id, session)?.state === "needs")
-						await update(
-							(value) => ({ ...value, tasks: moved(value.tasks, id, "working", "", Date.now()) }),
-							ctx,
-						);
+					const state = mine(id, session)?.state;
+					if (state === "needs" || state === "stopped")
+						await update((tasks) => moved(tasks, id, "working", "", Date.now()), ctx);
 					return null;
 				}),
-			ended: ({ workspace, task: id, session, run, failed }, ctx) =>
+			ended: ({ workspace, task: id, session, run, failed, stopped }, ctx) =>
 				inTurn(async () => {
 					if (mine(id, session)?.state !== "working") return null;
+					if (stopped) {
+						await update((tasks) => moved(tasks, id, "stopped", "", Date.now()), ctx);
+						goOn(runtime.value, list, workspace);
+						return null;
+					}
 					if (failed === null && !now().nudged.includes(session)) {
-						await update((value) => ({ ...value, nudged: [...value.nudged, session].slice(-300) }), ctx);
+						await stored.update(
+							(value: Stored) => ({ ...value, nudged: [...value.nudged, session].slice(-300) }),
+							ctx,
+						);
 						await tell(session, NUDGE, `nudge:${run}`, ctx);
 						return null;
 					}
 					const why = failed === null ? "It stopped without saying how it went. Look into its session." : failed;
-					await update((value) => ({ ...value, tasks: moved(value.tasks, id, "needs", why, Date.now()) }), ctx);
-					await tellLead(needed(taskOf(now().tasks, id)), `ended:${run}`, ctx);
-					await go(workspace, ctx);
+					await update((tasks) => moved(tasks, id, "needs", why, Date.now()), ctx);
+					await report(id, ctx);
+					goOn(runtime.value, list, workspace);
 					return null;
 				}),
 		};

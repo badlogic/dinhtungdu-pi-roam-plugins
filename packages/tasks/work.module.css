@@ -1,0 +1,282 @@
+/* The project's home and its pieces. One column, as wide as a conversation. */
+.home {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	inline-size: 100%;
+	max-inline-size: 46rem;
+	margin-inline: auto;
+	padding: clamp(8px, 7vh, 88px) 0 48px;
+	box-sizing: border-box;
+}
+
+.head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	margin-block-end: 6px;
+	text-align: center;
+}
+
+.where,
+.when,
+.line {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The last words and the field are one box: the field gives its frame to it. */
+.box {
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.box:focus-within {
+	border-color: var(--semantic-color-text-secondary);
+}
+
+/* Over whatever another plugin gives a field's frame, also with the mouse on it. */
+.box.box.box.box [data-composer-field],
+.box.box.box.box [data-composer-field]:hover {
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
+}
+
+.last {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	inline-size: 100%;
+	padding: 12px 16px 2px;
+	box-sizing: border-box;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.last > span:first-child {
+	display: -webkit-box;
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.last:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-block-start: 6px;
+}
+
+.groupHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-block-size: 32px;
+	padding-inline: 4px;
+}
+
+.heading {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+
+.pieces {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	list-style: none;
+}
+
+.piece {
+	padding: 10px 8px 10px 14px;
+	background: var(--semantic-color-background-surface);
+}
+
+.piece + .piece {
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.piece[data-state="needs"] {
+	background: color-mix(in oklab, var(--tung-needs) 9%, var(--semantic-color-background-surface));
+}
+
+.top {
+	display: grid;
+	grid-template-columns: 10px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+}
+
+.home,
+.here {
+	--tung-needs: light-dark(#b26a00, #f0b45b);
+	--tung-works: light-dark(#2f62c9, #8fb0ff);
+	--tung-done: light-dark(#2c7a45, #74c78d);
+}
+
+.dot {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--semantic-color-text-secondary);
+	opacity: 0.5;
+}
+
+.piece[data-state="needs"] .dot,
+.piece[data-state="review"] .dot,
+.piece[data-state="proposed"] .dot {
+	background: var(--tung-needs);
+	opacity: 1;
+}
+
+.piece[data-state="working"] .dot {
+	background: var(--tung-works);
+	opacity: 1;
+	animation: works 1.4s ease-in-out infinite;
+}
+
+.piece[data-state="done"] .dot {
+	background: var(--tung-done);
+	opacity: 1;
+}
+
+@keyframes works {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.piece[data-state="working"] .dot {
+		animation: none;
+	}
+}
+
+.words {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-inline-size: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.name {
+	overflow-wrap: anywhere;
+}
+
+.line {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.piece[data-state="needs"] .line {
+	color: var(--semantic-color-text-primary);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.end {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.answers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 10px 6px 4px 22px;
+}
+
+.own {
+	display: flex;
+	flex: 1 1 16rem;
+	gap: 8px;
+}
+
+.own > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.startAll {
+	display: flex;
+	justify-content: flex-end;
+	margin-block-end: 6px;
+}
+
+.settings {
+	align-self: center;
+	margin-block-start: 10px;
+}
+
+.form,
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.field {
+	flex: 1;
+	gap: 4px;
+}
+
+.count {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.told > summary {
+	color: var(--semantic-color-text-secondary);
+	cursor: pointer;
+}
+
+.brief {
+	margin: 6px 0 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.here {
+	margin-block: 4px;
+}
+
+.given {
+	overflow-wrap: anywhere;
+}
+
+.news {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chip {
+	color: inherit;
+	text-decoration: none;
+}

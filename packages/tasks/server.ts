@@ -1,4 +1,4 @@
-// The project's tasks on the server: the list as people and agents see it, and what a task's own session says.
+// A project's work on the server: as people see and steer it, and what the sessions themselves ask and say.
 import {
 	allow,
 	type Ctx,
@@ -8,90 +8,88 @@ import {
 	invalid,
 	type PiRoamPrincipal,
 	type SessionId,
+	ThingsList,
+	Workspace,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { TasksKind, Work } from "./contract.ts";
-import { Crew, goOn, serveCrew } from "./crew.ts";
+import { type TasksId, TasksKind, Work } from "./contract.ts";
+import { CONVERSATION, Crew, goOn, serveCrew } from "./crew.ts";
 import { messages } from "./messages.ts";
-import { added, changed, moved, RuleError, without } from "./rules.ts";
+import { serveProjects } from "./projects.ts";
+import { moved, RuleError, without } from "./rules.ts";
+import { leading } from "./said.ts";
 import { serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
+
+/** What a rule refuses, said to whoever asked. */
+async function byTheRules<T>(work: Promise<T>): Promise<T> {
+	try {
+		return await work;
+	} catch (error) {
+		if (!(error instanceof RuleError)) throw error;
+		throw invalid("args", `tasks: ${error.message}`, { message: messages.message("rule", error.message) });
+	}
+}
+
+const GO_ON = "Go on.";
+
+/** The person who calls, whose words they are. */
+const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
+	principal?.kind === "person" ? { person: principal.person, name: principal.name } : null;
 
 export default defineFacet((host) => {
 	serveStore(host);
 	serveCrew(host);
+	serveProjects(host);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],
+		// A page of before reads on until it reloads with the plugin.
+		accepts: {
+			1: {
+				state: { tasks: () => [], settings: ({ atOnce, lands }) => ({ running: true, atOnce, lands }) },
+				methods: {
+					set: { args: ({ atOnce, lands }) => ({ atOnce, lands }) },
+					add: "refuse",
+					plan: "refuse",
+					change: "refuse",
+				},
+			},
+		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
 			const crew = self.get(Crew, { list: thing });
 			const runtime = self.registry(ServerRuntime);
 			const change = async (fn: (now: Stored) => Stored, ctx: Ctx<PiRoamPrincipal>): Promise<null> => {
-				let refusal: string | undefined;
-				await stored.update((now) => {
-					refusal = undefined;
-					try {
-						return fn(now);
-					} catch (error) {
-						if (!(error instanceof RuleError)) throw error;
-						refusal = error.message;
-						return now;
-					}
-				}, ctx);
-				if (refusal !== undefined)
-					throw invalid("args", `tasks: ${refusal}`, { message: messages.message("rule", refusal) });
+				await byTheRules(stored.update(fn, ctx));
+				goOn(runtime.value, thing, workspace);
 				return null;
 			};
-			/** What the change lets begin, begun behind the answer. */
-			const go = () => goOn(runtime.value, thing, workspace);
 			return {
 				tasks: () => self.derive([stored.value], ([now]) => now.tasks),
 				settings: () => self.derive([stored.value], ([now]) => now.settings),
-				add: async ({ tasks }, ctx) => {
-					let ids: number[] = [];
-					// The session that plans hears how it goes.
-					const lead = ctx.principal?.kind === "worker" ? ctx.principal.session : undefined;
-					await change((now) => {
-						const next = added(now.tasks, tasks, Date.now());
-						ids = next.ids;
-						return { ...now, tasks: next.tasks, lead: lead ?? now.lead };
-					}, ctx);
-					go();
-					return ids;
+				conversation: () => self.derive([stored.value], ([now]) => now.conversation),
+				talk: (_args, ctx) => crew.talk({ workspace }, ctx),
+				start: async ({ task }, ctx) => {
+					await byTheRules(crew.start({ workspace, task }, ctx));
+					return {};
 				},
-				change: ({ task, ...given }, ctx) =>
-					change((now) => ({ ...now, tasks: changed(now.tasks, task, given) }), ctx),
-				remove: async ({ task }, ctx) => {
-					await change((now) => ({ ...now, tasks: without(now.tasks, task) }), ctx);
-					go();
-					return null;
+				stop: async ({ task }, ctx) => {
+					await byTheRules(crew.stop({ workspace, task }, ctx));
+					return {};
 				},
-				set: async (given, ctx) => {
-					await change((now) => ({ ...now, settings: { ...now.settings, ...given } }), ctx);
-					go();
-					return null;
+				goOn: async ({ task }, ctx) => {
+					await byTheRules(crew.tell({ workspace, task, text: GO_ON, by: personOf(ctx) }, ctx));
+					return {};
 				},
-				answer: ({ task, text }, ctx) => crew.answer({ workspace, task, text }, ctx),
+				remove: ({ task }, ctx) => change((now) => ({ ...now, tasks: without(now.tasks, task) }), ctx),
+				set: (given, ctx) => change((now) => ({ ...now, settings: { ...now.settings, ...given } }), ctx),
+				answer: ({ task, text }, ctx) => byTheRules(crew.tell({ workspace, task, text, by: personOf(ctx) }, ctx)),
 				land: async ({ task }, ctx) => ({
-					landed: (await crew.land({ workspace, task }, ctx)).kind !== "conflict",
+					landed: (await byTheRules(crew.land({ workspace, task }, ctx))).kind !== "conflict",
 				}),
-				done: async ({ task }, ctx) => {
-					await change((now) => ({ ...now, tasks: moved(now.tasks, task, "done", "", Date.now()) }), ctx);
-					go();
-					return null;
-				},
-				again: async ({ task }, ctx) => {
-					await change(
-						(now) => ({
-							...now,
-							tasks: changed(now.tasks, task, { state: "waiting", session: null, note: "", at: Date.now() }),
-						}),
-						ctx,
-					);
-					go();
-					return null;
-				},
-				plan: ({ wish }, ctx) => crew.plan({ workspace, wish }, ctx),
+				done: ({ task }, ctx) =>
+					change((now) => ({ ...now, tasks: moved(now.tasks, task, "done", "", Date.now()) }), ctx),
+				again: ({ task }, ctx) => byTheRules(crew.again({ workspace, task }, ctx)),
 			};
 		},
 	});
@@ -99,36 +97,117 @@ export default defineFacet((host) => {
 		Work,
 		({ session }, _principal, _admitted, self) => {
 			const store = self.get(WorkStore, {});
-			const at = async (ctx: Ctx<PiRoamPrincipal>) => {
-				const row = (await store.rows.one.page({ session }, 1, ctx)).items[0];
-				if (row === undefined) return undefined;
-				const { list, workspace, task } = row;
-				return { crew: await ctx.get(Crew, { list }), at: { workspace, task, session } };
+			const runtime = self.registry(ServerRuntime);
+			const rowOf = async (ctx: Ctx<PiRoamPrincipal>) => (await store.rows.one.page({ session }, 1, ctx)).items[0];
+			const crewOf = (list: TasksId, ctx: Ctx<PiRoamPrincipal>) => ctx.get(Crew, { list });
+			/** The work of the project the session is in, whatever its part in it. */
+			const work = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const row = await rowOf(ctx);
+				if (row !== undefined) return { list: row.list, workspace: row.workspace };
+				return runtime.value.host.root(async (server) => {
+					const workspace = (await server.get(Workspace, { workspace: session })).info.value.parent;
+					if (workspace !== null) {
+						const listed = await (
+							await server.get(ThingsList, { workspace, kind: TasksKind.name, from: "" })
+						).list.watch(server);
+						const found = listed.value.rows.findLast((one) => one.from === null);
+						await listed.stop();
+						if (found !== undefined) return { list: found.thing as TasksId, workspace };
+					}
+					throw invalid("args", "tasks: this session is in no project");
+				}, ctx);
 			};
-			const must = async (ctx: Ctx<PiRoamPrincipal>) => {
-				const found = await at(ctx);
-				if (found === undefined) throw invalid("args", "tasks: this session does no task of a list");
-				return found;
+			const workOf = (list: TasksId, ctx: Ctx<PiRoamPrincipal>) =>
+				runtime.value.host.root(async (server) => {
+					const { workspace } = await work(server);
+					const held = await server.get(TasksKind.contract, { workspace, thing: list });
+					return { settings: held.settings!.value, tasks: [...held.tasks!.value] };
+				}, ctx);
+			/** The piece this session does; refused for any other. */
+			const own = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const row = await rowOf(ctx);
+				if (row === undefined || row.task === CONVERSATION)
+					throw invalid("args", "tasks: this session does no piece of a project's work");
+				return { crew: await crewOf(row.list, ctx), at: { workspace: row.workspace, task: row.task, session } };
+			};
+			const crewAt = async (ctx: Ctx<PiRoamPrincipal>) => {
+				const { list, workspace } = await work(ctx);
+				return { crew: await crewOf(list, ctx), workspace, list };
+			};
+			/** Changes the work through the list itself, as the server. */
+			const change = async (does: "remove" | "done", task: number, ctx: Ctx<PiRoamPrincipal>) => {
+				const { list, workspace } = await work(ctx);
+				await runtime.value.host.root(
+					async (server) =>
+						void (await (
+							await server.get(TasksKind.contract, { workspace, thing: list })
+						)[does]!({ task }, server)),
+					ctx,
+				);
+				return null;
 			};
 			return {
+				told: async (_args, ctx) => {
+					const row = await rowOf(ctx);
+					if (row?.task !== CONVERSATION) return "";
+					return runtime.value.host.root(async (server) => {
+						const { name } = (await server.get(Workspace, { workspace: row.workspace })).info.value;
+						return leading(name, (await workOf(row.list, server)).settings);
+					}, ctx);
+				},
+				read: async (_args, ctx) => workOf((await work(ctx)).list, ctx),
+				start: async ({ pieces, ask }, ctx) => {
+					const { crew, workspace, list } = await crewAt(ctx);
+					return { list, ...(await byTheRules(crew.split({ workspace, pieces, ask }, ctx))) };
+				},
+				tell: async ({ task, text }, ctx) => {
+					const { crew, workspace } = await crewAt(ctx);
+					return byTheRules(crew.tell({ workspace, task, text, by: null }, ctx));
+				},
+				stop: async ({ task }, ctx) => {
+					const { crew, workspace } = await crewAt(ctx);
+					return byTheRules(crew.stop({ workspace, task }, ctx));
+				},
+				again: async ({ task }, ctx) => {
+					const { crew, workspace } = await crewAt(ctx);
+					return byTheRules(crew.again({ workspace, task }, ctx));
+				},
+				land: async ({ task }, ctx) => {
+					const { crew, workspace } = await crewAt(ctx);
+					return { landed: (await byTheRules(crew.land({ workspace, task }, ctx))).kind !== "conflict" };
+				},
+				remove: ({ task }, ctx) => change("remove", task, ctx),
+				done: ({ task }, ctx) => change("done", task, ctx),
+				set: async (given, ctx) => {
+					const { list, workspace } = await work(ctx);
+					await runtime.value.host.root(
+						async (server) =>
+							void (await (
+								await server.get(TasksKind.contract, { workspace, thing: list })
+							).set!(given, server)),
+						ctx,
+					);
+					return null;
+				},
 				finish: async ({ note }, ctx) => {
-					const { crew, at } = await must(ctx);
+					const { crew, at } = await own(ctx);
 					return crew.finish({ ...at, note }, ctx);
 				},
-				need: async ({ question }, ctx) => {
-					const { crew, at } = await must(ctx);
-					return crew.need({ ...at, question }, ctx);
+				need: async ({ question, options }, ctx) => {
+					const { crew, at } = await own(ctx);
+					return crew.need({ ...at, question, options }, ctx);
 				},
 				resumed: async (_args, ctx) => {
-					const found = await at(ctx);
-					if (found !== undefined)
-						await found.crew.resumed({ task: found.at.task, session: found.at.session }, ctx);
-					return null;
+					const row = await rowOf(ctx);
+					if (row === undefined || row.task === CONVERSATION) return null;
+					const { crew, at } = await own(ctx);
+					return crew.resumed(at, ctx);
 				},
-				ended: async ({ run, failed }, ctx) => {
-					const found = await at(ctx);
-					if (found !== undefined) await found.crew.ended({ ...found.at, run, failed }, ctx);
-					return null;
+				ended: async (given, ctx) => {
+					const row = await rowOf(ctx);
+					if (row === undefined || row.task === CONVERSATION) return null;
+					const { crew, at } = await own(ctx);
+					return crew.ended({ ...at, ...given }, ctx);
 				},
 			};
 		},
@@ -136,7 +215,7 @@ export default defineFacet((host) => {
 	);
 });
 
-/** Only the session's own agents say how their task went. */
+/** Only the session's own agents. */
 const isOwn = (session: SessionId, principal: PiRoamPrincipal) =>
 	principal.kind === "worker" && principal.session === session;
 const IN = allow({});

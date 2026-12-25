@@ -1,6 +1,6 @@
-// A list of tasks as a person meets it: made in a project, two tasks added and started, each done by a session in its own
-// copy, both changing the same line, both on main at the end. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
-// TASKS_SHOTS=<folder> keeps screenshots, TASKS_BESIDE=studio runs it with other plugins on.
+// A project's home as a person meets it: say what is wanted, say yes to the pieces proposed, answer a question with a
+// press, and find it all on main, though the pieces changed the same line. Skipped without PI_ROAM_BROWSER_TESTS=1 and
+// CHROMIUM_BIN; TASKS_SHOTS=<folder> keeps screenshots, TASKS_BESIDE=studio runs it with other plugins on.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -25,30 +25,50 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).map((name) => at(`../../${name}/`));
+const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
+	.filter((name) => name !== "")
+	.map((name) => at(`../../${name}/`));
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
-const group = (state: string) => `[data-tung-tasks-group="${state}"]`;
+const HOME = "[data-tung-home]";
+const group = (state: string) => `[data-tung-group="${state}"]`;
+const pieces = (state: string, count: number) =>
+	`document.querySelectorAll('${group(state)} [data-tung-piece]').length === ${count}`;
 
-/** What every task's session does, by how many answers it gave: write, finish; at a conflict keep both, finish again. */
+/**
+ * What every session does at a step, the conversation and the pieces alike: they tell themselves apart by their folder.
+ * The conversation proposes three pieces, once. The first piece to look asks; every other, and that one once answered,
+ * adds a line at the same place, commits and finishes, keeping both lines at a conflict.
+ */
+const STEP = callAnswer("codemode", {
+	code: `
+		const T = "tung__tasks__list__";
+		const sh = async (command) => (await tools.bash({ command })).output ?? "";
+		if (!(await sh("pwd")).includes(".worktrees")) {
+			if ((await tools[T + "read"]({})).tasks.length > 0) return "nothing new";
+			return await tools[T + "start"]({ pieces: ["Add Apple Pay", "Show the total", "Say when it arrives"].map((title) => ({ title, brief: "In the cart." })) });
+		}
+		if ((await sh("mkdir ../asked 2>/dev/null && echo first")).includes("first"))
+			return await tools[T + "need"]({ question: "Show prices in euro or in dollars?", options: ["Euro", "Dollars"] });
+		await sh('echo "$(git branch --show-current)" >> cart.txt; git add -A; git commit -qm "Change the cart"; sleep 1');
+		for (;;) {
+			const answer = await tools[T + "finish"]({ note: "The cart has a new line." });
+			if (answer.done) return answer;
+			await sh("git fetch -q; git rebase origin/main || { grep -v '^[<=>]' cart.txt > both; mv both cart.txt; git add -A; GIT_EDITOR=true git rebase --continue; }");
+		}`,
+});
 const DOES = [
-	callAnswer("bash", {
-		command: 'echo "$(git branch --show-current)" >> cart.txt; git add -A; git commit -qm "Change the cart"; sleep 1',
-	}),
-	callAnswer("codemode", {
-		code: 'return await tools.tung__tasks__list__finish({ note: "The cart has a new line." });',
-	}),
-	callAnswer("bash", {
-		command:
-			"git fetch -q; git rebase origin/main || { grep -v '^[<=>]' cart.txt > both; mv both cart.txt; git add -A; GIT_EDITOR=true git rebase --continue; }",
-	}),
-	callAnswer("codemode", {
-		code: 'return await tools.tung__tasks__list__finish({ note: "The cart has a new line, next to the other one." });',
-	}),
-	"All done.",
+	STEP,
+	"Three pieces would do it. Shall I?",
+	STEP,
+	"It is all on main.",
+	STEP,
+	"Nothing new.",
+	STEP,
+	"Fine.",
 ];
 
-it("works through a list by itself, and lands what two sessions did at once", { skip: BROWSER_SKIP }, async () => {
+it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP }, async () => {
 	const top = await realpath(await mkdtemp(join(tmpdir(), "tasks-page-")));
 	const shop = join(top, "shop");
 	const git = async (cwd: string, ...args: string[]) =>
@@ -97,51 +117,58 @@ it("works through a list by itself, and lands what two sessions did at once", { 
 			return workspace;
 		}, context);
 
-		// From Coding: the project, then its tasks, by the button under the message box.
+		// From Coding's sidebar, as a person gets there.
 		await page.open(`/?app=${CodingApp}`);
 		const row = `[data-coding-row="${project}"]`;
 		await browser.wait(there(row));
 		await browser.click(`${row} [data-coding-row-name]`);
-		await browser.wait(there("[data-coding-start-composer]"));
-		await browser.wait(there("[data-tung-tasks-open]"));
-		await shot("start-desktop");
-		await browser.click("[data-tung-tasks-open]");
-		await browser.wait(there("[data-tung-tasks]"));
-		await browser.wait(says("Nothing to do yet."));
-		await shot("empty-desktop");
+		await browser.wait(there(`${HOME} [data-message]`));
+		await shot("home-empty-desktop");
+		await browser.type(`${HOME} [data-message]`, "A cart people like");
+		await browser.click(`${HOME} [data-composer-send]`);
 
-		for (const title of ["Add Apple Pay", "Show the total"]) {
-			await browser.click("[data-tung-tasks-add]");
-			await browser.wait(there("[data-tung-tasks-title]"));
-			await browser.type("[data-tung-tasks-title]", title);
-			await browser.click("[data-tung-tasks-save]");
-			await browser.wait(`!${there("[data-tung-tasks-title]")}`);
-		}
-		await browser.wait(`document.querySelectorAll('${group("waiting")} [data-tung-task]').length === 2`);
-		await shot("paused-desktop");
-		await browser.click("[data-tung-tasks-run]");
-		await browser.wait(`document.querySelectorAll('${group("working")} [data-tung-task]').length === 2`);
-		await shot("working-desktop");
-		await browser.wait(`document.querySelectorAll('${group("done")} [data-tung-task]').length === 2`);
-		await shot("done-desktop");
+		// The one conversation opens, with the pieces in it as cards.
+		await browser.wait(there("[data-coding-session]"));
+		await browser.wait(says("Three pieces would do it."));
+		await browser.wait(`document.querySelectorAll("[data-tung-started] [data-tung-piece]").length === 3`);
+		const session = await browser.evaluate<string>(
+			`document.querySelector("[data-coding-session]").dataset.codingSession`,
+		);
+		await browser.wait(there('[data-tung-waiting="3"]'));
+		await shot("conversation-desktop");
+		await browser.click("[data-tung-waiting]");
+		await browser.wait(pieces("proposed", 3));
+		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("Three pieces")`);
+		await shot("home-proposed-desktop");
+		await browser.click('[data-tung-group-act="proposed"]');
+		await browser.wait(pieces("needs", 1));
+		await shot("home-needs-desktop");
+		await browser.size(PHONE);
+		await browser.wait(there('[data-tung-piece-option="Euro"]'));
+		await shot("home-needs-phone");
+		await browser.click('[data-tung-piece-option="Euro"]');
+		await browser.wait(pieces("done", 3));
+		await browser.wait(`document.querySelector("[data-tung-conversation]")?.textContent.includes("all on main")`);
+		await shot("home-done-phone");
 
-		// Both are on main, in the project's folder too, and neither lost the other's line.
+		// All are on main, in the project's folder too, and none lost another's line.
 		const cart = (await readFile(join(shop, "cart.txt"), "utf8")).trim().split("\n");
-		assert.equal(cart.length, 3, cart.join(" | "));
-		assert.equal(cart.filter((line) => line.startsWith("pi/")).length, 2);
+		assert.equal(cart.filter((line) => line.startsWith("pi/")).length, 3, cart.join(" | "));
 		assert.equal(await git(shop, "rev-parse", "main"), await git(shop, "rev-parse", "origin/main"));
 		assert.equal(await git(shop, "status", "--porcelain"), "");
 
-		await browser.size(PHONE);
-		await browser.reload();
-		await browser.wait(there(group("done")));
-		await shot("done-phone");
-		await browser.click("[data-tung-task]");
-		await browser.wait(there("[data-tung-task-session]"));
-		await shot("task-phone");
-		await browser.click("[data-tung-task-session]");
-		await browser.wait(says("All done."));
-		await shot("session-phone");
+		// What is said on the home goes on in the same conversation.
+		await browser.type(`${HOME} [data-message]`, "How is it going?");
+		await browser.click(`${HOME} [data-composer-send]`);
+		await browser.wait(there(`[data-coding-session="${session}"]`));
+		await browser.wait(says("How is it going?"));
+		await browser.wait(there("[data-tung-news]"));
+		await shot("conversation-phone");
+		// A piece's card leads to its session, which opens with its own words only.
+		await browser.click("[data-tung-started] [data-tung-piece] a");
+		await browser.wait(there("[data-tung-given]"));
+		assert.equal(await browser.evaluate(says("Your turn ends the work")), false);
+		await shot("piece-phone");
 		assert.deepEqual(browser.errors, []);
 		assert.deepEqual(server.errors, []);
 	} finally {
