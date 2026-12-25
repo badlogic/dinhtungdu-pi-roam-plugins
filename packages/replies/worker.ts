@@ -26,6 +26,7 @@ import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted, type Turn } from "./ask.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
 import { Replies, type Suggested } from "./contract.ts";
+import { type Offered, offeredIn } from "./drawn.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
 
@@ -134,6 +135,32 @@ export default defineFacet((host) => {
 			}
 		};
 
+		/** The next steps the answer brings itself; none while it waits for a form or a choice; else a model's guess. */
+		const suggest = async (conversation: ConversationKey, answer: EntryId, api: RunEndApi) => {
+			let offered: Offered | undefined;
+			// The next run aborts it, as it does a request.
+			const controller = new AbortController();
+			asking.get(conversation)?.abort();
+			asking.set(conversation, controller);
+			try {
+				const page = await api.entries(
+					{ maxEntryId: answer, order: "descending" },
+					1,
+					undefined,
+					BACKGROUND_CONTEXT,
+				);
+				const last = page.items[0];
+				const turn = last === undefined ? undefined : turnOf(last);
+				if (turn?.by === "agent") offered = offeredIn(turn.text);
+			} catch (error) {
+				reportError("replies: reading the answer", error, BACKGROUND_CONTEXT);
+			}
+			if (controller.signal.aborted) return;
+			if (offered !== undefined && offered.steps.length > 0)
+				put(conversation, { answer, replies: [...offered.steps], key: null });
+			else if (offered?.asks !== true) await ask(conversation, answer, api);
+		};
+
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: repliesPlugin.id("asking"),
@@ -151,7 +178,7 @@ export default defineFacet((host) => {
 							// People answer the main conversation; a subagent's report goes to the main agent.
 							if (end.kind !== "answered" || end.reason !== "answer" || end.cut !== undefined) return;
 							if (!now?.known || now.ended || now.main !== conversation) return;
-							void ask(conversation, end.answer, api);
+							void suggest(conversation, end.answer, api);
 						},
 					}),
 				],

@@ -86,6 +86,10 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 		// A press is the person's message, and the next answer a form.
 		await browser.evaluate(`${button("Use SQLite")}.click()`);
 		await browser.wait(`${mine}.includes("Use SQLite")`);
+		// The choice made stands alone, and can be made again.
+		const first = `${drawings}[0].innerText`;
+		await browser.wait(`${first}.includes("Use SQLite") && !${first}.includes("Postgres\\n")`);
+		await shot("picked");
 		await browser.wait(`${drawings}.length === 2 && ${button("Build the export")} !== undefined`);
 		await browser.wait(`${drawings}[1].dataset.tungDrawing === "done"`);
 		await shot("form");

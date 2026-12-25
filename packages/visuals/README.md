@@ -8,6 +8,9 @@ Short replies stay words; ask for plain text to have any other answer in words t
 - **A button** sends what it stands for as your message.
 - **A form** is sent by its button: the message says each field and what you chose. It folds to that once sent, on every
   device; **Revise** opens it again as you left it on this one.
+- **A choice** made stands alone; **Revise** brings the others back.
+- **Next steps** show above the message box with [`tung.replies`](../replies), where one can be edited first; without it,
+  as buttons in the answer.
 - **A calculator** follows as you change its numbers.
 - **Search, filters and tabs** work in the drawing itself, without asking the agent.
 - **Copy** under an answer copies it as it was written, the drawing as its source.

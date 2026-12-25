@@ -1,6 +1,7 @@
 // Parts of our own for what answers are made of most, each one short line to write: an answer is drawn as fast as it is
 // written, and OpenUI's cards take several times the words. They draw OpenUI's own cards.
 import { type ComponentRenderProps, defineComponent } from "@openuidev/react-lang";
+import { createContext, createElement, use } from "react";
 import { z } from "zod/v4";
 
 type Props = Record<string, unknown>;
@@ -58,6 +59,9 @@ const Facts = defineComponent({
 		),
 });
 
+/** The words of the choice the person made in this drawing; none while they haven't, or choose again. */
+export const Picked = createContext<string | undefined>(undefined);
+
 const Choice = defineComponent({
 	name: "Choice",
 	props: z.object({
@@ -78,16 +82,27 @@ const Choices = defineComponent({
 	component: ({
 		props,
 		renderNode,
-	}: ComponentRenderProps<{ labels: string[]; choices: unknown[]; verb?: string | undefined }>) =>
-		renderNode(
+	}: ComponentRenderProps<{ labels: string[]; choices: unknown[]; verb?: string | undefined }>) => {
+		const picked = use(Picked);
+		const all = written(props.choices).map(({ props: choice }, at) => ({
+			choice,
+			first: at === 0,
+			words: `${props.verb ?? "Use"} ${choice.name ?? ""}`.trim(),
+		}));
+		const made = all.filter(({ words }) => words === picked);
+		return renderNode(
 			part("CompositeCardBlock", {
-				items: written(props.choices).map(({ props: choice }, at) => {
+				// Once made, a choice stands alone.
+				items: (made.length > 0 ? made : all).map(({ choice, first, words }) => {
 					const values = Array.isArray(choice.values) ? choice.values : [];
+					const isMade = made.length > 0;
 					return part("CompositeCardItem", {
 						header: part("IconText", {
-							icon: iconOf({ icon: choice.icon, tone: at === 0 ? "success" : undefined }),
-							iconVariant: at === 0 ? "success" : "neutral",
-							title: choice.name,
+							icon: iconOf(
+								isMade ? { icon: "check" } : { icon: choice.icon, tone: first ? "success" : undefined },
+							),
+							iconVariant: isMade || first ? "success" : "neutral",
+							title: isMade ? words : choice.name,
 							subtitle: choice.note,
 							bold: true,
 						}),
@@ -100,16 +115,18 @@ const Choices = defineComponent({
 								})),
 							}),
 						],
-						footer: {
-							button: part("Button", {
-								label: `${props.verb ?? "Use"} ${choice.name ?? ""}`.trim(),
-								variant: at === 0 ? "primary" : "secondary",
-							}),
-						},
+						...(isMade
+							? {}
+							: {
+									footer: {
+										button: part("Button", { label: words, variant: first ? "primary" : "secondary" }),
+									},
+								}),
 					});
 				}),
 			}),
-		),
+		);
+	},
 });
 
 const Idea = defineComponent({
@@ -149,16 +166,20 @@ const Ideas = defineComponent({
 
 const Ask = defineComponent({
 	name: "Ask",
-	props: z.object({ labels: z.array(z.string()), lead: z.boolean().optional() }),
-	description:
-		"Buttons that each send their own words as the person's message. The first stands out, unless lead is false.",
-	component: ({ props, renderNode }: ComponentRenderProps<{ labels: string[]; lead?: boolean | undefined }>) =>
-		renderNode(
-			part("Buttons", {
-				buttons: (Array.isArray(props.labels) ? props.labels : []).map((label, at) =>
-					part("Button", { label, variant: at === 0 && props.lead !== false ? "primary" : "secondary" }),
-				),
-			}),
+	props: z.object({ labels: z.array(z.string()) }),
+	description: "Next steps, each sending its own words as the person's message.",
+	// Marked, so that a page with a place of its own for next steps can take them there (`visuals.module.css`).
+	component: ({ props, renderNode }: ComponentRenderProps<{ labels: string[] }>) =>
+		createElement(
+			"div",
+			{ "data-tung-ask": "" },
+			renderNode(
+				part("Buttons", {
+					buttons: (Array.isArray(props.labels) ? props.labels : []).map((label) =>
+						part("Button", { label, variant: "secondary" }),
+					),
+				}),
+			),
 		),
 });
 

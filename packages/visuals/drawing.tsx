@@ -10,9 +10,9 @@ import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore } from "r
 import { createPortal } from "react-dom";
 import { fill, filledIn } from "./filled.ts";
 import { messages } from "./messages.ts";
-import { BuiltinActionType, chatLibrary, Renderer, ThemeProvider } from "./openui/library.js";
+import { BuiltinActionType, chatLibrary, Picked, Renderer, ThemeProvider } from "./openui/library.js";
 import { type Place, usePlaces } from "./places.ts";
-import { type Reply, replyIn, saidBy, webAddress } from "./source.ts";
+import { choiceIn, type Reply, replyIn, saidBy, webAddress } from "./source.ts";
 import { DARK, LIGHT } from "./theme.ts";
 import styles from "./visuals.module.css";
 
@@ -55,11 +55,16 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 	}, [block, code, empty, writing]);
 	// Folded once sent: at once here, and by the message in the conversation from then on.
 	const [justSent, setJustSent] = useState<Reply>();
+	const [justPicked, setJustPicked] = useState<string>();
 	const [revising, setRevising] = useState(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the conversation's own word, once it is there, is the newer.
-	useLayoutEffect(() => setJustSent(undefined), [place.reply]);
+	useLayoutEffect(() => {
+		setJustSent(undefined);
+		setJustPicked(undefined);
+	}, [place.reply, place.picked]);
 	const reply = justSent ?? place.reply;
 	const folded = reply !== undefined && !revising;
+	const picked = justPicked ?? place.picked;
 	const press = async (event: ActionEvent) => {
 		if (event.type === BuiltinActionType.OpenUrl) {
 			const url = webAddress(event.params?.url);
@@ -74,8 +79,9 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 		const done = await action.run((ctx) =>
 			send.submit({ parts: [text], whenBusy: "steer", requestId: uuidv7() }, ctx),
 		);
-		if (done.kind !== "done" || event.formName === undefined) return;
-		setJustSent(replyIn(code, text));
+		if (done.kind !== "done") return;
+		if (event.formName !== undefined) setJustSent(replyIn(code, text));
+		else setJustPicked((before) => choiceIn(code, text) ?? before);
 		setRevising(false);
 	};
 	return (
@@ -85,23 +91,24 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 			data-tung-folded={folded ? "" : undefined}
 			ref={drawn}
 		>
-			<Renderer
-				isStreaming={writing}
-				library={chatLibrary}
-				onAction={press}
-				// What it couldn't draw it leaves out; with nothing left the source shows.
-				onError={() => {}}
-				onParseResult={(result: ParseResult | null) => setEmpty(result?.root == null)}
-				onStateUpdate={(state) => fill(key, state)}
-				response={code}
-				{...(initial === undefined ? {} : { initialState: initial })}
-			/>
-			{folded ? (
-				<Sent reply={reply} revise={() => setRevising(true)} />
-			) : revising ? (
+			<Picked value={revising ? undefined : picked}>
+				<Renderer
+					isStreaming={writing}
+					library={chatLibrary}
+					onAction={press}
+					// What it couldn't draw it leaves out; with nothing left the source shows.
+					onError={() => {}}
+					onParseResult={(result: ParseResult | null) => setEmpty(result?.root == null)}
+					onStateUpdate={(state) => fill(key, state)}
+					response={code}
+					{...(initial === undefined ? {} : { initialState: initial })}
+				/>
+			</Picked>
+			{folded ? <Sent reply={reply} revise={() => setRevising(true)} /> : null}
+			{revising || (picked !== undefined && !folded) ? (
 				<div className={styles.keep}>
-					<Button onClick={() => setRevising(false)} hierarchy="tertiary">
-						{t("keepSent")}
+					<Button hierarchy="tertiary" onClick={() => setRevising(!revising)}>
+						{t(revising ? "keepSent" : "revise")}
 					</Button>
 				</div>
 			) : null}

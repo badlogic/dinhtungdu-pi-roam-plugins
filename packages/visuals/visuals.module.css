@@ -101,3 +101,8 @@
 .keep {
 	margin-block-start: 8px;
 }
+
+/* Where the page has a place of its own for next steps, an answer's go there (`tung.replies` says so). */
+:root[data-tung-next-steps] [data-tung-ask] {
+	display: none;
+}

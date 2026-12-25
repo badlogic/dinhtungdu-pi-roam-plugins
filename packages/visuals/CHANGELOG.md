@@ -12,3 +12,5 @@
 - A form folds to what it said once sent, and can be revised.
 - Calculators: numbers that follow as their inputs change.
 - What the agent is told is one page, a quarter of what it was.
+- A choice made stands alone, and can be made again.
+- Next steps go above the message box where Replies is on.

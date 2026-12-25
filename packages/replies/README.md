@@ -12,6 +12,10 @@ The pills are one row that scrolls sideways, the best next step first. They go a
 A **highlight**, drawn as with a marker, shows the words of the latest answer that matter most: the question it leaves
 with you, or else a problem or the result. An answer where nothing stands out gets none.
 
+**An answer that is drawn** (with [`tung.visuals`](../visuals)) often brings its next steps itself: they show here at once,
+as the agent wrote them, and no model is asked. While it waits for you, with a form to fill in or a choice to make,
+nothing shows here: the answer is the place to press.
+
 ## How it works
 
 After each finished answer in a session's main conversation, the session's worker asks a **cheap model** for up to four
@@ -22,7 +26,7 @@ from earlier in the conversation count, also those from before a compaction.
 
 - When nothing is cheaper, or the provider has a configuration of its own (an address, headers or models you set), the
   session's own model writes them.
-- That is one extra model request per answer, also in sessions nobody has open. Its cost is counted in the session's
+- That is one extra model request per answer (none for a drawn one that brings its next steps or waits for you), also in sessions nobody has open. Its cost is counted in the session's
   figures.
 - An answer that leaves nothing to say gets no pills. A failed request shows none either, and is in the server log.
 - The highlight is drawn over the words as ink is, found again in the answer as the page shows it: the answer itself stays as it

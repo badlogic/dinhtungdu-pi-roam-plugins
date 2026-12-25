@@ -171,6 +171,8 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		assert.equal(await browser.evaluate(says("Shall I commit it")), true);
 		await shot("phone-keyboard");
 		// Another reply held with the keyboard up: the box stays where it is, and the keyboard's next change moves it once.
+		// The box grows by a row just after the keyboard is up, and the pills go up with it: a person waits for that.
+		await new Promise((resolve) => setTimeout(resolve, 600));
 		const next = await browser.evaluate<{ x: number; y: number }>(
 			`(() => { const { x, y } = ${PILLS}[1].getBoundingClientRect(); return { x: x + 40, y: y + 16 }; })()`,
 		);
@@ -266,3 +268,82 @@ it("offers replies after an answer, sends the pressed one, and takes them away",
 		await page.close(context);
 	}
 });
+
+it(
+	"shows the next steps a drawn answer brings, and none while it waits for the person",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const page = await openPage(
+			{
+				plugins: [ROOT, `${ROOT}../visuals`, TEST_MODEL_PROVIDER],
+				as: owner,
+				viewport: PHONE,
+				colorScheme: "light",
+			},
+			context,
+		);
+		const { browser, server } = page;
+		const shot = async (name: string) => {
+			if (process.env.REPLIES_SHOTS === undefined) return;
+			await new Promise((resolve) => setTimeout(resolve, 1_200));
+			await browser.screenshot(join(process.env.REPLIES_SHOTS, `${name}.png`));
+		};
+		const drawn = (code: string) => `Here it is.\n\n\`\`\`openui-lang\n${code}\n\`\`\``;
+		try {
+			await page.open(`/?app=${CodingApp}`);
+			await browser.wait(`document.querySelector("[data-coding-rail]") !== null`);
+			assert.deepEqual(server.errors, [], "the plugins are built");
+			const root = await browser.evaluate<WorkspaceId>(
+				`document.querySelector("[data-coding-rail]").dataset.codingRail`,
+			);
+			// No request of the replies' own takes a turn of the script: each answer says itself what is next.
+			const script = [
+				drawn(
+					'root = Card([facts, Ask(["Commit it", "Show what changed"])])\nfacts = Facts([Fact("Tests", 24, "All pass", "success")])',
+				),
+				drawn(
+					'root = Card([c])\nc = Choices(["Setup"], [Choice("SQLite", "My pick", ["None"]), Choice("Postgres", "Later", ["A server"])])',
+				),
+				drawn(
+					'root = Card([f])\nf = Form("f", Buttons([Button("Build it")]), [FormControl("Note", Input("Note", "Anything"))])',
+				),
+			];
+			const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
+			const session = await server.host.root(async (ctx) => {
+				const by = { kind: "person", person: page.as.person } as const;
+				const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+				const input = { workspace: root, name: "Export", input: { model }, by };
+				return (await makeWorkspace(await ctx.get(Things, {}), SessionWorkspace, input, ctx)).workspace;
+			}, context);
+			await page.open(`/w/${root}/${session}`);
+			await browser.wait(`document.querySelector(${JSON.stringify(BOX)}) !== null`);
+			await browser.type(BOX, "Finish the export.");
+			await browser.click("[data-coding-session] [data-composer-send]");
+			// Above the box and nowhere else.
+			await browser.wait(shows("Commit it", "Show what changed"));
+			assert.equal(await browser.evaluate(`document.querySelector("[data-tung-ask]").checkVisibility()`), false);
+			await shot("drawn-steps");
+
+			// One is pressed: they go, and the next answer waits for a choice.
+			await browser.evaluate(`${PILLS}[0].click()`);
+			const button = (text: string) =>
+				`[...document.querySelectorAll("[data-tung-drawing] button")].find((one) => one.textContent.trim() === ${JSON.stringify(text)})`;
+			await browser.wait(`${button("Use Postgres")} !== undefined`);
+			await new Promise((resolve) => setTimeout(resolve, 1_000));
+			assert.equal(await browser.evaluate(`${PILLS}.length`), 0);
+			await shot("drawn-choice");
+			await browser.evaluate(`${button("Use Postgres")}.click()`);
+			await browser.wait(`${button("Build it")} !== undefined && ${button("Use SQLite")} === undefined`);
+			await new Promise((resolve) => setTimeout(resolve, 1_000));
+			assert.equal(await browser.evaluate(`${PILLS}.length`), 0);
+			await shot("drawn-form");
+			// Chosen again, all are there.
+			await browser.evaluate(`${button("Revise")}.click()`);
+			await browser.wait(`${button("Use SQLite")} !== undefined`);
+			assert.deepEqual(browser.errors, []);
+			assert.deepEqual(server.errors, []);
+		} finally {
+			await page.close(context);
+		}
+	},
+);

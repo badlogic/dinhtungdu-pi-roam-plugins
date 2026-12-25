@@ -4,7 +4,7 @@ import { it } from "node:test";
 import { createParser } from "@openuidev/lang-core";
 import { chatLibrary } from "../openui/chat.ts";
 import { PROMPT } from "../openui/prompt.ts";
-import { kindOf, replyIn, saidBy, webAddress } from "../source.ts";
+import { choiceIn, kindOf, replyIn, saidBy, webAddress } from "../source.ts";
 import { ANSWERS } from "./answers.ts";
 
 it("tells a drawing from code, also while its first line is written", () => {
@@ -65,4 +65,16 @@ go = Buttons([Button("Build it"), Button("You decide", null, "secondary")])`;
 	assert.equal(replyIn(form, "Something else"), undefined);
 	assert.equal(replyIn(form, "Build it all again, please"), undefined);
 	assert.equal(replyIn('root = Card([Ask(["Build it"])])', "Build it"), undefined);
+});
+
+it("knows the choice a message makes", () => {
+	const code = `root = Card([c])
+c = Choices(["Setup"], [a, b], "Go with")
+a = Choice("SQLite", "My pick", ["None"])
+b = Choice("SQLite 4", "Not out", ["None"])`;
+	assert.equal(choiceIn(code, "Go with SQLite"), "Go with SQLite");
+	assert.equal(choiceIn(code, "Go with SQLite 4"), "Go with SQLite 4");
+	assert.equal(choiceIn(code, "I'd like SQLite"), undefined);
+	assert.equal(choiceIn(code, "Go with SQLite, but on a server"), undefined);
+	assert.equal(choiceIn('root = Card([Ask(["Use SQLite"])])', "Use SQLite"), undefined);
 });

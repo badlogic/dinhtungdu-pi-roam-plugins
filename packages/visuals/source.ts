@@ -21,6 +21,33 @@ export function saidBy(message: string, form: unknown): string {
 	return lines.length === 0 ? message : `${message}\n\n${lines.join("\n")}`;
 }
 
+/** Every text in the code of a drawing. */
+function textsIn(code: string): Set<string> {
+	const texts = new Set<string>();
+	for (const [quoted] of code.matchAll(/"(?:[^"\\\n]|\\.)*"/g)) {
+		try {
+			texts.add(JSON.parse(quoted));
+		} catch {
+			// Not whole, or no JSON string: nothing that is drawn.
+		}
+	}
+	return texts;
+}
+
+/** The choice drawn from `code` that message `text` makes ("Use SQLite"), in the words of its button. */
+export function choiceIn(code: string, text: string): string | undefined {
+	if (!code.includes("Choices(")) return undefined;
+	const said = text.trim();
+	const verbs = [...textsIn(code), "Use"];
+	for (const [call] of code.matchAll(/\bChoice\(\s*"(?:[^"\\\n]|\\.)*"/g))
+		for (const name of textsIn(call)) {
+			// Someone else's message has their name before its words.
+			const words = verbs.map((verb) => `${verb} ${name}`).filter((one) => said.endsWith(one));
+			if (words.length > 0) return words.sort((a, b) => b.length - a.length)[0];
+		}
+	return undefined;
+}
+
 /** What a sent form said: the button's words, and each field with its value. */
 export type Reply = { readonly said: string; readonly fields: readonly (readonly [name: string, value: string])[] };
 
@@ -32,14 +59,7 @@ export type Reply = { readonly said: string; readonly fields: readonly (readonly
 export function replyIn(code: string, text: string): Reply | undefined {
 	if (!code.includes("Form(")) return undefined;
 	const [first = "", ...rest] = text.trim().split("\n");
-	const words = new Set<string>();
-	for (const [quoted] of code.matchAll(/"(?:[^"\\\n]|\\.)*"/g)) {
-		try {
-			words.add(JSON.parse(quoted));
-		} catch {
-			// Not whole, or no JSON string: no button's words.
-		}
-	}
+	const words = textsIn(code);
 	// Someone else's message has their name before its words.
 	const said = [...words].filter((one) => one !== "" && first.endsWith(one)).sort((a, b) => b.length - a.length)[0];
 	if (said === undefined) return undefined;

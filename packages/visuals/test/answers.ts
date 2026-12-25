@@ -4,7 +4,7 @@ export const ANSWERS: readonly string[] = [
 	`Use SQLite. You have one writer and one machine, so a server would only add work.
 
 \`\`\`openui-lang
-root = Card([options, Ask(["When would I need Postgres?"], false)])
+root = Card([options, Ask(["When would I need Postgres?"])])
 options = Choices(["Setup", "Backup", "Writers"], [lite, pg])
 lite = Choice("SQLite", "My pick", ["None", "Copy one file", "One at a time"], "database")
 pg = Choice("Postgres", "When you outgrow one machine", ["A server to run", "A scheduled dump", "Many"], "server")
@@ -40,7 +40,7 @@ next = Ask(["Delete exports after 30 days", "Keep them all", "Show what changed"
 	`Fix the wake-up time first. The rest gets easier once it holds.
 
 \`\`\`openui-lang
-root = Card([ideas, Ask(["I wake up at night", "I can't fall asleep"], false)])
+root = Card([ideas, Ask(["I wake up at night", "I can't fall asleep"])])
 ideas = Ideas([a, b, c])
 a = Idea("Start here", "Get up at the same time every day, weekends too.", "success", "alarm-clock")
 b = Idea("Afternoon", "Have the last coffee eight hours before bed.", "warning", "coffee")

@@ -19,7 +19,7 @@ One \`name = expression\` a line, \`root = Card([...])\` first. Names can be use
 A button sends its own label. Give it an action to do something else: @ToAssistant("other words"), @OpenUrl("https://..."), @Set($x, value) or @Reset($x).
 
 \`\`\`openui-lang
-root = Card([seats, cost, Ask(["Show the yearly price"], false)])
+root = Card([seats, cost, Ask(["Show the yearly price"])])
 $seats = [5]
 seats = FormControl("Seats", Slider("Seats", "discrete", 1, 30, 1, [5], null, null, $seats))
 cost = Facts([Fact("Monthly", "$" + $seats[0] * 15, "$15 a seat", $seats[0] > 20 ? "warning" : "success")])
@@ -34,6 +34,6 @@ note = FormControl("Anything else", TextArea("Anything else"))
 
 ## The parts
 
-Facts, Choices, Ideas and Ask are the quickest to write. In Choices your pick goes first, and each gets a button that sends the verb and its name ("Use SQLite"). Part is any part that can stand in Card; Rules is {required?, min?, max?, minLength?, maxLength?, pattern?, email?, url?, numeric?}; icons are lucide names.
+Facts, Choices, Ideas and Ask are the quickest to write. In Choices your pick goes first, and each gets a button that sends the verb and its name ("Use SQLite"). Ask is for next steps: they show above the message box, where the person can edit one before sending it. Part is any part that can stand in Card; Rules is {required?, min?, max?, minLength?, maxLength?, pattern?, email?, url?, numeric?}; icons are lucide names.
 
 ${parts}`;
