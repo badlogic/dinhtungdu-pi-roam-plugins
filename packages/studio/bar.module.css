@@ -173,6 +173,21 @@
 	}
 }
 
+/* A phone on its side: the session's name needs the room more than the app in use, which its ground tells. */
+@media (48rem <= width < 60rem) {
+	.apps[data-crowded] .app[aria-current] {
+		padding-inline: 7px;
+	}
+
+	.apps[data-crowded] .app[aria-current] > span {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
 /* In a narrow window who needs the person is the creature alone, as on a phone. */
 @media (48rem <= width < 62rem) {
 	.needs {

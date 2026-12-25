@@ -9,6 +9,11 @@
 	}
 }
 
+/* That a conversation begins where nothing is over it is plain. */
+:root [data-transcript-edge="start"] {
+	display: none;
+}
+
 /* What a person says is set apart; what Pi answers is the page's own text. */
 :root [class*="message-module_bubble"] {
 	border-radius: var(--studio-pane-radius);
@@ -267,6 +272,25 @@
 	max-inline-size: max-content;
 }
 
+/* How full the context is and what it cost: the bar and the sum on a desktop too, as a phone has them. The figures, and how
+ * much came from the cache, are in what a press on the bar opens. */
+:root [data-composer-figures] :is([data-figure="cache"], [data-figure="context"] > [data-figure-value]) {
+	display: none;
+}
+
+/* Each answers a finger from the field's edge to the bar at the foot. */
+@media (width < 48rem) {
+	:root [data-composer-footer] :is([data-providers-picker], [data-sessions-location], [data-figure]) {
+		position: relative;
+	}
+
+	:root [data-composer-footer] :is([data-providers-picker], [data-sessions-location], [data-figure])::after {
+		content: "";
+		position: absolute;
+		inset: -11px 0;
+	}
+}
+
 /* While a phone's keyboard is up there is the field and nothing under it, a plugin's button neither. */
 @media (pointer: coarse) and (not (any-pointer: fine)) {
 	:root [data-keyboard-up]:has([data-composer-field]:focus-within) [data-composer-footer] {
@@ -315,10 +339,10 @@
 		padding-inline: 0;
 	}
 
-	/* Rows stand out of it by their own words' room, as they do in Settings. */
+	/* A box of rows begins where all else in the view does. */
 	:root [class*="_coding_stripView"] [data-coding-view] ul[class*="_rows_list"] {
-		inline-size: calc(100% + 16px);
+		inline-size: 100%;
 		max-inline-size: none;
-		margin-inline: -8px;
+		margin-inline: 0;
 	}
 }

@@ -256,6 +256,17 @@
 	--row-start: calc(12px + var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-medium));
 }
 
+/* Who has access: the box ends where the button over it does. */
+:root [class*="_share_rows_list"] {
+	padding-inline-end: 0;
+}
+
+/* A long name in a menu ends in the row. */
+:root [class*="_menu_parts_row"] > [class*="_menu_parts_title"] {
+	flex-shrink: 1;
+	min-inline-size: 0;
+}
+
 /* A button in a row is a small raised key on it, its edge drawn whole. */
 :root [class*="_rows_row"] [class*="_rows_end"]:has(> [class*="button-module_root"]) {
 	overflow: visible;
@@ -410,6 +421,11 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+/* Its picture begins where its words do; only in the middle of an empty pane both stand in the middle. */
+:root [class*="empty-state-module_illustration"]:not([data-terminals-pane] *) {
+	align-self: flex-start;
+}
+
 /* One of a few lists: the one shown in ink over an ink line, the others quiet. */
 :root [class*="tabs-module_tab__"] {
 	color: var(--semantic-color-text-secondary);
@@ -542,6 +558,16 @@
 		min-block-size: 36px;
 	}
 
+	/* A row of any list that opens over the page: a menu, a model, who or what an "@" can mean. */
+	:root
+		:is(
+			[class*="menu-module_item"],
+			[class*="suggestions-module_item"],
+			[class*="dropdown-list-module_item"]:is([role="option"], [role="menuitem"])
+		) {
+		min-block-size: 44px;
+	}
+
 	/* What stands in a line of words or in the bar, as high to the finger as anything else. */
 	:root :is([class*="_coding_whereTrigger"], [data-sessions-location], [class*="_top_bar_compact"]) {
 		position: relative;
@@ -571,7 +597,7 @@
 	}
 
 	:root
-		:is([data-transcript], [data-composer], [data-code-snippet])
+		:is([data-transcript], [data-composer], [data-code-snippet], [data-sheet-frame])
 		button[data-icon-button][data-density="compact"]::after {
 		content: "";
 		position: absolute;

@@ -50,3 +50,7 @@
 - The Inbox leaves out a project's name that has no room beside its session's.
 - What is written in a field begins where the words of the rows around it do.
 - Lists in Share and in your account are as wide as every other on a phone, and headings there stand as near as elsewhere. The aurora leaves a turned phone, where it lay behind the model's name.
+- A question or a request in a chat is one amber card with its words and its answers; answered it is one quiet line. A failure is said once.
+- Under the message field a desktop shows what a phone does, the model, how full the context is and the cost; the figures are a press away.
+- On a phone everything under the message field, and every row of a list that opens over it, answers a finger over 44.
+- A turned phone keeps the session's name in the bar, an answer keeps its room from its first word, and nothing says any more that a conversation starts where it starts.

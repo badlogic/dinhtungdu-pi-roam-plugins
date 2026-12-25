@@ -10,6 +10,13 @@
 	:root[data-studio-quiet] [data-row-key]:is(:hover, :focus-within) [data-transcript-answer-foot] {
 		opacity: 1;
 	}
+
+	/* Its room is there while the answer is still written: all of the chat went up by it as the answer was done. */
+	:root[data-studio-quiet]
+		[data-row-key]:last-child
+		[data-transcript-answer]:not(:has([data-transcript-answer-foot])) {
+		padding-block-end: 24px;
+	}
 }
 
 /* With a finger it takes no room until its answer is pressed. Whoever listens to the page has it all along. */
