@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { pickedIn, quoted } from "../ask.ts";
+import { ASKS_MAX, type Choice, pickedFrom } from "../asked.ts";
 import { arrowOf, startOf, tipAt } from "../pen.ts";
 
 const actions = [
@@ -17,6 +18,28 @@ it("offers each thing by its words and place, and finds the one named", () => {
 	assert.equal(pickedIn('{"press": null}', actions), null);
 	assert.equal(pickedIn('{"press": "Delete everything"}', actions), null);
 	assert.equal(pickedIn("Commit it", actions), undefined);
+});
+
+it("asks again only for what it hasn't seen, and three times at most", async () => {
+	const things = (...labels: string[]) => labels.map((label) => ({ label }));
+	const asked = (press: string | null, ...labels: string[]): Choice => ({
+		labels: new Set(labels),
+		press: Promise.resolve(press),
+	});
+	const first = asked("Commit it", "Commit it", "Open the board");
+	assert.equal(await pickedFrom([], things("Commit it")), undefined);
+	assert.equal(await pickedFrom([first], things("Open the board", "Commit it")), 1, "in any order");
+	assert.equal(await pickedFrom([first], things("Commit it", "Something new")), 0);
+	assert.equal(await pickedFrom([first], things("Open the board")), null, "what it chose is out of sight");
+	assert.equal(await pickedFrom([first], things("Something new")), undefined);
+	assert.equal(await pickedFrom([asked(null, "a")], things("a")), null);
+	assert.equal(
+		await pickedFrom(
+			Array.from({ length: ASKS_MAX }, () => asked(null, "a")),
+			things("b"),
+		),
+		null,
+	);
 });
 
 it("points at the near edge, and never from too far or too near", () => {

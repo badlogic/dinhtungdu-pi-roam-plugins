@@ -6,9 +6,12 @@ import { ACTIONS_MAX, type Action } from "./contract.ts";
 export type Pressable = Action & { readonly element: HTMLElement };
 
 const PRESSABLE = "button, a[href], [role='button']";
-/** What only goes around the app, and the message box's own controls: never the next step. */
+/**
+ * Never the next step: what only goes around the app, the message box's own controls, and what a request of Pi's asks, which
+ * the person weighs (an approval, a payment), whatever the model makes of it.
+ */
 const ASIDE =
-	"nav, aside, [role='navigation'], [role='complementary'], [role='tablist'], [data-composer-field], [data-composer-footer], [data-transcript-answer-foot], [data-tung-next]";
+	"[data-transcript-entry='pi.things.request'], nav, aside, [role='navigation'], [role='complementary'], [role='tablist'], [data-composer-field], [data-composer-footer], [data-transcript-answer-foot], [data-transcript-actions], [data-tung-next]";
 const PLACE = "[aria-label][role], fieldset[aria-label], section[aria-label], [role='region'], [role='group']";
 
 /** What can be pressed now, the nearest to `near` first; at most as many as are asked about, each label once. */

@@ -148,8 +148,15 @@ it("points at any plugin's button, not under a dialog, and on Home at who waits"
 	try {
 		await say("Make a preview.");
 		await browser.wait(`document.querySelector('[data-transcript-answer="final"]') !== null`);
-		// A button no plugin here knows of, put on the page as a card's would be, a while after the answer.
+		// What a request of Pi's asks is the person's to weigh, whatever the model would press.
 		await new Promise((resolve) => setTimeout(resolve, 1_500));
+		await browser.evaluate(
+			`(() => { const card = document.createElement("div"); card.id = "request"; card.dataset.transcriptEntry = "pi.things.request"; card.style.cssText = "position: fixed; right: 120px; top: 400px"; card.innerHTML = "<button>Open the preview</button><button>Not now</button>"; document.querySelector("[data-coding-session]").append(card); })()`,
+		);
+		await new Promise((resolve) => setTimeout(resolve, 2_000));
+		assert.equal(await browser.evaluate(NONE), true);
+		await browser.evaluate(`document.getElementById("request").remove()`);
+		// A button no plugin here knows of, put on the page as a card's would be, a while after the answer.
 		await browser.evaluate(
 			`(() => { const one = document.createElement("button"); one.textContent = "Open the preview"; one.style.cssText = "position: fixed; right: 120px; top: 220px; padding: 8px 14px"; document.querySelector("[data-coding-session]").append(one); })()`,
 		);
