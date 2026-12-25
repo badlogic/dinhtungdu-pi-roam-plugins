@@ -30,6 +30,7 @@
 
 ### Changed
 
+- With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.
 - The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
 - Pieces that end close together, or while Pi is at work, come to it as one, and it says one thing about them or nothing.
@@ -38,6 +39,7 @@
 
 ### Fixed
 
+- A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
 - A picture that can't be used is said to its session, which gives another, instead of being left out unseen.
 - A piece asked about its own question no longer loses it: the card stays until it is answered.

@@ -70,11 +70,11 @@ export async function reached(
 export type Out = { readonly code: number; readonly out: string; readonly err: string };
 const ENV = { GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat", LC_ALL: "C" };
 
-/** Runs a program on the machine to its end and answers what it wrote; no shell but one it names. */
+/** Runs a program, `timeout` seconds at most, as Pi counts them, on the machine to its end and answers what it wrote; no shell but one it names. */
 export async function run(
 	on: ExecutionEnv,
 	argv: readonly string[],
-	{ cwd, timeout = 30_000 }: { readonly cwd: string; readonly timeout?: number },
+	{ cwd, timeout = 30 }: { readonly cwd: string; readonly timeout?: number },
 	ctx: Context,
 ): Promise<Out> {
 	let [out, err] = ["", ""];

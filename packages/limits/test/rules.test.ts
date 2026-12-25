@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { marked, processesIn, treeOf } from "../processes.ts";
+import { ANYWHERE, ended, strictest, verdictOn } from "../rules.ts";
+
+const PIECE = { usual: 300, most: 900 };
+
+it("gives a command without a limit one, and refuses one that is too long", () => {
+	assert.deepEqual(verdictOn(undefined, PIECE), { kind: "runs", seconds: 300 });
+	assert.deepEqual(verdictOn(900, PIECE), { kind: "runs", seconds: 900 });
+	const refused = verdictOn(901, PIECE);
+	assert.match(refused.kind === "refused" ? refused.why : "", /15 minutes here at most.*background/);
+	assert.match(ended(300, 1), /limit of 5 minutes.*1 process was left/);
+});
+
+it("goes by the shortest of all rules", () => {
+	assert.deepEqual(strictest([]), ANYWHERE);
+	assert.deepEqual(strictest([ANYWHERE, PIECE]), PIECE);
+	assert.deepEqual(
+		strictest([
+			{ usual: 600, most: 700 },
+			{ usual: 800, most: 500 },
+		]),
+		{ usual: 500, most: 500 },
+	);
+});
+
+const SINCE = "Fri Dec 25 18:49:40 2026";
+const list = (...rows: readonly (readonly [number, number, number, string, string?])[]) =>
+	processesIn(
+		rows.map(([pid, up, group, args, since = SINCE]) => `${pid} ${up} ${group} ${since} ${args}`).join("\n"),
+	);
+const pids = (all: readonly { pid: number }[]) => all.map(({ pid }) => pid).sort((a, b) => a - b);
+
+it("finds all a command started, also what leads a group of its own", () => {
+	const shell = `/bin/bash -c ${marked("cd x\nnode --test", "limit:a")}`;
+	const all = list(
+		[10, 1, 10, "pi"],
+		[20, 10, 20, shell],
+		[21, 20, 20, "node --test"],
+		[22, 21, 22, "chrome"],
+		[23, 22, 22, "chrome --type=gpu"],
+		[30, 10, 30, "/bin/bash -c other\n# limit:b"],
+		[31, 30, 30, "node other"],
+	);
+	assert.deepEqual(pids(treeOf(all, "limit:a")), [20, 21, 22, 23]);
+	// Its shell and its test are gone: the browser is known from before, and what that started since with it.
+	const later = list([22, 1, 22, "chrome"], [24, 1, 22, "chrome --type=tab"], [31, 30, 30, "node other"]);
+	assert.deepEqual(pids(treeOf(later, "limit:a", treeOf(all, "limit:a"))), [22, 24]);
+});
+
+it("takes a number given to another process since for that other one", () => {
+	const known = list([20, 10, 10, "sleep 9"]);
+	assert.deepEqual(treeOf(list([20, 1, 10, "mail", "Fri Dec 25 18:59:40 2026"]), "limit:a", known), []);
+});

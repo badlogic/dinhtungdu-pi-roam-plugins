@@ -91,12 +91,7 @@ export function serveMachines(host: FacetHost<PiRoamPrincipal>): void {
 				const on = await reached({ things, keep: keep.value }, workspace, machine, ctx);
 				if (on === undefined) return [];
 				const now = Date.now();
-				const { out } = await run(
-					on.env,
-					["/bin/sh", "-c", LOOK, "sh", on.home],
-					{ cwd: "/", timeout: 10_000 },
-					ctx,
-				);
+				const { out } = await run(on.env, ["/bin/sh", "-c", LOOK, "sh", on.home], { cwd: "/", timeout: 10 }, ctx);
 				const reading = readingOf(out, now);
 				return reading === undefined ? [] : [...before.filter(({ at }) => now - at < KEPT), reading];
 			} catch (error) {

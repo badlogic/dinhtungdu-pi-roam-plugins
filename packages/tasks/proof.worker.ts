@@ -90,7 +90,7 @@ export async function shelve(
 		const to = await place("mp4");
 		const made = await env.exec(
 			["/bin/sh", "-c", FILM, "sh", from.ok ? from.value : path, to],
-			{ timeout: 120_000 },
+			{ timeout: 120 },
 			context,
 		);
 		if (made.ok && made.value.exitCode === 0) {

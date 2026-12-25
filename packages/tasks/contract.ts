@@ -605,7 +605,7 @@ export const PICTURES_MAX = 4;
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 10,
+	version: 11,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -613,6 +613,8 @@ export const Work = tasksPlugin.remote("work", {
 	methods: {
 		/** What its agent is told of its part, `""` for a session that has none. */
 		told: method(obj({}), str()),
+		/** Whether this session does a piece of the project's work. */
+		isPiece: method(obj({}), bool()),
 		read: method(obj({}), Overview),
 		look: method(obj(Whom), Seen),
 		/** Splits pieces off. `proposed`: they wait for the person's yes. */

@@ -78,7 +78,7 @@ export async function made(at: At, landed: Task["landed"], ahead: number, ctx: C
  * was, where what came since stands in the way.
  */
 export async function revert(at: At, landed: Task["landed"], title: string, ctx: Context): Promise<boolean> {
-	const must = async (...args: string[]) => (await git(at, args, ctx, 120_000)).code === 0;
+	const must = async (...args: string[]) => (await git(at, args, ctx, 120)).code === 0;
 	const last = landed.at(-1);
 	if (last === undefined) return false;
 	// The main folder may be behind what is shared: then so is a copy made of it.

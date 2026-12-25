@@ -66,6 +66,7 @@ import {
 	When,
 	Work,
 } from "./contract.ts";
+import { LimitRules, OF_PIECES } from "./limits.ts";
 import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { packed, SHELF } from "./proof.ts";
@@ -158,6 +159,9 @@ export default defineFacet((host, self) => {
 			const now = settings.value;
 			return now?.known === true && !now.ended && now.main === conversationKey(conversation);
 		};
+		self.contribute(LimitRules, async (context) =>
+			(await work((held, ctx) => held.isPiece({}, ctx), context)) ? OF_PIECES : undefined,
+		);
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: tasksPlugin.id("watch"),

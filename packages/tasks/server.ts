@@ -412,6 +412,7 @@ export default defineFacet((host, self) => {
 						return { stopped: stopped || piece !== undefined };
 					});
 				},
+				isPiece: async (_args, ctx) => ((await rowOf(ctx))?.task ?? CONVERSATION) !== CONVERSATION,
 				told: async (_args, ctx) => {
 					const row = await rowOf(ctx);
 					if (row?.task !== CONVERSATION) return "";

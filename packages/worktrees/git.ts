@@ -47,8 +47,8 @@ export type Said = { readonly subject: string; readonly body: string };
 
 export type Out = { readonly code: number; readonly out: string; readonly err: string };
 
-export const QUICK = 30_000;
-export const SLOW = 10 * 60_000;
+export const QUICK = 30;
+export const SLOW = 10 * 60;
 const ENV = { GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", GIT_PAGER: "cat", LC_ALL: "C" };
 
 /** Clones each pair of arguments, from and to: whole folders at once where the disk can (APFS), else file by file. */
