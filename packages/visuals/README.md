@@ -9,8 +9,8 @@ Short replies stay words; ask for plain text to have any other answer in words t
 - **A form** is sent by its button: the message says each field and what you chose. It folds to that once sent, on every
   device; **Revise** opens it again as you left it on this one.
 - **A choice** made stands alone; **Revise** brings the others back.
-- **Next steps** show above the message box with [`tung.replies`](../replies), where one can be edited first; without it,
-  as buttons in the answer.
+- **Next steps** show above the message box while [`tung.replies`](../replies) has them there, where one can be edited first;
+  else as buttons in the answer.
 - **A calculator** follows as you change its numbers.
 - **Search, filters and tabs** work in the drawing itself, without asking the agent.
 - **Copy** under an answer copies it as it was written, the drawing as its source.
@@ -38,6 +38,10 @@ A drawing looks as if Pi had drawn it, with whatever theme is on. `theme.ts` giv
 corners, edges. `parts.module.css` has what no token says, each measure one of Elanor's. The button is Pi's own
 (`openui/button.ts`), since a theme such as [`tung.studio`](../studio) draws buttons by what they are. After a change here,
 look at every part, light and dark: `VISUALS_SHOTS=<folder>`, and once more with `VISUALS_BESIDE=studio`.
+
+What a drawing offers is told to `tung.replies` by its `AnswerOffers` (`offers.ts`), read from the answer's text with the same
+rule for what a drawing is as the page's. Where the page says by that plugin's `data-tung-next-steps` that it has them, the
+drawing leaves them out (`visuals.module.css`).
 
 The library itself is in `openui/`: `make.ts` bundles all of it into `library.js` and `library.css`, with that
 theme, so installing the plugin installs no packages. To take a newer OpenUI, change its version in

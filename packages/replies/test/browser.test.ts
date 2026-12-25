@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -18,6 +18,7 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
+import { MyChoice } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const BOX = "[data-coding-session] [data-message]";
@@ -307,6 +308,7 @@ it(
 				drawn(
 					'root = Card([f])\nf = Form("f", Buttons([Button("Build it")]), [FormControl("Note", Input("Note", "Anything"))])',
 				),
+				drawn('root = Card([Ask(rows.name)])\nrows = [{name: "Ship it"}, {name: "Wait a day"}]'),
 			];
 			const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
 			const session = await server.host.root(async (ctx) => {
@@ -325,6 +327,13 @@ it(
 			await shot("drawn-steps");
 
 			// One is pressed: they go, and the next answer waits for a choice.
+			// Gone for good: not back in their answer either, as nothing there moves for a press.
+			await browser.evaluate(`(() => {
+				window.back = 0;
+				const step = document.querySelector("[data-tung-ask]");
+				const look = () => { if (step.checkVisibility()) window.back++; requestAnimationFrame(look); };
+				look();
+			})()`);
 			await browser.evaluate(`${PILLS}[0].click()`);
 			const button = (text: string) =>
 				`[...document.querySelectorAll("[data-tung-drawing] button")].find((one) => one.textContent.trim() === ${JSON.stringify(text)})`;
@@ -340,6 +349,30 @@ it(
 			// Chosen again, all are there.
 			await browser.evaluate(`${button("Revise")}.click()`);
 			await browser.wait(`${button("Use SQLite")} !== undefined`);
+			await new Promise((resolve) => setTimeout(resolve, 1_500));
+			assert.equal(await browser.evaluate("window.back"), 0);
+
+			// Steps worked out as they are drawn can't be the replies: they stay in their answer, also after a reload.
+			await browser.type(BOX, "Go on.");
+			await browser.click("[data-coding-session] [data-composer-send]");
+			const inAnswer = `${button("Ship it")}?.checkVisibility() === true`;
+			await browser.wait(inAnswer);
+			await shot("drawn-steps-left");
+			await browser.reload();
+			await browser.wait(inAnswer);
+			const first = `document.querySelector("[data-tung-ask]").checkVisibility()`;
+			assert.equal(await browser.evaluate(first), false, "an earlier answer's are over");
+
+			// With the replies off, every answer has its own again.
+			await server
+				.client(page.as, context)
+				.then((client) =>
+					client.root(
+						async (ctx) => (await ctx.get(MyChoice, {})).set({ session: sessionOf(session), on: false }, ctx),
+						context,
+					),
+				);
+			await browser.wait(first);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {

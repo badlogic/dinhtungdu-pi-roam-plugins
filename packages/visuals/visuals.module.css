@@ -102,7 +102,12 @@
 	margin-block-start: 8px;
 }
 
-/* Where the page has a place of its own for next steps, an answer's go there (`tung.replies` says so). */
-:root[data-tung-next-steps] [data-tung-ask] {
+/* Where `tung.replies` has an answer's next steps over the message box, they aren't in the answer too. The attribute is that
+ * plugin's: "taken" on a conversation, "left" on an answer whose own steps aren't there. */
+[data-tung-next-steps="taken"] [data-tung-ask] {
 	display: none;
+}
+
+[data-tung-next-steps="left"] [data-tung-ask] {
+	display: revert;
 }

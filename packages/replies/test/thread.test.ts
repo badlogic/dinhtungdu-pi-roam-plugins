@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { askedIn, quoted } from "../ask.ts";
 import { abilities } from "../can.ts";
+import { offeredIn } from "../contract.worker.ts";
 
 it("lists the groups of tools the agent can call, in their own words, without what sets them up", () => {
 	const session = { name: "pi__sessions__session", description: "Sessions: make one,\n archive." };
@@ -18,6 +19,13 @@ it("lists the groups of tools the agent can call, in their own words, without wh
 	assert.equal(lines[0], "Sessions: make one, archive. (archive)");
 	assert.match(lines[1] ?? "", /^Long x+… \(go\)$/);
 	assert.equal(lines.length, 2);
+});
+
+it("takes together what an answer offers by all who can read it", () => {
+	const says = (...steps: string[]) => ({ offers: () => ({ steps, asks: false }) });
+	const asks = { offers: () => ({ steps: [], asks: true }) };
+	assert.equal(offeredIn([{ offers: () => undefined }], "Hello"), undefined);
+	assert.deepEqual(offeredIn([says("a", "b"), asks, says("b")], "Hello"), { steps: ["a", "b"], asks: true });
 });
 
 it("quotes both beside the conversation, and nothing where nothing is known", () => {

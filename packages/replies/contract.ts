@@ -25,15 +25,18 @@ import { repliesPlugin } from "./plugin.ts";
 export const Suggested = obj({ answer: int(), replies: arr(str()), key: nullable(str()) });
 export type Suggested = Static<typeof Suggested>;
 
-/** A conversation's suggested replies: `null` while the agent works, and when there are none. For people with Send. */
+/**
+ * A conversation's suggested replies: `null` while the agent works, and when there are none. `stepsOf`: the last answer
+ * (its entry's id) whose own next steps are the replies, or were before the agent went on. For people with Send.
+ */
 export const Replies = repliesPlugin.remote("replies", {
-	version: 3,
+	version: 4,
 	params: { session: SessionId, conversation: ConversationKey },
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
-	state: { suggested: nullable(Suggested) },
+	state: { suggested: nullable(Suggested), stepsOf: nullable(int()) },
 	methods: {},
-	ticks: { send: { gives: ["suggested"] } },
+	ticks: { send: { gives: ["suggested", "stepsOf"] } },
 });
 
 /**

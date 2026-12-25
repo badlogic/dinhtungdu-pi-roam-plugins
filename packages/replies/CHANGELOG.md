@@ -7,10 +7,12 @@
 - The best next step comes first in the row.
 - A drawn answer's own next steps show as the replies, with no model asked; while it waits for a form or a choice, none show.
 - Suggested replies can be turned off for one conversation, in its menu in the sidebar or by telling the agent; no model is asked there then.
-- In a project's own conversation suggested replies are off until a person turns them on there.
+- In a project's own conversation and in a lesson suggested replies are off until a person turns them on there, and no model is asked.
+- Other plugins say what they know of a session, where the replies are off at first, and what an answer brings itself; none is named here.
 - The replies help run the thread too: they end a finished one, look again later or start side work, by what the agent's plugins can do and where the work stands.
 
 ### Fixed
 
+- The next steps an answer brings no longer vanish where they can't be shown over the message box: they stay in the answer.
 - The icons for the agents' Admin, Private and Share stand together at the end of the replies' row, level with them and inside the message box's edge, also on a small phone.
 - With names or subagents beside them they stay on one line over the replies, clear of the answer's end.

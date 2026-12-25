@@ -58,9 +58,12 @@ export function latestAnswer(conversation: string): HTMLElement | undefined {
 	return [...(transcript?.querySelectorAll<HTMLElement>('[data-transcript-answer="final"]') ?? [])].at(-1);
 }
 
-/** Where the arrow starts in `answer`: under the words marked in it, else where it ends. */
+/**
+ * Where the arrow starts in `answer`: under the words marked in it, else where it ends. A plugin that marks words in a
+ * way of its own puts `data-next-from` on an element whose children lie over their lines, one each.
+ */
 export function endOf(answer: HTMLElement): { x: number; y: number } | undefined {
-	const marked = [...answer.querySelectorAll("mark, [data-tung-mark] > *")].at(-1);
+	const marked = [...answer.querySelectorAll("mark, [data-next-from] > *")].at(-1);
 	const box = marked?.getBoundingClientRect() ?? lastLine(answer);
 	if (box === undefined || box.bottom < 60 || box.bottom > innerHeight) return undefined;
 	return { x: Math.min(box.right + (marked === undefined ? 8 : -6), innerWidth - 24), y: box.bottom + 6 };

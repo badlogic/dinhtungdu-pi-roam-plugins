@@ -40,7 +40,7 @@ import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted } from "./ask.ts";
 import { abilities } from "./can.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
 import { Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
-import { type Offered, offeredIn } from "./drawn.ts";
+import { AnswerOffers, type Offered, offeredIn } from "./contract.worker.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
 import { type Turn, textOf, turnOf } from "./turns.ts";
@@ -57,11 +57,15 @@ const SWITCH = "tung__replies__switch";
 
 export default defineFacet((host) => {
 	serveStore(host);
+	host.serve(AnswerOffers, { compose: (table) => table.map(({ value }) => value) });
 	host.serve(
 		Replies,
 		({ conversation }, _principal, _admitted, self) => {
 			const kept = self.get(Store, {}).kept.at(conversation);
-			return { suggested: () => self.derive([kept], ([now]) => now.suggested) };
+			return {
+				suggested: () => self.derive([kept], ([now]) => now.suggested),
+				stepsOf: () => self.derive([kept], ([now]) => now.stepsOf),
+			};
 		},
 		{ admit: admitBySessionAccess(Replies) },
 	);
@@ -71,6 +75,7 @@ export default defineFacet((host) => {
 		const settings = self.registry(SessionSettings);
 		const runtime = self.registry(WorkerRuntime);
 		const code = self.registry(ModelProviderCode);
+		const readers = self.registry(AnswerOffers);
 		let held: readonly InterfaceHeld<typeof ModelProvider>[] = [];
 		thingHarness(self, ModelProvider, (things) => {
 			held = things;
@@ -82,13 +87,17 @@ export default defineFacet((host) => {
 		const asking = new Map<ConversationKey, AbortController>();
 		/** The writes in the order they were asked for. */
 		let writes: Promise<unknown> = Promise.resolve();
-		const put = (conversation: ConversationKey, suggested: Suggested | null) => {
+		/** `stepsOf`: the answer whose own next steps they are. */
+		const put = (conversation: ConversationKey, suggested: Suggested | null, stepsOf?: number) => {
 			writes = writes
 				.then(async () => {
 					// Every request of a run takes the replies away: only the first finds any.
 					const now = await store.kept.get(conversation, BACKGROUND_CONTEXT);
 					if (suggested === null && !now?.suggested) return;
-					await store.put({ conversation, suggested }, BACKGROUND_CONTEXT);
+					await store.put(
+						{ conversation, suggested, ...(stepsOf !== undefined && { stepsOf }) },
+						BACKGROUND_CONTEXT,
+					);
 				})
 				.catch((error: unknown) => reportError("replies: keeping the replies", error, BACKGROUND_CONTEXT));
 		};
@@ -185,13 +194,13 @@ export default defineFacet((host) => {
 				);
 				const last = page.items[0];
 				const turn = last === undefined ? undefined : turnOf(last, "people");
-				if (turn?.by === "agent") offered = offeredIn(turn.text);
+				if (turn?.by === "agent") offered = offeredIn(readers.value, turn.text);
 			} catch (error) {
 				reportError("replies: reading the answer", error, BACKGROUND_CONTEXT);
 			}
 			if (controller.signal.aborted) return;
 			if (offered !== undefined && offered.steps.length > 0)
-				put(conversation, { answer, replies: [...offered.steps], key: null });
+				put(conversation, { answer, replies: [...offered.steps], key: null }, answer);
 			else if (offered?.asks !== true) await ask(conversation, answer, api);
 		};
 

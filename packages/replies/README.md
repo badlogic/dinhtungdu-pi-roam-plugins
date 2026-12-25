@@ -20,20 +20,20 @@ The pills are one row that scrolls sideways, the best next step first. They go a
 A **highlight**, drawn as with a marker, shows the words of the latest answer that matter most: the question it leaves
 with you, or else a problem or the result. An answer where nothing stands out gets none.
 
-**An answer that is drawn** (with [`tung.visuals`](../visuals)) often brings its next steps itself: they show here at once,
-as the agent wrote them, and no model is asked. While it waits for you, with a form to fill in or a choice to make,
-nothing shows here: the answer is the place to press.
+**An answer that brings its next steps itself**, as a drawn one often does, has them here at once, as the agent wrote them,
+and no model is asked. While it waits for you, with a form to fill in or a choice to make, nothing shows here: the answer is
+the place to press. Next steps that can't be shown here stay in the answer.
 
 ## Turn it off for one conversation
 
 In Coding's sidebar, open the conversation's menu (**…**, or a right click) and press **Suggested replies**. Or tell the
 agent: "turn off suggested replies". The same turns them on again.
 
-- **In a project's own conversation** (with [`tung.tasks`](../tasks)) they are off until you turn them on there:
-  in the project's menu, as its conversation has no row of its own, or by telling the agent. Everywhere else they are on
-  until you turn them off. What you chose stays.
-- Off, nothing of this shows there: no pills, no highlight, no next steps an answer brings, and Pi's icons stand as they do
-  without the plugin. Forms and choices in an answer stay.
+- **In some conversations they are off until you turn them on there**: those another plugin says so of, such as a project's
+  own conversation or a lesson. One without a row of its own has the switch in the menu of the row that stands for it, a
+  project's say. Everywhere else they are on until you turn them off. What you chose stays.
+- Off, nothing of this shows there: no pills, no highlight, and Pi's icons stand as they do without the plugin. What an
+  answer brings itself, its next steps among it, is in the answer.
 - It is your own choice, for that conversation alone, on all your devices. Others there keep theirs.
 - No model is asked while nobody there wants replies: "there" is who has said something in the part of the conversation
   the model would read, or has it open, and may write.
@@ -48,8 +48,8 @@ answers, newest first, up to about 24,000 characters: no tool calls, no files, n
 from earlier in the conversation count, also those from before a compaction.
 
 - It also reads what the agent can do here, each plugin's tools by their names and in the plugin's own words, so a new plugin
-  counts at once. And where the thread stands: its name, its part in the project's work, and what isn't committed or on the
-  main branch, as [`tung.worktrees`](../worktrees) knows it. A plugin that is off or slow is left out.
+  counts at once. And where the thread stands: its name, and what other plugins say of it, such as its part in a project's
+  work or what isn't on the main branch. One that is off or slow is left out.
 - It names what is still open before it suggests anything, and what ends the thread is dropped by the plugin itself, not
   by the model, while anything is.
 - It doesn't know of your other sessions, so it never says which of them waits on you. An answer that brings its own next steps shows those alone.
@@ -67,6 +67,19 @@ from earlier in the conversation count, also those from before a compaction.
 To stop it everywhere, turn the plugin off on the Plugins page.
 
 ## For other plugins
+
+Nothing here names another plugin. Each may say something, in its own code, by a copy of a small declaration; while this
+plugin is off that waits unread.
+
+| | Where | What to contribute |
+| --- | --- | --- |
+| `SessionLines` | `contract.server.ts`, server | `{ lines(session, ctx) }`: a plain sentence for each thing you know of where a session stands, for the model that suggests |
+| `OffAtFirst` | `contract.server.ts`, server | a live list of `{ session, row? }`: sessions where the replies are off until a person turns them on. `row`: the place whose sidebar row stands for the session |
+| `AnswerOffers` | `contract.worker.ts`, a session's worker | `{ offers(answer) }`: the next steps your language in an answer brings (`steps`), and whether it waits for the person (`asks`) |
+
+On the page, `data-tung-next-steps` says where an answer's own next steps are; the nearest one holds, and only this plugin
+sets it. `"taken"` on a conversation (`[data-transcript]`): they have their place over its message box, so leave them out
+of its answers. `"left"` on an answer: its own aren't there, so show them. Without it, show them.
 
 `--replies-row`, set on the message field's foot (`[data-main-foot]`), is how high the row of replies is, and Pi's icons beside
 it: a theme gives both the height of its own buttons.

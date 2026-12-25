@@ -19,6 +19,7 @@ import { focusAboveKeyboard } from "./above-keyboard.ts";
 import { MyChoice, Replies, type Suggested } from "./contract.ts";
 import { KeyMark } from "./mark.tsx";
 import { messages } from "./messages.ts";
+import { useTakesNextSteps } from "./next-steps.ts";
 import styles from "./pills.module.css";
 
 type Writes = Pick<ComposerButtonProps, "insert" | "focus">;
@@ -30,7 +31,7 @@ export function ReplyPills({ where, insert, focus }: ComposerButtonProps) {
 	return <Suggestions conversation={conversation} focus={focus} insert={insert} session={session} />;
 }
 
-const READ = ["suggested"] as const;
+const READ = ["suggested", "stepsOf"] as const;
 const NO_READ = [] as const;
 const OFF = ["off"] as const;
 
@@ -39,14 +40,15 @@ function Suggestions({
 	conversation,
 	...writes
 }: Writes & { readonly session: SessionId; readonly conversation: ConversationKey }) {
-	const hold = useHeld(Replies, { session, conversation }, READ);
 	// The composer's own hold of the conversation, for its Send.
 	const feed = useHeld(AgentConversation, { session, conversation }, NO_READ);
 	// Until it is known nothing shows: pills that are off would flash.
 	const mine = useHeld(MyChoice, {}, OFF);
 	const on = mine.kind === "ready" && !mine.held.data.off.includes(session);
-	const suggested = on && hold.kind === "ready" ? hold.held.data.suggested : null;
+	const hold = useHeld(Replies, on ? { session, conversation } : undefined, READ);
+	const { suggested = null, stepsOf } = hold.kind === "ready" ? hold.held.data : {};
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
+	useTakesNextSteps(session, conversation, send === undefined ? undefined : stepsOf);
 	if (!suggested || send === undefined) return null;
 	return <Pills conversation={conversation} key={suggested.answer} send={send} suggested={suggested} {...writes} />;
 }

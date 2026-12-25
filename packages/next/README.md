@@ -25,9 +25,14 @@ cheaper, which names one or none.
   sessions.
 - Only people who may write in the session get one there. Elsewhere it needs no model.
 
-It starts under the words marked in the answer (`<mark>`, or the highlight of `tung.replies`), else where the answer ends.
+It starts under the words marked in the answer, else where the answer ends.
 
 To stop it, turn the plugin off on the Plugins page.
+
+## For other plugins
+
+The arrow starts under the last words marked in an answer: a `<mark>`, or, for a plugin that marks them without changing the
+answer, an element with **`data-next-from`** inside it whose children lie over the marked lines, one each.
 
 ## Develop
 

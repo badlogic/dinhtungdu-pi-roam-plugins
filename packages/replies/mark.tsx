@@ -1,5 +1,6 @@
 // The highlighter's mark over the words of the latest answer that matter most. Drawn over them in the answer's own
-// element, so it scrolls with them; what the transcript rendered stays as it is.
+// element, so it scrolls with them; what the transcript rendered stays as it is. `data-next-from` is for `tung.next`, whose
+// arrow starts under what a plugin marks so.
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -56,7 +57,7 @@ export function KeyMark({ conversation, words }: { readonly conversation: Conver
 			{drawn === undefined
 				? null
 				: createPortal(
-						<div aria-hidden="true" className={styles.mark} data-tung-mark="">
+						<div aria-hidden="true" className={styles.mark} data-next-from="" data-tung-mark="">
 							{drawn.lines.map((line, at) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: a line is its place in the words.
 								<Stroke at={at} key={at} line={line} />
