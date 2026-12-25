@@ -4,5 +4,5 @@
 	"version": "0.1.0",
 	"title": "Limits",
 	"description": "No command of an agent runs without an end: every one gets a limit, in every session, and when it is reached or someone presses Stop, all it started goes with it.",
-	"requires": ["pi.harness"]
+	"requires": ["pi.harness", "pi.sessions", "pi.transcript"]
 }

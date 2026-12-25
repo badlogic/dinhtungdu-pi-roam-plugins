@@ -839,6 +839,14 @@
 	white-space: nowrap;
 }
 
+/* What it is at, and how long: two parts, or the words of a command that runs for a while. */
+.cardNow {
+	display: inline-flex;
+	flex: none;
+	gap: inherit;
+	color: var(--semantic-color-text-secondary);
+}
+
 .cardState {
 	flex: none;
 	color: var(--semantic-color-text-secondary);

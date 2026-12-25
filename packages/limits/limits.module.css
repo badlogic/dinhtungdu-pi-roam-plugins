@@ -1,0 +1,45 @@
+/*
+ * One quiet line right over the message field, in the row where Coding has its icons at the other end. The composer has a
+ * place only under its field (`below`): lifted out of it, the line moves nothing as it comes and goes. What others have
+ * there stays there.
+ */
+[data-composer-below]:has(.line):not(:has(> * > :not(.line))) {
+	position: absolute;
+	/* Coding's row stands so (its `.dockLine`), with a fade behind it. */
+	z-index: 4;
+	inset-block-end: calc(100% + var(--semantic-dimension-space-gap-small));
+	inset-inline: 0 3rem;
+	justify-content: flex-start;
+	margin: 0;
+	pointer-events: none;
+}
+
+.line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+	block-size: var(--semantic-dimension-size-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.line > span {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.gaveUp {
+	margin: 0;
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}

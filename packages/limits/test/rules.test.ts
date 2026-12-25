@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { aboutOf, runningIn } from "../long.ts";
 import { marked, processesIn, strays, treeOf } from "../processes.ts";
 import { ANYWHERE, ended, strictest, verdictOn } from "../rules.ts";
 
@@ -67,4 +68,38 @@ it("tells a test's browser that is left behind from one that was meant to stay",
 	]);
 	assert.deepEqual(pids(strays(left, starters)), [22]);
 	assert.deepEqual(strays(list([22, 21, 22, "chrome --headless=new"]), starters), []);
+});
+
+it("says what a command is about, and since when, as the page has it", () => {
+	const abouts = [
+		"cd x; npm test",
+		"npm run build",
+		"npm install",
+		"npx tsc -p .",
+		"find / -name x",
+		"sleep 60",
+		"node a.mjs",
+	];
+	assert.deepEqual(abouts.map(aboutOf), ["tests", "builds", "installs", "checks", "searches", "waits", "command"]);
+	const said = {
+		role: "assistant",
+		timestamp: 1_000,
+		durationMs: 500,
+		content: [{ type: "toolCall", id: "a", arguments: { command: "npm test" } }],
+	};
+	const view = (live: object) => ({ entries: [{ model: [said] }], docs: { "pi.live": live } });
+	const own = view({ tools: [{ callId: "a", name: "bash", status: "running" }] });
+	assert.deepEqual(runningIn(own, new Map(), 9_000), { call: "a", about: "tests", since: 1_500 });
+	// The second call of a script: nothing says when it began but the page itself.
+	const seen = new Map<string, number>();
+	const second = view({
+		tools: [{ callId: "a", name: "codemode", status: "running" }],
+		nestedTools: [
+			{ callId: "a/1", name: "bash", status: "done" },
+			{ callId: "a/2", name: "bash", status: "running", arguments: { command: "npm install" } },
+		],
+	});
+	assert.deepEqual(runningIn(second, seen, 9_000), { call: "a/2", about: "installs", since: 9_000 });
+	assert.equal(runningIn(second, seen, 20_000)?.since, 9_000);
+	assert.equal(runningIn(null, seen, 1), undefined);
 });

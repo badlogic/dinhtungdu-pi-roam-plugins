@@ -1,15 +1,25 @@
 // The project's work as rows, each as Home shows a session: its face, its name, what it is at and since when. What waits
 // on the person stands out as a card with the answer on it. The project's home and its conversation draw the same ones.
 import { Button, IconButton, Input } from "@earendil-works/elanor-react";
-import type { EpochMs, MessagesOf, RequestId, Translator } from "@earendil-works/pi-roam/v1";
+import {
+	type EpochMs,
+	type MessagesOf,
+	type RequestId,
+	type SessionId,
+	sessionOf,
+	type Translator,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import {
 	type Action,
 	ErrorLine,
 	type Held,
 	MoreHorizIcon,
+	plugin,
 	RequestSheet,
 	StopCircleIcon,
 	useAction,
+	useComponent,
 	useLinks,
 	useMessages,
 	useRequest,
@@ -116,6 +126,22 @@ const SHORT = {
 	done: "done",
 } as const satisfies Record<Task["state"], string>;
 
+/** What Limits offers, by its name there (`contract.web.ts`): what a command is about that runs for a while, over `children`. */
+const LongRun = plugin("tung.limits").component<{ readonly session: SessionId; readonly children: ReactNode }>(
+	"long-run",
+);
+
+function LongRunOf({ session, children }: { readonly session: WorkspaceId | null; readonly children: ReactNode }) {
+	const Words = useComponent(LongRun);
+	return Words === undefined || session === null ? (
+		children
+	) : (
+		<span className={styles.cardNow}>
+			<Words session={sessionOf(session)}>{children}</Words>
+		</span>
+	);
+}
+
 /** Pieces in the conversation: one line each, its name and a word for how it is. A press opens its session. */
 export function Compact({
 	pieces,
@@ -140,8 +166,10 @@ export function Compact({
 					<>
 						<Face done={state === "done"} mood={moodOf(state)} session={session} size={16} />
 						<span className={styles.cardName}>{title}</span>
-						<span className={styles.cardState}>{t(trouble === "failed" ? "isStuck" : SHORT[state])}</span>
-						{state === "working" || state === "done" ? <Worked piece={piece} short /> : null}
+						<LongRunOf session={state === "working" ? session : null}>
+							<span className={styles.cardState}>{t(trouble === "failed" ? "isStuck" : SHORT[state])}</span>
+							{state === "working" || state === "done" ? <Worked piece={piece} short /> : null}
+						</LongRunOf>
 					</>
 				);
 				return (
