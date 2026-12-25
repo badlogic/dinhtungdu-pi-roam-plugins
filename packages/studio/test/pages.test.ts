@@ -75,6 +75,7 @@ async function edges(page: OpenedPage, rows: number) {
 		ends: number[];
 		box: string[];
 		wide: boolean;
+		cut: string[];
 	}>(`(() => {
 		const words = ${WORDS};
 		const list = document.querySelector("[data-coding-inbox-list] > ul");
@@ -85,6 +86,11 @@ async function edges(page: OpenedPage, rows: number) {
 			icons: [...list.querySelectorAll("[data-coding-inbox-icon] svg")].map((each) => each.getBoundingClientRect().left),
 			ends: [...list.querySelectorAll("time")].map((each) => words(each).right),
 			box: [getComputedStyle(list).backgroundColor, getComputedStyle(list).borderTopWidth],
+			// Where it comes from shows whole beside the name, or lies under it out of sight.
+			cut: [...list.querySelectorAll('[class*="_inbox_path"]')].filter((each) => {
+				const [line, at] = [each.parentElement.getBoundingClientRect(), each.getBoundingClientRect()];
+				return at.top < line.bottom - 1 && (at.right > line.right + 1 || each.scrollWidth > each.clientWidth + 1);
+			}).map((each) => each.textContent),
 			wide: [...document.querySelectorAll("*")].some((each) =>
 				/auto|scroll/.test(getComputedStyle(each).overflowX) && each.contains(list) && each.scrollWidth > each.clientWidth),
 		};
@@ -145,6 +151,9 @@ for (const viewport of [PHONE, DESKTOP])
 					assert.ok(Math.abs(icon - waiting.title) <= 2, `${icon} at ${waiting.title}`);
 				assert.equal(new Set(waiting.ends).size, 1, "the times end in one column");
 				assert.equal(waiting.wide, false, "nothing to scroll sideways");
+				assert.deepEqual(waiting.cut, [], "no half a project's name");
+				const name = `document.querySelector("[data-coding-inbox-title]")`;
+				assert.ok(await browser.evaluate(`(${WORDS})(${name}).right <= ${name}.getBoundingClientRect().right + 1`));
 
 				// One answered: the lists have names now, which stand under the title.
 				await browser.click(ROW);
@@ -160,6 +169,61 @@ for (const viewport of [PHONE, DESKTOP])
 				const past = await edges(page, 1);
 				assert.deepEqual([past.icons, past.box, past.wide], [one.icons, one.box, false]);
 				await shoot(page, `History-${sized(viewport).slice(2)}`);
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
+			}
+		},
+	);
+
+for (const viewport of [PHONE, DESKTOP])
+	it(
+		`keeps a setting's value whole and clear of its menu, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page } = await open(viewport);
+			const { browser, server } = page;
+			try {
+				const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+				// Two of a kind fold into one row, which opens to a row for each, its kind beside its name.
+				for (const name of ["First", "Second"])
+					await testModelProvider(server, { workspace: pi, by: page.as, name, script: [] }, context);
+				await page.open(`/at/w/${pi}/-/~settings?app=${CodingApp}`);
+				const fold = `[...document.querySelectorAll('[class*="_rows_row"]')].find((each) => each.textContent.startsWith("Model provider"))`;
+				await browser.wait(`${fold} !== undefined`);
+				await browser.evaluate(`${fold}.click()`);
+				await browser.wait(`document.querySelectorAll("[data-things-kind-item][data-more]").length >= 2`);
+				await shoot(page, `Settings-${sized(viewport).slice(2)}`);
+				const met = await browser.evaluate(`(() => {
+				const words = ${WORDS};
+				return [...document.querySelectorAll("[data-things-kind-item][data-more]")].filter((each) =>
+					words(each.querySelector('[class*="_rows_end"]')).right > each.nextElementSibling.querySelector("svg").getBoundingClientRect().left);
+			})().length`);
+				assert.equal(met, 0, "a value under its menu");
+				// What does something is ink, what leads away is blue.
+				const inks = await browser.evaluate<string[]>(
+					`[document.querySelector("[data-things-new-here]"), ${fold}].map((each) => getComputedStyle(each).color)`,
+				);
+				assert.equal(inks[0], inks[1]);
+
+				await page.open("/-/plugin/pi.control?app=pi.chrome.plugins");
+				await browser.wait(`document.querySelector('[data-chrome-plugin-text="readme"] h1') !== null`);
+				const said = await browser.evaluate<{ name: number; what: number; again: number }>(`(() => {
+				const [name, what] = document.querySelector('[class*="_plugins_page_headText"]').children;
+				return {
+					name: name.getBoundingClientRect().bottom,
+					what: what.getBoundingClientRect().top,
+					again: document.querySelector('[data-chrome-plugin-text="readme"] h1').getBoundingClientRect().height,
+				};
+			})()`);
+				assert.ok(said.what >= said.name, "what it is stands under its name");
+				assert.equal(said.again, 0, "its name stands there once");
+				await shoot(page, `Plugin-${sized(viewport).slice(2)}`);
+
+				await page.open(`/?app=${CodingApp}&modal=pi.chrome.me/preferences`);
+				await browser.wait(`document.querySelector('[data-preference-choice="pi.transcript.detail"]') !== null`);
+				const whole = `[...document.querySelectorAll('[data-preference-choice] [class*="_rows_value"]')].every((each) => each.scrollWidth <= each.clientWidth)`;
+				assert.ok(await browser.evaluate(whole), "each value whole");
 				assert.deepEqual(browser.errors, []);
 			} finally {
 				await page.close(context);

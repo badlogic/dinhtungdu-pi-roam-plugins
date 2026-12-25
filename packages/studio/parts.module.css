@@ -110,6 +110,15 @@
 	background: var(--semantic-color-background-fill-secondary);
 }
 
+/* Its words begin where a row's do, and what is said over either. */
+:root
+	:is([class*="input-module_control"], [class*="text-area-module_textarea"]):not(
+		[class*="search-module_root"] *,
+		[class*="_rows_row"] *
+	) {
+	padding-inline: 12px;
+}
+
 :root [class*="card-module_root"]:any-link {
 	border: 0;
 	border-radius: var(--studio-pane-radius);
@@ -212,7 +221,26 @@
 
 :root ul[class*="_rows_list"] [class*="_rows_row"] {
 	--row-start: 12px;
-	padding-inline: calc(var(--row-start) + var(--row-depth, 0) * var(--semantic-dimension-space-padding-large)) 12px;
+	padding-inline-start: calc(var(--row-start) + var(--row-depth, 0) * var(--semantic-dimension-space-padding-large));
+}
+
+/* What stands beside a row, its "…" or its switch, keeps the room Pi gives it. */
+:root ul[class*="_rows_list"] [class*="_rows_row"]:not([data-more], [data-aside]) {
+	padding-inline-end: 12px;
+}
+
+/* A row that does something says so by its sign and its words: blue is where a link leads. */
+:root ul[class*="_rows_list"] [class*="_rows_row"][data-tone="action"] {
+	color: var(--studio-ink);
+
+	& [class*="_rows_icon"] {
+		color: var(--semantic-color-icon-secondary);
+	}
+}
+
+/* What a setting is set to stands whole; the line that explains it goes round it. */
+:root [class*="_rows_row"][data-iconless]:has(> [class*="_rows_labelLines"] + [class*="_rows_end"]) {
+	grid-template-columns: minmax(0, 1fr) fit-content(60%);
 }
 
 /* Beside rows with an icon, a row without one starts its words where theirs do. */
@@ -391,6 +419,15 @@
 	padding-inline: 0;
 }
 
+:root [class*="_plugins_page_up"] ~ [class*="_plugins_page_head"] {
+	margin-block: 4px 12px;
+
+	& > [class*="_plugins_page_headText"] {
+		display: grid;
+		gap: 4px;
+	}
+}
+
 :root :is([data-coding-inbox] [data-things-head], [class*="_plugins_page_page"] > [class*="_plugins_page_head"]) {
 	box-sizing: border-box;
 	align-items: center;
@@ -407,8 +444,8 @@
 		letter-spacing: -0.018em;
 	}
 
-	/* How it stands, at the end of the same line. */
-	& > [class*="_plugins_page_headText"] {
+	/* How it stands, at the end of the same line; one plugin's page says there what it is, under the name. */
+	&:not([class*="_plugins_page_up"] ~ *) > [class*="_plugins_page_headText"] {
 		flex-flow: row wrap;
 		align-items: baseline;
 		justify-content: space-between;
@@ -423,6 +460,11 @@
 	:root :is([data-coding-inbox] [data-things-head], [class*="_plugins_page_page"] > [class*="_plugins_page_head"]) {
 		margin-block: 16px 8px;
 	}
+}
+
+/* Its own text begins with the name that stands at the top. */
+:root [data-chrome-plugin-text="readme"] > [data-text-context] > h1:first-child {
+	display: none;
 }
 
 /* What a person may press as it stands, a suggestion or a filter: a control's height and corners. */
@@ -534,12 +576,14 @@
 		[class*="_me_sections_failure"],
 		[class*="_plugins_page_markdown"],
 		[class*="_plugins_page_root"],
-		[class*="_plugins_page_lines"]
+		[class*="_plugins_page_lines"],
+		[data-chrome-plugins-last-apply-sheet] p
 	) {
 	padding-inline: 12px;
 }
 
 :root [data-things-share-actions] h3,
+:root [data-device-link] a[class*="link-module_root"],
 :root [class*="_thing_settings_face"] :is([class*="empty-state-module_root"], [data-radius-remote-offer]) {
 	padding-inline-start: 12px;
 }

@@ -45,4 +45,7 @@
 - The sidebar's sessions stay where they are while a page loads: for a moment all stood a row lower.
 - The bar keeps all its places in a tablet's window and a turned phone's, and the person's name whole beside "1 plugin changed".
 - What a press unfolds at the foot of the sidebar comes in sight, and the list fades into its ground there, no more into white.
-- An act in words, such as Undo or Close, is ink; blue is where a link leads.
+- An act in words, such as Undo or Close, is ink, and so is a row that does something, as "New here" and "Add plugin"; blue is where a link leads.
+- What a setting is set to shows whole, and clear of the row's "…". A plugin's page says what it is under its name, once.
+- The Inbox leaves out a project's name that has no room beside its session's.
+- What is written in a field begins where the words of the rows around it do.
