@@ -18,7 +18,7 @@ import {
 import { useId, useMemo, useState } from "react";
 import styles from "./automations.module.css";
 import { AutomationKind, type Make, ProjectsHere, SessionsHere, type State } from "./contract.ts";
-import { draftOf, Fields, read } from "./fields.tsx";
+import { draftOf, Fields, Plan, read } from "./fields.tsx";
 import { messages } from "./messages.ts";
 
 const NONE = [] as const;
@@ -35,47 +35,55 @@ export function NewSheet({ onClose }: { readonly onClose: () => void }) {
 	const { t } = useMessages(messages);
 	const makeIn = useMakeIn();
 	const action = useAction();
-	const places = usePlaces();
+	const { places, loading } = usePlaces();
 	const [draft, setDraft] = useState(() => draftOf(undefined, Date.now()));
-	const [name, setName] = useState("");
 	const [chosen, setChosen] = useState<WorkspaceId | undefined>(undefined);
 	const place = chosen ?? places[0]?.value;
+	const keeps = places.find((one) => one.value === place)?.keeps === true;
 	const said = read(draft, Date.now());
 	const make = async () => {
 		if ("missing" in said || place === undefined) return;
 		const { input } = said;
-		const made = await action.run((ctx) =>
-			makeIn(place, AutomationKind, { name: name.trim() || nameOf(input.prompt), input }, ctx),
-		);
+		const made = await action.run((ctx) => makeIn(place, AutomationKind, { name: nameOf(input.prompt), input }, ctx));
 		if (made.kind === "done") onClose();
 	};
 	return (
 		<SheetFrame onClose={onClose} title={t("add")}>
 			<div className={styles.form} data-automation-form="new">
 				<Fields autoFocus disabled={action.pending} draft={draft} onChange={setDraft} />
-				<RowList>
-					<PickRow
-						data={{ "data-automation-place": place ?? "" }}
-						label={t("where")}
-						onPick={setChosen}
-						options={places}
-						placeholder={t("choose")}
-						value={place ?? ("" as WorkspaceId)}
-					/>
-				</RowList>
-				<span className={styles.note}>{t("whereHint")}</span>
-				<Name disabled={action.pending} onChange={setName} value={name} />
+				{places.length === 0 ? null : (
+					<RowList>
+						<PickRow
+							data={{ "data-automation-place": place ?? "" }}
+							description={keeps ? t("whereKeeps") : undefined}
+							label={t("where")}
+							onPick={setChosen}
+							options={places}
+							placeholder={t("choose")}
+							value={place ?? ("" as WorkspaceId)}
+						/>
+					</RowList>
+				)}
 				<ErrorLine text={action.error} />
-				<Button
-					className={styles.save}
-					data-automation-make=""
-					disabled={"missing" in said || place === undefined}
-					hierarchy="primary"
-					onClick={() => void make()}
-					pending={action.pending}
-				>
-					{t("make")}
-				</Button>
+				<div className={styles.foot}>
+					{places.length === 0 && !loading ? (
+						<p className={styles.plan} data-automation-nowhere="">
+							{t("needWhere")}
+						</p>
+					) : (
+						<Plan draft={draft} />
+					)}
+					<Button
+						className={styles.main}
+						data-automation-make=""
+						disabled={"missing" in said || place === undefined}
+						hierarchy="primary"
+						onClick={() => void make()}
+						pending={action.pending}
+					>
+						{t("make")}
+					</Button>
+				</div>
 			</div>
 		</SheetFrame>
 	);
@@ -86,19 +94,22 @@ function usePlaces() {
 	const { t } = useMessages(messages);
 	const projects = useSelection(ProjectsHere, { workspace: PI_WORKSPACE });
 	const sessions = useSelection(SessionsHere, { workspace: PI_WORKSPACE });
-	return useMemo(
+	const places = useMemo(
 		() => [
 			...(projects.kind === "ready" ? projects.rows : []).map((row) => ({
 				value: row.row,
 				label: t("fresh", row.name),
+				keeps: false,
 			})),
 			...(sessions.kind === "ready" ? sessions.rows : []).map((row) => ({
 				value: row.row,
 				label: t("same", row.name),
+				keeps: true,
 			})),
 		],
 		[projects, sessions, t],
 	);
+	return { places, loading: projects.kind === "loading" || sessions.kind === "loading" };
 }
 
 function Name({
@@ -121,7 +132,6 @@ function Name({
 				id={id}
 				maxLength={200}
 				onChange={(event) => onChange(event.currentTarget.value)}
-				placeholder={t("nameHint")}
 				value={value}
 			/>
 		</div>
@@ -135,6 +145,7 @@ export function ChangeSheet({
 	state,
 	steer,
 	onClose,
+	onSaved,
 }: {
 	readonly thing: string;
 	readonly name: string;
@@ -142,18 +153,21 @@ export function ChangeSheet({
 	readonly state: State;
 	readonly steer: Steer;
 	readonly onClose: () => void;
+	readonly onSaved: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction(steer);
 	const where = useWorkspace(place, NONE);
 	const rename = where.kind === "ready" ? where.held.can.rename : undefined;
-	const [draft, setDraft] = useState(() => draftOf(state, Date.now()));
+	const [began] = useState(() => draftOf(state, Date.now()));
+	const [draft, setDraft] = useState(began);
 	const [name, setName] = useState(before);
 	const said = read(draft, Date.now());
 	// One that is over keeps its time as long as only its words change.
 	const words = { ...draftOf(state, 0), prompt: draft.prompt, limit: draft.limit };
 	const sameTime = JSON.stringify(whenIn(words)) === JSON.stringify(whenIn(draft));
 	const missing = "missing" in said && !(said.missing === "past" && sameTime && draft.prompt.trim() !== "");
+	const changed = JSON.stringify(draft) !== JSON.stringify(began) || (name.trim() !== "" && name.trim() !== before);
 	const save = async () => {
 		const saved = await action.run(async (ctx) => {
 			const to = name.trim();
@@ -161,7 +175,7 @@ export function ChangeSheet({
 			if ("input" in said) await steer.change(said.input, ctx);
 			else await steer.change({ prompt: draft.prompt.trim() }, ctx);
 		});
-		if (saved.kind === "done") onClose();
+		if (saved.kind === "done") onSaved();
 	};
 	return (
 		<SheetFrame onClose={onClose} title={t("change")}>
@@ -169,16 +183,21 @@ export function ChangeSheet({
 				<Fields disabled={action.pending} draft={draft} onChange={setDraft} />
 				{rename === undefined ? null : <Name disabled={action.pending} onChange={setName} value={name} />}
 				<ErrorLine text={action.error} />
-				<Button
-					className={styles.save}
-					data-automation-save=""
-					disabled={missing}
-					hierarchy="primary"
-					onClick={() => void save()}
-					pending={action.pending}
-				>
-					{t("save")}
-				</Button>
+				<div className={styles.foot}>
+					{sameTime && "missing" in said && said.missing === "past" ? null : <Plan asks draft={draft} />}
+					{changed ? (
+						<Button
+							className={styles.main}
+							data-automation-save=""
+							disabled={missing}
+							hierarchy="primary"
+							onClick={() => void save()}
+							pending={action.pending}
+						>
+							{t("save")}
+						</Button>
+					) : null}
+				</div>
 			</div>
 		</SheetFrame>
 	);
@@ -208,6 +227,7 @@ export function MakeAutomation({ onState, blocked, prefill }: MakeProps<Make>) {
 	return (
 		<div className={styles.form}>
 			<Fields disabled={blocked} draft={draft} onChange={setDraft} />
+			<Plan draft={draft} />
 		</div>
 	);
 }

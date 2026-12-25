@@ -12,9 +12,9 @@ export function RunSaid({ entry }: EntryRendererProps<Said>) {
 	const { prompt, due, late } = entry.data;
 	const at = due === null ? "" : moments.at(Intl.DateTimeFormat().resolvedOptions().timeZone, due);
 	return (
-		<div className={styles.said} data-automation-said={late ? "late" : ""}>
+		<div className={styles.message} data-automation-said={late ? "late" : ""}>
 			<p className={styles.prompt}>{prompt}</p>
-			<span className={styles.line}>{due === null ? t("saidNow") : t(late ? "saidLate" : "saidDue", at)}</span>
+			<span className={styles.quiet}>{due === null ? t("saidNow") : t(late ? "saidLate" : "saidDue", at)}</span>
 		</div>
 	);
 }

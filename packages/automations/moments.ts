@@ -31,7 +31,14 @@ export type Moments = {
 	readonly when: (when: When) => string;
 	/** `, Berlin time` where the reader's own clocks show another. */
 	readonly zoneOf: (zone: string) => string;
+	/** `2h ago`. */
+	readonly ago: (moment: number, now: number) => string;
+	/** What a form makes, said back: `Weekdays at 09:00, first tomorrow`. */
+	readonly plan: (when: When, zone: string, first: number) => string;
 };
+
+/** The reader's own time zone: a run's time is told on their clocks, whatever its times keep to. */
+export const ownZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function useMoments(): Moments {
 	const { t, locale } = useMessages(messages);
@@ -63,10 +70,34 @@ export function useMoments(): Moments {
 			const names = weekdayNames(locale);
 			return t("weekly", daysIn(one.days, names, t("weekdays")), one.time);
 		};
-		const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const own = ownZone();
 		const zoneOf = (zone: string) =>
 			zone === own ? "" : `, ${t("zone", (zone.split("/").at(-1) ?? zone).replaceAll("_", " "))}`;
-		return { at, when, zoneOf };
+		const ago = (moment: number, now: number) => {
+			const minutes = Math.floor((now - moment) / MINUTE);
+			if (minutes < 1) return t("justNow");
+			const [count, unit] =
+				minutes < 60
+					? ([minutes, "minute"] as const)
+					: minutes < 1_440
+						? ([Math.floor(minutes / 60), "hour"] as const)
+						: ([Math.floor(minutes / 1_440), "day"] as const);
+			return new Intl.RelativeTimeFormat(locale, { style: "narrow" }).format(-count, unit);
+		};
+		const plan = (one: When, zone: string, first: number) => {
+			if (one.kind === "every") return t("planned", when(one), at(zone, first));
+			const zoned = zoneOf(zone);
+			if (one.kind === "once") return t("once", at(zone, first)) + zoned;
+			const [date, now] = [dayIn(zone, first), Date.now()];
+			const on =
+				date === dayIn(zone, now)
+					? t("firstToday")
+					: date === dayIn(zone, tomorrow(zone, now))
+						? t("firstTomorrow")
+						: t("firstOn", day(date));
+			return t("planned", when(one) + zoned, on);
+		};
+		return { at, when, zoneOf, ago, plan };
 	}, [t, locale]);
 }
 

@@ -76,11 +76,13 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **List row:** mark or icon, name (500, one line, cut with …), one quiet line of what it is at, the time at the end. No
   border, no box; it lights up under the pointer, and its actions take the time's place there. One that only leads
   somewhere is its words and a chevron. What stands above or below it lines up with it: text on text, icon over icon.
+- **What a row opens** (**ours**): what came of it, such as its last run's session. With nothing yet, the sheet behind its "…".
 - **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
 - **Sheet:** Pi's `RowSheet`. Name and state, what there is to know, **one** full-width button for the next step, then rows with
   icons for the rest, what deletes last and red.
 - **Form:** Pi's rows (`SwitchRow`, `ValueRow`) with one short line under the label; a longer text in a field that grows.
-  Save shows once something changed.
+  Save shows once something changed. **Ours:** where the fields make up a plan, one line over the button says it back in plain
+  words ("Weekdays at 09:00, first tomorrow"). Several of a set that are on are tinted blue, as ink is the main button's.
 - **Empty state:** say in one line what will be here, and one button if there is something to begin. No row of disabled buttons.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).

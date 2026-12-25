@@ -57,6 +57,16 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			await new Promise((resolve) => setTimeout(resolve, 700));
 			await browser.screenshot(join(process.env.AUTOMATIONS_SHOTS, `${what}-${name}.png`));
 		};
+		const press = async (selector: string) => {
+			await browser.wait(there(selector));
+			await browser.wait(STILL);
+			await browser.click(selector);
+		};
+		/** All that can be done about one: behind its "…". */
+		const options = async (row: string) => {
+			await press(`${row} [data-automation-more]`);
+			await browser.wait(there("[data-automation-sheet]"));
+		};
 		try {
 			const { project, chosen } = await server.host.root(async (ctx) => {
 				const things = await ctx.get(Things, {});
@@ -82,6 +92,7 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 
 			await page.open("/");
 			await browser.wait(there(APP));
+			await shot("home");
 			await browser.click(APP);
 			await browser.wait(there("[data-automations]"));
 			await browser.wait(says("Nothing runs by itself yet"));
@@ -107,11 +118,13 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			await browser.click("[data-automation-make]");
 			await browser.wait(there('[data-automation-stands="waiting"]'));
 			await browser.wait(`!${there("[data-automation-form]")}`);
-			await browser.wait(says("Mon, Tue, Wed, Thu at 09:00 · new session in Shop"));
-			await browser.settled("[data-automation-run]");
+			await browser.wait(says("Mon, Tue, Wed, Thu at 09:00"));
 
-			await browser.click("[data-automation-run]");
-			await browser.wait(there('[data-automation-stands="running"] [data-automation-session]'));
+			await options("[data-automation]");
+			await browser.wait(says("Mon, Tue, Wed, Thu at 09:00 · new session in Shop"));
+			await press('[data-automation-main="runNow"]');
+			await browser.wait(`!${there("[data-automation-sheet]")}`);
+			await browser.wait(there('[data-automation-stands="running"] a[data-automation-session]'));
 			await shot("running");
 			await browser.wait(there('[data-automation-last="done"] [data-automation-session]'));
 			// Its times are as they were: Run now is besides them.
@@ -141,8 +154,16 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			}, context);
 			await browser.wait(`document.querySelectorAll("[data-automation]").length === 3`);
 			await browser.wait(`document.querySelectorAll('[data-automation-last="done"]').length === 2`);
-			await browser.wait(says("late"));
-			await browser.wait(there('[data-automation-stands="paused"] [data-automation-why]'));
+			await browser.wait(says("done late"));
+			await browser.wait(there('[data-automation-stands="paused"][data-automation-last="failed"]'));
+			// Its times are Tokyo's; when it runs next is told on the reader's own clock.
+			const said = await browser.evaluate<string>(
+				`[...document.querySelectorAll("[data-automation-next]")].find((one) => one.closest("[data-automation]").textContent.includes("still up")).textContent`,
+			);
+			const [, hours, minutes] = /(\d\d):(\d\d)/.exec(said) ?? [];
+			const due = new Date(Date.now() + 90 * MINUTE);
+			const off = Math.abs(Number(hours) * 60 + Number(minutes) - due.getHours() * 60 - due.getMinutes());
+			assert.ok(Math.min(off, 1_440 - off) <= 3, `${said}: in the reader's time`);
 			await shot("list");
 
 			// Its session, with the prompt as it was written and nothing of what only the agent is told.
@@ -163,29 +184,38 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 				`document.querySelector('[data-automation-session="${session}"]').closest("[data-automation]").dataset.automation`,
 			);
 			const card = `[data-automation="${own}"]`;
-			await browser.settled(`${card} [data-automation-change]`);
-			await browser.click(`${card} [data-automation-change]`);
+			await options(card);
+			await press("[data-automation-change]");
+			await browser.wait(there('[data-automation-form="change"]'));
+			// Back closes what is open, and stays in the app.
+			await browser.wait(STILL);
+			await browser.back();
+			await browser.wait(`!${there("[role=dialog]")}`);
+			assert.ok(await browser.evaluate(there("[data-automations]")), "Back closes the form, not the app");
+			await options(card);
+			await press("[data-automation-change]");
 			await browser.wait(there('[data-automation-form="change"]'));
 			assert.equal(await browser.evaluate(`document.querySelector("[data-automation-prompt]").value`), DEMO);
 			await browser.wait(STILL);
 			await browser.click('[data-automation-kind="every"]');
 			await browser.wait(there("[data-automation-every]"));
 			await shot("change");
-			await browser.click("[data-automation-save]");
-			await browser.wait(`!${there("[data-automation-form]")}`);
+			await press("[data-automation-save]");
+			await browser.wait(`!${there("[role=dialog]")}`);
 			await browser.wait(`document.querySelector('${card}').textContent.includes("Every hour")`);
 
-			await browser.settled(`${card} [data-automation-turn="off"]`);
-			await browser.click(`${card} [data-automation-turn="off"]`);
-			await browser.wait(there(`${card}[data-automation-stands="paused"] [data-automation-turn="on"]`));
-			await browser.settled(`${card} [data-automation-remove]`);
-			await browser.click(`${card} [data-automation-remove]`);
+			await options(card);
+			await press('[data-automation-turn="off"]');
+			await browser.wait(there(`${card}[data-automation-stands="paused"]`));
+			await browser.wait(`!${there("[role=dialog]")}`);
+			await options(card);
+			await browser.wait(there('[data-automation-main="resume"]'));
+			await press("[data-automation-remove]");
 			await browser.wait(there("[data-automation-confirm]"));
 			await shot("delete");
-			await browser.evaluate(
-				`[...document.querySelectorAll("[data-automation-confirm] button")].find((b) => b.textContent.trim() === "Delete").click()`,
-			);
+			await press("[data-automation-confirm] [data-things-confirm-go]");
 			await browser.wait(`!${there(card)}`);
+			await browser.wait(`!${there("[role=dialog]")}`);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {
@@ -243,18 +273,26 @@ const inSession = () =>
 			await shot("plus-new");
 			await browser.click("[data-things-make-go]");
 			// It opens beside the conversation, with all there is to do about it.
-			await browser.wait(there('[data-automation-stands="waiting"]'));
+			await browser.wait(there("[data-automation-page]"));
 			await browser.wait(says("Every day at 09:00 · in Dark mode"));
 			await shot("in-session");
-			await browser.click("[data-automation-run]");
-			await browser.wait(there(`[data-automation-last="done"] [data-automation-session="${session}"]`));
-			const [words, acts] = [
-				await browser.box("[data-automation-next]"),
-				await browser.box("[data-automation-run]"),
-			];
-			assert.ok(acts.y >= words.y + words.height, "in a narrow pane the buttons stand under the words");
+			await browser.wait(STILL);
+			await browser.click('[data-automation-main="runNow"]');
+			await browser.wait(says(": done"));
 			await browser.size(PHONE);
 			await shot("in-session-phone");
+			await browser.wait(STILL);
+			assert.ok(
+				await browser.evaluate(
+					`(() => { const { left, right } = document.querySelector("[data-automation-page]").getBoundingClientRect(); return left === 16 && right === innerWidth - 16; })()`,
+				),
+				"with room at both sides on a phone",
+			);
+			const [button, list] = [
+				await browser.box("[data-automation-main]"),
+				await browser.box("[data-automation-about] > ul"),
+			];
+			assert.deepEqual([list.x, list.width], [button.x, button.width], "the rows end where the button does");
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {

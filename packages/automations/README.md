@@ -2,20 +2,22 @@
 
 Prompts that run by themselves: a report every morning, a check every hour, a reminder on Friday.
 
-- **Open Automations** among Pi's apps and press **New automation**, or say it in any session: "every weekday at nine, look
+- **Open Automations** among Pi's apps and press **New**, or say it in any session: "every weekday at nine, look
   through the errors and tell me what is new". **+ New** in a session or a project makes one there too.
-- **When:** daily, on the days you choose, every so often (5 minutes or more), or once. Times are your time zone's and stay the
+- **When:** daily, weekly on the days you choose, hourly (any time from 5 minutes up), or once. The form says it back over its
+  button: "Weekdays at 09:00, first tomorrow". Times are your time zone's and stay the
   same over daylight saving.
 - **Where:** in a project, every run gets a new session. In a session, that one gets the prompt each time and keeps what was said.
-- **The list** says when each runs next and how its last run went, with the way to its session. **Run now** runs it once besides
-  its times, **Pause** holds it, a press on its name changes it.
+- **The list** says when each runs next, on your own clock, and how its last run went. A press opens that run's session. All else
+  is behind **…**: **Run now** runs it once besides its times, **Pause** holds it, **Change**, **Delete**.
+- **Its name** is its first words. Change gives it another.
 
 ## Good to know
 
 - Pi has to be running. What came due while Pi or this computer was off runs once when it is back, however often it was
   missed, and says it is **late**: in the list, in its session and to the agent.
 - One never runs twice at once. When its time comes while it still runs, it waits for the end and runs once.
-- Each has 24 runs a day at most, unless you allow more or fewer. Run now counts. What is over the limit waits for the next day.
+- Each has 24 runs a day at most, unless you allow more or fewer (Hourly shows it). Run now counts. What is over the limit waits for the next day.
 - What a paused one misses is not made up for.
 - In an archived session or project it waits, and runs once when that is back.
 - At a time the clocks jump over (02:30 in March) it runs an hour later. At one they show twice it runs the first time.
@@ -46,5 +48,5 @@ what lives there is all it gets.
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`AUTOMATIONS_SHOTS=<folder>` keeps the browser test's screenshots, `AUTOMATIONS_BESIDE=studio` runs it with other plugins on.
+`AUTOMATIONS_SHOTS=<folder>` keeps the browser tests' screenshots (`test/look.test.ts` has every screen), `AUTOMATIONS_BESIDE=studio` runs it with other plugins on.
 `AUTOMATIONS_LOOK_MS` is how often the clock is looked at.

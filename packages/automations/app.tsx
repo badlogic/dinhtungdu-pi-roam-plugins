@@ -15,13 +15,15 @@ import {
 	useSheet,
 } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
+import { About } from "./about.tsx";
 import styles from "./automations.module.css";
-import { CARD_READ, Card } from "./card.tsx";
 import { AllAutomations, AutomationKind, type State } from "./contract.ts";
 import { NewSheet } from "./form.tsx";
 import { messages } from "./messages.ts";
 import { useNow } from "./moments.ts";
+import { ROW_READ, Row } from "./row.tsx";
 import { NEVER } from "./rules.ts";
+import { useNext } from "./states.ts";
 
 export function AutomationsAppView({ focus, path, route }: AppProps) {
 	const place = path.at(-1);
@@ -47,23 +49,26 @@ function All() {
 	const all = useSelection(AllAutomations, { workspace: PI_WORKSPACE });
 	const rows = all.kind === "ready" ? all.rows : NONE;
 	const params = useMemo(() => rows.map(({ row, parent }) => ({ workspace: parent, thing: row })), [rows]);
-	const holds = useHeldEach(AutomationKind.contract, params, CARD_READ);
+	const holds = useHeldEach(AutomationKind.contract, params, ROW_READ);
 	const cards = rows
 		.flatMap((row, at) => {
 			const hold = holds[at];
 			return hold?.kind === "ready" ? [{ row, held: hold.held, rank: rank(hold.held.data.now) }] : [];
 		})
 		.sort((a, b) => a.rank - b.rank);
+	const add = () => sheet.open("new-automation");
 	return (
 		<div className={styles.page} data-automations="">
 			<header className={styles.head}>
 				<Heading level={1} size={2}>
 					{t("app")}
 				</Heading>
-				<Button data-automation-new="" hierarchy="primary" onClick={() => sheet.open("new-automation")}>
-					<AddIcon />
-					{t("add")}
-				</Button>
+				{rows.length === 0 ? null : (
+					<Button aria-label={t("add")} data-automation-new="" hierarchy="primary" onClick={add}>
+						<AddIcon />
+						{t("new")}
+					</Button>
+				)}
 			</header>
 			{all.kind === "loading" ? (
 				<Text>{t("loading")}</Text>
@@ -76,12 +81,16 @@ function All() {
 					<Heading level={2} size={5}>
 						{t("empty")}
 					</Heading>
-					<Text>{t("emptyWhy")}</Text>
+					<p className={styles.quiet}>{t("emptyWhy")}</p>
+					<Button data-automation-new="" hierarchy="primary" onClick={add}>
+						<AddIcon />
+						{t("add")}
+					</Button>
 				</div>
 			) : (
-				<ul className={styles.cards}>
+				<ul className={styles.rows}>
 					{cards.map(({ row, held }) => (
-						<Card held={held} key={row.row} name={row.name} now={now} place={row.parent} thing={row.row} />
+						<Row held={held} key={row.row} name={row.name} now={now} place={row.parent} thing={row.row} />
 					))}
 				</ul>
 			)}
@@ -104,19 +113,21 @@ const NONE = [] as const;
 const PLACE = ["workspace"] as const;
 export const VIEW_READ = ["name", "now"] as const;
 
-/** One by itself, where someone opens it from its project or its session. */
+/** One by itself, where someone opens it from its project or its session: the page's tab has its name. */
 export function AutomationScreen({ thing, held }: ThingViewProps<typeof AutomationKind, typeof VIEW_READ>) {
 	const now = useNow();
+	const next = useNext();
 	// Not where it is seen from: a project's is seen from its sessions too.
 	const lives = useHeld(ThingPlace, { thing }, PLACE);
+	if (lives.kind === "failed") return <ErrorLine text={lives.error} />;
+	if (lives.kind !== "ready") return null;
+	const { name, now: state } = held.data;
 	return (
-		<div className={styles.page}>
-			<ul className={styles.cards}>
-				{lives.kind === "ready" ? (
-					<Card held={held} name={held.data.name} now={now} place={lives.held.data.workspace} thing={thing} />
-				) : null}
-			</ul>
-			<p className={styles.prompt}>{held.data.now.prompt}</p>
+		<div className={styles.alone} data-automation-page={thing}>
+			<p className={styles.lead} data-automation-next="">
+				{next(state, now)}
+			</p>
+			<About held={held} name={name} place={lives.held.data.workspace} thing={thing} />
 		</div>
 	);
 }
