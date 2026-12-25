@@ -2,101 +2,15 @@
 // phone. It also finds the parts of Pi's the look names by class, so an update that renames one fails here and doesn't
 // quietly leave that part as it was. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN.
 import assert from "node:assert/strict";
-import { it } from "node:test";
-import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	BROWSER_SKIP,
-	callAnswer,
-	DESKTOP,
-	ids,
-	type OpenedPage,
-	openPage,
-	owner,
-	PHONE,
-	TEST_MODEL_PROVIDER,
-	testModelProvider,
-	type Viewport,
-} from "@earendil-works/pi-roam/v1/testing";
-import { TutorSpace } from "../../tutor/contract.ts";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { BROWSER_SKIP, DESKTOP, type OpenedPage, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { folderIn } from "../folder.ts";
 import { StudioHome } from "../plugin.ts";
+import { app, appNow, card, FIELD, isHome, named, open, shows, sized, TUTOR } from "./pi.ts";
+import { together } from "./together.ts";
 
-const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const PLUGINS = [at("../"), at("../../tutor/"), TEST_MODEL_PROVIDER];
-const TUTOR = "tung.tutor.app";
-const FIELD = "[data-composer-field] [contenteditable], [data-composer-field] textarea";
-const app = (id: string) => `[data-studio-app="${id}"]`;
-const card = (id: string) => `[data-studio-card="${id}"]`;
-
-/** A Pi with a project, a session that slept off and one whose second answer the person hasn't seen. */
-async function open(viewport: Viewport) {
-	const page = await openPage(
-		{ plugins: PLUGINS, leaveOut: ["onboarding"], as: owner, viewport, colorScheme: "light" },
-		context,
-	);
-	const { browser, server } = page;
-	const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
-	const script = ["On it.", callAnswer("bash", { command: "sleep 2" }), "I need your **merchant id**."];
-	const provider = await testModelProvider(server, { workspace: pi, by: page.as, script }, context);
-	const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
-	// Another's answers: a plugin's tool, whose call shows as a card.
-	const card = [callAnswer("codemode", { code: "await tools.pi__control__plugins__apply({});" }), "Applied."];
-	const other = await testModelProvider(
-		server,
-		{ workspace: pi, by: page.as, name: "Applier", script: card },
-		context,
-	);
-	const made = await server.host.root(async (ctx) => {
-		const things = await ctx.get(Things, {});
-		const by = { kind: "person", person: page.as.person } as const;
-		const input = { folder: "/tmp", model };
-		const { workspace: shop } = await makeWorkspace(things, Project, { workspace: pi, name: "shop", input, by }, ctx);
-		const session = async (workspace: WorkspaceId, name: string, own?: typeof model) => {
-			const input = own === undefined ? {} : { model: own };
-			return (await makeWorkspace(things, SessionWorkspace, { workspace, name, input, by }, ctx)).workspace;
-		};
-		// Another app's place, with a session of its own in it: nobody's here but that app's.
-		const { workspace: tutor } = await makeWorkspace(
-			things,
-			TutorSpace,
-			{ workspace: pi, name: "Tutor", input: {}, by },
-			ctx,
-		);
-		return {
-			lesson: await session(tutor, "System Programming"),
-			applies: await session(shop, "Apply it", { ...model, provider: other }),
-			quiet: await session(pi, "Compare desks"),
-			asks: await session(shop, "Add Apple Pay"),
-		};
-	}, context);
-	const say = async (text: string) => {
-		await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
-		await browser.click(FIELD);
-		await browser.type(FIELD, text);
-		// By its button: on a phone Enter is a new line.
-		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
-		await browser.click("[data-composer-send]");
-	};
-	await page.open(`/at/w/${made.asks}?app=${CodingApp}`);
-	await say("Add Apple Pay");
-	await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("On it.")`);
-	await say("Above the card form");
-	await browser.wait(`document.querySelector('[data-studio-mood="working"], [data-mood="working"]') !== null`);
-	return { page, made, say };
-}
-
-const appNow = (page: OpenedPage) =>
-	page.browser.evaluate<string | null>(`new URLSearchParams(location.search).get("app")`);
-const shows = (page: OpenedPage, id: string) =>
-	page.browser.wait(`location.pathname.includes("${id}") && location.search.includes("${CodingApp}")`);
-/** The name of the session shown, where the bar has it. */
-const named = (page: OpenedPage, name: string) =>
-	page.browser.wait(`document.querySelector("[data-studio-title]")?.textContent === ${JSON.stringify(name)}`);
-const isHome = (page: OpenedPage) => page.browser.wait(`document.querySelector("[data-studio-home]") !== null`);
+const { it, run } = together("Studio in a browser", 6);
 
 it("goes round Pi by its apps and by what needs the person, on a desktop", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(DESKTOP);
@@ -213,120 +127,126 @@ const follow = (page: OpenedPage) =>
 		return true;
 	})()`);
 
-it("moves a session's creature from its row to the title bar and back to its row", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [DESKTOP, PHONE]) {
-		const { page, made } = await open(viewport);
-		const { browser } = page;
-		type Box = [left: number, top: number, width: number];
-		const box = (at: string) =>
-			browser.evaluate<Box>(
-				`(() => { const r = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return [r.left, r.top, r.width]; })()`,
-			);
-		const near = (a: Box | undefined, b: Box, by: number, what: string) =>
-			assert.ok(a !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) <= by, `${what}: ${a} by ${b}`);
-		const row = `${card(made.asks)} [data-studio-creature]`;
-		// A phone's bar is Pi's own: its creature is the one that stands beside the name.
-		const title =
-			viewport === DESKTOP
-				? "[data-studio-title] [data-studio-creature]"
-				: ":has(> * [data-studio-title], > [data-studio-title]) [data-studio-creature]";
-		/** Goes, and says where it was last seen on its way: at its new place, from its old one. */
-		const goes = async (from: string, go: () => Promise<unknown>, to: string) => {
-			const start = await box(from);
-			await follow(page);
-			await go();
-			await browser.wait("window.done === true");
-			const seen = await browser.evaluate<{ copies: Box[]; hidden: number }[]>("window.seen");
-			const moving = seen.flatMap(({ copies }) => copies);
-			assert.ok(moving.length > 1, `it moved to ${to}`);
-			assert.ok(
-				seen.every(({ copies }) => copies.length < 2),
-				"there is one of it",
-			);
-			const end = await box(to);
-			const [first, last] = await browser.evaluate<[Box, Box]>("window.ends");
-			near(first, start, 1, "it leaves from where it stood");
-			near(last, end, 1, "it comes to where it stands");
-			// All of its way is between the two: it goes nowhere else.
-			const [low, high] = [Math.min(start[1], end[1]) - 2, Math.max(start[1], end[1]) + 2];
-			assert.ok(
-				moving.every(([, top]) => top >= low && top <= high),
-				"it strays from its way",
-			);
-			assert.deepEqual(seen.at(-1), { copies: [], hidden: 0 });
-		};
-		const home = () => browser.click(app(StudioHome));
-		try {
-			await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
-			await home();
-			await browser.wait(`document.querySelector('${row}') !== null`);
-			await new Promise((done) => setTimeout(done, 900));
-			await goes(row, () => browser.click(card(made.asks)), title);
-			await goes(title, () => browser.back(), row);
-			await goes(row, () => browser.forward(), title);
-			// The browser's own steps bring the name back to its place too, not to the bar's start.
-			if (viewport === DESKTOP) {
-				const [name, main] = [await box("[data-studio-title]"), await box("[data-coding-app] > main")];
-				assert.ok(Math.abs(name[0] - main[0]) < 24, `the name stands over its page: ${name[0]} by ${main[0]}`);
-			}
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	}
-});
-
-it("has the Inbox and Settings to themselves, from every app", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [DESKTOP, PHONE]) {
-		const { page, made } = await open(viewport);
-		const { browser } = page;
-		const go = async (to: string) => {
-			// Home is in a phone's dock, the rest under its Pi mark.
-			if (viewport === PHONE && to !== app(StudioHome)) {
-				await browser.click("[data-studio-apps]");
-				await browser.wait(`document.querySelector('${to}') !== null`);
-				await new Promise((done) => setTimeout(done, 250));
-			}
-			await browser.click(to);
-		};
-		const settings = `location.pathname.endsWith("/settings") && document.querySelector("[data-coding-app]") === null`;
-		const inbox = `location.pathname.endsWith("/~inbox") && document.documentElement.hasAttribute("data-studio-alone")`;
-		const lit = () =>
-			browser.evaluate<string[]>(
-				`[...document.querySelectorAll("[data-studio-app][aria-current], [data-studio-global][aria-current]")].map((each) => each.dataset.studioApp ?? each.dataset.studioGlobal)`,
-			);
-		try {
-			for (const from of [CodingApp, TUTOR, StudioHome]) {
-				await go(app(from));
-				await browser.wait(`new URLSearchParams(location.search).get("app") === "${from}"`);
-				await go('[data-studio-global="settings"]');
-				await browser.wait(settings);
-				if (viewport === DESKTOP) assert.deepEqual(await lit(), ["settings"]);
-				await go('[data-studio-global="inbox"]');
-				await browser.wait(inbox);
-				if (viewport === DESKTOP) assert.deepEqual(await lit(), ["inbox"]);
-				// Coding's own list and the way to it are no part of it.
-				assert.equal(
-					await browser.evaluate(
-						`[...document.querySelectorAll("[data-coding-sidebar], [data-coding-rail-open]")].some((each) => each.getBoundingClientRect().width > 0)`,
-					),
-					false,
+for (const viewport of [DESKTOP, PHONE])
+	it(
+		`moves a session's creature from its row to the title bar and back to its row, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page, made } = await open(viewport);
+			const { browser } = page;
+			type Box = [left: number, top: number, width: number];
+			const box = (at: string) =>
+				browser.evaluate<Box>(
+					`(() => { const r = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return [r.left, r.top, r.width]; })()`,
 				);
+			const near = (a: Box | undefined, b: Box, by: number, what: string) =>
+				assert.ok(a !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) <= by, `${what}: ${a} by ${b}`);
+			const row = `${card(made.asks)} [data-studio-creature]`;
+			// A phone's bar is Pi's own: its creature is the one that stands beside the name.
+			const title =
+				viewport === DESKTOP
+					? "[data-studio-title] [data-studio-creature]"
+					: ":has(> * [data-studio-title], > [data-studio-title]) [data-studio-creature]";
+			/** Goes, and says where it was last seen on its way: at its new place, from its old one. */
+			const goes = async (from: string, go: () => Promise<unknown>, to: string) => {
+				const start = await box(from);
+				await follow(page);
+				await go();
+				await browser.wait("window.done === true");
+				const seen = await browser.evaluate<{ copies: Box[]; hidden: number }[]>("window.seen");
+				const moving = seen.flatMap(({ copies }) => copies);
+				assert.ok(moving.length > 1, `it moved to ${to}`);
+				assert.ok(
+					seen.every(({ copies }) => copies.length < 2),
+					"there is one of it",
+				);
+				const end = await box(to);
+				const [first, last] = await browser.evaluate<[Box, Box]>("window.ends");
+				near(first, start, 1, "it leaves from where it stood");
+				near(last, end, 1, "it comes to where it stands");
+				// All of its way is between the two: it goes nowhere else.
+				const [low, high] = [Math.min(start[1], end[1]) - 2, Math.max(start[1], end[1]) + 2];
+				assert.ok(
+					moving.every(([, top]) => top >= low && top <= high),
+					"it strays from its way",
+				);
+				assert.deepEqual(seen.at(-1), { copies: [], hidden: 0 });
+			};
+			const home = () => browser.click(app(StudioHome));
+			try {
+				await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+				await home();
+				await browser.wait(`document.querySelector('${row}') !== null`);
+				await new Promise((done) => setTimeout(done, 900));
+				await goes(row, () => browser.click(card(made.asks)), title);
+				await goes(title, () => browser.back(), row);
+				await goes(row, () => browser.forward(), title);
+				// The browser's own steps bring the name back to its place too, not to the bar's start.
+				if (viewport === DESKTOP) {
+					const [name, main] = [await box("[data-studio-title]"), await box("[data-coding-app] > main")];
+					assert.ok(Math.abs(name[0] - main[0]) < 24, `the name stands over its page: ${name[0]} by ${main[0]}`);
+				}
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
 			}
-			// Neither is where Coding was left.
-			await go(app(CodingApp));
-			await shows(page, made.asks);
-			// Pi's own way to its Settings, inside Coding, leads to the same place; a project's stay in Coding.
-			await page.open(
-				`/at/w/${await browser.evaluate<string>(`location.pathname.split("/")[2]`)}/-/~settings?app=${CodingApp}`,
-			);
-			await browser.wait(settings);
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	}
-});
+		},
+	);
+
+for (const viewport of [DESKTOP, PHONE])
+	it(
+		`has the Inbox and Settings to themselves, from every app, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page, made } = await open(viewport);
+			const { browser } = page;
+			const go = async (to: string) => {
+				// Home is in a phone's dock, the rest under its Pi mark.
+				if (viewport === PHONE && to !== app(StudioHome)) {
+					await browser.click("[data-studio-apps]");
+					await browser.wait(`document.querySelector('${to}') !== null`);
+					await new Promise((done) => setTimeout(done, 250));
+				}
+				await browser.click(to);
+			};
+			const settings = `location.pathname.endsWith("/settings") && document.querySelector("[data-coding-app]") === null`;
+			const inbox = `location.pathname.endsWith("/~inbox") && document.documentElement.hasAttribute("data-studio-alone")`;
+			const lit = () =>
+				browser.evaluate<string[]>(
+					`[...document.querySelectorAll("[data-studio-app][aria-current], [data-studio-global][aria-current]")].map((each) => each.dataset.studioApp ?? each.dataset.studioGlobal)`,
+				);
+			try {
+				for (const from of [CodingApp, TUTOR, StudioHome]) {
+					await go(app(from));
+					await browser.wait(`new URLSearchParams(location.search).get("app") === "${from}"`);
+					await go('[data-studio-global="settings"]');
+					await browser.wait(settings);
+					if (viewport === DESKTOP) assert.deepEqual(await lit(), ["settings"]);
+					await go('[data-studio-global="inbox"]');
+					await browser.wait(inbox);
+					if (viewport === DESKTOP) assert.deepEqual(await lit(), ["inbox"]);
+					// Coding's own list and the way to it are no part of it.
+					assert.equal(
+						await browser.evaluate(
+							`[...document.querySelectorAll("[data-coding-sidebar], [data-coding-rail-open]")].some((each) => each.getBoundingClientRect().width > 0)`,
+						),
+						false,
+					);
+				}
+				// Neither is where Coding was left.
+				await go(app(CodingApp));
+				await shows(page, made.asks);
+				// Pi's own way to its Settings, inside Coding, leads to the same place; a project's stay in Coding.
+				await page.open(
+					`/at/w/${await browser.evaluate<string>(`location.pathname.split("/")[2]`)}/-/~settings?app=${CodingApp}`,
+				);
+				await browser.wait(settings);
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
+			}
+		},
+	);
 
 it("shows more of its places a layer at a time", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(DESKTOP);
@@ -536,110 +456,6 @@ it("goes round on a phone with nothing but the page", { skip: BROWSER_SKIP }, as
 		await browser.wait(`${files} !== undefined`);
 		await browser.evaluate(`${files}.click()`);
 		await browser.wait(`document.querySelectorAll("[data-coding-strip] [data-coding-chip]").length === 2`);
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await page.close(context);
-	}
-});
-
-it("goes anywhere from a phone's foot", { skip: BROWSER_SKIP }, async () => {
-	const { page, made, say } = await open(PHONE);
-	const { browser } = page;
-	const docked = (id: string) => `[data-studio-docked="${id}"]`;
-	const middle = (at: string) =>
-		browser.evaluate<{ x: number; y: number }>(
-			`(() => { const r = document.querySelector('${at}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`,
-		);
-	const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
-		browser.call("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [at] });
-	const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-	const held = () =>
-		browser.evaluate<string | null>(`document.querySelector("[data-studio-held]")?.textContent ?? null`);
-	/** The dock ends the window and the page ends on it. */
-	const stands = async (where: string) => {
-		const [page, top, bottom, window] = await browser.evaluate<number[]>(
-			`(() => { const d = document.querySelector("[data-studio-dock]").getBoundingClientRect(); return [document.querySelector("[data-frame] > main").getBoundingClientRect().bottom, d.top, d.bottom, innerHeight]; })()`,
-		);
-		assert.deepEqual([page, bottom], [top, window], where);
-	};
-	try {
-		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
-		await stands("a session");
-		await browser.wait(`document.querySelector('${docked(made.quiet)}') !== null`);
-		// Another app's stay in that app, here too.
-		assert.equal(await browser.evaluate(`document.querySelector('${docked(made.lesson)}') === null`), true);
-
-		// Any other session, and Home, in one press.
-		await browser.click(docked(made.quiet));
-		await shows(page, made.quiet);
-		await browser.wait(`document.querySelector('${docked(made.quiet)}').getAttribute("aria-current") === "page"`);
-		await browser.click(app(StudioHome));
-		await isHome(page);
-		await stands("Home");
-		for (const to of [app(TUTOR), '[data-studio-global="settings"]']) {
-			await browser.click("[data-studio-apps]");
-			await browser.wait(`document.querySelector('${to}') !== null`);
-			await pause(300);
-			await browser.click(to);
-			await pause(900);
-			await stands(to);
-		}
-
-		// Held, it says its name; the finger goes along to another, and letting go goes there.
-		await browser.click(docked(made.quiet));
-		await shows(page, made.quiet);
-		await pause(500);
-		const [from, to] = [await middle(docked(made.quiet)), await middle(docked(made.asks))];
-		await touch("touchStart", from);
-		await pause(600);
-		assert.equal(await held(), "Compare desks");
-		for (let step = 1; step <= 8; step++)
-			await touch("touchMove", { x: from.x + ((to.x - from.x) * step) / 8, y: from.y });
-		await pause(100);
-		assert.equal(await held(), "Add Apple Pay");
-		await touch("touchEnd");
-		await shows(page, made.asks);
-		assert.equal(await held(), null);
-
-		// Let go off the strip, it goes nowhere.
-		await pause(500);
-		const start = await middle(docked(made.quiet));
-		await touch("touchStart", start);
-		await pause(600);
-		for (let step = 1; step <= 8; step++) await touch("touchMove", { x: start.x, y: start.y - step * 20 });
-		await pause(100);
-		assert.equal(await held(), null);
-		await touch("touchEnd");
-		await pause(500);
-		await shows(page, made.asks);
-
-		// A swipe along it is no hold, also where the page is too busy to see it at once.
-		const swiped = await middle(docked(made.asks));
-		await touch("touchStart", { x: swiped.x + 60, y: swiped.y });
-		const busy = browser.evaluate(
-			`(() => { const from = performance.now(); while (performance.now() - from < 700); })()`,
-		);
-		const moves = [40, 20, 10, 0].map((by) => touch("touchMove", { x: swiped.x + by, y: swiped.y }));
-		await Promise.all([busy, ...moves]);
-		const other = await middle(docked(made.quiet));
-		await touch("touchMove", other);
-		assert.equal(await held(), null);
-		await touch("touchEnd");
-		await pause(600);
-		await shows(page, made.asks);
-
-		// Who needs the person stands first, lit.
-		await say("And now?");
-		await browser.click(docked(made.quiet));
-		await browser.wait(
-			`document.querySelector("[data-studio-docked]")?.dataset.studioDocked === "${made.asks}" && document.querySelector('${docked(made.asks)} [data-mood="wants"]') !== null`,
-		);
-
-		// A keyboard that takes room from the page takes the dock's.
-		await browser.size({ ...PHONE, height: PHONE.height - 320 });
-		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height === 0`);
-		await browser.size(PHONE);
-		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height > 0`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);
@@ -858,34 +674,37 @@ it("keeps what lights up off the pane's walls, and a card's ends even", { skip: 
 	}
 });
 
-it("stands every row's marks in one column, and New among them", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [DESKTOP, PHONE]) {
-		const { page } = await open(viewport);
-		const { browser } = page;
-		try {
-			await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
-			// As much room under what the composer is set to as over it.
-			const room = await browser.evaluate<[over: number, under: number]>(`(() => {
+for (const viewport of [DESKTOP, PHONE])
+	it(
+		`stands every row's marks in one column, and New among them, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page } = await open(viewport);
+			const { browser } = page;
+			try {
+				await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+				// As much room under what the composer is set to as over it.
+				const room = await browser.evaluate<[over: number, under: number]>(`(() => {
 				const box = (at) => document.querySelector(at).getBoundingClientRect();
 				const foot = box("[data-composer-footer]");
 				const middle = foot.top + foot.height / 2;
 				return [middle - box('[class*="composer-module_inputGroup"]').bottom, box("[data-main-foot]").bottom - middle];
 			})()`);
-			assert.ok(Math.abs(room[0] - room[1]) <= 2, `room over and under: ${room}`);
-			if (viewport === PHONE) {
-				await browser.click("[data-coding-rail-open]");
-				await new Promise((done) => setTimeout(done, 800));
-			}
-			type Row = {
-				name: string;
-				start: number;
-				end: number | null;
-				words: number;
-				size: string;
-				weight: string;
-				high: number;
-			};
-			const rows = await browser.evaluate<Row[]>(`(() => {
+				assert.ok(Math.abs(room[0] - room[1]) <= 2, `room over and under: ${room}`);
+				if (viewport === PHONE) {
+					await browser.click("[data-coding-rail-open]");
+					await new Promise((done) => setTimeout(done, 800));
+				}
+				type Row = {
+					name: string;
+					start: number;
+					end: number | null;
+					words: number;
+					size: string;
+					weight: string;
+					high: number;
+				};
+				const rows = await browser.evaluate<Row[]>(`(() => {
 				const list = document.querySelector("[data-studio-rail]");
 				const middle = (e) => { const r = e.getBoundingClientRect(); return Math.round((r.left + r.width / 2) * 2) / 2; };
 				const row = (name, line, words) => {
@@ -911,42 +730,47 @@ it("stands every row's marks in one column, and New among them", { skip: BROWSER
 					row("the layers", layers.closest("[data-coding-rail-foot]"), layers.querySelector("span")),
 				];
 			})()`);
-			const [first, place, layers] = rows as [Row, Row, Row];
-			for (const row of [first, layers]) {
-				const { start, words, size, weight } = place;
-				// A phone's drawer has nothing to hide it by, so nothing ends its foot.
-				const end = row === layers && viewport === PHONE ? null : place.end;
-				assert.deepEqual(
-					{ ...row, high: 0, name: "" },
-					{ start, end, words, size, weight, high: 0, name: "" },
-					row.name,
-				);
+				const [first, place, layers] = rows as [Row, Row, Row];
+				for (const row of [first, layers]) {
+					const { start, words, size, weight } = place;
+					// A phone's drawer has nothing to hide it by, so nothing ends its foot.
+					const end = row === layers && viewport === PHONE ? null : place.end;
+					assert.deepEqual(
+						{ ...row, high: 0, name: "" },
+						{ start, end, words, size, weight, high: 0, name: "" },
+						row.name,
+					);
+				}
+				assert.equal(first.high, place.high, "New is as high as a row");
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
 			}
-			assert.equal(first.high, place.high, "New is as high as a row");
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	}
-});
+		},
+	);
 
-it("takes the field a session is begun in down to its conversation, alone", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [DESKTOP, PHONE]) {
-		const { page } = await open(viewport);
-		const { browser } = page;
-		type Box = [left: number, top: number, width: number, height: number];
-		type Seen = { field: number; copies: Box[]; creatures: number };
-		const begin = async (from: "Home" | "New") => {
-			if (viewport === PHONE && from === "New") {
-				await browser.click("[data-coding-rail-open]");
-				await new Promise((done) => setTimeout(done, 700));
-			}
-			await browser.click(from === "Home" ? app(StudioHome) : "[data-coding-new]");
-			await browser.wait(`document.querySelector("[data-coding-start-composer] h2") !== null`);
-			await new Promise((done) => setTimeout(done, 900));
-			await browser.type(FIELD, `Begun at ${from}`);
-			await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
-			await browser.evaluate(`(() => {
+for (const viewport of [DESKTOP, PHONE])
+	it(
+		`takes the field a session is begun in down to its conversation, alone, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page } = await open(viewport);
+			const { browser } = page;
+			type Box = [left: number, top: number, width: number, height: number];
+			type Seen = { field: number; copies: Box[]; creatures: number };
+			const begin = async (from: "Home" | "New") => {
+				if (viewport === PHONE && from === "New") {
+					await browser.click("[data-coding-rail-open]");
+					await new Promise((done) => setTimeout(done, 700));
+				}
+				await browser.click(from === "Home" ? app(StudioHome) : "[data-coding-new]");
+				await browser.wait(`document.querySelector("[data-coding-start-composer] h2") !== null`);
+				await new Promise((done) => setTimeout(done, 900));
+				await browser.type(FIELD, `Begun at ${from}`);
+				await browser.wait(
+					`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`,
+				);
+				await browser.evaluate(`(() => {
 				const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
 				const from = performance.now();
 				window.seen = [];
@@ -967,43 +791,43 @@ it("takes the field a session is begun in down to its conversation, alone", { sk
 				};
 				requestAnimationFrame(() => setTimeout(look, 0));
 			})()`);
-			const start = await browser.evaluate<Box>(
-				`(() => { const r = document.querySelector('[class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
-			);
-			await browser.click("[data-composer-send]");
-			await browser.wait("window.done === true");
-			const seen = await browser.evaluate<Seen[]>("window.seen");
-			const end = await browser.evaluate<Box>(
-				`(() => { const r = document.querySelector('[data-main-foot] [class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
-			);
-			const copies = seen.flatMap((each) => each.copies);
-			const far = (a: Box | undefined, b: Box) =>
-				a === undefined ? Number.POSITIVE_INFINITY : Math.hypot(a[0] - b[0], a[1] - b[1]);
-			assert.ok(copies.length > 1, `it goes on from ${from}`);
-			assert.ok(far(copies[0], start) < 40, `it leaves from where it stood: ${copies[0]} by ${start}`);
-			const goal = await browser.evaluate<Box>("window.goal");
-			assert.ok(far(goal, end) < 1.5, `it comes to where the next one stands: ${goal} by ${end}`);
-			assert.ok(
-				seen.every(({ creatures }) => creatures === 0),
-				"nothing else moves",
-			);
-			// A frame may fall between the two; a page without a field is what this is against.
-			assert.ok(seen.filter(({ field }) => field === 0).length <= 1, "there is always a field");
-			assert.ok(seen.filter(({ field }) => field > 1).length <= 1, "and one");
-			assert.equal(
-				await browser.evaluate(`document.querySelectorAll("[data-studio-field], [data-studio-away]").length`),
-				0,
-			);
-		};
-		try {
-			await begin("Home");
-			await begin("New");
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	}
-});
+				const start = await browser.evaluate<Box>(
+					`(() => { const r = document.querySelector('[class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
+				);
+				await browser.click("[data-composer-send]");
+				await browser.wait("window.done === true");
+				const seen = await browser.evaluate<Seen[]>("window.seen");
+				const end = await browser.evaluate<Box>(
+					`(() => { const r = document.querySelector('[data-main-foot] [class*="composer-module_inputGroup"]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`,
+				);
+				const copies = seen.flatMap((each) => each.copies);
+				const far = (a: Box | undefined, b: Box) =>
+					a === undefined ? Number.POSITIVE_INFINITY : Math.hypot(a[0] - b[0], a[1] - b[1]);
+				assert.ok(copies.length > 1, `it goes on from ${from}`);
+				assert.ok(far(copies[0], start) < 40, `it leaves from where it stood: ${copies[0]} by ${start}`);
+				const goal = await browser.evaluate<Box>("window.goal");
+				assert.ok(far(goal, end) < 1.5, `it comes to where the next one stands: ${goal} by ${end}`);
+				assert.ok(
+					seen.every(({ creatures }) => creatures === 0),
+					"nothing else moves",
+				);
+				// A frame may fall between the two; a page without a field is what this is against.
+				assert.ok(seen.filter(({ field }) => field === 0).length <= 1, "there is always a field");
+				assert.ok(seen.filter(({ field }) => field > 1).length <= 1, "and one");
+				assert.equal(
+					await browser.evaluate(`document.querySelectorAll("[data-studio-field], [data-studio-away]").length`),
+					0,
+				);
+			};
+			try {
+				await begin("Home");
+				await begin("New");
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
+			}
+		},
+	);
 
 it(
 	"keeps the row pointed at off the row in use, and a lock in the rows' last column",
@@ -1105,15 +929,18 @@ it("lays Terminals out as a pane like the others, and tells one from another", {
 	}
 });
 
-it("draws the ground of both starts down to the pane's edge", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [DESKTOP, PHONE]) {
-		const { page } = await open(viewport);
-		const { browser } = page;
-		/** How far the aurora ends above the edge, and where the question over the field stands. */
-		const start = async (at: string) => {
-			await browser.wait(`document.querySelector('${at} [data-coding-start-composer] h2') !== null`);
-			await new Promise((done) => setTimeout(done, 600));
-			return browser.evaluate<{ short: number; question: number; drawn: string }>(`(() => {
+for (const viewport of [DESKTOP, PHONE])
+	it(
+		`draws the ground of both starts down to the pane's edge, on ${sized(viewport)}`,
+		{ skip: BROWSER_SKIP },
+		async () => {
+			const { page } = await open(viewport);
+			const { browser } = page;
+			/** How far the aurora ends above the edge, and where the question over the field stands. */
+			const start = async (at: string) => {
+				await browser.wait(`document.querySelector('${at} [data-coding-start-composer] h2') !== null`);
+				await new Promise((done) => setTimeout(done, 600));
+				return browser.evaluate<{ short: number; question: number; drawn: string }>(`(() => {
 				const box = document.querySelector('${at}').getBoundingClientRect();
 				const drawn = getComputedStyle(document.querySelector('${at}'), "::after");
 				const inside = document.querySelector("[data-coding-app] > main").getBoundingClientRect();
@@ -1125,33 +952,33 @@ it("draws the ground of both starts down to the pane's edge", { skip: BROWSER_SK
 					drawn: drawn.backgroundImage,
 				};
 			})()`);
-		};
-		const list = async () => {
-			if (viewport !== PHONE) return;
-			await browser.click("[data-coding-rail-open]");
-			await new Promise((done) => setTimeout(done, 700));
-		};
-		try {
-			await list();
-			await browser.click("[data-coding-new]");
-			const fresh = await start("[data-coding-start]");
-			await list();
-			// The project by its name, as a person goes there.
-			await browser.evaluate(
-				`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).click()`,
-			);
-			const project = await start("[data-coding-project]");
-			for (const { drawn, short } of [fresh, project]) {
-				assert.match(drawn, /aurora/);
-				assert.equal(short, 0, "it ends on the pane's edge");
+			};
+			const list = async () => {
+				if (viewport !== PHONE) return;
+				await browser.click("[data-coding-rail-open]");
+				await new Promise((done) => setTimeout(done, 700));
+			};
+			try {
+				await list();
+				await browser.click("[data-coding-new]");
+				const fresh = await start("[data-coding-start]");
+				await list();
+				// The project by its name, as a person goes there.
+				await browser.evaluate(
+					`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).click()`,
+				);
+				const project = await start("[data-coding-project]");
+				for (const { drawn, short } of [fresh, project]) {
+					assert.match(drawn, /aurora/);
+					assert.equal(short, 0, "it ends on the pane's edge");
+				}
+				assert.equal(project.question, fresh.question, "the question stands in one place on both");
+				assert.deepEqual(browser.errors, []);
+			} finally {
+				await page.close(context);
 			}
-			assert.equal(project.question, fresh.question, "the question stands in one place on both");
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	}
-});
+		},
+	);
 
 it("shows its icons against what they stand on", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(PHONE);
@@ -1197,8 +1024,8 @@ it("shows its icons against what they stand on", { skip: BROWSER_SKIP }, async (
 	}
 });
 
-it("moves what lies over the page as it comes and goes", { skip: BROWSER_SKIP }, async () => {
-	for (const viewport of [PHONE, DESKTOP]) {
+for (const viewport of [PHONE, DESKTOP])
+	it(`moves what lies over the page as it comes and goes, on ${sized(viewport)}`, { skip: BROWSER_SKIP }, async () => {
 		const { page } = await open(viewport);
 		const { browser } = page;
 		// Every movement of a sheet or dialog as it starts: which, and whether it was on its way in or out.
@@ -1235,8 +1062,7 @@ it("moves what lies over the page as it comes and goes", { skip: BROWSER_SKIP },
 		} finally {
 			await page.close(context);
 		}
-	}
-});
+	});
 
 it("finds the parts of Pi's it names by class", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(DESKTOP);
@@ -1296,3 +1122,5 @@ it("finds the parts of Pi's it names by class", { skip: BROWSER_SKIP }, async ()
 		await page.close(context);
 	}
 });
+
+run();

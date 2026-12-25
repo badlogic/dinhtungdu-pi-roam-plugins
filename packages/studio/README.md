@@ -71,6 +71,7 @@ fixed, that part looks as Pi draws it.
 ```sh
 npm run format && npm run check
 PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm test
+PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm run only -- "phone's foot"   # the tests with these words in their name
 node aurora.mjs   # draws the start screen's aurora again
 ```
 
