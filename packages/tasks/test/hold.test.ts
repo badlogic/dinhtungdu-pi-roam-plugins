@@ -1,5 +1,6 @@
 // A finger, and a mouse, on a project's row in Coding's sidebar: a tap opens the project's page, a hold its conversation
-// before it lifts, and lifting opens nothing more; moving scrolls or drags. In a file of its own, as a page behind
+// before it lifts, and lifting opens nothing more; moving scrolls or drags. On a wide screen a
+// finger's long press is Pi's. In a file of its own, as a page behind
 // another doesn't answer a finger. With Pi's own sidebar and with Studio's. Skipped without PI_ROAM_BROWSER_TESTS=1 and
 // CHROMIUM_BIN; TASKS_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
@@ -299,14 +300,16 @@ for (const studio of [false, true]) {
 			await browser.enter();
 			await inConversation();
 
-			// A finger on a wide screen, where Pi's row opens its menu for a long press: the hold is first.
+			// A finger on a wide screen: its long press is Pi's, with the way there in the menu it opens.
 			await toHome(bare);
 			await browser.call("Emulation.setTouchEmulationEnabled", { enabled: true });
 			await touch("touchStart", row);
-			await inConversation();
-			await nothingMore();
+			await browser.settled(`[data-coding-context-menu] ${entry}`);
 			await touch("touchEnd");
-			await nothingMore();
+			await wait(LONG);
+			assert.ok(await browser.evaluate(there(homeOf(bare))), "nothing opened by itself");
+			await browser.evaluate(`document.querySelector('[data-coding-context-menu] ${entry}').click()`);
+			await inConversation();
 			assert.deepEqual(browser.errors, []);
 		} finally {
 			await all.close();

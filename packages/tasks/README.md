@@ -9,7 +9,7 @@ Makes a project's home the place you work from: one ongoing conversation, and un
   itself and your name stays.
 - **It is still the project's page.** Cmd+K renames, archives and deletes the project there and sets what new sessions start with. Where no
   model is there yet your first message stays, and the sign-in shows over it. Who may only look is told so.
-- **Hold the project's row** in the sidebar, with a finger or the mouse, to go straight into the conversation; a tap opens the
+- **Hold the project's row** in the sidebar, with a finger on a phone or with the mouse, to go straight into the conversation; a tap opens the
   project's page. The row's menu has **Open conversation** too, for the keyboard and a screen reader.
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
@@ -173,10 +173,10 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
   Pi's own start screen is back.
 - Pi has no setting that leaves a session out of the sidebar, so a style hides the conversation's row. Pinned, it stands under
   Pinned as any session does, and is the open row itself. Turn the plugin off and it is an ordinary row again.
-- A hold is half a second without moving: moving a finger scrolls, moving a mouse drags the project's link. On a touch screen a
-  project can't be dragged, as a finger that rests is a hold, and on a tablet the row's menu is behind its "…" alone. A project
+- A hold is half a second without moving: moving a finger scrolls, moving a mouse drags the project's link. On a tablet a finger's
+  long press is Pi's own: it opens the row's menu, which has **Open conversation**, and drags the project. On a phone a project can't be
+  dragged, as a finger that rests is a hold. A project
   with no conversation yet opens its page. An iPhone gives no vibration, as Safari has none for pages.
-- The conversation of a project inside another place takes a new project name with your next message from its home, not at once.
 - Two aims that don't belong together: make a second project on the same folder.
 
 ## For agents
@@ -185,6 +185,11 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 `remove`. A piece's own session has `finish`; it and the project's conversation have `need`, which asks the person for a decision, and
 `decide`, which keeps what they answered in words; the project's conversation `wake`, `undo` and `show`; while it is trusted also
 `sessions`, `archive`, `restore`, `rename`, and `tell` and `stop` for any session. What its agent is told is in `said.ts`.
+
+## For other plugins
+
+- `data-tung-held` is on a project's row in the sidebar (`[data-coding-row]`) while it is held.
+- The document hears the event `tung-sidebar-relisted` once a style took rows out of the sidebar or gave them back, as no row tells it.
 
 ## Develop
 

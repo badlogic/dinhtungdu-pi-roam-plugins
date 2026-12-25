@@ -2,7 +2,7 @@
 import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { pageHold, requestForm, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailActions } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailActions, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
 	DecidedEntry,
@@ -17,7 +17,7 @@ import {
 import { DecisionForm, DecisionWords } from "./decision.tsx";
 import { DidSaid } from "./did.tsx";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
-import { ConversationIsTheProject, OPEN_CONVERSATION } from "./in-sidebar.ts";
+import { ConversationIsTheProject, OPEN_CONVERSATION, PROJECT_IS_OPEN } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { QuietSteps } from "./quiet-steps.tsx";
@@ -72,5 +72,6 @@ export default defineFacet((_host, self) => {
 	pageHold(self, ConversationIsTheProject);
 	pageHold(self, FinishedThreads);
 	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
+	self.contribute(CodingRailSections, [PROJECT_IS_OPEN]);
 	self.contribute(Translations, messages.translations);
 });

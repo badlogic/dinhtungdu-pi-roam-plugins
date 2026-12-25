@@ -1,8 +1,10 @@
 // A hold on a project's row in the sidebar, by a finger or a mouse: it opens before the finger lifts, and lifting it
 // opens nothing more. A press that moves is a scroll or a drag, as ever. The row is Pi's, so the press is followed on
-// the page. A phone's own answers to a long press (a link's menu, a drag begun without moving) give way to it.
+// the page. A finger's long press is Pi's own wherever the screen is wide enough for its menu (which has the way to the
+// conversation in words) and for dragging a row. On a phone Pi has none, so there it is a hold, and the browser's own answers
+// to it (a link's menu, a drag begun without moving) give way.
 
-/** How long a press is held until it opens (ms): less than the 500 after which Pi's rows open their menu on a tablet. */
+/** How long a press is held until it opens (ms). */
 const HOLD = 450;
 /** When a held row shows it: a tap is over by then. */
 const SIGN = 120;
@@ -10,6 +12,9 @@ const SIGN = 120;
 const STRAY = { finger: 10, mouse: 4 };
 
 const HELD = "data-tung-held";
+
+/** Where Pi has a sheet in place of a row's menu, and no long press: its own bound of a phone's layout. */
+const PHONE = "(width < 48rem)";
 
 /** The rows that take a hold: places, not the sessions in them. */
 const ROW = "a[data-coding-row]";
@@ -21,7 +26,9 @@ const rowAt = (target: EventTarget | null): HTMLAnchorElement | null => {
 /** The held row presses in a little, and has the fill it has when it is open. One that is open already only fills: a
  * theme may draw it as a card, and a smaller box in that would be two. */
 export const HOLD_STYLE = `
-	[data-coding-item-of="place"] ${ROW} { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+	@media ${PHONE} {
+		[data-coding-item-of="place"] ${ROW} { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+	}
 	:has(> [${HELD}]) {
 		background: var(--semantic-color-background-fill-ghost-neutral-active) !important;
 		transition: scale ${HOLD - SIGN}ms ease-out, background-color ${SIGN}ms ease-out;
@@ -67,9 +74,6 @@ export function followHolds(open: (workspace: string, row: HTMLAnchorElement) =>
 			// A click after it would open the row too. The finger's events go to the row wherever it lifts.
 			lifting = new AbortController();
 			now.row.addEventListener("touchend", prevented, { passive: false, signal: lifting.signal });
-			// Pi's row counts too, for its menu, where the screen is wide: this ends that.
-			if (typeof TouchEvent === "function")
-				now.row.dispatchEvent(new TouchEvent("touchcancel", { bubbles: true, cancelable: false }));
 			navigator.vibrate?.(10);
 		}
 		open(workspace, now.row);
@@ -81,12 +85,14 @@ export function followHolds(open: (workspace: string, row: HTMLAnchorElement) =>
 		spent = false;
 		lifting?.abort();
 		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+		const finger = event.pointerType !== "mouse";
+		if (finger && !matchMedia(PHONE).matches) return;
 		const row = rowAt(event.target);
 		if (row === null) return;
 		press = {
 			id: event.pointerId,
 			row,
-			finger: event.pointerType !== "mouse",
+			finger,
 			x: event.clientX,
 			y: event.clientY,
 			timers: [setTimeout(() => row.setAttribute(HELD, ""), SIGN), setTimeout(held, HOLD)],

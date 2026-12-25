@@ -33,6 +33,8 @@
 - Heavy runs no longer wait for a lock inside a command: a piece without a turn hears so at once and does something else.
 - A piece's card says what a command is about that runs for a while, "Runs tests, 3 min", with Limits on.
 - With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.
+- On a tablet a finger's long press on a project's row is Pi's own again: its menu, with Open conversation in it, and dragging. On a
+  phone and with a mouse a hold opens the conversation as before.
 - The settings behind the gear stand in Pi's own Settings of the project too, under *Work*, also where it opens with another view.
 - The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
@@ -53,6 +55,8 @@
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - What a person writes while the conversation looks after the work by itself is answered also when news of the pieces came after it,
   and a turn in which something failed no longer ends without a word. A turn that is to end so does, over a restart too.
+- A long answer no longer has the sidebar's mark looked at anew with every word of it.
+- The conversation of a project inside another place gets the project's new name at once.
 - *Opens with: Default* can be chosen for a project and stays. It was put back to the plugin's home.
 - A project made inside another one has its home at once.
 - The home keeps what Pi's project page has: rename, archive, delete and the session defaults in Cmd+K, the sign-in where there is no

@@ -2,12 +2,13 @@
 // open while it is. The sidebar has no setting for either. A style hides the row, by the id it carries, and the
 // project's row gets the marks Pi puts on the row of what is open, so whatever draws the sidebar (Pi, or a plugin in
 // its place) draws it as any other open row: nothing is drawn here. Where a person pinned the conversation it keeps its
-// row, which is then the open one alone. A press on the project's row opens the project's page; a hold on it, or an entry
+// row, which is then the open one alone. The marks are looked after from within the sidebar: a part of ours in it, by Pi's
+// own registry, that draws nothing. A press on the project's row opens the project's page; a hold on it, or an entry
 // of its menu, the conversation.
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ChatBubbleIcon, useHeld, useLinks, usePageView } from "@earendil-works/pi-roam/v1/web";
-import type { RailAction } from "@earendil-works/pi-roam/v1/web/coding";
-import { useEffect, useLayoutEffect } from "react";
+import type { CodingRailSection, RailAction } from "@earendil-works/pi-roam/v1/web/coding";
+import { createElement, useEffect, useLayoutEffect, useRef } from "react";
 import { Conversations } from "./contract.ts";
 import { followHolds, HOLD_STYLE } from "./hold.ts";
 import { messages } from "./messages.ts";
@@ -63,11 +64,28 @@ export function ConversationIsTheProject() {
 			}),
 		[links],
 	);
+	return null;
+}
+
+/** A part of the sidebar that draws nothing: wherever there is one, it marks the project whose conversation is open. */
+export const PROJECT_IS_OPEN: CodingRailSection = {
+	part: tasksPlugin.id("open-project"),
+	slot: "header",
+	order: 100,
+	component: ProjectIsOpen,
+};
+
+function ProjectIsOpen() {
+	const at = useRef<HTMLSpanElement>(null);
+	const hold = useHeld(Conversations, {}, ALL);
 	const page = usePageView();
 	const shown = page.kind === "app" || page.kind === "target" ? page.path.at(-1)?.workspace : undefined;
-	const open = all?.find(({ session }) => session === shown);
-	useLayoutEffect(() => (open === undefined ? undefined : markOpen(open.project, open.session)), [open]);
-	return null;
+	const open = hold.kind === "ready" ? hold.held.data.all.find(({ session }) => session === shown) : undefined;
+	useLayoutEffect(() => {
+		const rail = at.current?.closest("nav");
+		if (open !== undefined && rail) return markOpen(rail, open.project, open.session);
+	}, [open]);
+	return createElement("span", { hidden: true, ref: at });
 }
 
 /** Has the page take the style `rules`, until called back. */
@@ -102,9 +120,9 @@ const OPEN = `
 	}
 `;
 
-/** Marks `project`'s row as the open one, also one drawn later (a phone's sidebar as it opens), until called back. */
-function markOpen(project: string, conversation: string): () => void {
-	const rows = () => document.querySelectorAll(rowOf(project));
+/** Marks `project`'s row in `rail` as the open one, also one drawn later, until called back. */
+function markOpen(rail: HTMLElement, project: string, conversation: string): () => void {
+	const rows = () => rail.querySelectorAll(rowOf(project));
 	const unmark = () => {
 		for (const row of rows()) {
 			if (row.getAttribute("aria-current") !== OURS) continue;
@@ -113,7 +131,7 @@ function markOpen(project: string, conversation: string): () => void {
 		}
 	};
 	const mark = () => {
-		if (document.querySelector(`[data-coding-pinned] ${rowOf(conversation)}`) !== null) return unmark();
+		if (rail.querySelector(`[data-coding-pinned] ${rowOf(conversation)}`) !== null) return unmark();
 		for (const row of rows()) {
 			if (row.hasAttribute("aria-current")) continue;
 			row.setAttribute("aria-current", OURS);
@@ -123,7 +141,7 @@ function markOpen(project: string, conversation: string): () => void {
 	mark();
 	// Pi takes its own marks off when the project's home gives way to the conversation.
 	const changed = new MutationObserver(mark);
-	changed.observe(document.body, { subtree: true, childList: true, attributeFilter: ["aria-current", "data-active"] });
+	changed.observe(rail, { subtree: true, childList: true, attributeFilter: ["aria-current", "data-active"] });
 	return () => {
 		changed.disconnect();
 		unmark();
