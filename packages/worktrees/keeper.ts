@@ -28,8 +28,9 @@ import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environmen
 import { nearestDefaults, SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { Worktrees } from "./contract.server.ts";
 import { LandAnswer, Look, Merged, Published, PullLook, UpdateAnswer } from "./contract.ts";
-import { homeOf, type Repo, Repositories } from "./git.ts";
+import { type Repo, Repositories } from "./git.ts";
 import { GitHub, HubError } from "./github.ts";
+import { placeOf } from "./layout.ts";
 import { messages } from "./messages.ts";
 import { newName } from "./names.ts";
 import { worktreesPlugin } from "./plugin.ts";
@@ -50,7 +51,8 @@ export const Keeper = worktreesPlugin.local("keeper", {
 	params: {},
 	members: {
 		look: method(ofSession, Look),
-		begin: method(ofSession),
+		/** `working`: also while the agent works, for whoever begins one before giving it work. */
+		begin: method(obj({ session: SessionId, working: bool() })),
 		update: method(ofSession, UpdateAnswer),
 		/** `working`: also while the agent works, for its own call. */
 		land: method(obj({ session: SessionId, working: bool() }), LandAnswer),
@@ -164,9 +166,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				session,
 				machine: at.machine,
 				root,
-				path: `${homeOf(root)}/${name}`,
 				name,
-				branch: `pi/${name}`,
+				...placeOf(root, name),
 				base,
 				home: at.folder,
 				problem: "",
@@ -199,7 +200,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			if (env === undefined) throw refused(messages.message("unreachable"));
 			return new Pulls(new Repositories(env), new GitHub(env, tree.path), tree);
 		};
-		/** Refused while something in the worktree would be lost or mixed up. */
+		/** Refused while the agent works: what it is at would be lost, or go to two places. */
 		const idle = async (session: SessionId, ctx: Context) => {
 			const working = await asServer(async (server) => {
 				const place = await server.get(Workspace, { workspace: session });
@@ -336,7 +337,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const found = await find(session, await placeNow(session, ctx), ctx);
 				return { ...NOTHING, repository: found !== undefined && !found.repo.linked };
 			},
-			begin: async ({ session }, ctx) => {
+			begin: async ({ session, working }, ctx) => {
+				if (!working) await idle(session, ctx);
 				const found = await find(session, await placeNow(session, ctx), ctx);
 				if (found === undefined) throw refused(messages.message("noRepository"));
 				await inWords(begin(session, found, ctx));
@@ -398,6 +400,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return inWords(inLine(tree.machine, tree.root, () => way.merge(number, head, ctx)));
 			},
 			leave: async ({ session }, ctx) => {
+				await idle(session, ctx);
 				const { tree, git } = await own(session, ctx);
 				await move(session, { machine: tree.machine, folder: tree.home }, ctx);
 				await store.drop({ session }, ctx);
@@ -463,7 +466,7 @@ export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
 			begin: async ({ session }, ctx) => {
 				if (await hasTree(session, ctx)) return { made: true };
 				if (!(await keeper.look({ session }, ctx)).repository) return { made: false };
-				await toTheEnd(runtime.value, (keeper, server) => keeper.begin({ session }, server));
+				await toTheEnd(runtime.value, (keeper, server) => keeper.begin({ session, working: true }, server));
 				return { made: true };
 			},
 			land: async ({ session }, ctx) => {

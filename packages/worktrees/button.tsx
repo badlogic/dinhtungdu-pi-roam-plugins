@@ -4,6 +4,7 @@ import { Button } from "@earendil-works/elanor-react";
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { CallSplitIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useState } from "react";
 import styles from "./button.module.css";
@@ -14,9 +15,17 @@ import { MoveSheet, TreeSheet } from "./sheet.tsx";
 export function WorktreeButton({ where }: ComposerButtonProps) {
 	const { workspace, session, conversation } = where;
 	if (session === undefined) return <StartSwitch key={workspace} workspace={workspace} />;
-	return conversation === undefined ? null : (
-		<SessionButton conversation={conversation} key={session} session={session} />
-	);
+	return conversation === undefined ? null : <MainOnly conversation={conversation} key={session} session={session} />;
+}
+
+type InSession = { readonly session: SessionId; readonly conversation: ConversationKey };
+
+/** The copy is the main conversation's: under a subagent's messages its sheet would speak to the subagent. */
+function MainOnly({ session, conversation }: InSession) {
+	const now = useMainConversation(session);
+	return now.kind === "ready" && now.main === conversation ? (
+		<SessionButton conversation={conversation} session={session} />
+	) : null;
 }
 
 const ON = ["on"] as const;
@@ -60,13 +69,7 @@ function StartSwitch({ workspace }: { readonly workspace: WorkspaceId }) {
 
 const NOW = ["now"] as const;
 
-function SessionButton({
-	session,
-	conversation,
-}: {
-	readonly session: SessionId;
-	readonly conversation: ConversationKey;
-}) {
+function SessionButton({ session, conversation }: InSession) {
 	const { t } = useMessages(messages);
 	const hold = useHeld(Worktree, { session }, NOW);
 	const tree = hold.kind === "ready" ? hold.held.plain : undefined;

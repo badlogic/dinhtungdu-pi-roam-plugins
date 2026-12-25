@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { promisify } from "node:util";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { homeOf, Repositories, topmost } from "../git.ts";
+import { Repositories, topmost } from "../git.ts";
+import { homeOf, placeIn, placeOf } from "../layout.ts";
 import { newName } from "../names.ts";
 import { told } from "../told.ts";
 
@@ -210,6 +211,10 @@ it("names a worktree by two words not taken, and tells the agent where it is", (
 		told(`/w/.worktrees/shop/${name}/src`) ?? "",
 		new RegExp(`worktree of /w/shop, on the branch pi/${name}`),
 	);
+	for (const root of ["/w/shop", "/shop"]) {
+		const { path, branch } = placeOf(root, name);
+		assert.deepEqual(placeIn(`${path}/src`), { root, branch });
+	}
 	assert.equal(told("/w/shop"), undefined);
 	assert.equal(told("/w/.worktrees/shop/.spare"), undefined);
 });

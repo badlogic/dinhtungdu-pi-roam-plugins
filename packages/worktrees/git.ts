@@ -6,6 +6,7 @@
 // .env, a build) cloned in, copy on write, so it takes no space until it changes. Taking it is a rename and a branch.
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
+import { homeOf } from "./layout.ts";
 import { type Out, ProgramError, run } from "./where.ts";
 
 /** A repository as a folder in it finds it. */
@@ -69,9 +70,6 @@ const TELLING = [".package-lock.json", ".modules.yaml", ".yarn-integrity", ".yar
 
 const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const above = (path: string) => path.slice(0, path.lastIndexOf("/")) || "/";
-
-/** Where the worktrees of the repository at `root` are: beside it, so no tool that reads the project finds them. */
-export const homeOf = (root: string): string => `${above(root) === "/" ? "" : above(root)}/.worktrees/${last(root)}`;
 
 const spareOf = (root: string) => `${homeOf(root)}/.spare`;
 const noteOf = (root: string) => `${homeOf(root)}/.spare.json`;

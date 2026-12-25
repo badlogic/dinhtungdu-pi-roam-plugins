@@ -36,7 +36,7 @@ export default defineFacet((host) => {
 					return { name, branch, base, problem };
 				}),
 				look: (_args, ctx) => keeper.look({ session }, ctx),
-				begin: () => toTheEnd(runtime.value, (held, ctx) => held.begin({ session }, ctx)),
+				begin: () => toTheEnd(runtime.value, (held, ctx) => held.begin({ session, working: false }, ctx)),
 				update: () => toTheEnd(runtime.value, (held, ctx) => held.update({ session }, ctx)),
 				land: () => toTheEnd(runtime.value, (held, ctx) => held.land({ session, working: false }, ctx)),
 				pull: (_args, ctx) => keeper.pull({ session }, ctx),

@@ -10,8 +10,9 @@ import { promisify } from "node:util";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import type { Pull } from "../contract.ts";
-import { homeOf, Repositories } from "../git.ts";
+import { Repositories } from "../git.ts";
 import { GitHub, placeOf } from "../github.ts";
+import { homeOf } from "../layout.ts";
 import { Pulls, wordsOf } from "../pulls.ts";
 import { Hub } from "./hub.ts";
 

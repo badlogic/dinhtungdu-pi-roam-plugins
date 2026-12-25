@@ -14,3 +14,5 @@
 ### Fixed
 
 - Git that doesn't answer ends after half a minute, or ten for what is slow, as meant, not after hours or days.
+- A copy isn't deleted, and a session isn't moved into one, while its agent works: the sheet says to wait or stop it.
+- The button is under the main conversation alone: under a subagent's messages its sheet spoke to the subagent.

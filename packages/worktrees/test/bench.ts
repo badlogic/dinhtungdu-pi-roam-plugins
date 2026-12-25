@@ -2,7 +2,8 @@
 
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { homeOf, Repositories } from "../git.ts";
+import { Repositories } from "../git.ts";
+import { homeOf } from "../layout.ts";
 
 const at = process.argv[2] ?? process.cwd();
 const git = new Repositories(new NodeExecutionEnv({ cwd: at }));
