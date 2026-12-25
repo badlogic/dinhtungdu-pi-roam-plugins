@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.checks",
+	"version": "0.1.0",
+	"title": "Checks",
+	"description": "Runs a project's own check commands and shows whether they pass for exactly the files there are now. With a goal, the agent goes on until they do.",
+	"requires": ["pi.environments", "pi.harness", "pi.sessions", "pi.transcript"]
+}

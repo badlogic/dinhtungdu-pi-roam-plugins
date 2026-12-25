@@ -1,0 +1,314 @@
+/* The checks, by Elanor's tokens alone, so they look as the rest of Pi does. The colours are for what passed and what
+ * failed; anything else is as quiet as the words around it. */
+.mark,
+.pane,
+.here,
+.said {
+	--tung-passed: light-dark(#1f7a45, #6fcf97);
+	--tung-failed: light-dark(#b3261e, #f2857c);
+}
+
+/* A sign, in one size of box so words after it stand in one column. */
+.sign {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	inline-size: 18px;
+	block-size: 18px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.sign > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.sign[data-sign="passed"] {
+	color: var(--tung-passed);
+}
+
+.sign[data-sign="failed"] {
+	color: var(--tung-failed);
+}
+
+.sign[data-sign="waiting"] {
+	opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.sign[data-sign="running"] > svg {
+		animation: turn 1.6s linear infinite;
+	}
+}
+
+@keyframes turn {
+	to {
+		rotate: 1turn;
+	}
+}
+
+/* In the message box, beside Send. */
+.mark[class] {
+	padding-inline: 6px 8px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+
+.mark > :has(> .sign) {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.mark[class]:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+/* The pane. */
+.pane {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 48rem;
+	margin: 0;
+	padding: 16px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.standings,
+.goal,
+.form,
+.proposal,
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-inline-size: 0;
+}
+
+.top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 32px;
+}
+
+.title {
+	margin: 0;
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+
+.when {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.top > :last-child {
+	margin-inline-start: auto;
+}
+
+.heading {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+
+.hint,
+.lead,
+.empty {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.lead {
+	font: var(--semantic-typography-ui-primary);
+}
+
+.results,
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.results {
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	overflow: hidden;
+}
+
+.result + .result {
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+
+.command {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto 18px;
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+	min-block-size: 40px;
+	padding: 8px 10px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.command:disabled {
+	cursor: default;
+}
+
+.command:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.command:enabled:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.command > code,
+.list code {
+	overflow-wrap: anywhere;
+	font-family: var(--semantic-font-family-mono, ui-monospace, monospace);
+	font-size: 13px;
+}
+
+.end {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+[data-state="failed"] > .command > .end {
+	color: var(--tung-failed);
+}
+
+.fold > svg {
+	display: block;
+	inline-size: 18px;
+	block-size: 18px;
+	color: var(--semantic-color-icon-secondary);
+	transition: rotate 160ms ease;
+}
+
+.fold[data-open] > svg {
+	rotate: 180deg;
+}
+
+.output {
+	max-block-size: 20rem;
+	margin: 0;
+	padding: 10px 12px 12px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-fill-secondary);
+	font-family: var(--semantic-font-family-mono, ui-monospace, monospace);
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.empty {
+	padding: 0 10px 10px 36px;
+}
+
+/* Of files that are no more: there to read, not to go by. */
+.results[data-stale] .sign,
+.results[data-stale] .end {
+	color: var(--semantic-color-text-secondary);
+}
+
+.quiet[class] {
+	margin-inline-start: -4px;
+	color: var(--semantic-color-text-secondary);
+}
+
+.acts,
+.outcome,
+.rounds {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.outcome {
+	justify-content: space-between;
+}
+
+.rounds {
+	flex-wrap: nowrap;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.number {
+	min-inline-size: 20px;
+	color: var(--semantic-color-text-primary);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.commands[class] {
+	font-family: var(--semantic-font-family-mono, ui-monospace, monospace);
+}
+
+.commands[class],
+.wishes[class] {
+	inline-size: 100%;
+	max-block-size: 40dvh;
+}
+
+.wish {
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+/* In the conversation, on its words' own edge. */
+.here {
+	margin-block: 4px;
+	padding: 14px 16px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+}
+
+.proposal .list {
+	gap: 4px;
+}
+
+.settled {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.said {
+	overflow-wrap: anywhere;
+}
+
+@media (width < 48rem) {
+	.command {
+		min-block-size: 48px;
+	}
+
+	.pane button[class*="button"]:not([class*="icon"]) {
+		min-block-size: 40px;
+	}
+}

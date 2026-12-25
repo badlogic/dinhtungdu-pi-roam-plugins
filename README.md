@@ -5,6 +5,7 @@ changelog and tests.
 
 | Plugin | What it does |
 | --- | --- |
+| [`tung.checks`](packages/checks) | Pi runs a project's own checks and says whether they pass for the files as they are; with a goal, the agent goes on until they do |
 | [`tung.next`](packages/next) | A hand-drawn arrow at the best thing to press next, anywhere in Pi, whichever plugin it belongs to |
 | [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
 | [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: quote it, discuss it in a new session, copy it, link to it |
