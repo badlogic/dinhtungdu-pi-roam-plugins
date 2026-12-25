@@ -69,6 +69,7 @@ import {
 } from "./contract.ts";
 import { LimitRules, OF_PIECES, Silences } from "./limits.ts";
 import { serveLines } from "./lines.worker.ts";
+import { ORIGINS, Origins } from "./notify.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { packed, SHELF } from "./proof.ts";
 import { type Given, shelve, unshelve } from "./proof.worker.ts";
@@ -105,6 +106,7 @@ export default defineFacet((host, self) => {
 	serveLines(host);
 	serveSight(host);
 	serveAsker(host);
+	self.contribute(Origins, ORIGINS);
 	/** The main conversation's run: whether the project knows that one is under way, and whether it is to end unsaid. */
 	const now = { running: false, hushed: false };
 	/** What keeps pictures, once an object can say it: a facet's own setup reads no registry. */

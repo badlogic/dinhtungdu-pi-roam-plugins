@@ -183,7 +183,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
-session; a test holds them to each other. `detail.ts` copies the
+session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `detail.ts` copies the
 name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
 Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
 processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address

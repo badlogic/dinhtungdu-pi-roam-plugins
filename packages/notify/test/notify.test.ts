@@ -21,7 +21,8 @@ import {
 	type TestServer,
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
-import { Choices, Front, Muted, NewsEntry } from "../contract.ts";
+import { GivenEntry, NewsEntry, WokeEntry } from "../../tasks/contract.ts";
+import { Choices, Front, Muted } from "../contract.ts";
 import { GATHER } from "../rules.ts";
 import { LOOKED, Store } from "../store.ts";
 import { at, pause, piOf, until } from "./pi.ts";
@@ -36,8 +37,9 @@ const GO = (session: WorkspaceId) => `/at/w/${session}`;
 const QUIET = GATHER + 2_500;
 
 /** A Pi of the test's own, closed with it. */
-async function begin(test: TestContext) {
-	const server: TestServer = await testServer({ plugins: [at("../"), TEST_MODEL_PROVIDER] }, context);
+async function begin(test: TestContext, beside: readonly string[] = []) {
+	const plugins = [at("../"), ...beside.map((name) => at(`../../${name}/`)), TEST_MODEL_PROVIDER];
+	const server: TestServer = await testServer({ plugins }, context);
 	test.after(() => server.close(context));
 	const owner: PagePerson = await machineOwner(server, context);
 	const pi = piOf(server, owner, service);
@@ -112,7 +114,7 @@ describe("a phone hears", { concurrency: 3 }, () => {
 	});
 
 	it("nothing of a wake-up, of a piece's own session or of another agent, but the project's news", async (test) => {
-		const { pi, mark, told, ready } = await begin(test);
+		const { pi, mark, told, ready } = await begin(test, ["tasks", "worktrees"]);
 		const project = await pi.project("Shop", ["Prices in euro or in dollars?"]);
 		const [conversation, piece, automation] = await Promise.all(
 			["Shop", "Add Apple Pay", "Each morning"].map((name) => pi.session(project, name)),
@@ -121,9 +123,9 @@ describe("a phone hears", { concurrency: 3 }, () => {
 		await ready();
 		// The person has been in all of them.
 		for (const one of [conversation, piece, automation]) await mark(one!, ReadAt.name, 1);
-		await pi.tell(piece!, "tung.tasks", { kind: "tung.tasks.given", data: { title: "", brief: "" } });
+		await pi.tell(piece!, "tung.tasks", { kind: GivenEntry.kind, data: { title: "", brief: "" } });
 		await pi.tell(automation!, "tung.automations");
-		await pi.tell(conversation!, "tung.tasks", { kind: "tung.tasks.woke", data: { why: "", at: 1, late: 0 } });
+		await pi.tell(conversation!, "tung.tasks", { kind: WokeEntry.kind, data: { why: "", at: 1, late: 0 } });
 		await pause(QUIET);
 		assert.deepEqual(pi.cameOn(phone), []);
 		// A piece that asks by Pi's own request is told by that one.
@@ -178,6 +180,24 @@ describe("a phone hears", { concurrency: 3 }, () => {
 		await pi.ask(session, "Again");
 		await until("the next one is told", () => pi.cameOn(phone).filter(({ note }) => note !== undefined).length > 1);
 		assert.equal(pi.cameOn(phone).at(-1)?.note?.tag, session, "in place of the first");
+	});
+
+	it("that a project's conversation failed as it woke, but not that a piece did, of which the conversation is told", async (test) => {
+		const { pi, mark, ready } = await begin(test, ["tasks", "worktrees"]);
+		const project = await pi.project("Shop", ["Done."]);
+		const [conversation, piece] = [await pi.session(project, "Shop"), await pi.session(project, "Add Apple Pay")];
+		const phone = await pi.phone("one");
+		await ready();
+		for (const one of [conversation, piece]) await mark(one, ReadAt.name, 1);
+		await pi.withoutModels();
+		await pi.tell(piece, "tung.tasks", { kind: GivenEntry.kind, data: { title: "", brief: "" } });
+		await pi.tell(conversation, "tung.tasks", { kind: WokeEntry.kind, data: { why: "", at: 1, late: 0 } });
+		await until("the failure is told", () => pi.cameOn(phone).length > 0);
+		await pause(QUIET);
+		assert.deepEqual(
+			pi.cameOn(phone).map(({ note }) => [note?.title, note?.body]),
+			[["Shop", "It stopped and can't go on by itself."]],
+		);
 	});
 
 	it("nothing of what is in front of them, or muted, or of a session of someone else's", async (test) => {

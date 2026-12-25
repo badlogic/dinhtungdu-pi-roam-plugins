@@ -3,11 +3,14 @@ import { readFile } from "node:fs/promises";
 import { it } from "node:test";
 import { Checks as TheirChecks } from "../../checks/contract.server.ts";
 import { Rules, Silences as TheirSilences } from "../../limits/contract.ts";
+import { Origins as TheirOrigins } from "../../notify/contract.worker.ts";
+import { SessionLines as TheirLines, OffAtFirst as TheirOff } from "../../replies/contract.server.ts";
 import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
 import { Checks } from "../checks.ts";
+import { NewsEntry, WokeEntry } from "../contract.ts";
 import { DetailLevel } from "../detail.ts";
 import { LimitRules, Silences } from "../limits.ts";
-import { SessionLines as TheirLines, OffAtFirst as TheirOff } from "../../replies/contract.server.ts";
+import { ORIGINS, Origins } from "../notify.ts";
 import { OffAtFirst, SessionLines } from "../replies.ts";
 import { Worktrees } from "../worktrees.ts";
 
@@ -25,6 +28,19 @@ it("tells Replies by the registries it declares", () => {
 	const [lines, off]: [TheirLines, TheirOff] = [{ lines: async () => [] }, []];
 	const [ours, ourOff]: [SessionLines, OffAtFirst] = [lines, off];
 	const _back: [TheirLines, TheirOff] = [ours, ourOff];
+});
+
+it("tells Notify by the registry it declares, and whom an answer to each of its entries is for", () => {
+	assert.deepEqual(Origins, TheirOrigins);
+	// Held by the types, both ways: a changed shape doesn't pass the check.
+	const ours: TheirOrigins = ORIGINS;
+	const _back: Origins = ours;
+	const of = (kind: string, data: unknown = {}) => ORIGINS.find((one) => one.kind === kind)?.of(data);
+	const news = (...what: string[]) => of(NewsEntry.kind, { lines: what.map((one) => ({ title: "Cart", what: one })) });
+	assert.deepEqual(news("done"), { waits: true, asks: false, fails: true });
+	assert.deepEqual(news("done", "needs"), { waits: true, asks: true, fails: true });
+	assert.deepEqual(news("asks"), { waits: false, asks: false, fails: true });
+	assert.deepEqual(of(WokeEntry.kind), { waits: false, asks: false, fails: true });
 });
 
 it("reads the Detail level as Pi's transcript declares it", async () => {

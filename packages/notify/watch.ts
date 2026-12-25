@@ -315,14 +315,14 @@ export class Watcher {
 		const read = readOf(row);
 		const turns = await this.#turns(row.row, read ?? 0, ctx);
 		if (one.from === "failure") {
-			// A piece of a project's work is told of by the project's own conversation.
-			if (turns !== undefined && (turns.last.origin === "piece" || turns.last.origin === "other")) return undefined;
-			if (turns?.last.origin === "person" && turns.last.person !== this.#person) return undefined;
+			// Someone else tells of it, or it is another person's.
+			if (turns !== undefined && !turns.last.fails) return undefined;
+			if (turns !== undefined && turns.last.person !== null && turns.last.person !== this.#person) return undefined;
 			return { kind: "failed", title, line: messages("stopped"), go };
 		}
 		const answer = turns?.answers.find(
-			({ origin, person }) =>
-				(origin === "person" && person === this.#person) || (origin === "news" && read !== undefined),
+			// What is for whoever is in the session is for those who have been there.
+			({ waits, person }) => waits && (person === null ? read !== undefined : person === this.#person),
 		);
 		if (answer === undefined) return undefined;
 		const line = lineOf(answer.text, answer.asks) || messages(answer.asks ? "asks" : "answered");

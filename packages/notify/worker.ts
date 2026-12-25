@@ -7,13 +7,14 @@ import {
 	defineFacet,
 	deny,
 	type PiRoamPrincipal,
-	type Static,
+	reportError,
 	until,
 } from "@earendil-works/pi-roam/v1";
 import { conversationId, drawnInput, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type { Conversation, EntryRecord } from "@earendil-works/pi-roam/v1/worker";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { type News, NewsEntry, type Origin, TASKS, Turns } from "./contract.ts";
+import { Turns } from "./contract.ts";
+import { type Origin, Origins, UNSAID } from "./contract.worker.ts";
 
 /** How many entries are read at most: tool calls and results are entries too. */
 const PAGE = 100;
@@ -21,17 +22,19 @@ const PAGES_MAX = 20;
 /** Enough for its first sentences, or a question at its end. */
 const TEXT_MAX = 8_000;
 
-type From = { readonly origin: Static<typeof Origin>; readonly person: string | null; readonly asks: boolean };
-type Answer = { readonly at: number; readonly text: string } & From;
+type From = Origin & { readonly person: string | null };
+type Answer = { readonly at: number; readonly text: string } & Omit<From, "fails">;
 
-const NOBODY: From = { origin: "other", person: null, asks: false };
+const NOBODY: From = { waits: false, asks: false, fails: false, person: null };
 
 export default defineFacet((host) => {
+	host.serve(Origins, { compose: (table) => table.flatMap(({ value }) => value) });
 	host.serve(
 		Turns,
 		(_params, _principal, _admitted, self) => {
 			const harness = self.registry(SessionHarness);
 			const settings = self.registry(SessionSettings);
+			const origins = self.registry(Origins);
 			return {
 				read: async ({ since }, ctx) => {
 					const open = await until(harness, (value) => value !== undefined, ctx);
@@ -39,8 +42,8 @@ export default defineFacet((host) => {
 					if (!open || !now?.known || now.ended) return { answers: [], last: NOBODY };
 					const conversation = await open.durable.conversation(conversationId(now.main), ctx);
 					if (conversation === undefined) return { answers: [], last: NOBODY };
-					const { answers, last } = await turnsOf(conversation, since, ctx);
-					return { answers, last: { origin: last.origin, person: last.person } };
+					const { answers, last } = await turnsOf(conversation, since, origins.value, ctx);
+					return { answers, last: { fails: last.fails, person: last.person } };
 				},
 			};
 		},
@@ -51,7 +54,7 @@ export default defineFacet((host) => {
 const IN = allow({});
 const OUT = deny("notify: what a session answered is for the server only");
 
-async function turnsOf(conversation: Conversation, since: number, ctx: Context) {
+async function turnsOf(conversation: Conversation, since: number, origins: Origins, ctx: Context) {
 	const answers: Answer[] = [];
 	/** Those whose input is still further back. */
 	let open: { at: number; text: string }[] = [];
@@ -60,10 +63,11 @@ async function turnsOf(conversation: Conversation, since: number, ctx: Context) 
 	for (let read = 0; read < PAGES_MAX; read++) {
 		const page = await conversation.entries({ order: "descending" }, PAGE, cursor, ctx);
 		for (const entry of page.items) {
-			const from = fromOf(entry);
+			const from = fromOf(entry, origins);
 			if (from !== undefined) {
 				last ??= from;
-				answers.push(...open.map((answer) => ({ ...answer, ...from })));
+				const { waits, asks, person } = from;
+				answers.push(...open.map((answer) => ({ ...answer, waits, asks, person })));
 				open = [];
 				continue;
 			}
@@ -82,7 +86,7 @@ async function turnsOf(conversation: Conversation, since: number, ctx: Context) 
  * Who set the agent going with `entry`; `undefined` for what only goes on with it: an answer, a tool's result, a word of
  * its own subagents, the outcome of what it asked.
  */
-function fromOf(entry: EntryRecord): From | undefined {
+function fromOf(entry: EntryRecord, origins: Origins): From | undefined {
 	const author = inputAuthor(entry);
 	switch (author?.kind) {
 		case undefined:
@@ -90,17 +94,22 @@ function fromOf(entry: EntryRecord): From | undefined {
 		case "conversation":
 			return undefined;
 		case "person":
-			return { origin: "person", person: author.person, asks: false };
+			return { waits: true, asks: false, fails: true, person: author.person };
 		case "plugin":
-			if (author.plugin === TASKS && entry.kind === NewsEntry.kind) {
-				const { lines } = drawnInput(entry)?.data as unknown as News;
-				// What a piece asks by a request of Pi's own is told by that request.
-				if (lines.length > 0 && lines.every(({ what }) => what === "asks")) return NOBODY;
-				return { origin: "news", person: null, asks: lines.some(({ what }) => what !== "done") };
-			}
-			return { origin: author.plugin === TASKS ? "piece" : "plugin", person: null, asks: false };
+			return { ...originOf(entry, origins), person: null };
 		case "agent":
 			return NOBODY;
+	}
+}
+
+/** What the plugin whose entry it is says of it. */
+function originOf(entry: EntryRecord, origins: Origins): Origin {
+	const said = origins.find(({ kind }) => kind === entry.kind);
+	try {
+		return said?.of(drawnInput(entry)?.data) ?? UNSAID;
+	} catch (error) {
+		reportError(`notify: reading an input of the kind ${entry.kind}`, error);
+		return UNSAID;
 	}
 }
 

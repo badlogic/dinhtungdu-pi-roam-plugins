@@ -59,6 +59,19 @@ It builds on what Pi has and adds only what was missing:
 - Know that you left: a page open and in front on a session counts as you looking at it.
 - Speak other languages than English on the lock screen.
 
+## For other plugins
+
+A plugin that writes to a session may say, in its own code, what the agent's answer means for the person. While this plugin is
+off that waits unread. By a copy of `Origins` (`contract.worker.ts`, a session's worker), contribute for each entry kind you
+write `{ kind, of(data) }`, whose answer is:
+
+- `waits`: the person waits for the answer, so they are told of it once they have been in that session.
+- `asks`: it has a question for them, so it is told as something that needs them.
+- `fails`: a failure of the session over it is told by nobody else.
+
+Of a plugin's words without this, no answer is told but a failure is. What a person says and what agents say to each other
+needs no word.
+
 ## Develop
 
 `npm run format`, `npm run check` and `npm test` here. The tests send to a push service on this machine

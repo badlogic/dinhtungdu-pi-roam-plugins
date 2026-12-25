@@ -6,15 +6,13 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalSt
 import { able, deviceId, isAllowed, onPressed, takePressed, tidy } from "./browser.ts";
 import { Device, Front } from "./contract.ts";
 import { keepMarks } from "./mute.tsx";
+import { GREETING } from "./service.ts";
 import { Welcome } from "./steps.tsx";
 import { CAME, LEFT } from "./storage.ts";
 import { putOn, rememberedOn, rememberOn, useDevice } from "./turned.ts";
 
 const NO_READ = [] as const;
 const OUT = ["out"] as const;
-/** The first notification, which this page may be in front of when it comes (`device.server.ts`). */
-const GREETING = "works";
-
 const inFront = () => document.visibilityState === "visible" && document.hasFocus();
 const subscribe = (tell: () => void) => {
 	document.addEventListener("visibilitychange", tell);

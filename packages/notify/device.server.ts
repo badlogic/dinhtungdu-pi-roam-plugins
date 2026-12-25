@@ -16,14 +16,12 @@ import { KeyKeeper } from "./keys.ts";
 import { messages } from "./messages.ts";
 import { isService } from "./push.ts";
 import { outOf } from "./rules.ts";
+import { GREETING } from "./service.ts";
 import { type DeviceRow, Store } from "./store.ts";
 
 const IN = allow({});
 const OUT = deny("notify: only a person's own");
 const people = (_params: object, principal: PiRoamPrincipal) => constant(principal.kind === "person" ? IN : OUT);
-
-/** The first notification, which a device answers its Turn on with: no other takes it away. */
-export const GREETING = "works";
 
 export function serveDevices(host: FacetHost<PiRoamPrincipal>, delivery: () => Delivery | undefined): void {
 	host.serve(Front, () => ({}), { admit: people });

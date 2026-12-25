@@ -10,6 +10,11 @@ export const BADGE = notifyPlugin.route("badge.png");
 /** Where a press leaves its place for the page it brings up, and what it says to a page that is there. */
 export const KEPT = "tung.notify";
 export const PRESSED = notifyPlugin.route("pressed");
+/**
+ * The tag of the first notification, which a device's Turn on is answered with (`device.server.ts`): the page, which may be
+ * in front when it comes, leaves it there (`here.tsx`).
+ */
+export const GREETING = "works";
 
 /** The file as the browser gets it: it runs outside of any page, so it takes nothing from here but these names. */
 export const SERVICE_SOURCE = `// Pi's notifications (tung.notify). Pi's own worker is /sw.js.

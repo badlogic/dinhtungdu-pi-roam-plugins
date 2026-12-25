@@ -10,8 +10,6 @@ import {
 	method,
 	nullable,
 	obj,
-	oneOf,
-	plugin,
 	Server,
 	Session,
 	SessionId,
@@ -124,15 +122,9 @@ export const Front = notifyPlugin.remote(
 	{ linger: false },
 );
 
-/**
- * Who an answer was for, by what it followed. `news`: a project's conversation, told of its pieces; `piece`: a session
- * that does one of them, of which that conversation is told; `other`: another session's agent, or no one known.
- */
-export const Origin = oneOf("person", "news", "piece", "plugin", "other");
-
 /** What a session's worker says of its newest answers, for the server alone. */
 export const Turns = notifyPlugin.remote("turns", {
-	version: 1,
+	version: 2,
 	params: { session: SessionId },
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
@@ -149,26 +141,16 @@ export const Turns = notifyPlugin.remote("turns", {
 					obj({
 						at: int(),
 						text: str(),
-						origin: Origin,
-						/** The person it answered. */
+						/** Someone waits for it: `person`, or whoever is in the session. */
+						waits: bool(),
 						person: nullable(str()),
-						/** A piece of the project's work has a question. */
+						/** It is about a question for them. */
 						asks: bool(),
 					}),
 				),
-				/** Who the last run was for, whatever came of it. */
-				last: obj({ origin: Origin, person: nullable(str()) }),
+				/** The last run, whatever came of it: whether its failure is to be told, and to whom alone. */
+				last: obj({ fails: bool(), person: nullable(str()) }),
 			}),
 		),
 	},
 });
-
-/**
- * What `tung.tasks` tells a project's conversation of its pieces, as its `contract.ts` declares it: a copy, since a
- * plugin's build takes nothing from a folder beside it. `test/tasks.test.ts` holds the two to each other.
- */
-export const TASKS = "tung.tasks";
-export type News = {
-	readonly lines: { readonly title: string; readonly what: "done" | "needs" | "failed" | "asks" }[];
-};
-export const NewsEntry = plugin(TASKS).entry<News>("news");

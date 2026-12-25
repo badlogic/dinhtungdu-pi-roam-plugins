@@ -6,3 +6,4 @@
 - Nothing while you look at it; several within a short while become one; what was seen elsewhere goes away.
 - In Preferences: this device on or off, also when it's done, what the lock screen says, quiet hours. Mute in the menu of a session or a project.
 - One quiet offer after something came while you were away. An iPhone is shown the way through its Home Screen, where Pi can now be signed in by pasting a link.
+- It says when a project's conversation stopped as it looked after its work by itself. Other plugins say what an answer to their own words means for you; none is named here.
