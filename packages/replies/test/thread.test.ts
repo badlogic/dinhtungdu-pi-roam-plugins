@@ -4,6 +4,7 @@ import { it } from "node:test";
 import { askedIn, type Offer, quoted } from "../ask.ts";
 import { abilities } from "../can.ts";
 import { offeredIn } from "../contract.worker.ts";
+import { fileIn } from "../names.ts";
 
 const ARCHIVE: Offer = { id: "archive", says: "Puts it away.", ends: true };
 
@@ -62,4 +63,11 @@ it("takes the actions that can be pressed, among the words, and none that is mad
 		{ kind: "say", text: "Commit it" },
 		{ kind: "do", action: "a.changes" },
 	]);
+});
+
+it("finds the file an answer names to be looked at, and no code, address or pattern", () => {
+	assert.equal(fileIn("Written up in `docs/Hosting.md`, by `src/cost.ts`."), "docs/Hosting.md");
+	assert.equal(fileIn("First `a.png`, then [the second](shots/b.png)."), "shots/b.png");
+	assert.equal(fileIn("See [the docs](https://example.com/a.md) and `*.md`."), undefined);
+	assert.equal(fileIn("```sh\ncat `x.md`\n```\nDone."), undefined);
 });

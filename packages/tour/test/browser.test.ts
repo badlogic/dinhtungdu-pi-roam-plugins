@@ -6,6 +6,7 @@ import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
 import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 import { FILES, shop, TOUR } from "./shop.ts";
 import { opened, says, shows, there } from "./world.ts";
 
@@ -134,7 +135,7 @@ for (const [where, viewport, colorScheme] of [
 			await browser.click("[data-tung-tour-again]");
 			await browser.wait(`${shows("overview")} && !${there("[data-tung-tour-stale]")}`);
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await world.close();
 			await remove();

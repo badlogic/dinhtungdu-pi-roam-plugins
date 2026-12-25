@@ -41,6 +41,8 @@ import { abilities } from "./can.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
 import { Fitting, Replies, SessionChoice, type Suggested, Thread } from "./contract.ts";
 import { AnswerOffers, type Offered, offeredIn } from "./contract.worker.ts";
+import { FILE } from "./ids.ts";
+import { fileIn } from "./names.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
 import { type Turn, textOf, turnOf } from "./turns.ts";
@@ -150,7 +152,15 @@ export default defineFacet((host) => {
 					(own && { models: api.models, model: own });
 				if (asked === undefined) return;
 				const { models, model } = asked;
-				const press = await pressable;
+				// Which file is the answer's to say.
+				const file = fileIn(turns.at(-1)?.text ?? "");
+				const press = (await pressable).flatMap((one) =>
+					one.id !== FILE
+						? [one]
+						: file === undefined
+							? []
+							: [{ ...one, says: `${one.says} It is ${file}.`, of: file }],
+				);
 				const around = { thread: await standing, can: abilities(agent), press };
 				const message = await models.completeSimple(
 					model,

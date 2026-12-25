@@ -1,6 +1,12 @@
 // What happens to an automation from step to step, at times handed in.
+
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { type SessionAction as TheirAction, SessionActions as TheirActions } from "../../replies/contract.server.ts";
+import { type PillAction as TheirPill, offered as theirs } from "../../replies/contract.web.ts";
+import { inAnHour } from "../later.ts";
+import { type SessionAction, SessionActions } from "../pills.server.ts";
+import { offered, type PillAction } from "../pills.web.ts";
 import {
 	type Automation,
 	begunIn,
@@ -143,4 +149,31 @@ it("refuses times that never come", () => {
 	refuses("past", () => made({ ...given, when: { kind: "once", date: "2026-01-15", time: "09:00" } }, NOON));
 	refuses("noDay", () => made({ ...given, when: { kind: "once", date: "2026-02-30", time: "09:00" } }, NOON));
 	refuses("noZone", () => made({ ...given, zone: "Europe/Atlantis" }, NOON));
+});
+
+it("offers its pills as Replies declares them", () => {
+	assert.deepEqual(SessionActions, TheirActions);
+	// Held by the types, both ways: a changed shape doesn't pass the check.
+	const action: TheirAction = { id: "a", says: "It does.", fits: async () => true };
+	const _ours: SessionAction = action;
+	const pill: TheirPill = {
+		id: "a",
+		title: { namespace: "a", key: "a", params: [] },
+		icon: () => null,
+		use: () => undefined,
+	};
+	const ours: PillAction = pill;
+	const _back: TheirPill = ours;
+	const read = ([entry]: ReturnType<typeof theirs>) => [
+		entry?.token.name,
+		(entry?.component as unknown as (props: object) => unknown)({ children: (one: unknown) => one }),
+	];
+	assert.deepEqual(read(offered([ours])), read(theirs([pill])));
+	assert.deepEqual(read(offered([ours])), ["a", pill]);
+});
+
+it("checks an hour from now, never sooner, over midnight too", () => {
+	const at = (now: string) => inAnHour(Date.parse(now), "Asia/Ho_Chi_Minh");
+	assert.deepEqual(at("2026-03-01T03:00:00Z"), { kind: "once", date: "2026-03-01", time: "11:00" });
+	assert.deepEqual(at("2026-03-01T16:20:30Z"), { kind: "once", date: "2026-03-02", time: "00:21" });
 });

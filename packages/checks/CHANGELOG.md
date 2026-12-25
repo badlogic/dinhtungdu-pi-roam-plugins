@@ -6,6 +6,7 @@
 - A failed command shows what went wrong first, not the end of a stack trace, and all of it on the page itself, not in a small window to scroll in.
 - A goal is one row, "Give Pi a goal", which opens to its field. While one goes on it stands first, with the only Stop; after one that didn't come true its words are there to start again.
 - The pane is as wide as its view allows, without a box around the commands, and says nothing twice. A pencil beside Run changes the commands.
+- With `tung.replies`, a pill over the message box runs the checks while the files have not passed.
 
 ### Fixed
 

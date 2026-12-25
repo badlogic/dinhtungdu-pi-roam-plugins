@@ -9,13 +9,14 @@ import {
 	type PiRoamPrincipal,
 	type SessionId,
 } from "@earendil-works/pi-roam/v1";
-import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
+import { ServerRuntime, serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { CHOICES_MAX, Choices, isWanted, maySend, offFor, serveChoices } from "./choices.ts";
 import { ArchiveHolds, OffAtFirst, SessionActions, SessionLines } from "./contract.server.ts";
 import { Fitting, MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
-import { archive, fittingIn } from "./fitting.ts";
+import { archive, fittingIn, OPENS } from "./fitting.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { standingOf } from "./thread.ts";
+import { WaitsForMe } from "./waits.ts";
 
 export default defineFacet((host) => {
 	host.serve(SessionLines, { compose: (table) => table.map(({ value }) => value) });
@@ -23,9 +24,10 @@ export default defineFacet((host) => {
 	host.serve(SessionActions, { compose: (table) => table.flatMap(({ value }) => value) });
 	host.serve(ArchiveHolds, { compose: (table) => table.map(({ value }) => value) });
 	contribute(host, repliesPlugin.id("archive"), (self) => {
-		self.contribute(SessionActions, [archive(self.registry(ArchiveHolds))]);
+		self.contribute(SessionActions, [archive(self.registry(ArchiveHolds)), ...OPENS]);
 	});
 	serveChoices(host);
+	serveSelections(host, [WaitsForMe]);
 	host.serve(
 		MyChoice,
 		(_params, principal, _admitted, self) => {

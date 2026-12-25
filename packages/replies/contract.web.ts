@@ -2,10 +2,15 @@
 // `contract.server.ts`, says when it fits.
 import type { Context, MessageData, SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import type { ComponentType } from "react";
-import { repliesPlugin } from "./plugin.ts";
+import { componentOf } from "@earendil-works/pi-roam/v1/web";
+import type { ComponentType, ReactNode } from "react";
 
-export type Where = { readonly session: SessionId; readonly conversation: ConversationKey };
+/** The conversation a pill stands in; `of`: what its action is about, where its server half or an answer says so. */
+export type Where = {
+	readonly session: SessionId;
+	readonly conversation: ConversationKey;
+	readonly of?: string | undefined;
+};
 export type Run = (context: Context) => Promise<unknown>;
 
 /** What is said once it is done, for a moment: a word or two, and the way back where there is one. */
@@ -15,6 +20,19 @@ export type Done = {
 	readonly useUndo?: () => Run | undefined;
 };
 
+/** What a press does. */
+export type Press = {
+	/** In place of the action's own title, such as with a name in it. */
+	readonly title?: MessageData;
+} & (
+	| {
+			/** Answers what to say of it, or nothing where the result shows by itself. What it throws shows in its place. */
+			readonly run: (context: Context) => Promise<Done | undefined>;
+	  }
+	/** A page outside Pi, opened beside it. */
+	| { readonly href: string }
+);
+
 export type PillAction = {
 	/** The id of its `SessionAction`. */
 	readonly id: string;
@@ -22,12 +40,18 @@ export type PillAction = {
 	readonly title: MessageData;
 	readonly icon: ComponentType;
 	/**
-	 * A hook: what a press does, as the person and with their rights; `undefined`: they can't, and nothing shows. Answers
-	 * what to say of it (`Done`), or nothing for what only opens something.
+	 * A hook: what a press does, as the person and with their rights; `undefined`: it can't be done and nothing shows;
+	 * "wait": that isn't known yet, and the row waits for it a moment.
 	 */
-	readonly use: (where: Where) => ((context: Context) => Promise<Done | undefined>) | undefined;
+	readonly use: (where: Where) => Press | "wait" | undefined;
+	/** The session goes to the Archive once `run` is done, by Replies, and `said` says both. */
+	readonly archives?: true;
 };
-export const PillActions = repliesPlugin.registry<readonly PillAction[], ReadonlyMap<string, PillAction>>(
-	"pill-actions",
-	{ version: 1 },
-);
+
+/**
+ * `actions` as a web facet contributes them, to Pi's own `Components`: each a component by its action's id that hands
+ * the action to whatever asks for it, so that nothing is missing where Replies isn't there.
+ */
+export const offered = (actions: readonly PillAction[]): readonly ReturnType<typeof componentOf>[] =>
+	actions.map((action) => componentOf<Asks>({ name: action.id }, ({ children }) => children(action)));
+export type Asks = { readonly children: (action: PillAction) => ReactNode };

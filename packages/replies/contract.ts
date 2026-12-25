@@ -8,6 +8,7 @@ import {
 	method,
 	nullable,
 	obj,
+	opt,
 	PersonId,
 	Server,
 	Session,
@@ -20,8 +21,14 @@ import {
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { repliesPlugin } from "./plugin.ts";
 
-/** A next step: words to send to the agent, or an action a press does by itself (`contract.server.ts`), by its id. */
-export const Step = union([obj({ kind: lit("say"), text: str() }), obj({ kind: lit("do"), action: str() })]);
+/**
+ * A next step: words to send to the agent, or an action a press does by itself (`contract.server.ts`), by its id;
+ * `of`: what it is about, where there is more than one it could be, such as a file's path.
+ */
+export const Step = union([
+	obj({ kind: lit("say"), text: str() }),
+	obj({ kind: lit("do"), action: str(), of: opt(str()) }),
+]);
 export type Step = Static<typeof Step>;
 
 /**
@@ -36,7 +43,7 @@ export type Suggested = Static<typeof Suggested>;
  * (its entry's id) whose own next steps are the replies, or were before the agent went on. For people with Send.
  */
 export const Replies = repliesPlugin.remote("replies", {
-	version: 5,
+	version: 6,
 	params: { session: SessionId, conversation: ConversationKey },
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),

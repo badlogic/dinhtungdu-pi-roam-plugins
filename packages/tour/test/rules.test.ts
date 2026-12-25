@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { type SessionAction as TheirAction, SessionActions as TheirActions } from "../../replies/contract.server.ts";
+import { type PillAction as TheirPill, offered as theirs } from "../../replies/contract.web.ts";
+import { type SessionAction, SessionActions } from "../pills.server.ts";
+import { offered, type PillAction } from "../pills.web.ts";
 import { arranged, commentOn, covered, type Named, stepsIn } from "../rules.ts";
 
 const files = (...paths: string[]): Named[] => paths.map((path) => ({ path }));
@@ -87,4 +91,25 @@ it("tells the agent the step, its files and the person's words", () => {
 		{ number: 1, words: "?" },
 	);
 	assert.match(long, /- and 10 more$/);
+});
+
+it("offers its pills as Replies declares them", () => {
+	assert.deepEqual(SessionActions, TheirActions);
+	// Held by the types, both ways: a changed shape doesn't pass the check.
+	const action: TheirAction = { id: "a", says: "It does.", fits: async () => true };
+	const _ours: SessionAction = action;
+	const pill: TheirPill = {
+		id: "a",
+		title: { namespace: "a", key: "a", params: [] },
+		icon: () => null,
+		use: () => undefined,
+	};
+	const ours: PillAction = pill;
+	const _back: TheirPill = ours;
+	const read = ([entry]: ReturnType<typeof theirs>) => [
+		entry?.token.name,
+		(entry?.component as unknown as (props: object) => unknown)({ children: (one: unknown) => one }),
+	];
+	assert.deepEqual(read(offered([ours])), read(theirs([pill])));
+	assert.deepEqual(read(offered([ours])), ["a", pill]);
 });

@@ -41,6 +41,7 @@ import { automationsPlugin } from "../plugin.ts";
 import { quietOnes } from "../quiet.ts";
 import { told } from "../said.ts";
 import { RowsV1, RowsV2, Store, type Stored, StoredV1, StoredV2, serveStore } from "../store.ts";
+import { faults } from "./faults.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 process.env.AUTOMATIONS_LOOK_MS = "200";
@@ -132,7 +133,7 @@ describe("a run in a session", () => {
 		assert.equal((await ran(true)).how, "done");
 		assert.deepEqual(await answers(), ["All fine.", "Two new errors."]);
 		assert.ok(((await answeredAt()) ?? 0) > read, "unread for who had read it");
-		assert.deepEqual(t.errors, []);
+		assert.deepEqual(faults(t.errors), []);
 	});
 
 	it("answers where it isn't quiet, whatever its agent calls", async () => {

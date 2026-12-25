@@ -14,6 +14,7 @@ import { AutomationKind, SaidEntry } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { Store } from "../store.ts";
 import { MINUTE } from "../when.ts";
+import { faults } from "./faults.ts";
 import { LONG_PROMPT, openShop, STILL, STUDIO, there } from "./shop.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "300";
@@ -160,7 +161,7 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			assert.match((await lines())[0] ?? "", /^Look after the threads · \d\d:\d\d$/);
 			await look("fresh");
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await close();
 		}

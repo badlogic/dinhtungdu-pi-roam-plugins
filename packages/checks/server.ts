@@ -18,6 +18,7 @@ import { Checks } from "./contract.server.ts";
 import { AgentChecks, type Now, SessionChecks } from "./contract.ts";
 import { Goals, serveGoals, turnEnded } from "./goals.ts";
 import { Keeper, projectOf, serveKeeper, toTheEnd } from "./keeper.ts";
+import { offerPills } from "./pills.server.ts";
 import { standingOf } from "./rules.ts";
 import { ChecksStore, serveStore } from "./store.ts";
 
@@ -26,6 +27,7 @@ const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
 	principal?.kind === "person" ? { person: principal.person, name: principal.name } : null;
 
 export default defineFacet((host) => {
+	offerPills(host);
 	serveStore(host);
 	serveKeeper(host);
 	serveGoals(host);

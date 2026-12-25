@@ -3,6 +3,7 @@ import { checksPlugin } from "./plugin.ts";
 
 export const messages = checksPlugin.messages({
 	en: {
+		pill: "Run checks",
 		checks: "Checks",
 		// The mark, and the head of the pane.
 		none: "No checks yet",

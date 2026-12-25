@@ -44,6 +44,11 @@ export const messages = worktreesPlugin.messages({
 		landedHere: (n: number, base: string) => `${commits(n)} on ${base}, on this machine.`,
 		landedApart: (n: number, base: string) =>
 			`${commits(n)} on ${base}, pushed. The project's folder doesn't have them yet: something there is in the way. Pull there when it's free.`,
+		pillLandAway: "Land and archive",
+		pillLand: "Put on main",
+		pillLanded: (base: string) => `On ${base}`,
+		pillLandedAway: (base: string) => `On ${base} and archived`,
+		pillPull: (n: number) => (n === 0 ? "Open pull request" : `Open #${n}`),
 		conflict: (names: string) => `Nothing changed. Both sides changed the same lines in ${names}.`,
 		resolve: "Ask the agent to sort it out",
 		// How finished work goes out, for the whole project.

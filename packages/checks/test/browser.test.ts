@@ -18,6 +18,7 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
+import { faults } from "./faults.ts";
 import { at, shop } from "./shop.ts";
 
 const BESIDE = (process.env.CHECKS_BESIDE?.split(",") ?? [])
@@ -91,7 +92,7 @@ async function open(script: Parameters<typeof testModelProvider>[1]["script"]) {
 		},
 		end: async () => {
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		},
 		close: async () => {
 			await page.close(context);

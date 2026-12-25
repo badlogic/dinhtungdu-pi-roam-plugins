@@ -5,6 +5,7 @@ const files = (n: number) => (n === 1 ? "1 file" : `${n} files`);
 
 export const messages = tourPlugin.messages({
 	en: {
+		pill: "Take a tour",
 		title: "Tour",
 		loading: "Looking at the change…",
 		nowhere: "This session works in no folder.",

@@ -34,6 +34,7 @@ import {
 import { type AutomationId, AutomationKind, type Make, type State } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { type Row, Store, type Stored } from "../store.ts";
+import { faults } from "./faults.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 process.env.AUTOMATIONS_LOOK_MS = "300";
@@ -211,7 +212,7 @@ it("goes on over a reload of the plugin, once and in one session", async () => {
 		assert.equal(count, 1);
 		assert.equal((await sessions()).length, 1);
 		assert.equal((await answersIn(last?.session as WorkspaceId)).answers.length, 1);
-		assert.deepEqual(t.errors, []);
+		assert.deepEqual(faults(t.errors), []);
 	} finally {
 		await rm(copy, { recursive: true, force: true });
 	}

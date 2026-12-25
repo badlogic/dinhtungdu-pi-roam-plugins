@@ -17,8 +17,20 @@ do here**, so a pill can do in one press what you would otherwise do by hand:
 
 - A finished thread gets **Archive**, or the words "Put it on main, then archive this session" while its work is still in a
   copy of its own. While a question, a request or a failure is open, nothing offers to end it.
-- What runs elsewhere gets "Check the build again in an hour" (with [`tung.automations`](../automations)), side work a session or a piece of its own (with
-  [`tung.tasks`](../tasks)), and so on with whatever plugins you have on.
+- **Which actions there are** depends on the plugins you have on, and each is there only while it can be done:
+
+  | Pill | Does | From |
+  | --- | --- | --- |
+  | Archive | puts the finished session away, with Undo | Pi |
+  | See changes | opens Pi's Changes, where there are any | Pi |
+  | Open Report.md | opens the page, picture or document the answer names | Pi |
+  | Next: Export | goes to your session that has waited longest: a question or a failure, else an answer you haven't seen | Pi |
+  | Land and archive, Put on main | puts the session's commits on the main branch, and the first the session away | [Worktrees](../worktrees) |
+  | Open #12 | opens its pull request on GitHub | [Worktrees](../worktrees) |
+  | Run checks | runs them and shows how they go | [Checks](../checks) |
+  | Take a tour | opens the tour, for a change of five files and more | [Tour](../tour) |
+  | Check in an hour | has the agent look again then, with Undo | [Automations](../automations) |
+- What no plugin does by itself stays words for the agent.
 
 The pills are one row that scrolls sideways, the best next step first. They go away when the agent starts working again.
 
@@ -60,7 +72,7 @@ from earlier in the conversation count, also those from before a compaction.
   be refused isn't there: without the right to archive, while something works, with work that would be left behind.
 - It names what is still open before it suggests anything, and what ends the thread is dropped by the plugin itself, not
   by the model, while anything is.
-- It doesn't know of your other sessions, so it never says which of them waits on you. An answer that brings its own next steps shows those alone.
+- The model is told nothing of your other sessions. Which one **Next** leads to is found on your own page, from those you may see, so nobody else learns of it. An answer that brings its own next steps shows those alone.
 - When nothing is cheaper, or the provider has a configuration of its own (an address, headers or models you set), the
   session's own model writes them.
 - That is one extra model request per answer (none for a drawn one that brings its next steps or waits for you), also in sessions nobody has open, but none where
@@ -82,8 +94,8 @@ plugin is off that waits unread.
 | | Where | What to contribute |
 | --- | --- | --- |
 | `SessionLines` | `contract.server.ts`, server | `{ lines(session, ctx) }`: a plain sentence for each thing you know of where a session stands, for the model that suggests |
-| `SessionActions` | `contract.server.ts`, server | a list of `{ id, says, ends?, idle?, fits(session, ctx) }`: what a press can do in a session, when it is the next step (for the model), and whether it could be done now |
-| `PillActions` | `contract.web.ts`, the page | the other half, by the same `id`: `{ id, title, icon, use(where) }`, a hook that answers what the press does as the person, or `undefined`. It may answer words to show, and an Undo |
+| `SessionActions` | `contract.server.ts`, server | a list of `{ id, says, ends?, idle?, fits(session, ctx) }`: what a press can do in a session, when it is the next step (for the model), and whether it could be done now. `ends`: it ends the session; `idle`: only while nothing works there |
+| `PillAction` | `contract.web.ts`, the page | the other half, by the same `id`, handed to Pi's `Components` with `offered`, so a page without this plugin misses nothing: `{ id, title, icon, use(where) }`, a hook that answers what the press does as the person (`run`, or an `href` outside Pi), `undefined` where it can't, "wait" until that is known. `run` may answer words to show, and an Undo. `archives`: the session goes to the Archive after it |
 | `ArchiveHolds` | `contract.server.ts`, server | `{ holds(session, ctx) }`: whether something keeps the session out of the Archive |
 | `OffAtFirst` | `contract.server.ts`, server | a live list of `{ session, row? }`: sessions where the replies are off until a person turns them on. `row`: the place whose sidebar row stands for the session |
 | `AnswerOffers` | `contract.worker.ts`, a session's worker | `{ offers(answer) }`: the next steps your language in an answer brings (`steps`), and whether it waits for the person (`asks`) |

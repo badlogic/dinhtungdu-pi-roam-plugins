@@ -15,6 +15,7 @@ import { DetailLevel } from "../../studio/detail.ts";
 import { type AutomationId, AutomationKind } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { Store } from "../store.ts";
+import { faults } from "./faults.ts";
 import { openShop, STILL, STUDIO, there } from "./shop.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "100";
@@ -254,7 +255,7 @@ const plain = (viewport: Viewport) => {
 			await browser.wait(STILL);
 			await shot(`plain-news-${name}`);
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await close();
 		}

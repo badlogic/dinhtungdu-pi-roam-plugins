@@ -69,6 +69,8 @@ README, and looks at no other row.
 one in the session's project, for a new session each time. An agent has no role in the project itself; this and looking after
 what lives there is all it gets.
 
+With [`tung.replies`](../replies) on, **Check in an hour** may stand over the message box where something is under way: it makes a one-time automation in that session.
+
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.

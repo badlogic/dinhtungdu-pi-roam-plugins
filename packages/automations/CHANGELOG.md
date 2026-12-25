@@ -12,6 +12,7 @@
 - The list is one quiet row each: its name, when it runs next and how the last run went. A press opens the run's session, "…" has the rest.
 - The form asks what, when and where, and says it back over its button: "Weekdays at 09:00, first tomorrow". The name comes from the first words (Change gives another), and the most runs a day shows only for Hourly.
 - Times of runs are told on your own clock, also where an automation keeps another time zone's.
+- With `tung.replies`, a pill over the message box has the agent look again in an hour, with Undo.
 
 ### Fixed
 

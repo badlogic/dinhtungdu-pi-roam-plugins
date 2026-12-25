@@ -1,6 +1,6 @@
 // The automations on the page: the app with all of them, one by itself, a run's message, and the texts.
-import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { agentTool, collect, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { appView, Components, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AutomationScreen, AutomationsAppView, VIEW_READ } from "./app.tsx";
@@ -9,6 +9,8 @@ import { AutomationSettings, MakeAutomation, SETTINGS_READ } from "./form.tsx";
 import { HOME_TILE } from "./home-tile.tsx";
 import { ClockIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
+import { PILLS } from "./pill.ts";
+import { offered } from "./pills.web.ts";
 import { NOTHING_NEW } from "./said.ts";
 import { nothingNewCard, RunFailed, RunSaid } from "./said-here.tsx";
 
@@ -38,5 +40,6 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, SaidEntry, RunSaid);
 	entryRenderer(self, FailedEntry, RunFailed);
 	toolCard(self, agentTool(AutomationKind.name, NOTHING_NEW), nothingNewCard);
+	collect(self, Components, offered(PILLS));
 	self.contribute(Translations, messages.translations);
 });

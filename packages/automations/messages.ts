@@ -9,6 +9,10 @@ const every = (minutes: number): string => {
 
 export const messages = automationsPlugin.messages({
 	en: {
+		pillLater: "Check in an hour",
+		pillLaterDone: (time: string) => `Checks at ${time}`,
+		pillPrompt:
+			"An hour ago something was still under way or waited for here. Look how it stands now and say it in a sentence or two, with what is next if there is anything.",
 		app: "Automations",
 		automation: "Automation",
 		tickRead: "See when it runs",

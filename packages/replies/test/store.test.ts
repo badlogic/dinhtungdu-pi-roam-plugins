@@ -55,6 +55,7 @@ it("reads the replies version 4 kept, Archive as the press it is now", async () 
 		4,
 		context,
 	);
+	assert.deepEqual(KeptReplies.migrate?.(from4 as never, 5, context), from4, "version 5 as it is");
 	assert.deepEqual(from4, { suggested: { answer: 7, steps, key: null }, stepsOf: null });
 });
 

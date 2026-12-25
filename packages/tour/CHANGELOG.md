@@ -16,3 +16,4 @@
 - Every changed file in exactly one step; what the model left out stands in a last one, "Everything else".
 - A comment on a step goes to the agent as your message, with the step's files.
 - The tour is kept, and says how many files changed since.
+- With `tung.replies`, a pill over the message box opens the tour of a change of five files and more.

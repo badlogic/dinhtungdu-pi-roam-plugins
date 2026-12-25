@@ -2,3 +2,6 @@
 import { plugin } from "@earendil-works/pi-roam/v1";
 
 export const checksPlugin = plugin("tung.checks");
+
+/** Its action on a pill over the message box, the same on the server and the page. */
+export const RUN_PILL = checksPlugin.id("run");

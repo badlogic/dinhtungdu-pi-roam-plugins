@@ -11,5 +11,10 @@ export const messages = repliesPlugin.messages({
 		archive: "Archive",
 		archived: "Archived",
 		undo: "Undo",
+		changes: "See changes",
+		file: "Open file",
+		open: (name: string) => `Open ${name}`,
+		next: "Next session",
+		nextIs: (name: string) => `Next: ${name}`,
 	},
 });

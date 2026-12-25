@@ -1,9 +1,11 @@
 // The worktrees on the page: a part of every message box, a place's settings, and the texts.
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { CallSplitIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { collect, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { CallSplitIcon, Components, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { WorktreeButton } from "./button.tsx";
 import { messages } from "./messages.ts";
+import { PILLS } from "./pill.ts";
+import { offered } from "./pills.web.ts";
 import { worktreesPlugin } from "./plugin.ts";
 import { SettingsKind } from "./settings.ts";
 import { SETTINGS_READ, SettingsMake, SettingsPart } from "./settings-part.tsx";
@@ -19,5 +21,6 @@ export default defineFacet((_host, self) => {
 		settings: { component: SettingsPart, read: SETTINGS_READ },
 		hiddenLine: messages.message("hiddenLine"),
 	});
+	collect(self, Components, offered(PILLS));
 	self.contribute(Translations, messages.translations);
 });

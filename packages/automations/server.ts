@@ -12,11 +12,13 @@ import {
 import { makeThing, ServerRuntime, serveSelections, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { AllAutomations, AutomationKind, Beside, ProjectsHere, SessionsHere, type State } from "./contract.ts";
 import { Keeper, serveKeeper } from "./keeper.ts";
+import { offerPills } from "./pills.server.ts";
 import { LIMIT, made } from "./rules.ts";
 import { byTheRules, type Row, Store, serveStore } from "./store.ts";
 
 export default defineFacet((host) => {
 	serveStore(host);
+	offerPills(host);
 	serveKeeper(host);
 	serveSelections(host, [AllAutomations, ProjectsHere, SessionsHere]);
 	thingServer(host, AutomationKind, {

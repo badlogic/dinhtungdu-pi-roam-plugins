@@ -13,7 +13,7 @@ export const KEY_MAX = 240;
 export type Asked = { readonly key: string | null; readonly steps: readonly Step[] };
 
 /** An action a press can do in the session now (`contract.server.ts`). */
-export type Offer = { readonly id: string; readonly says: string; readonly ends: boolean };
+export type Offer = { readonly id: string; readonly says: string; readonly ends: boolean; readonly of?: string };
 
 /** How many characters are quoted: of everything, of the latest answer, and of any other turn. */
 export const QUOTED_MAX = 24_000;
@@ -26,7 +26,7 @@ export const INSTRUCTIONS = `You help a user who is short of time and runs many 
 
 The user sees each as a button above the message box. A reply is one of two:
 - words, a text: pressing it sends exactly those words to the agent of this thread.
-- an action, {"do": "its id"}: one of <can-press>, which a press does at once without the agent. Where one of them is the step, give it and not words for the same. Never an id that isn't there.
+- an action, {"do": "its id"}: one of <can-press>, which a press does at once without the agent. Go through them before you write any words: where one of them is the step, give it, and never words for the same beside it (no "Run the tests" where an action runs the checks). Never an id that isn't there.
 
 They stand in one row, the best step first, whichever of the two it is. A good one saves the user from working out what to do next, and from doing it by hand.
 
@@ -35,6 +35,7 @@ Think first: what does the user want in the end, and where does this thread stan
 2. The step that naturally follows the latest message: go ahead, commit it, test it on a phone, fix the problem it reports.
 3. Open requests. Go through every single thing the user asked for, also several in one message. For one the agent never reported as done, add a reply that names it: "Now fix the export on Safari". The same for something the agent said it left undone.
 4. The thread itself, which the user also has to look after (ending it has a field of its own, below):
+   - Finished, or waiting: the user has other threads. Where an action takes them to the next, give it, after what ends this one.
    - Finished, but the talk raised something else worth doing: start that where it belongs, such as a session or a piece of its own, and name it.
    - Waiting on something outside or on time to pass (a build, a release, an answer): always one reply that has the agent look again by itself, when <agent-can> has what runs later: "Check the build again in an hour".
    - Several separate things asked for: have them done side by side.
@@ -137,12 +138,12 @@ export function askedIn(answer: string, press: readonly Offer[] = []): Asked | u
 		if (typeof reply === "string") return sayable(reply);
 		const id = (reply as { do?: unknown } | null)?.do;
 		const offer = press.find((one) => one.id === id);
-		return offer === undefined || (offer.ends && !finished) ? [] : [{ kind: "do", action: offer.id }];
+		return offer === undefined || (offer.ends && !finished) ? [] : [doing(offer)];
 	});
 	const last: Step[] = !finished
 		? []
 		: ending !== undefined
-			? [{ kind: "do", action: ending.id }]
+			? [doing(ending)]
 			: typeof close === "string"
 				? sayable(close)
 				: [];
@@ -154,6 +155,8 @@ export function askedIn(answer: string, press: readonly Offer[] = []): Asked | u
 		steps: all.filter((one, at) => all.findIndex((other) => same(one, other)) === at).slice(0, REPLIES_MAX),
 	};
 }
+
+const doing = ({ id, of }: Offer): Step => ({ kind: "do", action: id, ...(of !== undefined && { of }) });
 
 /** `text` as words to send; none where it can't be. */
 function sayable(text: string): Step[] {

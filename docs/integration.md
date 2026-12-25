@@ -17,7 +17,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Next | The one thing to press next | What a button does |
 | Notify | What reaches the phone, and when | What another's words mean: whoever writes them says so |
 | Queue | What waits to be sent, and changing it | How it looks beyond its own lines |
-| Replies | What the person will likely say next | What a session is: whoever knows says so |
+| Replies | The best next step for the person: words to say, or something a press does | What a session is: whoever knows says so |
 | Selection | What is done with words selected in a chat | |
 | Studio | The look, the way around, and how calm a chat is | What any other plugin's lines mean |
 | Tasks | A project's work: its pieces, its conversation, its decisions | Time in general, worktrees, the look |
@@ -33,7 +33,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 
 | Owner | Offers | Used by |
 | --- | --- | --- |
-| Replies | `SessionLines`, `SessionActions`, `PillActions`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Tutor, Visuals; Studio |
+| Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Checks, Automations, Tour, Tutor, Visuals; Studio |
 | Notify | `Origins` to give to: what an answer to your words means for the person | Tasks |
 | Studio | Marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Worktrees, Tour, Tutor |
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |

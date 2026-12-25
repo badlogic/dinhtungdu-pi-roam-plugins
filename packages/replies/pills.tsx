@@ -8,19 +8,23 @@ import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type Access,
 	ArrowUpwardIcon,
+	Components,
 	EditIcon,
 	ErrorLine,
 	useAction,
+	useComponent,
 	useHeld,
 	useMessages,
 	useMessageText,
 	useRegistry,
 } from "@earendil-works/pi-roam/v1/web";
+import { FileLinks } from "@earendil-works/pi-roam/v1/web/files";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type MouseEvent, type TouchEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { focusAboveKeyboard } from "./above-keyboard.ts";
-import { Fitting, MyChoice, Replies, type Suggested } from "./contract.ts";
-import { type PillAction, PillActions, type Where } from "./contract.web.ts";
+import { useArchive } from "./archive.tsx";
+import { Fitting, MyChoice, Replies, type Step, type Suggested } from "./contract.ts";
+import type { Asks, PillAction, Where } from "./contract.web.ts";
 import { say } from "./done.tsx";
 import { KeyMark } from "./mark.tsx";
 import { messages } from "./messages.ts";
@@ -85,13 +89,12 @@ function Pills({
 	const { t } = useMessages(messages);
 	const action = useAction(send);
 	const [sent, setSent] = useState(false);
-	const actions = useRegistry(PillActions);
+	const actions = useRegistry(Components);
 	const fitting = useFitting(
 		session,
 		steps.some(({ kind }) => kind === "do"),
 	);
 	const row = useRef<HTMLDivElement>(null);
-	if (sent) return null;
 	const focusByTouch = () => {
 		if (row.current !== null) focusAboveKeyboard(row.current);
 	};
@@ -102,24 +105,31 @@ function Pills({
 		if (done.kind === "done") setSent(true);
 	};
 	const mark = words === null ? null : <KeyMark conversation={conversation} words={words} />;
+	const shown = steps.flatMap((step): Step[] => {
+		if (step.kind === "say") return [step];
+		return fitting.ids?.includes(step.action) && actions?.has(step.action) ? [step] : [];
+	});
+	const { settled, tell } = useSettled(shown.filter(({ kind }) => kind === "do").length);
+	if (sent) return null;
 	// Not one after the other: the row would move under the finger.
-	if (steps.length === 0 || fitting.ids === undefined) return mark;
+	if (shown.length === 0 || fitting.ids === undefined) return mark;
 	return (
 		<div className={styles.replies} data-tung-replies="" ref={row}>
 			{mark}
 			<ErrorLine text={action.error} />
-			<fieldset
-				aria-label={t("suggested")}
-				className={styles.pills}
-				disabled={action.pending}
-				// A mouse's wheel turns only up and down.
-				onWheel={(event) => {
-					if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
-				}}
-			>
-				{steps.map((step) => {
-					if (step.kind === "say")
-						return (
+			<FileLinks session={session}>
+				<fieldset
+					aria-label={t("suggested")}
+					className={styles.pills}
+					data-waits={settled ? undefined : ""}
+					disabled={action.pending}
+					// A mouse's wheel turns only up and down.
+					onWheel={(event) => {
+						if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
+					}}
+				>
+					{shown.map((step) =>
+						step.kind === "say" ? (
 							<Pill
 								focus={focus}
 								focusByTouch={focusByTouch}
@@ -128,18 +138,21 @@ function Pills({
 								send={() => submit(step.text)}
 								write={() => insert(step.text)}
 							/>
-						);
-					const action = fitting.ids?.includes(step.action) ? actions?.get(step.action) : undefined;
-					return action === undefined ? null : (
-						<ActionPill
-							action={action}
-							key={`do ${step.action}`}
-							stillFits={fitting.look}
-							where={{ session, conversation }}
-						/>
-					);
-				})}
-			</fieldset>
+						) : (
+							<Offered id={step.action} key={`do ${step.action}`}>
+								{(action) => (
+									<ActionPill
+										action={action}
+										onKnown={tell}
+										stillFits={fitting.look}
+										where={{ session, conversation, of: step.of }}
+									/>
+								)}
+							</Offered>
+						),
+					)}
+				</fieldset>
+			</FileLinks>
 		</div>
 	);
 }
@@ -172,33 +185,112 @@ function useFitting(session: SessionId, wanted: boolean) {
 	return { ids, look };
 }
 
+/** The action `id`, from whichever plugin offers it. */
+function Offered({ id, children }: Asks & { readonly id: string }) {
+	const Offers = useComponent<Asks>(useMemo(() => ({ name: id }), [id]));
+	return Offers === undefined ? null : <Offers>{children}</Offers>;
+}
+
+/** How long the row waits to know whether all its actions can be done (ms). */
+const PATIENCE = 1_500;
+
+/** Whether the row may show: once every action in it is known to be there or not, or after a while. */
+function useSettled(count: number) {
+	const [known, setKnown] = useState<ReadonlySet<string>>(new Set());
+	const [late, setLate] = useState(false);
+	const wanted = count > 0;
+	useEffect(() => {
+		if (!wanted) return;
+		const timer = setTimeout(() => setLate(true), PATIENCE);
+		return () => clearTimeout(timer);
+	}, [wanted]);
+	const tell = useCallback((id: string) => setKnown((now) => (now.has(id) ? now : new Set([...now, id]))), []);
+	return { settled: late || known.size >= count, tell };
+}
+
 function ActionPill({
-	action: { id, title, icon: Icon, use: useIt },
+	action,
 	where,
 	stillFits,
+	onKnown,
 }: {
 	readonly action: PillAction;
 	readonly where: Where;
 	readonly stillFits: (context: Context) => Promise<readonly string[]>;
+	readonly onKnown: (id: string) => void;
 }) {
+	return action.archives === undefined ? (
+		<Doing action={action} archive={undefined} onKnown={onKnown} stillFits={stillFits} where={where} />
+	) : (
+		<DoingAway action={action} onKnown={onKnown} stillFits={stillFits} where={where} />
+	);
+}
+
+type DoingProps = Parameters<typeof ActionPill>[0];
+
+/** One that ends with the session in the Archive: only for whoever may put it there. */
+function DoingAway(props: DoingProps) {
+	const archive = useArchive(props.where.session);
+	return <Doing {...props} archive={archive} />;
+}
+
+function Doing({
+	action: { id, title, icon: Icon, use: useIt, archives },
+	where,
+	stillFits,
+	onKnown,
+	archive,
+}: DoingProps & { readonly archive: ReturnType<typeof useArchive> }) {
 	const text = useMessageText();
-	const run = useIt(where);
-	const action = useAction(undefined);
+	const does = useIt(where);
+	const press = archives && typeof archive !== "function" ? archive : does;
+	const action = useAction();
+	// Done once it goes: the same again is no next step.
+	const [spent, setSpent] = useState(false);
 	const there = useRef(true);
+	const waits = press === "wait";
+	useEffect(() => {
+		if (!waits) onKnown(id);
+	}, [waits, onKnown, id]);
 	useEffect(() => {
 		there.current = true;
 		return () => {
 			there.current = false;
 		};
 	}, []);
-	if (run === undefined) return null;
-	const press = () =>
+	if (press === undefined || press === "wait" || spent) return null;
+	const look = (
+		<>
+			<span className={styles.sign}>
+				<Icon />
+			</span>
+			<Chip.Label>{text(press.title ?? title)}</Chip.Label>
+		</>
+	);
+	if ("href" in press)
+		return (
+			<Chip.Root
+				className={styles.pill}
+				data-tung-action={id}
+				render={
+					<a href={press.href} rel="noreferrer" target="_blank">
+						{look}
+					</a>
+				}
+				variant="soft"
+			>
+				{look}
+			</Chip.Root>
+		);
+	const run = () =>
 		action.run(async (context) => {
 			// It goes by itself where it no longer fits.
 			if (!(await stillFits(context)).includes(id)) return;
 			try {
-				const done = await run(context);
-				if (done !== undefined) say({ done });
+				const done = await press.run(context);
+				if (done === undefined) return;
+				say({ done: typeof archive === "function" ? await archive(done.said, context) : done });
+				if (there.current) setSpent(true);
 			} catch (error) {
 				if (there.current) throw error;
 				say({ failed: error });
@@ -209,13 +301,10 @@ function ActionPill({
 			<Chip.Root
 				className={styles.pill}
 				data-tung-action={id}
-				render={<button disabled={action.pending} onClick={() => void press()} type="button" />}
+				render={<button disabled={action.pending} onClick={() => void run()} type="button" />}
 				variant="soft"
 			>
-				<span className={styles.sign}>
-					<Icon />
-				</span>
-				<Chip.Label>{text(title)}</Chip.Label>
+				{look}
 			</Chip.Root>
 			<ErrorLine text={action.error} />
 		</>

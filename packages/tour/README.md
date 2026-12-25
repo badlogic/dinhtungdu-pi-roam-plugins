@@ -41,6 +41,8 @@ Anyone who may write to the session's agent may make a tour; anyone in the sessi
 - The ticks last as long as the page: they are gone when it is loaded anew.
 - It keeps one tour for a conversation: the latest.
 
+With [`tung.replies`](../replies) on, **Take a tour** may stand over the message box after a change of five files and more. It opens the tour; making one is still your press.
+
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.

@@ -1,5 +1,6 @@
 // The checks on a real server with a real session, and no page open: a goal that fixes a failing check by itself, goals
 // that end, a pass that goes out of date, an agent's proposal, and what other plugins may ask.
+
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,9 +26,13 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
+import { type SessionAction as TheirAction, SessionActions as TheirActions } from "../../replies/contract.server.ts";
+import { type PillAction as TheirPill, offered as theirs } from "../../replies/contract.web.ts";
 import { Checks } from "../contract.server.ts";
 import { type Goal, type Now, SessionChecks } from "../contract.ts";
 import { projectOf } from "../keeper.ts";
+import { type SessionAction, SessionActions } from "../pills.server.ts";
+import { offered, type PillAction } from "../pills.web.ts";
 import { checksPlugin } from "../plugin.ts";
 import { ChecksStore } from "../store.ts";
 import { at, pause, sessionIn, shop } from "./shop.ts";
@@ -301,4 +306,25 @@ it("says why there can be none outside a repository", async () => {
 	const seen = await now(({ problem }) => problem !== null, "the reason");
 	assert.match(JSON.stringify(seen.problem), /noRepository/);
 	assert.equal(seen.standing, "none");
+});
+
+it("offers its pills as Replies declares them", () => {
+	assert.deepEqual(SessionActions, TheirActions);
+	// Held by the types, both ways: a changed shape doesn't pass the check.
+	const action: TheirAction = { id: "a", says: "It does.", fits: async () => true };
+	const _ours: SessionAction = action;
+	const pill: TheirPill = {
+		id: "a",
+		title: { namespace: "a", key: "a", params: [] },
+		icon: () => null,
+		use: () => undefined,
+	};
+	const ours: PillAction = pill;
+	const _back: TheirPill = ours;
+	const read = ([entry]: ReturnType<typeof theirs>) => [
+		entry?.token.name,
+		(entry?.component as unknown as (props: object) => unknown)({ children: (one: unknown) => one }),
+	];
+	assert.deepEqual(read(offered([ours])), read(theirs([pill])));
+	assert.deepEqual(read(offered([ours])), ["a", pill]);
 });

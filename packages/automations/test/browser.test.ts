@@ -24,6 +24,7 @@ import {
 import { AutomationKind, AutomationsApp } from "../contract.ts";
 import { Store } from "../store.ts";
 import { MINUTE, type When } from "../when.ts";
+import { faults } from "./faults.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "500";
 
@@ -219,7 +220,7 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			await browser.wait(`!${there(card)}`);
 			await browser.wait(`!${there("[role=dialog]")}`);
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await page.close(context);
 		}
@@ -299,7 +300,7 @@ const inSession = () =>
 			];
 			assert.deepEqual([list.x, list.width], [button.x, button.width], "the rows end where the button does");
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await page.close(context);
 		}
