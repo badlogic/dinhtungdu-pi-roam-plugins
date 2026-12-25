@@ -74,14 +74,20 @@ The scale (`tokens.module.css`) is small on purpose; anything new takes its size
 | What stands round rows | starts where their words do, 12 from their edge | the same |
 | Focus | one ring, 2px, just inside the edge | the same |
 
-A class name is no promised API: `test/browser.test.ts` fails when an update renames one the look leans on. Until it is
-fixed, that part looks as Pi draws it.
+A class name is no promised API, nor is a data attribute: `test/names.test.ts` fails, by the name, when an update renames one the
+look leans on (`PI_ROAM_AT=<folder of @earendil-works/pi-roam>` asks another Pi). Until it is fixed, that part looks as Pi draws it.
 
 ## For other plugins
 
 Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
 creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
 of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
+
+**A large button on a phone.** There a button looks 36 high in a card or a form. The one that ends a sheet or a page, from edge
+to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's own are found without it.
+
+**The sidebar's sessions**, beside the page while it is hidden, are those whose rows are drawn. A plugin whose style takes rows
+out of the list, or gives them back, tells so by an event on the document, `tung-sidebar-relisted`, as nothing else says it.
 
 A plugin that draws its own entries in a chat can have a quiet line of its own: it marks the line's element `data-quiet-line`, and
 unfolds it by a button with `aria-expanded`. Its row then takes no room while Pi's Detail level is low, and joins the others in a

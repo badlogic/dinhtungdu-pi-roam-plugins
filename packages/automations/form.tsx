@@ -78,6 +78,7 @@ export function NewSheet({ onClose }: { readonly onClose: () => void }) {
 					<Button
 						className={styles.save}
 						data-automation-make=""
+						data-studio-ends=""
 						disabled={"missing" in said || place === undefined}
 						hierarchy="primary"
 						onClick={() => void make()}
@@ -192,6 +193,7 @@ export function ChangeSheet({
 						<Button
 							className={styles.save}
 							data-automation-save=""
+							data-studio-ends=""
 							disabled={missing}
 							hierarchy="primary"
 							onClick={() => void save()}

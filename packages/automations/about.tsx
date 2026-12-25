@@ -100,6 +100,7 @@ export function About({
 				<Button
 					className={styles.save}
 					data-automation-main={next}
+					data-studio-ends=""
 					disabled={next === "runNow" && running !== null}
 					hierarchy="primary"
 					onClick={next === "openSession" ? open : next === "resume" ? turn : run}

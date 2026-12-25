@@ -158,7 +158,13 @@ function NewTopicForm({ workspace, close }: { readonly workspace: WorkspaceId; r
 			<RowList>
 				<SwitchRow checked={full} label={t("full")} onChange={setFull} />
 			</RowList>
-			<Button disabled={name.trim() === ""} hierarchy="primary" onClick={make} pending={action.pending}>
+			<Button
+				data-studio-ends=""
+				disabled={name.trim() === ""}
+				hierarchy="primary"
+				onClick={make}
+				pending={action.pending}
+			>
 				{t("start")}
 			</Button>
 			<ErrorLine text={action.error} />

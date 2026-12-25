@@ -245,14 +245,22 @@ for (const studio of [false, true]) {
 			// Held: the conversation; let go, nothing more. Held on a project without one: its page.
 			await toHome(bare);
 			const row = await middle(project);
+			const scale = `getComputedStyle(document.querySelector('${rowOf(project)}').parentElement).scale`;
 			await mouse("mouseMoved", row, false);
 			await mouse("mousePressed", row);
 			await browser.wait(there(HELD));
 			await wait(150);
 			await shot("held");
+			assert.notEqual(await browser.evaluate(scale), "none", "it presses in");
 			await inConversation();
 			await mouse("mouseReleased", row);
 			await nothingMore();
+			// Open already, it only fills.
+			await mouse("mousePressed", row);
+			await browser.wait(there(`${HELD}[data-active]`));
+			assert.equal(await browser.evaluate(scale), "none");
+			await mouse("mouseReleased", row);
+			await toHome(bare);
 			const other = await middle(bare);
 			await mouse("mouseMoved", other, false);
 			await mouse("mousePressed", other);

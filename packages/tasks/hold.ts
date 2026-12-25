@@ -18,7 +18,8 @@ const rowAt = (target: EventTarget | null): HTMLAnchorElement | null => {
 	return row?.closest<HTMLElement>("[data-coding-item]")?.dataset.codingItemOf === "place" ? row : null;
 };
 
-/** The held row presses in a little, and has the fill it has when it is open. */
+/** The held row presses in a little, and has the fill it has when it is open. One that is open already only fills: a
+ * theme may draw it as a card, and a smaller box in that would be two. */
 export const HOLD_STYLE = `
 	[data-coding-item-of="place"] ${ROW} { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 	:has(> [${HELD}]) {
@@ -26,7 +27,7 @@ export const HOLD_STYLE = `
 		transition: scale ${HOLD - SIGN}ms ease-out, background-color ${SIGN}ms ease-out;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		:has(> [${HELD}]) { scale: 0.97; }
+		:has(> [${HELD}]:not([data-active])) { scale: 0.97; }
 	}
 `;
 

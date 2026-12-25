@@ -92,7 +92,7 @@ function Next({
 }) {
 	const { t } = useMessages(messages);
 	return (
-		<Button {...data} className={styles.next} onClick={onPress} pending={pending}>
+		<Button {...data} className={styles.next} data-studio-ends="" onClick={onPress} pending={pending}>
 			{pending ? t("landing") : children}
 		</Button>
 	);

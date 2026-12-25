@@ -70,7 +70,12 @@ export function Overview({
 				{stale > 0 ? null : again(styles.again)}
 			</div>
 			<footer className={styles.foot}>
-				<Button className={styles.next} data-tung-tour-next="" onClick={() => go(Math.max(1, left))}>
+				<Button
+					className={styles.next}
+					data-studio-ends=""
+					data-tung-tour-next=""
+					onClick={() => go(Math.max(1, left))}
+				>
 					{seen.size === 0 ? t("start") : left === 0 ? t("startAgain") : t("goOn", left)}
 				</Button>
 			</footer>

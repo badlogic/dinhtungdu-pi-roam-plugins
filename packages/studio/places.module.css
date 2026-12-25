@@ -229,7 +229,7 @@
 /* As much room under what the composer is set to as over it; more where a phone's own edge asks for it. */
 :root [data-main-foot] {
 	--dock-room: 8px;
-	/* The suggested replies' height here (the replies plugin's), for the icons beside them. */
+	/* As high as a button here: suggested replies, and the icons beside them. The name is Replies' (its README). */
 	--replies-row: 28px;
 }
 

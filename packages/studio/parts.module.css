@@ -273,11 +273,7 @@
 			[class*="_defaults_act_continue"],
 			[class*="_first_run_trigger"],
 			[class*="_sign_in_form_wide"] > *,
-			[class*="_sheet_next"],
-			[class*="_work_next"],
-			[class*="_tour_foot"] > *,
-			[class*="_tutor_form"] > *,
-			[class*="_automations_save"]
+			[data-studio-ends]
 		):is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) {
 		min-block-size: 44px;
 		border-radius: var(--studio-pane-radius);

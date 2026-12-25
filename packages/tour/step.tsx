@@ -126,6 +126,7 @@ export function StepView({
 			) : (
 				<footer className={styles.foot}>
 					<Button
+						data-studio-ends=""
 						data-tung-tour-back=""
 						hierarchy="secondary"
 						onClick={() => go(number === 1 ? undefined : number - 1)}
@@ -147,6 +148,7 @@ export function StepView({
 					)}
 					<Button
 						className={styles.next}
+						data-studio-ends=""
 						data-tung-tour-next=""
 						onClick={() => go(number === count ? undefined : number + 1)}
 					>

@@ -7,7 +7,7 @@ import "./sheets.module.css";
 
 const PORTAL = "data-base-ui-portal";
 const LEAVING = "data-studio-leaving";
-const OVER = ["drawer", "modal", "search-dialog"].map((part) => `[class*="${part}-module_popup"]`).join();
+const OVER = '[class*="drawer-module_popup"], [class*="modal-module_popup"], [class*="search-dialog-module_popup"]';
 
 const RISE = { duration: 380, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "backwards" } as const;
 const FALL = { duration: 260, easing: "cubic-bezier(0.32, 0, 0.67, 0.4)", fill: "forwards" } as const;

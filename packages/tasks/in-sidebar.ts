@@ -14,7 +14,8 @@ import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 
 const ALL = ["all"] as const;
-/** Told on the document once a style took rows out of the sidebar or gave them back: Studio's slim column looks again. */
+/** Told on the document once a style took rows out of the sidebar or gave them back: Studio's slim column looks again. A
+ * copy of `RELISTED` in packages/studio/listed.ts, held to it by that package's `test/contracts.test.ts`. */
 const RELISTED = "tung-sidebar-relisted";
 const rowOf = (workspace: string) => `[data-coding-row="${CSS.escape(workspace)}"]`;
 

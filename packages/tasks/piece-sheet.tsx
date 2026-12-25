@@ -95,6 +95,7 @@ export function PieceSheet({
 						{next === undefined ? null : (
 							<Button
 								className={styles.next}
+								data-studio-ends=""
 								data-tung-piece-next={next.name}
 								hierarchy={next.name === "stop" ? "secondary" : "primary"}
 								onClick={() => void act(next.does)}

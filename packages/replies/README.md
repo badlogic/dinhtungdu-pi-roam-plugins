@@ -66,6 +66,11 @@ from earlier in the conversation count, also those from before a compaction.
 
 To stop it everywhere, turn the plugin off on the Plugins page.
 
+## For other plugins
+
+`--replies-row`, set on the message field's foot (`[data-main-foot]`), is how high the row of replies is, and Pi's icons beside
+it: a theme gives both the height of its own buttons.
+
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.

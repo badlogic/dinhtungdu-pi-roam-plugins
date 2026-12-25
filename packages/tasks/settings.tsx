@@ -103,6 +103,7 @@ export function SettingsSheet({
 				{rules === settings.rules ? null : (
 					<Button
 						className={styles.next}
+						data-studio-ends=""
 						hierarchy="primary"
 						onClick={() => set({ rules })}
 						pending={action.pending}
