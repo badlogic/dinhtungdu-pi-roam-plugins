@@ -1,0 +1,104 @@
+# How the app should look
+
+For a session that polishes a plugin's screens and hasn't seen how this look came to be. **Tung:** marks his own words or a
+choice he made. **Settled:** shipped after a remark of his; he saw it and didn't object. **Ours:** a conclusion, change it
+for a good reason. Where nothing is said here he said nothing: decide, and say so.
+
+The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its values into a plugin:** use Elanor's
+(`--semantic-…`) and Pi's own parts, and your screen gets the look with Studio on and Pi's own without. Check both.
+
+## The feel
+
+- **Tung:** "something minimal, simple, no brainer to navigate and understand, then beautiful". In that order.
+- **Tung:** "I like the level of polish from Rex" (the terminal app by Superlogical). "Make me wow", "refreshing", "more modern".
+- **Tung:** "respect the primitive … elevate other plugins as well". "Consistent and unified look for everything."
+- **Tung:** a bar is for "quick switching to what matters"; what is seldom needed goes out of the way.
+- **Ours:** if it needs explaining, cut it. One thing on a screen stands out, all else is quiet.
+
+What he disliked, and what replaced it:
+
+| Tung said | It became |
+| --- | --- |
+| "doesn't feel [like it] belong[s]", of the Apply changes button, New session, the hamburger icon | Same shape, size and quiet ink as what stands beside it. New session is a creature's tile, still empty |
+| "unbalanced", "unify" (icons and buttons of different sizes in one bar) | One scale: see Values |
+| "look at the spacing", "ratio of icon to the element", "too much space?" | Icon 16 in a control of 28 or 32 on a desktop, 22–24 in 44 on a phone; equal room on opposite sides |
+| "not aligned?", "are these center aligned" (1px off) | Middles measured, a test holds them. He sees one pixel |
+| "unbalanced and tight" (a two-line text on the next one) | The same room above and below each part, a hairline between two parts of one box |
+| "the input and spacing around it looks ugly" (a field in a row) | It reads as its value at the row's end; a field only when pointed at or written in |
+| "terminal panel needs more polished" | Drawn as a pane like the others, each named by its folder |
+| "viewing document on phone. No padding?" | 16px at both sides of every view |
+| An icon while writing "is not helpful and takes space" | Nothing under the field while a phone's keyboard is up |
+| Sessions in the bottom bar: "belong to coding app, not global" | A part shows only what belongs to it |
+| Names in that bar: "remove the text … compact" | Icons alone there. Elsewhere actions have words |
+| "should have a max height for image" | At most about a third of a phone's screen; a press shows all of it |
+| A house for Home: "I like the pie icon" | Pi's mark |
+
+## Values
+
+From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; the table in Studio's README is the short form.
+
+| | Desktop | Phone (under 48rem wide) |
+| --- | --- | --- |
+| Type | 12 a time or count, 13 around the work, 15 the work, 17 and 20 titles | 12, 14, 16, and Pi's titles |
+| Weight | 400 words, 500 what is named or pressed, 600 a title | the same |
+| Controls | 28 or 32 high, icon 16 | 44 to press, at least 36 high, icon 20–24 |
+| A row with two lines (Home, a project) | 52 high, padding 9 by 12, gap 12 (`tasks/work.module.css`) | 60 high, padding 9 by 8 |
+| A sidebar row | 30 high, 4 to the next | 38 high |
+| Corners | 8 a control or row, 14 a card, pane or picture, 20 the message field | the same |
+| Gaps | 8 between panes, 6–8 between buttons, 20–28 before a new group | the same |
+
+- **Colour:** a ground, panes on it, ink. Second ink for lines under a name, times, headings. Edges are one hairline, no
+  heavy borders. Colour means something: **amber** waits on the person, **blue** is links, focus and what is on, **red** deletes.
+  The one main button of a screen is ink on the page, not blue. **Tung** asked for more contrast on Send's arrow: check yours.
+- **Icons:** Pi's own from `/v1/web`, one size in a row, `--semantic-color-icon-secondary`. No emoji.
+- **Motion:** `--studio-quick` 160ms for a state, `--studio-glide` 380ms for something that goes somewhere, both soft at the end.
+  **Tung** wanted sheets and menus to move, and "one transitioned element is enough": only the thing just used moves.
+  Nothing moves with `prefers-reduced-motion`. Nothing jumps because a text got longer: give it a steady height.
+- **Creatures** stand for sessions, everywhere the same one; an egg is work with no session yet. Name `SessionFace` as
+  `packages/tasks/face.tsx` does, with Pi's marks where Studio is off. Don't use them for anything but sessions.
+
+## Phone first
+
+- He looks at it on a phone (Safari and Chrome), in light and dark. **Settled:** 390–420px wide, nothing scrolls sideways.
+- 44px to press. A row is one press as a whole; the rest of what it can do is behind one "…", which opens a sheet.
+- Nothing by hover alone: what a desktop shows under the pointer a phone has in the sheet.
+- The bar at the foot (46px) is Pi's: Home, apps, Inbox. Put nothing there. The row under the message field has room for the
+  model and one or two short things: add nothing without need.
+- A sheet's main button stays in sight however long the text: long text scrolls in a room of its own.
+- With the keyboard up only the field and what is written show.
+
+## The usual parts
+
+Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`, `settings.tsx`, `home-screen.tsx`.
+
+- **List row:** mark or icon, name (500, one line, cut with …), one quiet line of what it is at, the time at the end. No
+  border, no box; it lights up under the pointer, and its actions take the time's place there.
+- **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
+- **Sheet:** Pi's `RowSheet`. Name and state, what there is to know, **one** full-width button for the next step, then rows with
+  icons for the rest, what deletes last and red.
+- **Form:** Pi's rows (`SwitchRow`, `ValueRow`) with one short line under the label; a longer text in a field that grows.
+  Save shows once something changed.
+- **Empty state:** say in one line what will be here, and one button if there is something to begin. No row of disabled buttons.
+- **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
+- **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
+- **Header:** what is shown, by name, at the top left; settings of it a small gear beside the name. No second title below.
+
+## Words on screen
+
+**Ours**, from what he asks of answers here: plain and short. Name the thing, not the mechanism ("Open", "Start all 3", "took 12m").
+Verbs on buttons, one to three words. No jargon, no exclamation marks, no "successfully". A hint is one sentence or none.
+
+## A polish pass
+
+1. Take the screenshots, below. Put yours beside `packages/tasks`' at the same size and look for what doesn't belong.
+2. Can someone new tell in three seconds what this is and what to press? If not, cut before you decorate.
+3. One main button? One size of icon, control and corner? Nothing in a box that needn't be?
+4. Edges and middles: measure with `getBoundingClientRect`, don't trust the eye. Same room on opposite sides.
+5. Try it with real, long content: two lines, 1,400 characters, no content, twenty rows, an error.
+6. Each state: hover, focus by keyboard, pressed, disabled, working, done.
+7. Phone and desktop, light and dark, with Studio and without. Nothing wider than the screen.
+8. Hold what you fixed with a test that fails without it.
+
+Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/tasks/test/browser.test.ts` takes them:
+`TASKS_BESIDE=studio,selection TASKS_SHOTS=<folder>` for the look with Studio, without `TASKS_BESIDE` for Pi's own. Give your test
+the same two variables. **He judges from pictures:** look at every one yourself first, at full size.

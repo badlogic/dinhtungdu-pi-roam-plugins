@@ -1,5 +1,7 @@
 # Working in this repository
 
+How a screen should look, in Tung's words and in values: [`docs/look.md`](docs/look.md). Read it before you draw or polish one.
+
 ## Verify end to end before claiming anything works
 
 Don't say a change works, is fixed or can be found somewhere until you have seen it happen the way the person will do it.
