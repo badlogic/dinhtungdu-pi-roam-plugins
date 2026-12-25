@@ -39,7 +39,8 @@ What is in the rig: three projects, one folded; a session that waits for him, on
 table, quote, steps), one with a card, one with suggested replies and a web address as its name, one with a very long name, pinned, one
 never written in, one in the Archive; a document, a board, a changed file in git, a Tutor topic. **Not in it, add them:** a project's
 home with pieces in every state (`packages/tasks/test/browser.test.ts` makes them), a pull request (`packages/worktrees/test/hub.ts`),
-checks that fail, a tour, an automation that failed, a drawn answer, an error from a model, an empty Pi, fifty sessions.
+checks that fail, a tour, an automation that failed, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
+of every kind, a model that fails, and 45 turns with steps.
 
 ## The screens
 
@@ -116,6 +117,8 @@ A picture hid each of these; the number found it.
 - **The aurora** on New session ended short of the pane's foot. Look at the last row of pixels, with the room for the iPhone's bar too
   (set `--safe-area-inset-bottom`).
 - **A swipe that opened the wrong session**, only while the page was busy.
+- **A chat that opened in the middle**, with drawn answers in it, in Safari always and in Chrome now and then. The list's place, noted in
+  every frame, told it: a step up of 57 that nobody made.
 - **A tool that lies:** a hidden sheet read as open, an animation caught halfway, a wait that saw the page before. When a test gives
   different answers, record what is there; don't run it again.
 

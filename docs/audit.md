@@ -32,12 +32,12 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | Inbox: waiting, history, empty, one opened, "…" | 1 | fixed, see below |
 | Search: nothing, hits, none, the "…" of a hit | 1 | fine, but for what is below |
 | Sheets, menus and dialogs in general | 1 | fine, but for what is below |
-| A session: nothing said, working, long answer, question, failed, card, picture, drawn answer, replies, quiet lines, steps, text selected | 2 | open |
-| Under the message box: model, Worktree, where, context, cost, attach, checks' mark | 2 | open |
-| Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | open |
-| Document and board | 2 | open |
-| New session | 2 | open |
-| Next's arrow | 2 | open |
+| A session: nothing said, working, long answer, question, failed, card, picture, drawn answer, replies, quiet lines, steps, text selected | 2 | fixed, see below |
+| Under the message box: model, Worktree, where, context, cost, attach, checks' mark | 2 | fixed, see below |
+| Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | fixed, see below; Session info and a single file not reached |
+| Document and board | 2 | fixed, see below |
+| New session | 2 | fine |
+| Next's arrow | 2 | fine; it was seen over a page that isn't available any more, where it points at nothing much (3, left) |
 | A project's home, its conversation, pieces in every state, their sheets, the gear | 3 | open |
 | Worktrees with pull requests | 3 | open |
 | Automations: none, some, the form, the sheet, one that failed | 3 | open |
@@ -52,16 +52,16 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 | Interaction | Part 1 | Part 2 | Part 3 |
 | --- | --- | --- | --- |
-| Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | open | open |
-| Hover and Tab, one ring, Escape | fine | open | open |
-| Right click | fine | open | open |
-| Hold, swipe, drag | fine; a drag of a session by hand not reached | open | open |
-| Scroll to both ends, also under a sheet | fine | open | open |
-| Keyboard up | fine, imitated | open | open |
-| Back, Forward, Reload in the middle | fine | open | open |
-| Turned, narrow, while something moves, reduced motion | fixed: the bar's end | open | open |
-| Two pages on one session; things arriving | fine: Inbox and Home follow | open | open |
-| Safari's engine and Chrome's | both | open | open |
+| Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | fine, by the crawl of eleven screens, 249 steps on a phone and 445 on a desktop; Stop, Archive and Delete not pressed | open |
+| Hover and Tab, one ring, Escape | fine | fine, by the crawl | open |
+| Right click | fine | fine: Send's menu | open |
+| Hold, swipe, drag | fine; a drag of a session by hand not reached | fine: drawer, Send held, what waits dragged; a pane's tab by hand not reached | open |
+| Scroll to both ends, also under a sheet | fine | fixed: a chat with drawings opened in the middle | open |
+| Keyboard up | fine, imitated | fine, imitated: only the field stands over it, in both engines and on its side | open |
+| Back, Forward, Reload in the middle | fine | fine: half a message is there after a reload | open |
+| Turned, narrow, while something moves, reduced motion | fixed: the bar's end | fixed: the session's name on a phone's side; reduced motion not reached | open |
+| Two pages on one session; things arriving | fine: Inbox and Home follow | fine; an answer that is done no longer moves the chat | open |
+| Safari's engine and Chrome's | both | both | open |
 
 ## Part 1: what was found
 
@@ -110,6 +110,50 @@ A sheet of the Inbox is closed after a reload (3, left: Pi keeps which one was o
 | What waits goes down by 9 as the first one is answered and the lists get their names | 3 | fixed |
 | An opened past one ends in a pill, "You already answered" | 3 | left: it says why there is no button |
 | A session whose question waits lies asleep under Earlier on Home | 2 | fixed: under "Needs you", awake, with what it asks (`studio/globals.ts`) |
+
+## Part 2: the chat and the message field
+
+Seen at 420 and 390 wide and at 1304, light and dark, in Safari's engine and Chrome's, with eleven sessions: long, drawn, failed, asking, at
+work, never written in. Held by `studio/test/asks.test.ts`, `studio/test/around-field.test.ts` and `visuals/test/end.test.ts`.
+
+**The chat:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| A chat with drawn answers opens in the middle: its blocks were nothing for a moment, and Pi took the list's jump for the reader's own | 1 | fixed: a block keeps its height until its drawing stands (`visuals/places.ts`) |
+| A question or a request of Pi's is a grey box with "Question", "Waiting for an answer" and who may answer, while a project's decision beside it is an amber card with the question alone | 2 | fixed: one card for both (`studio/asks.module.css`) |
+| Answered it stays a card, with "Declined" as a pill and "Declined by Tung" under it | 2 | fixed: one quiet line, as a decision's; Pi's card at the higher Detail levels |
+| A failure is said twice, one red box under the other with the same reason, and in the dark the heaviest thing on the page | 2 | fixed: once, a tint in both schemes |
+| Answers to choose from are 24 high to a finger | 2 | fixed: 44 |
+| All of the chat goes up by 24 half a second after an answer, as Copy and Quote get their room (desktop) | 2 | fixed: the room is there from the first word |
+| "Start of conversation" over every chat | 3 | fixed: gone |
+| A figure or an idea without an icon has a dot in a box for one | 3 | fixed: none |
+| Copy on code is 24 high to a finger in Steps and in a document | 3 | fixed: 44 |
+| The answer to a question stands in its line and again as the person's message, with the question under it | 3 | left: the message is what the agent was told, and it is far from the line in a long chat |
+| "Queued (steer)" under a message Pi takes at its next step | 3 | left: Pi's word, and rarely there for long |
+
+**Around the field:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| On a desktop "6.4K/128K", "CH 99%" and the cost stand under every chat, a phone has a bar and the cost | 2 | fixed: the same on both; the figures and the cache are in what a press on the bar opens |
+| What stands under the field answers a finger over 24 to 30 | 2 | fixed: 44, and not a pixel into the field |
+| Rows of what opens over the field (models, "@", "/", Steer and Queue) are 32 to 34 high on a phone | 2 | fixed: 44 |
+| A long folder's name runs out of its row in "Where it works" | 3 | fixed |
+| Safari on his iPhone kept the bar over the keyboard (his picture of 14:05) | 1 | fixed before this audit, by `studio/keyboard.ts`; looked at again, imitated |
+
+**Views, and what is around:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| On a phone's side the session is called "C…", with "1 plugin changed" nothing at all and "+" lies on its creature | 2 | fixed: the app in use and the changed plugin are their signs alone there |
+| Files' box begins 8 left of everything else in its view | 2 | fixed: at the page's edge |
+| A board on a phone has a margin round its sheet | 3 | fixed: it fills the page |
+| "Not available" has its lock in the middle and its words at the left | 3 | fixed: both at the left |
+| Changes has two rows for a long file's name on a phone narrower than 400 | 3 | left: Pi's own |
+
+**Not reached in part 2:** a real iPhone with its keyboard, its hold and its text selection; a microphone (Dictation's states were seen with a
+pretended one); a chat between two people; a board drawn on; reduced motion; a view dragged to another place by hand.
 
 ## What only Pi could fix
 

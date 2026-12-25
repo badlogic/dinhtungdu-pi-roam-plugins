@@ -120,6 +120,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **Steps to do elsewhere (ours):** two or three rows of a sheet with a number for the icon, so words stand under the title's; the one
   button is what has to be pressed here (`notify/steps.tsx`).
 - **On a lock screen (ours):** the session's name, then one plain sentence of what it says. No plugin's name, no "New message from".
+- **Pi's own question or request (ours)** is the same card in a chat (`studio/asks.module.css`): the question 500, why under it, its answers, and
+  no word for what the card is or that it waits. Over, it is one line of 28: sign, question, how it ended in ink. A failure is a card
+  of the same measure in red, said once.
 - **Quiet line**, for what comes into a chat from anyone but a person, where the Detail level shows it: one grey line, icon 16,
   who and in a few words what, " · " and the time, a chevron. A press unfolds the whole of it under the line in a soft box, with
   "Open" at the line's end as the way to its session; a second folds it. Several in a row are one, "4 updates". What a session was
@@ -139,6 +142,10 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   its place at a press, silent, and is large at a second. They keep their room before they are loaded; one that is gone takes none.
 - **Done (ours)** (`replies/done.tsx`): what a press did, where it leaves nothing to see: a word and **Undo**, at the top of the page for seven seconds, longer under the mouse. Not where the result shows by itself.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
+- **Under the field (ours)** a desktop says no more than a phone: model, a plugin's sign, where it works, how full, what it cost. Figures are a press away.
+- **A row in anything that opens** over the page is 44 on a phone (**ours**), also in a menu made for a mouse.
+- **Nothing gives way while it is made (ours):** what takes another's place, as a drawing its source's, keeps that height until it stands, and
+  what comes under an answer has its room from the first word. A chat that lost its height for a moment opens in the middle.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).
 - **Long output:** what went wrong first, about 12 lines, and "Show all" on the page itself: no small window to scroll in on a
