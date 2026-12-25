@@ -1,5 +1,5 @@
-// What `tung.limits` lets other plugins say about how long commands run, as its `contract.ts` declares it: a copy, since
-// a plugin's build takes nothing from a folder beside it. `test/copies.test.ts` holds the two to each other.
+// A copy of what packages/limits/contract.ts lets other plugins say about how long commands run, since a plugin's build
+// takes nothing from a folder beside it. `test/copies.test.ts` holds the two to each other.
 import { type Context, plugin } from "@earendil-works/pi-roam/v1";
 
 /** In seconds: what a command gets that names no limit, and the most it may ask for. */

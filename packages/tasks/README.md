@@ -188,8 +188,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 ## For other plugins
 
-- `data-tung-held` is on a project's row in the sidebar (`[data-coding-row]`) while it is held.
-- The document hears the event `tung-sidebar-relisted` once a style took rows out of the sidebar or gave them back, as no row tells it.
+Nothing is offered: no store, entry or attribute here is for others. What they need to know of a project's sessions and words this
+plugin tells them itself, by what each of them offers (`replies.ts`, `notify.ts`, Studio's marks).
 
 ## Develop
 

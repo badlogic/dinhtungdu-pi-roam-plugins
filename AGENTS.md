@@ -2,6 +2,23 @@
 
 How a screen should look, in Tung's words and in values: [`docs/look.md`](docs/look.md). Read it before you draw or polish one.
 How to go through every screen and interaction, with the tools for it: [`docs/walk.md`](docs/walk.md).
+What Pi has already, and how to build on it: [`docs/pi-core.md`](docs/pi-core.md). Read it before you build anything.
+Which plugin owns what, how each stands to Pi, and what they offer each other: [`docs/integration.md`](docs/integration.md).
+
+## One concern each
+
+One suite, but separate plugins, and deep ones: a small plain interface with much behind it.
+
+- Look in `docs/pi-core.md` first. Pi's own part, setting or command is used, extended or set; never a second one beside it.
+- A plugin has one concern, the first sentence of its README. What belongs to another's concern is built there.
+- What it offers the others stands under "## For other plugins" in its README, in words of its own concern, in one file:
+  a registry, a mark, a kind, a component. It needs nobody: with all others off it works, or its README says what it lacks.
+- Whoever needs to know something owns the registry for it, and those who know contribute. So nobody asks who is there, and nobody
+  reads another's store, entries, states, class names or attributes.
+- To name another's contract, declare it again in a file that says "A copy of … in packages/<owner>/<file>", with a test that both
+  match. A helper several need is one file, equal in each, that says "The same file in packages/<a>, packages/<b>".
+- `test/apart.ts` holds this, from each package's `test/apart.test.ts`. A new package gets one too.
+- Inside a package: few modules, each with a clear job; none that only passes things on. Where it is fine, leave it.
 
 ## Verify end to end before claiming anything works
 

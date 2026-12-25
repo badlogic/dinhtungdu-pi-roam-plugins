@@ -127,7 +127,7 @@ const SHORT = {
 	done: "done",
 } as const satisfies Record<Task["state"], string>;
 
-/** What Limits offers, by its name there (`contract.web.ts`): what a command is about that runs for a while, over `children`. */
+/** A copy of the component packages/limits/contract.web.ts offers: what a command is about that runs for a while, over `children`. */
 const LongRun = plugin("tung.limits").component<{ readonly session: SessionId; readonly children: ReactNode }>(
 	"long-run",
 );

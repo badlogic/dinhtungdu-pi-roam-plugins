@@ -10,7 +10,7 @@ type Kept = { readonly now: Editing | null };
 
 const OPTIONS: PageSlotOptions<Kept> = { initial: { now: null }, stored: { version: 1, parse: keptOf } };
 const Edited = plugin(queuePlugin.name).pageSlot("edited", OPTIONS);
-/** Where it was kept while the queue was a part of Studio: what was begun then goes on here, once. */
+/** Begun while the queue was a part of Studio: carried over from tung.studio, once. */
 const BeganInStudio = plugin("tung.studio").pageSlot("edited", OPTIONS);
 
 /** The message changed in the conversation `where`, and how to say it is another, or none. */

@@ -8,7 +8,7 @@ import styles from "./work.module.css";
 
 export type Mood = "asleep" | "working" | "wants" | "failed";
 
-/** What Studio offers, by its name there (`tung.studio`, `session-face.ts`): a copy, as nothing of it is needed here. */
+/** A copy of the component packages/studio/session-face.ts offers: `undefined` on a page without it. */
 const SessionFace = plugin("tung.studio").component<{
 	readonly session: string | null;
 	readonly mood: Mood;
