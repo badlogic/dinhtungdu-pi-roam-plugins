@@ -101,7 +101,7 @@
 	position: absolute;
 	inset-block-start: 0;
 	inset-inline: 0;
-	block-size: var(--tung-last, 60px);
+	block-size: var(--tung-last, 44px);
 	border-block-end: 1px solid var(--semantic-color-border-secondary);
 	border-start-start-radius: inherit;
 	border-start-end-radius: inherit;
@@ -113,22 +113,38 @@
 	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
-/* A row like those under the box, and as high whatever is said: nothing under it moves as that changes. */
+/* One line and a chevron, the whole of it the press. As high whatever is said: nothing under it moves as that changes. */
 .last {
 	position: absolute;
 	z-index: 1;
 	inset-block-start: 6px;
 	inset-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto;
+	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 8px;
 	box-sizing: border-box;
-	block-size: 62px;
-	padding-inline: 14px 12px;
-	color: var(--semantic-color-text-primary);
+	block-size: 44px;
+	/* Its words over the message's, its chevron over the arrow that sends it. */
+	padding-inline: 16px calc(var(--tung-send, 23px) - 10px);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
 	outline: 0;
+}
+
+.lastWords {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.last > svg {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+	color: var(--semantic-color-icon-secondary);
 }
 
 .last:focus-visible {
@@ -137,35 +153,19 @@
 	border-radius: var(--semantic-dimension-radius-large);
 }
 
-.lastWords {
-	display: grid;
-	gap: 1px;
-	min-inline-size: 0;
-}
-
-/* The whole of it is the press; this says so. */
-.open {
-	padding: 5px 12px;
-	border-radius: var(--semantic-dimension-radius-small);
-	background: color-mix(in oklab, currentColor 9%, transparent);
-	font: var(--semantic-typography-ui-secondary);
-	font-weight: 500;
-	transition: background-color 160ms ease;
-}
-
 @media (hover: hover) {
 	.box:has(.last:hover) [data-composer-field]::before {
 		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 
-	.last:hover > .open {
-		background: color-mix(in oklab, currentColor 15%, transparent);
+	.last:hover {
+		color: var(--semantic-color-text-primary);
 	}
 }
 
 /* Under them the field begins as it does under its own edge elsewhere. */
 .box [data-composer-field] {
-	padding-block-start: calc(var(--tung-last, 60px) + var(--semantic-dimension-space-padding-small));
+	padding-block-start: calc(var(--tung-last, 44px) + var(--semantic-dimension-space-padding-small));
 }
 
 /* What goes on. */

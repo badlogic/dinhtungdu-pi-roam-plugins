@@ -5,6 +5,7 @@ import { sessionOf, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1"
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	ChevronRightIcon,
 	ErrorLine,
 	FolderIcon,
 	PiMark,
@@ -25,7 +26,6 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
 import { doingOf, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
-import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { useOthers } from "./others.ts";
 import { Others, Pieces, Proposed, type Run } from "./pieces.tsx";
@@ -224,19 +224,13 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const href = links.href({ kind: "workspace", workspace: session });
 	const header = useMemo(
 		() => (
-			<Last href={href} label={t("openConversation")}>
-				<Face mood={working ? "working" : "asleep"} session={session} />
-				<span className={styles.lastWords}>
-					<span className={styles.name}>{t("conversation")}</span>
-					<span className={styles.line}>
-						{working ? <WorkingMark working /> : null}
-						<span className={styles.said}>{said}</span>
-					</span>
-				</span>
-				<span className={styles.open}>{t("open")}</span>
+			<Last href={href} label={t("openConversation", said)}>
+				{working ? <WorkingMark working /> : null}
+				<span className={styles.lastWords}>{said}</span>
+				<ChevronRightIcon />
 			</Last>
 		),
-		[said, href, t, working, session],
+		[said, href, t, working],
 	);
 	const footer = useMemo(() => <Model conversation={conversation} session={session} />, [conversation, session]);
 	return (
@@ -273,7 +267,14 @@ function Last({
 		// Found from here: a ref of what is around isn't set yet as this first runs.
 		const box = at?.closest<HTMLElement>("[data-tung-box]");
 		if (at === null || box === null || box === undefined) return;
-		const fit = () => box.style.setProperty("--tung-last", `${at.offsetHeight}px`);
+		const fit = () => {
+			box.style.setProperty("--tung-last", `${at.offsetHeight}px`);
+			// The chevron over the arrow that sends, wherever the look in use has that.
+			const send = box.querySelector("[data-composer-send]")?.getBoundingClientRect();
+			if (send === undefined || send.width === 0) return;
+			const middle = Math.abs(at.getBoundingClientRect().right - (send.left + send.right) / 2);
+			at.style.setProperty("--tung-send", `${middle}px`);
+		};
 		fit();
 		const resized = new ResizeObserver(fit);
 		resized.observe(at);
