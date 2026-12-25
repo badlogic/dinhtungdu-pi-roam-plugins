@@ -34,34 +34,34 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | Sheets, menus and dialogs in general | 1 | fine, but for what is below |
 | A session: nothing said, working, long answer, question, failed, card, picture, drawn answer, replies, quiet lines, steps, text selected | 2 | fixed, see below |
 | Under the message box: model, Worktree, where, context, cost, attach, checks' mark | 2 | fixed, see below |
-| Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | fixed, see below; Session info and a single file not reached |
+| Views of a session: Files, a file, Terminals, Changes, Session info, Checks, Tour, New…; split, resized, closed | 2 | fixed, see below. Session info is not among the views offered |
 | Document and board | 2 | fixed, see below |
 | New session | 2 | fine |
 | Next's arrow | 2 | fine; it was seen over a page that isn't available any more, where it points at nothing much (3, left) |
-| A project's home, its conversation, pieces in every state, their sheets, the gear | 3 | open |
-| Worktrees with pull requests | 3 | open |
-| Automations: none, some, the form, the sheet, one that failed | 3 | open |
-| Tutor: topics, New topic, a topic, a lesson | 3 | open |
-| Checks and Tour as they stand beside a chat | 3 | open |
-| Settings of Global, a project and a session; People, Groups, links, Add access, New here, Private | 3 | open |
-| Plugins: the list, a plugin, Add plugin, the last apply, one that failed; Models | 3 | open |
-| Account: Profile, Preferences, Shortcuts, Sign in another device, Sign-ins | 3 | open |
-| Signed out, first start, errors | 3 | open |
+| A project's home, its conversation, pieces in every state, their sheets, the gear | 3 | fixed, see below |
+| Worktrees with pull requests, its 31 states | 3 | fine; the amber words darker |
+| Automations: none, some, the form, the sheet, one that failed | 3 | fixed, see below |
+| Tutor: topics, New topic, a topic, a lesson | 3 | fixed, see below |
+| Checks and Tour as they stand beside a chat | 3 | fine |
+| Settings of Global, a project and a session; People, Groups, links, Add access, New here, Private | 3 | fixed, see below |
+| Plugins: the list, a plugin, Add plugin, the last apply; Models, Claude Agent SDK | 3 | fixed, see below; one that failed to load not reached |
+| Account: Profile, Preferences with Notify's, Shortcuts, Sign in another device, Sign-ins | 3 | fixed, see below |
+| Signed out, first start, errors | 3 | fixed: "Not available"; signed out is Pi's alone, see the end; the first start not reached |
 
 ## The interactions
 
 | Interaction | Part 1 | Part 2 | Part 3 |
 | --- | --- | --- | --- |
-| Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | fine, by the crawl of eleven screens, 249 steps on a phone and 445 on a desktop; Stop, Archive and Delete not pressed | open |
-| Hover and Tab, one ring, Escape | fine | fine, by the crawl | open |
-| Right click | fine | fine: Send's menu | open |
-| Hold, swipe, drag | fine; a drag of a session by hand not reached | fine: drawer, Send held, what waits dragged; a pane's tab by hand not reached | open |
-| Scroll to both ends, also under a sheet | fine | fixed: a chat with drawings opened in the middle | open |
-| Keyboard up | fine, imitated | fine, imitated: only the field stands over it, in both engines and on its side | open |
-| Back, Forward, Reload in the middle | fine | fine: half a message is there after a reload | open |
-| Turned, narrow, while something moves, reduced motion | fixed: the bar's end | fixed: the session's name on a phone's side; reduced motion not reached | open |
-| Two pages on one session; things arriving | fine: Inbox and Home follow | fine; an answer that is done no longer moves the chat | open |
-| Safari's engine and Chrome's | both | both | open |
+| Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | fine, by the crawl of eleven screens, 249 steps on a phone and 445 on a desktop; Stop, Archive and Delete not pressed | fine, 409 controls by the crawl; Delete, Private, Create link and Sign out by hand on the rig; Apply not pressed |
+| Hover and Tab, one ring, Escape | fine | fine, by the crawl | fine; a place's name in Settings gives no sign under the pointer that a press renames it (3, left: Pi's) |
+| Right click | fine | fine: Send's menu | fine: a project's row, by the tests of Tasks |
+| Hold, swipe, drag | fine; a drag of a session by hand not reached | fine: drawer, Send held, what waits dragged; a pane's tab by hand not reached | fine: a project's row held, by the tests of Tasks |
+| Scroll to both ends, also under a sheet | fine | fixed: a chat with drawings opened in the middle | fine, at 360, 390 and 844 wide |
+| Keyboard up | fine, imitated | fine, imitated: only the field stands over it, in both engines and on its side | fine for Tour's field, imitated; other fields in sheets not reached |
+| Back, Forward, Reload in the middle | fine | fine: half a message is there after a reload | fine: Back closes each sheet and leaves its page |
+| Turned, narrow, while something moves, reduced motion | fixed: the bar's end | fixed: the session's name on a phone's side; reduced motion not reached | fixed: the aurora in a turned phone |
+| Two pages on one session; things arriving | fine: Inbox and Home follow | fine; an answer that is done no longer moves the chat | fine: pieces and runs arriving, by the tests; two pages not reached |
+| Safari's engine and Chrome's | both | both | both |
 
 ## Part 1: what was found
 
@@ -155,7 +155,59 @@ work, never written in. Held by `studio/test/asks.test.ts`, `studio/test/around-
 **Not reached in part 2:** a real iPhone with its keyboard, its hold and its text selection; a microphone (Dictation's states were seen with a
 pretended one); a chat between two people; a board drawn on; reduced motion; a view dragged to another place by hand.
 
+## Part 3: what was found
+
+Held by `studio/test/pages.test.ts`, `tasks/test/amber.test.ts` and `tasks/test/settings.browser.test.ts`.
+
+**Settings, Plugins and the account:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| In a row with "…" what it is set to lies under the dots ("Model provider", then each one) | 1 | fixed: Studio had taken the room Pi keeps there |
+| "Standard" is cut to "Standa…" at 390 while its explanation has room to spare | 2 | fixed: a value stands whole, the explanation goes round it |
+| A plugin's page has what it is beside its name when it is short, at once under it when long, and the name a second time over its text | 2 | fixed: under the name, once. The first of it came with part 1 |
+| "New here", "Add plugin", "Invite someone new by link" are blue, as links | 2 | fixed: ink, their sign grey |
+| What is written in a field begins 4 before the words of the rows around it | 3 | fixed |
+| Last apply, Sign in another device and a confirmation have lines on two edges; an invite's links stand left of all that is centred | 3 | fixed |
+| The lists under People with access and in the account end 8 short of the others on a phone; headings there have twice the room over them | 3 | fixed |
+| A thing's name, which a press renames, answers a finger over 22 | 3 | fixed |
+| "Global" is said twice at the top of Global's Settings | 3 | left: the second is Pi's word for its kind |
+
+**A project's home and conversation:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| A long text under "What holds for all work here" cuts Save in half in a window | 1 | fixed |
+| Amber words on the amber ground are 4.1 to 1 in the light, in Automations and Worktrees too | 2 | fixed: 4.9 |
+| "Waiting on you" here, "Needs you" on Home and in the bar | 2 | fixed: "Needs you" |
+| The gear answers a finger over 24 | 2 | fixed |
+| A browser's own triangle before "What it was told" and "Looked after the work" | 3 | fixed: the chevron of every other line |
+| The card that asks to sign in has twice as much room over its words as under them | 3 | fixed |
+| A turned phone has the aurora behind the model's name | 3 | fixed: none there, on New session neither |
+
+**Tutor:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| Topics are boxes with a large wheel, a blue underlined name and a black button each | 1 | fixed: rows, how far you are and what is due in words, one main button on the page |
+| The way back is blue over a line across the page; in Settings it is grey | 2 | fixed |
+| A topic's name is smaller than any other page's | 2 | fixed |
+| Lines between skills and between answers; nothing says that an answer unfolds | 3 | fixed: no lines, a chevron |
+
+**Automations:** a field's name stood left of its words (3, fixed).
+
+**Inbox, seen since:** a project's name beside a long session's was cut to "· st…" (2, fixed: whole or not at all).
+
+**Fine as they are:** Checks and Tour in all states, the 31 states of a pull request, Notify's offer, steps and settings, Claude Agent SDK signed in and
+out, Files, a file, Changes, Terminals, a board.
+
+**Not reached in part 3:** a real iPhone, a second person's Viewer and Editor screens but for a project's home, a machine over SSH, a plugin that fails to
+load, the first start of an empty Pi, Session info (it isn't among the views offered), Radius signed in, larger text.
+
 ## What only Pi could fix
 
+- **Signed out** is a small title in the corner of an empty page: Studio isn't there before someone is signed in.
+- **Changes on a phone** scrolls a long line sideways, and cuts a file's folder to "s…" beside its marks.
+- **The model picker** says a provider's name over its models and again beside each.
 - **Two past requests that read the same.** Pi's Inbox names the session that asked only while it can still be seen: gone or closed to the
   person, the project's name stands there. What it was asked for ("why") is on a row only while it waits; after that it is one press away.

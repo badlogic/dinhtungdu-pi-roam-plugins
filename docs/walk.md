@@ -17,7 +17,7 @@ node test/walk/flaws.cjs phone                       # what was found, and what 
 node test/walk/faint.cjs                             # icons under 3 to 1, light and dark
 node test/walk/fingers.cjs                           # swipes, a hold, Android's keyboard, on its side
 node test/walk/keyboard.cjs                          # an iPhone's keyboard, imitated: what is left over it, Safari and Chrome
-kill $(cat /tmp/pi-walk/pid)                         # by its id, never by a name
+kill $(cat /tmp/pi-walk/pid)                         # by its id, never by a name; it takes its browser and folder along
 ```
 
 - **`up.sh`** starts `test/rig.ts` with all our plugins (`RIG_BESIDE` for others, `RIG_BARE=1` without Studio) and fills it. Pictures

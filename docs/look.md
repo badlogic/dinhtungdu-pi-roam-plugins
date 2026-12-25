@@ -159,6 +159,13 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   Settings keeps its picture, which says what kind it is (`studio/test/pages.test.ts`).
 - **Edges (ours):** in a list without a box the rows' words begin under the name, and light up 12 past them. A box begins where the name
   does, its rows' words and the headings over it 12 further in.
+- **A row that does something (ours)**, "New here", "Add plugin", is ink with a grey sign, as an act in words is. What a row is set to stands
+  whole at its end, clear of the "…"; what explains it wraps. A field's words begin where a row's do, 12 in, and so does what is said over it.
+- **One of several with an act of its own (ours)**, a topic with Continue: a row like any other, the act a quiet button at its end. The page's
+  one ink button is the one that makes a new one (`tutor/topics-screen.tsx`).
+- **What unfolds in place (ours)** has the lines' chevron, which turns down; never a browser's triangle.
+- **Amber words (ours)** stand on their own tint: `#965608` in the light, 4.5 to 1 at least (`tasks/test/amber.test.ts`).
+- **The way back (ours)** at the top of a page is grey words behind a chevron, no line under it, in every app.
 - **What is over (ours):** how it ended is words in the row's quiet line, never a pill. A count beside a list's name is quiet, only the bar's calls.
 - **The other answer (ours)**, "Decline" or "Cancel" beside the one button, is ink of its height and type. Blue would be a link.
 - **Header:** what is shown, by name, at the top left; settings of it a small gear beside the name. No second title below.
