@@ -95,8 +95,14 @@
 	display: contents;
 }
 
-.box [data-composer-field] {
-	padding-block-start: calc(var(--tung-last, 44px) + 2px);
+/* Between the two, from edge to edge of the frame. */
+.box [data-composer-field]::before {
+	content: "";
+	position: absolute;
+	inset-block-start: var(--tung-last, 48px);
+	inset-inline: 0;
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	pointer-events: none;
 }
 
 .last {
@@ -108,7 +114,7 @@
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 10px;
-	padding: 11px 14px 5px 15px;
+	padding: 13px 14px 13px 15px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
@@ -130,6 +136,11 @@
 
 .last:hover {
 	color: var(--semantic-color-text-primary);
+}
+
+/* Under them the field begins as it does under its own edge elsewhere. */
+.box [data-composer-field] {
+	padding-block-start: calc(var(--tung-last, 48px) + var(--semantic-dimension-space-padding-small));
 }
 
 /* What goes on. */

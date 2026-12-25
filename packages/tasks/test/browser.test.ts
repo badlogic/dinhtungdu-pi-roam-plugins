@@ -71,7 +71,8 @@ const STEP = callAnswer("codemode", {
 });
 const DOES = [
 	STEP,
-	"Three pieces would do it. Shall I?",
+	// As long as an answer is: more than one line on a phone.
+	"Three pieces would do it. Apple Pay comes first, then the total and a note on when it arrives, as those two can wait for it. Shall I?",
 	STEP,
 	"It is all on main.",
 	STEP,
@@ -183,6 +184,12 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		// On a phone one alone is started from its own sheet, whose button stands in sight under however long a brief.
 		await browser.size(PHONE);
 		await shot("home-proposed-phone");
+		// The last words have room for all their lines, and as much under them as the field has elsewhere.
+		const [last, message] = await browser.evaluate<[number, number]>(`(() => {
+			const box = document.querySelector("[data-tung-box]");
+			return [box.querySelector("[data-tung-conversation]"), box.querySelector("[data-message]")].map((each, at) => at === 0 ? each.getBoundingClientRect().bottom : each.getBoundingClientRect().top);
+		})()`);
+		assert.ok(message - last >= 6, `the message begins ${message - last} under the last words`);
 		await browser.click(`${group("proposed")} [data-tung-piece] button`);
 		await browser.wait(there('[data-tung-piece-next="start"]'));
 		await shot("proposal-phone");

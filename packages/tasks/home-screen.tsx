@@ -22,7 +22,7 @@ import {
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useNearestDefaults, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { Composer, type ComposerPart, TranscriptColumn } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
 import { doingOf, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
@@ -211,7 +211,6 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const words = useDoingWords();
-	const box = useRef<HTMLDivElement>(null);
 	const feed = useHeld(AgentConversation, { session: sessionOf(session), conversation }, VIEW);
 	const view = feed.kind === "ready" ? feed.held.data.view : null;
 	const now = useMemo(() => doingOf(view), [view]);
@@ -226,7 +225,7 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	const href = links.href({ kind: "workspace", workspace: session });
 	const header = useMemo(
 		() => (
-			<Last box={box} href={href} label={t("openConversation")}>
+			<Last href={href} label={t("openConversation")}>
 				<Face mood={working ? "working" : "asleep"} session={session} size={16} />
 				<span>{said}</span>
 				<ChevronRightIcon />
@@ -236,7 +235,7 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 	);
 	const footer = useMemo(() => <Model conversation={conversation} session={session} />, [conversation, session]);
 	return (
-		<div className={styles.box} ref={box}>
+		<div className={styles.box} data-tung-box="">
 			<Composer
 				draft={`${session}/${conversation}`}
 				footer={footer}
@@ -255,26 +254,26 @@ function Box({ session, conversation }: { readonly session: WorkspaceId; readonl
 
 /** The last words, in the field's own frame: the field makes them as much room as they are high. */
 function Last({
-	box,
 	href,
 	label,
 	children,
 }: {
-	readonly box: RefObject<HTMLElement | null>;
 	readonly href: string;
 	readonly label: string;
 	readonly children: ReactNode;
 }) {
 	const link = useRef<HTMLAnchorElement>(null);
 	useLayoutEffect(() => {
-		const [on, at] = [box.current, link.current];
-		if (on === null || at === null) return;
-		const fit = () => on.style.setProperty("--tung-last", `${at.offsetHeight}px`);
+		const at = link.current;
+		// Found from here: a ref of what is around isn't set yet as this first runs.
+		const box = at?.closest<HTMLElement>("[data-tung-box]");
+		if (at === null || box === null || box === undefined) return;
+		const fit = () => box.style.setProperty("--tung-last", `${at.offsetHeight}px`);
 		fit();
 		const resized = new ResizeObserver(fit);
 		resized.observe(at);
 		return () => resized.disconnect();
-	}, [box]);
+	}, []);
 	return (
 		<a aria-label={label} className={styles.last} data-tung-conversation="" href={href} ref={link}>
 			{children}
