@@ -5,6 +5,7 @@ process.env.TASKS_LOOK_MS = "3600000";
 process.env.TASKS_GATHER_MS = "4000";
 
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
@@ -16,7 +17,7 @@ import { DetailLevel } from "../detail.ts";
 import { type Call, pause, pluginsWith, stepIn, world } from "./world.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const SAID = [
 	"I'm on it: Apple Pay first, and how parcels are sent beside it. The gift card waits for your design.",
@@ -62,7 +63,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 				/** To the newest there is, as a person gets there. */
 				const end = async () => {
 					await pause(300);
-					await browser.evaluate(`document.querySelector("[data-transcript-to-end]")?.click()`);
+					await browser.evaluate(`document.querySelector("[data-transcript-to-end][data-shown] button")?.click()`);
 					await pause(300);
 				};
 				/** Says it as a person does, and what the conversation's agent then does. */
@@ -89,14 +90,17 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					await browser.screenshot(join(w.top, "before.png"));
 
 					const wait = "Until your design is there";
+					// At work until it has been spoken to, however slow the machine is.
+					const spoken = join(w.top, "spoken");
+					const working = `until [ -e "${spoken}" ]; do sleep 0.1; done`;
 					const pay = await w.leave(
 						"Add Apple Pay",
-						["bash", { command: "sleep 7" }],
+						["bash", { command: working }],
 						["need", { question: "Show prices in euro or in dollars at first?", options: ["Euro", "Dollars"] }],
 					);
 					const ship = await w.leave(
 						"Send parcels",
-						["bash", { command: "sleep 7" }],
+						["bash", { command: working }],
 						["need", { question: "Which carrier takes the parcels, and does it have to track them?" }],
 					);
 					const begun = await w.leave("Shop", [
@@ -126,6 +130,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					// Said while it works, and read by it at once.
 					const [told] = await type("Prices in euro please", ["tell", { task: 1, text: "Prices in euro." }]);
 					assert.equal(told?.ok.how, "now");
+					await writeFile(spoken, "");
 					await pay();
 					await ship();
 
@@ -142,7 +147,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					// Their turns ended with the questions: what comes now begins the next.
 					for (const { session } of await shop.tasks()) if (session !== null) await w.idle(session);
 					await shot("asked");
-					await w.leave("Send parcels", ["bash", { command: "sleep 40" }]);
+					await w.leave("Send parcels", ["bash", { command: "sleep 90" }]);
 					const decision = (await shop.held(async (held) => held.decisions.value)).find(
 						(one: { readonly task: number }) => one.task === 2,
 					).id;
@@ -179,6 +184,11 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 					// By itself, with nothing to tell: nothing of it is seen, from its first moment to its last.
 					await w.idle(shop.conversation);
 					await end();
+					// The page is behind: the last answer's foot comes after its turn, and Pi's list follows its end once the
+					// last key or press has settled, which a busy machine draws out.
+					await browser.wait(
+						`(() => { const list = document.querySelector("[data-transcript-scroller]"); const last = [...list.querySelectorAll("[data-row-key]")].filter((row) => row.getBoundingClientRect().height > 0).at(-1); return last.querySelector("[data-transcript-answer-foot]") !== null && list.scrollHeight - list.clientHeight - list.scrollTop < 1; })()`,
+					);
 					const seen = () =>
 						browser.evaluate<string>(
 							`(() => { const list = document.querySelector("[data-transcript-scroller]"); return [list.scrollTop, list.scrollHeight, [...list.querySelectorAll("[data-row-key]")].filter((row) => row.getBoundingClientRect().height > 0).length].join(); })()`,

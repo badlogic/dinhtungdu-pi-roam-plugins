@@ -66,19 +66,22 @@ async function shop(name: string, viewport: Viewport, studio: boolean, signal: A
 			(await makeWorkspace(things, Project, { workspace: pi, name, input, by }, ctx)).workspace;
 		return { project: await make("Shop"), bare: await make("Bakery") };
 	}, context);
-	/** The sidebar is always there on a desktop, and a drawer over the page on a phone, once it has come to rest. */
-	const sidebar = async () => {
-		if (phone) await browser.click("[data-coding-rail-open]");
-		await browser.wait(there(rowOf(project)));
-		// The drawer slides: a press on it before it has come to rest meets nothing.
+	/** Once `selector` stands where it is to: a press on what still slides in, the drawer or a sheet, meets something else. */
+	const rests = async (selector: string) => {
+		await browser.settled(selector);
 		await browser.evaluate(`(async () => {
 			for (let last, same = 0; same < 6; ) {
 				await new Promise((done) => requestAnimationFrame(done));
-				const { x, y } = document.querySelector(${JSON.stringify(rowOf(project))}).getBoundingClientRect();
+				const { x, y } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
 				same = last === x + " " + y ? same + 1 : 0;
 				last = x + " " + y;
 			}
 		})()`);
+	};
+	/** The sidebar is always there on a desktop, and a drawer over the page on a phone. */
+	const sidebar = async () => {
+		if (phone) await browser.click("[data-coding-rail-open]");
+		await rests(rowOf(project));
 	};
 	const middle = async (workspace: string): Promise<At> => {
 		const { x, y, width, height } = await browser.box(rowOf(workspace));
@@ -130,7 +133,7 @@ async function shop(name: string, viewport: Viewport, studio: boolean, signal: A
 		assert.equal(await browser.evaluate("getSelection().toString()"), "");
 	};
 	return {
-		...{ page, browser, project, bare, session, close, sidebar, middle, touch, mouse, shot, address, closed },
+		...{ page, browser, project, bare, session, close, rests, sidebar, middle, touch, mouse, shot, address, closed },
 		...{ toHome, inConversation, nothingMore },
 	};
 }
@@ -140,7 +143,20 @@ for (const studio of [false, true]) {
 
 	it(`a finger on a project's row: ${look}`, { skip: BROWSER_SKIP, timeout: 45_000 }, async ({ signal }) => {
 		const all = await shop(`${look}-phone`, PHONE, studio, signal);
-		const { browser, project, bare, sidebar, middle, touch, shot, closed, toHome, inConversation, nothingMore } = all;
+		const {
+			browser,
+			project,
+			bare,
+			rests,
+			sidebar,
+			middle,
+			touch,
+			shot,
+			closed,
+			toHome,
+			inConversation,
+			nothingMore,
+		} = all;
 		try {
 			await browser.evaluate(
 				`window.buzzed = []; Object.defineProperty(navigator, "vibrate", { configurable: true, value: (ms) => window.buzzed.push(ms) })`,
@@ -203,7 +219,7 @@ for (const studio of [false, true]) {
 			// Its own menu is where it was, with the way there in words.
 			await browser.click(`[data-coding-item="${project}"] [data-coding-more]`);
 			const entry = `[data-coding-menu-sheet] [data-coding-action="tung.tasks.open-conversation"]`;
-			await browser.settled(entry);
+			await rests(entry);
 			assert.equal(
 				await browser.evaluate(`document.querySelector(${JSON.stringify(entry)}).textContent`),
 				"Open conversation",
