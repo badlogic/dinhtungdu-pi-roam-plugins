@@ -15,6 +15,9 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - **Tung:** a bar is for "quick switching to what matters"; what is seldom needed goes out of the way.
 - **Tung:** "Do schedule quietly", of a run whose whole prompt stood in the chat. What runs by itself is quiet there: one line
   with its name and the time, a press for the rest (`automations/said-here.tsx`).
+- A quiet line is one line: icon, words and action on one row. **Tung** circled one whose icon, words and Undo stood in three.
+  Icon 16 in the words' grey, a long name cut with "…", the action at the row's end, 28 high and 36 to the next
+  (`tasks/did.tsx`; its test has names too long for a phone).
 - **Tung:** no label for what is plain already, no button where the whole row can be pressed: a chevron is enough.
 - **Ours:** if it needs explaining, cut it. One thing on a screen stands out, all else is quiet.
 

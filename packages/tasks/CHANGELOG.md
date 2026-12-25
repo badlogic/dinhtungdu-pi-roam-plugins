@@ -17,5 +17,6 @@
 
 ### Fixed
 
+- The line about what was done with sessions is one row however long their names: the name is cut, and Undo stands at the end.
 - What is said to a piece before it begins is kept, shown on it, and given to its session in the order it was said. It was lost.
 - Something said to a proposed piece no longer starts it: that is the person's yes alone.

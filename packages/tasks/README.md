@@ -84,4 +84,5 @@ piece's own session has `finish` and `need`; a trusted conversation `sessions`, 
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` is a copy of what `tung.worktrees` offers other plugins; a test holds the two to each other.
+`TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

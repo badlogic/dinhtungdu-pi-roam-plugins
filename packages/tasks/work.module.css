@@ -531,33 +531,79 @@
 	margin-block-start: 6px;
 }
 
-/* What was done with the project's sessions: a quiet line between the messages. */
+/* What was done with the project's sessions: one quiet line between the messages, and never two. */
 .did {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-	min-block-size: 28px;
+	block-size: 28px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+	white-space: pre;
 }
 
 .did > svg {
 	flex: none;
 	inline-size: 16px;
 	block-size: 16px;
-	color: var(--semantic-color-icon-secondary);
 }
 
 .didWords {
+	display: flex;
+	flex: 1;
 	min-inline-size: 0;
-	overflow-wrap: anywhere;
 }
 
-.undo[class] {
+.didWords > span {
+	flex: none;
+}
+
+.didWords > .didName {
+	flex: 0 1 auto;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Several in a row stand close together. */
+:root:root [data-row-key]:has(> * > [data-tung-did]) + [data-row-key]:has(> * > [data-tung-did]) {
+	padding-block-start: 0;
+}
+
+/* Its word ends where the line does; its own room hangs out past that. Over what Studio gives a phone's buttons. */
+:root:root:root .did > .undo[class] {
+	position: relative;
+	flex: none;
+	block-size: 28px;
+	min-block-size: 0;
+	margin-inline-end: -8px;
+	padding: 0 8px;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;
+}
+
+/* It answers a finger over 44px. */
+:root:root:root .did > .undo[class]::after {
+	content: "";
+	position: absolute;
+	inset: -8px 0;
+}
+
+/* Two in a row share what lies between them. */
+:root:root [data-row-key]:has(> * > [data-tung-did]) + [data-row-key] .did > .undo[class]::after {
+	inset-block-start: -4px;
+}
+
+/* What went wrong with its way back: under the words. */
+.did:has(> p) {
+	flex-wrap: wrap;
+	block-size: auto;
+	white-space: normal;
+}
+
+.did > p {
+	flex-basis: 100%;
 }
 
 /* What a piece was told, and the news of others. */

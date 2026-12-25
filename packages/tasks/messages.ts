@@ -73,8 +73,6 @@ export const messages = tasksPlugin.messages({
 		managesNotYours: "An Admin of this project decides this.",
 		// In a conversation.
 		didArchive: (n: number, name: string) => (n === 1 ? `Archived “${name}”` : `Archived ${n} sessions`),
-		didFinish: (n: number, name: string) =>
-			n === 1 ? `Archived “${name}”, finished` : `Archived ${n} finished sessions`,
 		didRestore: (n: number, name: string) =>
 			n === 1 ? `Took “${name}” out of the Archive` : `Took ${n} sessions out of the Archive`,
 		didRename: (was: string, name: string) => `Renamed “${was}” to “${name}”`,

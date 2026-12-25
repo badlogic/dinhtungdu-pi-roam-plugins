@@ -14,7 +14,7 @@ import {
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import type { EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import type { ComponentType } from "react";
+import { type ComponentType, Fragment } from "react";
 import type { Did } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./work.module.css";
@@ -27,29 +27,48 @@ const ICONS: Readonly<Record<Did["did"], ComponentType>> = {
 	told: ChatBubbleIcon,
 };
 
+/** Stands for a name while the words around it are cut out of a text; its quotes are cut with it. */
+const NAME = "\u0000";
+const QUOTED = `“${NAME}”`;
+
 export function DidSaid({ entry }: EntryRendererProps<Did>) {
 	const { t } = useMessages(messages);
-	const { did, finished, sessions } = entry.data;
+	const { did, sessions } = entry.data;
 	const [first] = sessions;
 	if (first === undefined) return null;
 	const { name, was } = first;
 	const count = sessions.length;
 	const Icon = ICONS[did];
 	const words = {
-		archived: () => t(finished ? "didFinish" : "didArchive", count, name),
-		restored: () => t("didRestore", count, name),
-		renamed: () => t("didRename", was, name),
-		stopped: () => t("didStop", name),
-		told: () => t("didTell", name),
-	}[did]();
+		archived: (one: string) => t("didArchive", count, one),
+		restored: (one: string) => t("didRestore", count, one),
+		renamed: (one: string, before: string) => t("didRename", before, one),
+		stopped: (one: string) => t("didStop", one),
+		told: (one: string) => t("didTell", one),
+	}[did];
+	const names = did === "renamed" ? [was, name] : [name];
 	return (
-		<div className={styles.did} data-tung-did={did}>
-			<Icon />
-			<span className={styles.didWords} title={count === 1 ? undefined : sessions.map((one) => one.name).join("\n")}>
-				{words}
-			</span>
-			{did === "archived" ? <BackFromArchive sessions={sessions} /> : null}
-			{did === "renamed" ? <NameBefore name={name} session={first.session as WorkspaceId} was={was} /> : null}
+		<div data-tung-did={did}>
+			<div className={styles.did}>
+				<Icon />
+				<span
+					className={styles.didWords}
+					title={count === 1 ? words(name, was) : sessions.map((one) => one.name).join("\n")}
+				>
+					{/* A name too long is cut, and what is said of it stays whole. No quote behind the cut: it would stand off it. */}
+					{words(NAME, NAME)
+						.split(QUOTED)
+						.map((said, nth) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: the words of one line do not change.
+							<Fragment key={nth}>
+								{nth === 0 ? null : <span className={styles.didName}>{`“${names[nth - 1]}”`}</span>}
+								<span>{said}</span>
+							</Fragment>
+						))}
+				</span>
+				{did === "archived" ? <BackFromArchive sessions={sessions} /> : null}
+				{did === "renamed" ? <NameBefore name={name} session={first.session as WorkspaceId} was={was} /> : null}
+			</div>
 		</div>
 	);
 }
