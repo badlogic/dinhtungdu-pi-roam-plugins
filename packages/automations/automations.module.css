@@ -2,7 +2,8 @@
  * plugin changes that; the one colour of its own is the amber of a run that failed. */
 .page,
 .alone,
-.about {
+.about,
+.run {
 	--tung-needs: light-dark(#a8620a, #f5b95f);
 }
 
@@ -138,7 +139,8 @@
 }
 
 .failed,
-.why {
+.why,
+.runFailed {
 	color: var(--tung-needs);
 }
 
@@ -232,6 +234,41 @@
 	white-space: pre-wrap;
 }
 
+/* The runs that brought nothing new: when, and the way to each in its chat. */
+.nothings {
+	padding-inline: 12px;
+}
+
+.nothings ul {
+	max-block-size: 24dvh;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.nothings a {
+	display: block;
+	align-content: center;
+	inline-size: 100%;
+	min-block-size: 28px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.nothings a::first-letter {
+	text-transform: uppercase;
+}
+
+@media (hover: hover) {
+	.nothings a:hover,
+	.earlier:hover {
+		color: var(--semantic-color-text-primary);
+	}
+}
+
 /* However long: it scrolls in a room of its own, so what can be done stays in sight under it. */
 .about > .prompt {
 	max-block-size: 22dvh;
@@ -273,13 +310,17 @@
 	font-weight: 500;
 }
 
+.runFailed {
+	font-weight: 500;
+}
+
 /* A run in its session: Pi draws it as someone's message, in a bubble under their name. What runs by itself is quiet
  * there instead, one line of its own. */
-:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] > .run) {
+:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] .run) {
 	display: block;
 }
 
-:root:root [data-transcript-user] > :has(> [data-transcript-drawn] > .run) {
+:root:root [data-transcript-user] > :has(> [data-transcript-drawn] .run) {
 	max-inline-size: none;
 	padding: 0;
 	border-radius: 0;
@@ -287,7 +328,7 @@
 	scale: none;
 }
 
-:root:root :has(> [data-transcript-drawn] > .run) > :not([data-transcript-drawn]) {
+:root:root :has(> [data-transcript-drawn] .run) > :not([data-transcript-drawn]) {
 	display: none;
 }
 
@@ -376,11 +417,37 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* The end of its run: further from what comes after it. */
-.nothing {
-	margin: 0 0 12px;
+/* The turn of a quiet run (`hidden-turns.ts`) but for what it says in the end. It keeps its place in the list with no
+ * height, rather than none at all: the list finds the reader's row by where the rows stand. */
+:root:root [data-row-key][data-automation-hidden]:not(:has([data-transcript-answer="final"])) {
+	block-size: 0;
+	padding-block: 0;
+	overflow: clip;
+	content-visibility: hidden;
+}
+
+/* The way to what was said before, where only hidden turns are drawn. */
+.earlier {
+	display: none;
+}
+
+:root:root [data-automation-earlier-here] .runLine {
+	display: none;
+}
+
+/* Pi's own words for it, which can't be pressed. */
+[data-row-key="edge"]:has(~ [data-automation-earlier-here]) {
+	visibility: hidden;
+}
+
+:root:root [data-automation-earlier-here] .earlier {
+	display: block;
+	inline-size: fit-content;
+	margin-inline: auto;
+	padding: 12px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -556,6 +623,10 @@
 
 	.kinds > * {
 		min-block-size: 40px;
+	}
+
+	.nothings a {
+		min-block-size: 44px;
 	}
 
 	/* Not every host keeps room at the sides of what it shows. */

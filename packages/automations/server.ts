@@ -23,9 +23,10 @@ export default defineFacet((host) => {
 		// A page of before reads on until it reloads with the plugin.
 		accepts: {
 			1: {
-				state: { now: ({ quiet: _quiet, ...state }) => state },
+				state: { now: ({ quiet: _quiet, nothings: _nothings, failures: _failures, ...state }) => state },
 				methods: { change: { args: (given) => given } },
 			},
+			2: { state: { now: ({ nothings: _nothings, failures: _failures, ...state }) => state } },
 		},
 		implement: ({ thing, self }) => {
 			const store = self.get(Store, {});
@@ -76,9 +77,9 @@ export default defineFacet((host) => {
 						return (await makeThing(things, AutomationKind, { workspace: parent, name, input, by }, server))
 							.thing;
 					}, ctx),
-				nothingNew: ({ thing, id }, ctx) =>
+				nothingNew: (given, ctx) =>
 					runtime.value.host.root(
-						async (server) => (await server.get(Store, {})).nothingNew({ thing, id, session: session }, server),
+						async (server) => (await server.get(Store, {})).nothingNew({ ...given, session }, server),
 						ctx,
 					),
 			};
@@ -106,6 +107,8 @@ const NONE: State = {
 	due: null,
 	running: null,
 	last: null,
+	nothings: [],
+	failures: [],
 };
 
 /** One as it is read: without the ids and the steps of a run. */

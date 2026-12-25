@@ -15,6 +15,13 @@ export const LIMIT_MAX = 288;
 
 export type How = "done" | "failed" | "stopped";
 
+/** Where a run stands in its session: its message, and the last answer before that. */
+export type Place = { readonly conversation: string; readonly entry: number; readonly after: number | null };
+/** A quiet run that brought nothing new. */
+export type Nothing<S extends string = string> = Place & { readonly at: number; readonly session: S };
+/** How many of those are kept, and of those that failed. */
+export const NOTHINGS = 20;
+
 /** A run taken and not over. */
 export type Run<S extends string = string> = {
 	/** Its message has this id: sent again after a stop of the server, it is the same message. */
@@ -27,8 +34,8 @@ export type Run<S extends string = string> = {
 	readonly session: S | null;
 	/** When its session got the prompt. */
 	readonly sent: number | null;
-	/** Its agent said that it brought nothing new, and gave no answer. */
-	readonly nothing: boolean;
+	/** Where it stands in its session, once its agent said that it brought nothing new. */
+	readonly nothing: Place | null;
 };
 
 export type Last<S extends string = string> = {
@@ -46,7 +53,7 @@ export type Automation<S extends string = string> = {
 	readonly zone: string;
 	/** Runs a day at most. */
 	readonly limit: number;
-	/** A run that brings nothing new leaves its session read. */
+	/** Its runs in a session are seen there only by what they bring. */
 	readonly quiet: boolean;
 	/** Off: paused. */
 	readonly on: boolean;
@@ -54,6 +61,10 @@ export type Automation<S extends string = string> = {
 	readonly due: number | null;
 	readonly running: Run<S> | null;
 	readonly last: Last<S> | null;
+	/** The quiet runs that brought nothing new, the newest first. */
+	readonly nothings: Nothing<S>[];
+	/** The quiet runs that failed, by their ids, the newest first. */
+	readonly failures: string[];
 	/** How many runs `day` had. */
 	readonly day: string;
 	readonly count: number;
@@ -86,6 +97,8 @@ export function made(given: Given, now: number): Automation<never> {
 		due: firstRun(given.when, given.zone, now),
 		running: null,
 		last: null,
+		nothings: [],
+		failures: [],
 		day: "",
 		count: 0,
 	};
@@ -114,7 +127,7 @@ export function taken<S extends string>(one: Automation<S>, id: string, now: num
 	return counted({ ...one, due: followingRun(when, zone, due, now), running: run }, now);
 }
 
-const BEGUN = { session: null, sent: null, nothing: false } as const;
+const BEGUN = { session: null, sent: null, nothing: null } as const;
 
 const timed = ({ kind }: When) => kind === "daily" || kind === "weekly";
 
@@ -139,14 +152,23 @@ export const begunIn = <S extends string>(one: Automation<S>, id: string, sessio
 export const sentAt = <S extends string>(one: Automation<S>, id: string, sent: number) => withRun(one, id, { sent });
 
 /** The agent says that run `id` brought nothing new: only the one under way in its `session`, and only a quiet one's. */
-export const broughtNothing = <S extends string>(one: Automation<S>, id: string, session: S): Automation<S> =>
-	one.quiet && one.running?.session === session ? withRun(one, id, { nothing: true }) : one;
+export const broughtNothing = <S extends string>(
+	one: Automation<S>,
+	id: string,
+	session: S,
+	place: Place,
+): Automation<S> => (one.quiet && one.running?.session === session ? withRun(one, id, { nothing: place }) : one);
 
 export function ended<S extends string>(one: Automation<S>, id: string, how: How, why: string): Automation<S> {
 	const { running } = one;
 	if (running?.id !== id) return one;
-	const { at, late, session } = running;
-	return { ...one, running: null, last: { at, late, session, how, why } };
+	const { at, late, session, nothing } = running;
+	const nothings =
+		how !== "done" || nothing === null || session === null
+			? one.nothings
+			: [{ ...nothing, at, session }, ...one.nothings].slice(0, NOTHINGS);
+	const failures = how === "failed" && one.quiet ? [id, ...one.failures].slice(0, NOTHINGS) : one.failures;
+	return { ...one, running: null, last: { at, late, session, how, why }, nothings, failures };
 }
 
 /** Paused, or on again: what it would have run meanwhile is not made up for. A run under way goes on. */

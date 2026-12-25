@@ -104,11 +104,14 @@ export function Fields({
 	onChange,
 	disabled = false,
 	autoFocus = false,
+	inSession,
 }: {
 	readonly draft: Draft;
 	readonly onChange: (draft: Draft) => void;
 	readonly disabled?: boolean;
 	readonly autoFocus?: boolean;
+	/** It runs in a session, which can be spared what brings nothing: a new one each time is there to say it. */
+	readonly inSession: boolean;
 }) {
 	const { t, locale } = useMessages(messages);
 	const { kind, days, unit, zone } = draft;
@@ -253,14 +256,16 @@ export function Fields({
 							label={t("limit")}
 						/>
 					)}
-					<SwitchRow
-						checked={draft.quiet}
-						data={{ "data-automation-quiet": "" }}
-						description={t("quietWhy")}
-						disabled={disabled}
-						label={t("quiet")}
-						onChange={(quiet) => set({ quiet })}
-					/>
+					{inSession ? (
+						<SwitchRow
+							checked={draft.quiet}
+							data={{ "data-automation-quiet": "" }}
+							description={t("quietWhy")}
+							disabled={disabled}
+							label={t("quiet")}
+							onChange={(quiet) => set({ quiet })}
+						/>
+					) : null}
 				</RowList>
 			</div>
 		</>

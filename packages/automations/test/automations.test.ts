@@ -173,7 +173,7 @@ describe("over a restart of the server", () => {
 			late: false,
 			session: null,
 			sent: null,
-			nothing: false,
+			nothing: null,
 		};
 		await store(thing, { running: run, last: null });
 		t = await t.restart(context);

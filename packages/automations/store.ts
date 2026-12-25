@@ -2,6 +2,7 @@
 // write here, so what is due is known to be taken before anything of it runs. Server code of this plugin only: it
 // checks no caller.
 import {
+	arr,
 	bool,
 	type Ctx,
 	eq,
@@ -24,7 +25,7 @@ import {
 	str,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { AutomationId, Change } from "./contract.ts";
+import { AutomationId, Change, Nothing, Place } from "./contract.ts";
 import { inWords, messages } from "./messages.ts";
 import { automationsPlugin } from "./plugin.ts";
 import * as rules from "./rules.ts";
@@ -59,7 +60,15 @@ const stored = {
 };
 export const StoredV1 = obj({ ...stored, running: nullable(obj(run)) });
 export type StoredV1 = Static<typeof StoredV1>;
-const Stored = obj({ ...stored, quiet: bool(), running: nullable(obj({ ...run, nothing: bool() })) });
+export const StoredV2 = obj({ ...stored, quiet: bool(), running: nullable(obj({ ...run, nothing: bool() })) });
+export type StoredV2 = Static<typeof StoredV2>;
+const Stored = obj({
+	...stored,
+	quiet: bool(),
+	running: nullable(obj({ ...run, nothing: nullable(Place) })),
+	nothings: arr(Nothing),
+	failures: arr(str()),
+});
 export type Stored = Static<typeof Stored>;
 
 const Row = obj({
@@ -84,19 +93,36 @@ export const RowsV1 = automationsPlugin.table("automations", {
 	indexes: { by_wakes: ["wakes"] },
 });
 /** Version 2: one can be quiet; those there were speak up as before. */
-const Rows = evolveTable(RowsV1, (t) =>
-	t.json("now", json(Stored, { version: 2, migrate: (old) => fromV1(old as StoredV1) })),
+export const RowsV2 = evolveTable(RowsV1, (t) =>
+	t.json("now", json(StoredV2, { version: 2, migrate: (old) => fromV1(old as StoredV1) })),
 );
-export const fromV1 = (old: StoredV1): Stored => ({
+/** Version 3: where its runs with nothing new stand. */
+const Rows = evolveTable(RowsV2, (t) =>
+	t.json(
+		"now",
+		json(Stored, {
+			version: 3,
+			migrate: (old, from) => fromV2(from === 1 ? fromV1(old as StoredV1) : (old as StoredV2)),
+		}),
+	),
+);
+const fromV1 = (old: StoredV1): StoredV2 => ({
 	...old,
 	quiet: false,
 	running: old.running === null ? null : { ...old.running, nothing: false },
 });
 
+const fromV2 = (old: StoredV2): Stored => ({
+	...old,
+	running: old.running === null ? null : { ...old.running, nothing: null },
+	nothings: [],
+	failures: [],
+});
+
 const OfRun = { thing: AutomationId, id: str() };
 
 export const Store = automationsPlugin.local("store", {
-	version: 2,
+	version: 3,
 	params: {},
 	members: {
 		rows: queries(Row, { one: obj({ thing: AutomationId }), awake: obj({ at: int() }) }),
@@ -107,7 +133,7 @@ export const Store = automationsPlugin.local("store", {
 		begunIn: method(obj({ ...OfRun, session: WorkspaceId })),
 		sent: method(obj({ ...OfRun, at: int() })),
 		/** Its agent says it brought nothing new; `noted`: it is under way in that session, and quiet. */
-		nothingNew: method(obj({ ...OfRun, session: WorkspaceId }), obj({ noted: bool() })),
+		nothingNew: method(obj({ ...OfRun, session: WorkspaceId, place: Place }), obj({ noted: bool() })),
 		end: method(obj({ ...OfRun, how: oneOf("done", "failed", "stopped"), why: str() })),
 		turn: method(obj({ thing: AutomationId, on: bool(), at: int() })),
 		change: method(obj({ thing: AutomationId, change: Change, at: int() })),
@@ -178,9 +204,9 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				await change(thing, (one) => rules.sentAt(one, id, at), ctx);
 				return null;
 			},
-			nothingNew: async ({ thing, id, session }, ctx) => {
-				const now = await change(thing, (one) => rules.broughtNothing(one, id, session), ctx);
-				return { noted: now?.running?.id === id && now.running.nothing };
+			nothingNew: async ({ thing, id, session, place }, ctx) => {
+				const now = await change(thing, (one) => rules.broughtNothing(one, id, session, place), ctx);
+				return { noted: now?.running?.id === id && now.running.nothing !== null };
 			},
 			end: async ({ thing, id, how, why }, ctx) => {
 				await change(thing, (one) => rules.ended(one, id, how, why), ctx);

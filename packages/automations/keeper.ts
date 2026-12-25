@@ -113,7 +113,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		/** Gives the run taken its session and the prompt. Done again after a stop, it is still one session and one message. */
 		const begin = async (row: Row, now: number, ctx: Ctx<PiRoamPrincipal>): Promise<void> => {
 			const { thing } = row;
-			const { running, zone, prompt, quiet } = row.now;
+			const { running, zone, prompt } = row.now;
 			if (running === null) return;
 			const { id, at, due, late } = running;
 			let { session } = running;
@@ -125,6 +125,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				session = own ? place : await newSession(row, { name, project: place, at }, ctx);
 				await store.begunIn({ thing, id, session }, ctx);
 			}
+			// Quiet in a session it comes back to: one made for this run is there to say what came of it.
+			const quiet = row.now.quiet && (await placeOf(thing, ctx)) === session;
 			if (!(await isLive(session, ctx))) throw new Hopeless(inWords("noSession"));
 			await (await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 				{
@@ -192,7 +194,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return;
 			}
 			if (session === null) return;
-			const went = await outcome({ session, at, nothing }, ctx).catch((error: unknown) => {
+			const went = await outcome({ session, at, nothing: nothing !== null }, ctx).catch((error: unknown) => {
 				if (now - sent < ENDS_WITHIN) throw error;
 				return undefined;
 			});

@@ -11,7 +11,7 @@ const at = (zone: string, moment: number) => `${dayIn(zone, moment)} ${timeIn(zo
 export const NOTHING_NEW = "nothing-new";
 
 const QUIET = ` This automation is quiet: if there is nothing new for the person, call \`tools.${agentTool(AutomationKind.name, NOTHING_NEW)}({})\` \
-in a script as your last step and write no answer. Anything new, anything that went wrong and anything they have to decide you answer as usual.`;
+in a script as your last step and write no answer, not even that all is fine: the chat then shows nothing of this run. Anything new, anything that went wrong and anything they have to decide you answer as usual.`;
 
 export function told(
 	name: string,

@@ -79,7 +79,7 @@ export const messages = automationsPlugin.messages({
 		same: (name: string) => `In ${name}`,
 		limit: "Runs a day at most",
 		quiet: "Quiet",
-		quietWhy: "Unread only when there is something new",
+		quietWhy: "The chat shows it only when there is something new",
 		isQuiet: "quiet",
 		save: "Save",
 		make: "Make",
@@ -100,6 +100,9 @@ export const messages = automationsPlugin.messages({
 		saidWaits: "waiting",
 		late: "late",
 		nothingNew: "Nothing new",
+		nothings: (at: string) => `Nothing new ${at}`,
+		runFailed: "failed",
+		earlier: "Show earlier messages",
 		// Refusals.
 		past: "That time has passed.",
 		noDay: "There is no such day.",

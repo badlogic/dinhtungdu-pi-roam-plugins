@@ -79,7 +79,7 @@ function make(here: Here) {
 		name: "make",
 		description:
 			"Makes an automation in your session, with `fresh: true` in its project (a new session for each run), or in the project or session " +
-			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. \`quiet: true\`: a run that finds nothing new leaves the session read; for checks that mostly find nothing. ` +
+			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. \`quiet: true\`: the chat shows nothing of a run that finds nothing new; for checks in a session that mostly find nothing (a new session always says what came of it). ` +
 			`Answers it with \`next\`, its first run. ${MAKER_NOTE}`,
 		parameters: obj({
 			name: str({ min: 1, max: 200 }),

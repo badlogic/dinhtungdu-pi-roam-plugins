@@ -1,6 +1,7 @@
 // The sheets that make an automation and change one, and what Pi's own "+ New" shows for it.
 import { Button, Input } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	ErrorLine,
 	type Held,
@@ -22,6 +23,7 @@ import { draftOf, Fields, Plan, read } from "./fields.tsx";
 import { messages } from "./messages.ts";
 
 const NONE = [] as const;
+const INFO = ["info"] as const;
 export type Steer = NonNullable<Held<typeof AutomationKind.contract, typeof NONE>["can"]["steer"]>;
 
 /** A name from the prompt's first words. */
@@ -50,7 +52,7 @@ export function NewSheet({ onClose }: { readonly onClose: () => void }) {
 	return (
 		<SheetFrame onClose={onClose} title={t("add")}>
 			<div className={styles.form} data-automation-form="new">
-				<Fields autoFocus disabled={action.pending} draft={draft} onChange={setDraft} />
+				<Fields autoFocus disabled={action.pending} draft={draft} inSession={keeps} onChange={setDraft} />
 				{places.length === 0 ? null : (
 					<RowList>
 						<PickRow
@@ -158,6 +160,7 @@ export function ChangeSheet({
 	const { t } = useMessages(messages);
 	const action = useAction(steer);
 	const where = useWorkspace(place, NONE);
+	const inSession = useIsSession(place);
 	const rename = where.kind === "ready" ? where.held.can.rename : undefined;
 	const [began] = useState(() => draftOf(state, Date.now()));
 	const [draft, setDraft] = useState(began);
@@ -180,7 +183,7 @@ export function ChangeSheet({
 	return (
 		<SheetFrame onClose={onClose} title={t("change")}>
 			<div className={styles.form} data-automation-form="change">
-				<Fields disabled={action.pending} draft={draft} onChange={setDraft} />
+				<Fields disabled={action.pending} draft={draft} inSession={inSession} onChange={setDraft} />
 				{rename === undefined ? null : <Name disabled={action.pending} onChange={setName} value={name} />}
 				<ErrorLine text={action.error} />
 				<div className={styles.foot}>
@@ -203,6 +206,12 @@ export function ChangeSheet({
 	);
 }
 
+/** Whether `place` is a session, once that is known. */
+function useIsSession(place: WorkspaceId): boolean {
+	const where = useWorkspace(place, INFO);
+	return where.kind === "ready" && where.held.data.info.kind === SessionWorkspace.name;
+}
+
 const whenIn = ({ kind, date, time, days, every, unit }: ReturnType<typeof draftOf>) => [
 	kind,
 	date,
@@ -213,7 +222,8 @@ const whenIn = ({ kind, date, time, days, every, unit }: ReturnType<typeof draft
 ];
 
 /** In "+ New": the place is the one it is pressed in, and the frame has the name and the button. */
-export function MakeAutomation({ onState, blocked, prefill }: MakeProps<Make>) {
+export function MakeAutomation({ workspace, onState, blocked, prefill }: MakeProps<Make>) {
+	const inSession = useIsSession(workspace);
 	const { t } = useMessages(messages);
 	const [draft, setDraft] = useState(() => {
 		const empty = draftOf(undefined, Date.now());
@@ -226,7 +236,7 @@ export function MakeAutomation({ onState, blocked, prefill }: MakeProps<Make>) {
 	}, [draft, t]);
 	return (
 		<div className={styles.form}>
-			<Fields disabled={blocked} draft={draft} onChange={setDraft} />
+			<Fields disabled={blocked} inSession={inSession} draft={draft} onChange={setDraft} />
 			<Plan draft={draft} />
 		</div>
 	);

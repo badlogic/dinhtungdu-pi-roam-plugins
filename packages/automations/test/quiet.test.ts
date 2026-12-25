@@ -40,7 +40,7 @@ import { AutomationId, AutomationKind, SaidEntry } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { quietOnes } from "../quiet.ts";
 import { told } from "../said.ts";
-import { RowsV1, Store, StoredV1, serveStore } from "../store.ts";
+import { RowsV1, RowsV2, Store, type Stored, StoredV1, StoredV2, serveStore } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 process.env.AUTOMATIONS_LOOK_MS = "200";
@@ -94,7 +94,7 @@ describe("a run in a session", () => {
 			await store.take({ thing, id: `${thing}:${at}`, at, byHand: true }, ctx);
 			for (;;) {
 				const now = (await store.rows.one.page({ thing }, 1, ctx)).items[0]?.now;
-				if (now?.last) return now.last;
+				if (now?.last) return { ...now.last, nothings: now.nothings };
 				await new Promise((resolve) => setTimeout(resolve, 50));
 			}
 		});
@@ -120,7 +120,13 @@ describe("a run in a session", () => {
 		await ran(false);
 		const read = await answeredAt();
 		assert.ok(read !== undefined && read > 0);
-		assert.deepEqual(await ran(true).then(({ how, why }) => ({ how, why })), { how: "done", why: "" });
+		const { how, why, nothings } = await ran(true);
+		assert.deepEqual({ how, why }, { how: "done", why: "" });
+		assert.deepEqual(
+			nothings.map(({ session }) => session),
+			[chosen],
+			"found again in its list",
+		);
 		assert.deepEqual(await answers(), ["All fine."]);
 		assert.equal(await answeredAt(), read, "as read as it was");
 		assert.equal((await ran(true)).how, "done");
@@ -194,27 +200,8 @@ it("tells the agent of a quiet one how to end it, and no other", () => {
 	assert.ok(!told("Errors", "Look.", "UTC", run).includes("nothing_new"));
 });
 
-it("keeps the automations a store of before holds, none of them quiet", async () => {
-	const folder = await mkdtemp(join(tmpdir(), "automations-"));
-	const path = join(folder, "store.db");
-	const Old = automationsPlugin.local("store", {
-		version: 1,
-		params: {},
-		members: { put: method(obj({ thing: AutomationId, now: StoredV1 })) },
-	});
-	const old = defineFacet((host) => {
-		host.serve(Old, (_params, self) => {
-			const rows = self.table(RowsV1);
-			return {
-				put: ({ thing, now }, ctx) =>
-					self.tx(async (tx) => {
-						tx.put(rows, { thing, wakes: 0, now });
-						return null;
-					}, ctx),
-			};
-		});
-	});
-	const now: StoredV1 = {
+describe("a store of before", () => {
+	const one: StoredV1 = {
 		prompt: "Look.",
 		when: { kind: "every", minutes: 60 },
 		zone: "UTC",
@@ -227,19 +214,71 @@ it("keeps the automations a store of before holds, none of them quiet", async ()
 		count: 1,
 	};
 	const thing = ids.thing("a", AutomationKind);
-	try {
-		await on(path, old, async (host) => void (await (await host.get(Old, {}, context)).put({ thing, now }, context)));
-		await on(
-			path,
-			defineFacet((host) => serveStore(host)),
-			async (host) => {
-				const { items } = await (await host.get(Store, {}, context)).rows.one.page({ thing }, 1, context);
-				assert.deepEqual(items[0]?.now, { ...now, quiet: false, running: { ...now.running, nothing: false } });
-			},
+	const old = <S extends typeof StoredV1 | typeof StoredV2>(schema: S) =>
+		automationsPlugin.local("store", {
+			version: 1,
+			params: {},
+			members: { put: method(obj({ thing: AutomationId, now: schema })) },
+		});
+	/** What this plugin reads in the store that `facet` and `put` left. */
+	const kept = async (facet: Facet<PiRoamPrincipal>, put: (host: Host<PiRoamPrincipal>) => Promise<unknown>) => {
+		const folder = await mkdtemp(join(tmpdir(), "automations-"));
+		try {
+			const path = join(folder, "store.db");
+			await on(path, facet, async (host) => void (await put(host)));
+			let now: Stored | undefined;
+			const today = defineFacet((host) => serveStore(host));
+			await on(path, today, async (host) => {
+				now = (await (await host.get(Store, {}, context)).rows.one.page({ thing }, 1, context)).items[0]?.now;
+			});
+			return now;
+		} finally {
+			await rm(folder, { recursive: true, force: true });
+		}
+	};
+	it("is kept from version 1, none of them quiet", async () => {
+		const First = old(StoredV1);
+		const facet = defineFacet((host) => {
+			host.serve(First, (_params, self) => {
+				const rows = self.table(RowsV1);
+				const put = ({ thing, now }: { thing: AutomationId; now: StoredV1 }, ctx: Ctx<PiRoamPrincipal>) =>
+					self.tx(async (tx) => {
+						tx.put(rows, { thing, wakes: 0, now });
+						return null;
+					}, ctx);
+				return { put };
+			});
+		});
+		const now = await kept(facet, async (host) =>
+			(await host.get(First, {}, context)).put({ thing, now: one }, context),
 		);
-	} finally {
-		await rm(folder, { recursive: true, force: true });
-	}
+		assert.deepEqual(now, {
+			...one,
+			quiet: false,
+			running: { ...one.running, nothing: null },
+			nothings: [],
+			failures: [],
+		});
+	});
+	it("is kept from version 2, quiet or not", async () => {
+		const Second = old(StoredV2);
+		const facet = defineFacet((host) => {
+			host.serve(Second, (_params, self) => {
+				const rows = self.table(RowsV2);
+				const put = ({ thing, now }: { thing: AutomationId; now: StoredV2 }, ctx: Ctx<PiRoamPrincipal>) =>
+					self.tx(async (tx) => {
+						tx.put(rows, { thing, wakes: 0, now });
+						return null;
+					}, ctx);
+				return { put };
+			});
+		});
+		const quiet = { ...one, quiet: true, running: { ...one.running, nothing: true } } as StoredV2;
+		const now = await kept(facet, async (host) =>
+			(await host.get(Second, {}, context)).put({ thing, now: quiet }, context),
+		);
+		assert.deepEqual(now, { ...quiet, running: { ...one.running, nothing: null }, nothings: [], failures: [] });
+	});
 });
 
 async function on(path: string, facet: Facet<PiRoamPrincipal>, work: (host: Host<PiRoamPrincipal>) => Promise<void>) {

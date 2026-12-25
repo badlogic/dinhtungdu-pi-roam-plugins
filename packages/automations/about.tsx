@@ -23,6 +23,7 @@ import { ChangeSheet } from "./form.tsx";
 import { PauseIcon, PlayIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { ownZone, useMoments } from "./moments.ts";
+import { Nothings } from "./nothings.tsx";
 import type { HeldAutomation } from "./row.tsx";
 import { sessionIn, standing } from "./states.ts";
 
@@ -93,6 +94,7 @@ export function About({
 				)}
 			</div>
 			<p className={styles.prompt}>{state.prompt}</p>
+			<Nothings runs={state.nothings} />
 			<ErrorLine text={action.error} />
 			{next !== "openSession" && steer === undefined ? null : (
 				<Button

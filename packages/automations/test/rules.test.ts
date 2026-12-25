@@ -11,6 +11,7 @@ import {
 	LATE,
 	made,
 	NEVER,
+	NOTHINGS,
 	RuleError,
 	sentAt,
 	taken,
@@ -44,7 +45,7 @@ describe("a run that is due", () => {
 			late: false,
 			session: null,
 			sent: null,
-			nothing: false,
+			nothing: null,
 		});
 		assert.equal(one.due, at("2026-01-17T09:00:00"));
 		assert.equal(taken(one, "b", MORNING + 4_000), one, "never two at once");
@@ -107,10 +108,18 @@ it("keeps to the run it is told of", () => {
 
 it("lets only a quiet one's run under way in its session end with nothing new", () => {
 	const one = begunIn(taken({ ...daily, quiet: true }, "a", MORNING), "a", "s");
-	assert.equal(broughtNothing(one, "a", "s").running?.nothing, true);
-	assert.equal(broughtNothing(one, "b", "s").running?.nothing, false);
-	assert.equal(broughtNothing(one, "a", "other").running?.nothing, false);
-	assert.equal(broughtNothing({ ...one, quiet: false }, "a", "s").running?.nothing, false);
+	const place = { conversation: "1", entry: 7, after: 3 };
+	const nothing = broughtNothing(one, "a", "s", place);
+	assert.deepEqual(nothing.running?.nothing, place);
+	assert.equal(broughtNothing(one, "b", "s", place).running?.nothing, null);
+	assert.equal(broughtNothing(one, "a", "other", place).running?.nothing, null);
+	assert.equal(broughtNothing({ ...one, quiet: false }, "a", "s", place).running?.nothing, null);
+	assert.deepEqual(ended(nothing, "a", "done", "").nothings, [{ ...place, at: MORNING, session: "s" }]);
+	assert.deepEqual(ended(nothing, "a", "failed", "Why").nothings, [], "a failure is none");
+	assert.deepEqual(ended(nothing, "a", "failed", "Why").failures, ["a"]);
+	assert.deepEqual(ended({ ...one, quiet: false }, "a", "failed", "Why").failures, []);
+	const many = Array.from({ length: 30 }, (_, at) => ({ ...place, at, session: "s" }));
+	assert.equal(ended({ ...nothing, nothings: many }, "a", "done", "").nothings.length, NOTHINGS);
 	assert.equal(changed(one, { prompt: "Look twice." }, MORNING).quiet, true);
 	assert.equal(changed(one, { quiet: false }, MORNING).due, one.due, "its time stays");
 });

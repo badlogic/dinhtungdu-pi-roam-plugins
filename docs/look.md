@@ -13,8 +13,10 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - **Tung:** "I like the level of polish from Rex" (the terminal app by Superlogical). "Make me wow", "refreshing", "more modern".
 - **Tung:** "respect the primitive … elevate other plugins as well". "Consistent and unified look for everything."
 - **Tung:** a bar is for "quick switching to what matters"; what is seldom needed goes out of the way.
-- **Tung:** "Do schedule quietly", of a run whose whole prompt stood in the chat. What runs by itself is quiet there: one line
-  with its name and the time, a press for the rest (`automations/said-here.tsx`).
+- **Tung:** "Do schedule quietly", of a run whose whole prompt stood in the chat; "This is the noise I mentioned. Don't want
+  that", of one that found nothing, down to its "All fine." What runs by itself is quiet in the chat: one line with its name
+  and the time, a press for the rest. What brings him nothing takes no room at all, and nothing moves while it goes on
+  (`automations/said-here.tsx`, `hidden-turns.ts`).
 - A quiet line is one line: icon, words and action on one row. **Tung** circled one whose icon, words and Undo stood in three.
   Icon 16 in the words' grey, a long name cut with "…", the action at the row's end, 28 high and 36 to the next
   (`tasks/did.tsx`; its test has names too long for a phone).

@@ -199,16 +199,14 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			await browser.wait(STILL);
 			await browser.click('[data-automation-kind="every"]');
 			await browser.wait(there("[data-automation-every]"));
-			assert.equal(await browser.evaluate(`document.querySelector("[data-automation-quiet]").ariaChecked`), "false");
-			await browser.click("[data-automation-quiet]");
-			await browser.wait(`document.querySelector("[data-automation-quiet]").ariaChecked === "true"`);
+			// Each of its runs has a session of its own to say what came of it: there is nothing to be quiet about.
+			assert.equal(await browser.evaluate(there("[data-automation-quiet]")), false);
 			await shot("change");
 			await press("[data-automation-save]");
 			await browser.wait(`!${there("[role=dialog]")}`);
 			await browser.wait(`document.querySelector('${card}').textContent.includes("Every hour")`);
 
 			await options(card);
-			await browser.wait(says("new session in Shop · quiet"));
 			await press('[data-automation-turn="off"]');
 			await browser.wait(there(`${card}[data-automation-stands="paused"]`));
 			await browser.wait(`!${there("[role=dialog]")}`);
@@ -274,11 +272,14 @@ const inSession = () =>
 			await browser.type("[data-automation-prompt]", DEMO);
 			await browser.wait(STILL);
 			await browser.wait(`!document.querySelector("[data-things-make-go]").disabled`);
+			await browser.wait(`document.querySelector("[data-automation-quiet]").ariaChecked === "false"`);
+			await browser.click("[data-automation-quiet]");
+			await browser.wait(`document.querySelector("[data-automation-quiet]").ariaChecked === "true"`);
 			await shot("plus-new");
 			await browser.click("[data-things-make-go]");
 			// It opens beside the conversation, with all there is to do about it.
 			await browser.wait(there("[data-automation-page]"));
-			await browser.wait(says("Every day at 09:00 · in Dark mode"));
+			await browser.wait(says("Every day at 09:00 · in Dark mode · quiet"));
 			await shot("in-session");
 			await browser.wait(STILL);
 			await browser.click('[data-automation-main="runNow"]');

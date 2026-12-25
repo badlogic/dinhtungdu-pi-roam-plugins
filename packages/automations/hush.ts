@@ -3,6 +3,7 @@
 // back. Every doubt ends in an answer as usual: a run that isn't a quiet automation's, a person who wrote meanwhile, a
 // step in which anything failed.
 import { CompactionEntry, invalid, lit, obj, ResetEntry, sessionOf } from "@earendil-works/pi-roam/v1";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
 	type AfterToolsDecision,
 	type ConversationId,
@@ -40,25 +41,31 @@ export function nothingNew(here: SessionObjects["here"]) {
 	return defineTool({
 		name: NOTHING_NEW,
 		description:
-			"Ends a quiet automation's run that found nothing new for the person: no answer is written and the session stays as read as it was. Only where the run's message says it is quiet, as the last step, and never when something went wrong.",
+			"Ends a quiet automation's run that found nothing new for the person: no answer is written, and the chat shows nothing of the run. Only where the run's message says it is quiet, as the last step, and never when something went wrong.",
 		parameters: obj({}),
 		structuredOutputSchema: obj({ ends: lit("after this step") }),
 		scope: "main",
 		// The same run says the same thing again.
 		replay: "safe",
 		execute: async (_args, api, context) => {
-			const { run, runs } = await api.commit(async (tx) => {
+			const {
+				run,
+				runs,
+				after = null,
+			} = await api.commit(async (tx) => {
 				const run = (await tx.doc(LiveDoc, api.conversationId)).run?.first;
 				if (run === undefined) return {};
-				return { run, runs: quietOnes(await messagesSince(run, api.conversationId, tx)) };
+				const runs = quietOnes(await messagesSince(run, api.conversationId, tx));
+				return { run, runs, after: runs === undefined ? null : await answerBefore(run, api.conversationId, tx) };
 			}, context);
 			if (run === undefined || runs === undefined)
 				throw invalid("args", "automations: this turn is not a quiet automation's alone: answer as usual");
 			const session = sessionOf(here.info.value.workspace);
+			const place = { conversation: conversationKey(api.conversationId), entry: run, after };
 			const noted = await chord(async (ctx) => {
 				const beside = await ctx.get(Beside, { session });
 				const all = await Promise.all(
-					runs.map(({ thing, id }) => beside.nothingNew({ thing: thing as AutomationId, id }, ctx)),
+					runs.map(({ thing, id }) => beside.nothingNew({ thing: thing as AutomationId, id, place }, ctx)),
 				);
 				return all.every((one) => one.noted);
 			}, context);
@@ -82,6 +89,21 @@ async function messagesSince(first: EntryId, conversationId: ConversationId, tx:
 		cursor = page.next;
 	} while (cursor !== undefined);
 	return said;
+}
+
+/** The last answer before `first`. A quiet run with nothing new has none, so it is what the chat shows last. */
+async function answerBefore(first: EntryId, conversationId: ConversationId, tx: Tx): Promise<EntryId | null> {
+	let cursor: Cursor | undefined;
+	do {
+		const page = await tx.scanEntries({ conversationId, maxEntryId: first, order: "descending" }, 100, cursor);
+		for (const { id, model } of page.items) {
+			const said = model?.[0];
+			if (said?.role !== "assistant" || said.stopReason !== "stop") continue;
+			if (said.content.some((part) => part.type === "text" && part.text.trim() !== "")) return id;
+		}
+		cursor = page.next;
+	} while (cursor !== undefined);
+	return null;
 }
 
 /** Ends the run after the step that said so; one in which something failed goes on, and its agent sees what. */

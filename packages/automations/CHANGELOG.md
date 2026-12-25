@@ -2,7 +2,7 @@
 
 ### Added
 
-- Quiet, a switch for each automation, off for new ones, which agents can set too: a run that brings nothing new leaves its session read. What is new or failed always shows.
+- Quiet, a switch for an automation in a session, off for new ones, which agents can set too: the chat shows nothing at all of a run that brings nothing new, and the session stays read. News shows as its answer alone, a failure as its line. The runs not shown are found under "…" in the list.
 
 ### Changed
 

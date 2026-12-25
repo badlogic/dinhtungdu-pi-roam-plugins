@@ -2,6 +2,7 @@
 // says where it goes: in a session, that session gets the prompt each time and keeps its context; in a project, every
 // run gets a new session there. Data only: every facet imports it.
 import {
+	arr,
 	bool,
 	editor,
 	type IdOf,
@@ -39,7 +40,7 @@ export type Said = {
 	readonly late: boolean;
 	/** The automation's name then; older runs have it only as their message's author. */
 	readonly name?: string;
-	/** Which run it is, where the automation is quiet: it may end without an answer. */
+	/** Which run it is, where that is quiet: it may end without an answer, and the chat shows nothing of its work. */
 	readonly quiet?: Quiet;
 };
 export type Quiet = { readonly thing: string; readonly id: string };
@@ -48,6 +49,25 @@ export const SaidEntry = automationsPlugin.entry<Said>("run");
 export const Prompt = str({ min: 1, max: 20_000 });
 export const Zone = str({ min: 1, max: 100 });
 export const Limit = int({ min: 1, max: LIMIT_MAX });
+
+/** Where a run stands in its session. */
+const place = {
+	conversation: str(),
+	/** Its message's entry there. */
+	entry: int(),
+	/** The entry of the last answer before it: what the chat shows last. */
+	after: nullable(int()),
+};
+export const Place = obj(place);
+
+/** Where a run that brought nothing new stands in its session. */
+export const Nothing = obj({
+	/** When it was taken. */
+	at: int(),
+	session: WorkspaceId,
+	...place,
+});
+export type Nothing = Static<typeof Nothing>;
 
 const stateV1 = {
 	prompt: str(),
@@ -73,11 +93,18 @@ const stateV1 = {
 		}),
 	),
 };
+const stateV2 = {
+	...stateV1,
+	/** Its runs in a session are seen there only by what they bring: an answer with news, a question, a failure. */
+	quiet: bool(),
+};
 /** One as people and agents read it. */
 export const State = obj({
-	...stateV1,
-	/** A run that brings nothing new leaves its session read. */
-	quiet: bool(),
+	...stateV2,
+	/** The quiet runs that brought nothing new, the newest first: the chat doesn't show them. */
+	nothings: arr(Nothing),
+	/** The quiet runs that failed, by their ids: the chat shows their line, whatever else there is to see. */
+	failures: arr(str()),
 });
 export type State = Static<typeof State>;
 
@@ -119,9 +146,11 @@ const AutomationKindV1 = automationsPlugin.thing("automation", {
 	},
 });
 /** Version 2: one can be quiet. */
-export const AutomationKind = AutomationKindV1.evolve((e) => e.state("now", State).args("change", Change), {
+const AutomationKindV2 = AutomationKindV1.evolve((e) => e.state("now", obj(stateV2)).args("change", Change), {
 	input: Make,
 });
+/** Version 3: it says where its runs with nothing new stand. */
+export const AutomationKind = AutomationKindV2.evolve((e) => e.state("now", State));
 export type AutomationId = IdOf<typeof AutomationKind>;
 export const AutomationId = str<AutomationId>();
 
@@ -130,7 +159,7 @@ export const AutomationId = str<AutomationId>();
  * their own, whose runs get new sessions beside theirs; and say that a quiet run under way here brought nothing new.
  */
 export const Beside = automationsPlugin.remote("beside", {
-	version: 2,
+	version: 3,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
@@ -138,7 +167,7 @@ export const Beside = automationsPlugin.remote("beside", {
 	methods: {
 		make: method(obj({ name: str({ min: 1, max: 200 }), input: Make }), AutomationId),
 		/** `noted`: that run is under way in this session, and its automation quiet. */
-		nothingNew: method(obj({ thing: AutomationId, id: str() }), obj({ noted: bool() })),
+		nothingNew: method(obj({ thing: AutomationId, id: str(), place: Place }), obj({ noted: bool() })),
 	},
 });
 

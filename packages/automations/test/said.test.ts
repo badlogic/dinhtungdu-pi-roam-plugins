@@ -1,5 +1,5 @@
 // A run as its session shows it: one quiet line with the automation's name and the time, also for runs of before and
-// late ones, unfolded and folded by a press; and a quiet run that leaves its session read. On a phone and a desktop, with
+// late ones, unfolded and folded by a press. On a phone and a desktop, with
 // and without Studio, light and dark. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; AUTOMATIONS_SHOTS=<folder>
 // keeps screenshots.
 import assert from "node:assert/strict";
@@ -17,12 +17,8 @@ import { LONG_PROMPT, openShop, STILL, STUDIO, there } from "./shop.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "300";
 
-const NOTHING = callAnswer("codemode", {
-	code: "return await tools.tung__automations__automation__nothing_new({});",
-});
 const FINE = "All fine.";
-const NEWS = "Two new errors, both in the cart.";
-const SCRIPT = [FINE, "The shop is up.", NOTHING, NEWS, callAnswer("bash", { command: "sleep 6" }), FINE, FINE];
+const SCRIPT = [FINE, "The shop is up.", callAnswer("bash", { command: "sleep 6" }), FINE, FINE];
 const NAME = "Look after the threads";
 const LINE = "[data-automation-unfold]";
 
@@ -144,28 +140,6 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			await look("unfolded");
 			await browser.click(`[data-automation-said="late"] ${LINE}`);
 			await browser.wait(`!${there(`${LINE}[aria-expanded="true"]`)}`);
-
-			// Read, and left for another session: a quiet run with nothing new changes nothing about it, one with news does.
-			await browser.wait(STILL);
-			await open(other);
-			// Pi's own mark in the sidebar, or Studio's word in its bar.
-			const unread = studio
-				? `document.body.textContent.includes("Needs you")`
-				: there('[data-session-mark="unread"]');
-			await browser.wait(there("[data-coding-session]"));
-			await run(session, { quiet: true });
-			await new Promise((resolve) => setTimeout(resolve, 700));
-			assert.equal(await browser.evaluate(unread), false, "still read");
-			if (!viewport.phone) await look("read");
-			await run(session, { quiet: true });
-			if (!viewport.phone) {
-				await browser.wait(unread);
-				await look("unread");
-			}
-			await open(session);
-			await browser.wait(there("[data-automation-nothing]"));
-			await browser.wait(`document.body.textContent.includes(${JSON.stringify(NEWS)})`);
-			await look("nothing");
 
 			// While another run is at work it waits, and says so.
 			await run(session, { ends: false });
