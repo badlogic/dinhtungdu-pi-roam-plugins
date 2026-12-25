@@ -17,7 +17,8 @@ import {
 	testModelProvider,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { open, sized, TUTOR } from "./pi.ts";
+import { StudioHome } from "../plugin.ts";
+import { card, open, sized, TUTOR } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("What Studio's pages share", 2);
@@ -61,7 +62,7 @@ async function asked(viewport: Viewport) {
 	await page.open(`/at/w/${session}?app=${CodingApp}`);
 	await say("Ask me");
 	await browser.wait(`document.querySelector("[data-transcript]")?.textContent.includes("I asked.")`);
-	return page;
+	return { page, session };
 }
 
 /** The Inbox's own edges, once it has as many rows. */
@@ -104,7 +105,7 @@ for (const viewport of [PHONE, DESKTOP])
 		`names every page alike and lists the Inbox as other lists, on ${sized(viewport)}`,
 		{ skip: BROWSER_SKIP },
 		async () => {
-			const page = await asked(viewport);
+			const { page, session } = await asked(viewport);
 			const { browser } = page;
 			try {
 				const titles = [];
@@ -125,6 +126,17 @@ for (const viewport of [PHONE, DESKTOP])
 					await shoot(page, `${name}-${sized(viewport).slice(2)}`);
 				}
 				for (const [at, title] of titles.entries()) assert.deepEqual(title, titles[0], PAGES[at]?.[0]);
+
+				// Home has whoever asks among those that need the person, by what it asks.
+				await page.open(`/?app=${StudioHome}`);
+				const asks = `document.querySelector('${card(session)}')`;
+				await browser.wait(`${asks}?.querySelector('[data-mood="wants"]') != null`);
+				assert.match(await browser.evaluate<string>(`${asks}.textContent`), /Which region|May I go on/);
+				assert.equal(
+					await browser.evaluate(`${asks}.closest("section").querySelector("h2").textContent`),
+					"Needs you",
+				);
+				await shoot(page, `Home-${sized(viewport).slice(2)}`);
 
 				await page.open(INBOX);
 				const waiting = await edges(page, 2);
@@ -188,6 +200,31 @@ it("writes on a red button what can be read, in light and dark", { skip: BROWSER
 				return (high + 0.05) / (low + 0.05);
 			})()`);
 			assert.ok(contrast >= 4.5, `${contrast.toFixed(2)} to 1 in ${scheme}`);
+		}
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("starts the sidebar at the top from its first moment, hidden or not", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(DESKTOP);
+	const { browser } = page;
+	// Before Pi has measured what else stands in the title bar its mark for a free row isn't there: as while a page loads.
+	const early = (what: string) => `(() => {
+		const sidebar = document.querySelector("[data-coding-sidebar]");
+		sidebar.removeAttribute("data-row-free");
+		return Math.round(sidebar.querySelector('${what}').getBoundingClientRect().top);
+	})()`;
+	try {
+		await page.open(`/at/w/${made.asks}?app=${CodingApp}`);
+		const [row, creature] = ["[data-coding-row]", "[data-studio-slim-session]"];
+		for (const first of [row, creature]) {
+			await browser.wait(`document.querySelector('[data-coding-sidebar][data-row-free] ${first}') !== null`);
+			const top = await browser.evaluate(
+				`Math.round(document.querySelector('${first}').getBoundingClientRect().top)`,
+			);
+			assert.equal(await browser.evaluate(early(first)), top, first);
+			if (first === row) await browser.click("[data-coding-rail-collapse]");
 		}
 	} finally {
 		await page.close(context);

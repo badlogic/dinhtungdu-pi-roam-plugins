@@ -1,7 +1,7 @@
 // What is Pi's own and no app's: the requests its agents wait on, and its settings. Both are places of their own, one
 // press from every page. Pi has its Settings outside any app; its Inbox it draws in Coding alone, whose sidebar is no
 // part of it, so it is shown without (`places.module.css`).
-import { formatNumber, PI_WORKSPACE, RequestInbox } from "@earendil-works/pi-roam/v1";
+import { type Context, formatNumber, PI_WORKSPACE, RequestInbox } from "@earendil-works/pi-roam/v1";
 import { CodingApp, messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import {
 	InboxIcon,
@@ -78,26 +78,49 @@ export function useGlobals(): readonly Global[] {
 
 const REVISION = ["revision"] as const;
 
-/** How many requests wait on the person. */
-function useWaiting(person: boolean): number {
+/** What `ask` reads of the person's Inbox, again whenever something comes to it or goes; `none` until it has answered. */
+function useInbox<T>(person: boolean, ask: (inbox: Inbox, ctx: Context) => Promise<T>, none: T): T {
 	const hold = useHeld(RequestInbox, person ? {} : undefined, REVISION);
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const revision = held?.data.revision;
 	const { overlap } = useAction(held);
-	const [count, setCount] = useState(0);
+	const [answer, setAnswer] = useState(none);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `revision` says that there may be others now.
 	useEffect(() => {
 		if (held === undefined) return;
 		let asked = true;
-		void overlap((ctx) => held.plain.count({}, ctx)).then((reply) => {
-			if (asked && reply.kind === "done") setCount(reply.value);
+		void overlap((ctx) => ask(held.plain, ctx)).then((reply) => {
+			if (asked && reply.kind === "done") setAnswer(() => reply.value);
 		});
 		return () => {
 			asked = false;
 		};
-	}, [held, revision, overlap]);
-	return person ? count : 0;
+	}, [held, revision, overlap, ask]);
+	return person ? answer : none;
 }
+
+type Inbox = Extract<ReturnType<typeof useHeld<typeof RequestInbox>>, { readonly kind: "ready" }>["held"]["plain"];
+
+const howMany = (inbox: Inbox, ctx: Context) => inbox.count({}, ctx);
+
+/** How many requests wait on the person. */
+const useWaiting = (person: boolean) => useInbox(person, howMany, 0);
+
+/** As many as a person looks through. */
+const FIRST = 50;
+const NOBODY: ReadonlyMap<string, string> = new Map();
+
+const whose = async (inbox: Inbox, ctx: Context): Promise<ReadonlyMap<string, string>> => {
+	const { rows } = await inbox.actionablePage({ limit: FIRST }, ctx);
+	return new Map(
+		rows.flatMap(({ available, conversation, description, why }) =>
+			available && conversation ? [[conversation.session, why ? `${description} · ${why}` : description]] : [],
+		),
+	);
+};
+
+/** The sessions whose question waits on the person, and the question: Pi counts such a one as at rest, as its agent is. */
+export const useAsking = () => useInbox(useMe()?.kind === "person", whose, NOBODY);
 
 /** Says on the page that it shows the Inbox alone, and takes Pi's Settings out of Coding, where Pi's own links go. */
 export function GlobalsStandAlone() {

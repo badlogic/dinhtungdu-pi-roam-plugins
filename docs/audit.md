@@ -17,6 +17,8 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | "Decline", "Cancel" beside a solid button are blue, as a link, and on a desktop larger than it | 2 | requests, sheets, dialogs | Blue is links, focus and what is on | fixed: ink, the button's height and type |
 | The tab that is shown is told by a grey line alone, its words as light as the other's | 2 | Inbox, wherever Elanor's tabs are | One thing stands out | fixed: ink on ink's line |
 | The edge of a small button in a row is cut off above, below and at its end | 3 | "Check now", Settings | | fixed |
+| All sessions of the sidebar, also in its slim column, stand a row lower for up to 80 ms while a page loads, so a press opens the neighbour | 1 | every page of Coding on a desktop | Nothing jumps | fixed: `studio/ground.module.css`. Pi gives the sidebar the title bar's room until it has measured that it is free |
+| What stands in a line of words or in the phone's bar answers a finger over 24 to 30 only | 2 | "without a project", "1 plugin changed" | 44 to press | fixed |
 | A place's picture in Settings stands 8 in from the lists under it | 3 | Settings | Edges line up | fixed: on the lists' edge |
 
 ## The screens
@@ -63,6 +65,12 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 ## Part 1: what was found
 
+**Home and the phone's foot:**
+
+| What | Bad | Mark |
+| --- | --- | --- |
+| The Inbox's count is white on coral, 2.9 to 1, and smaller than any other type | 2 | fixed: ink, 12 |
+
 **Inbox**, all in `studio/inbox.module.css` over Pi's own list, held by `studio/test/pages.test.ts`:
 
 | What | Bad | Mark |
@@ -74,7 +82,7 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | "Waiting for me" has a blue count, the bar's is coral | 2 | fixed: a quiet count; the bar's calls |
 | Previous and Next stand over a single request, both off | 3 | fixed: there from two on |
 | "Open in session" larger than the words it stands among | 3 | fixed |
-| A question open in a session leaves it under Earlier on Home | 2 | open |
+| A session whose question waits lies asleep under Earlier on Home | 2 | fixed: under "Needs you", awake, with what it asks (`studio/globals.ts`) |
 
 ## What only Pi could fix
 

@@ -41,3 +41,5 @@
 - The Inbox is a list like the others: no box, who asks and what about in two lines, the times in one column, and how one ended in words.
 - Every app's page has its name at one place and size, and what stands beside a solid button is no longer blue.
 - The words on a red button can be read in the dark.
+- Home has a session whose question waits under Needs you, by what it asks.
+- The sidebar's sessions stay where they are while a page loads: for a moment all stood a row lower.

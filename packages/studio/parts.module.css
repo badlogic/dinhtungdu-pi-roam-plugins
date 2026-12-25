@@ -480,6 +480,23 @@
 		min-block-size: 36px;
 	}
 
+	/* What stands in a line of words or in the bar, as high to the finger as anything else. */
+	:root :is([class*="_coding_whereTrigger"], [data-sessions-location], [class*="_top_bar_compact"]) {
+		position: relative;
+	}
+
+	:root :is([class*="_coding_whereTrigger"], [data-sessions-location])::after {
+		content: "";
+		position: absolute;
+		inset: -12px -4px;
+	}
+
+	:root [class*="_top_bar_compact"]::after {
+		content: "";
+		position: absolute;
+		inset: -6px -2px;
+	}
+
 	:root :is([data-transcript], [data-composer]) button[data-icon-button][data-density="compact"]::after {
 		content: "";
 		position: absolute;

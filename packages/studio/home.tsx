@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { moodOf, type SessionRow, useAwake } from "./awake.ts";
 import { CreatureTile, type Mood } from "./creature.tsx";
 import { type Doing, doingOf } from "./doing.ts";
+import { useAsking } from "./globals.ts";
 import styles from "./home.module.css";
 import { messages } from "./messages.ts";
 import { studioPlugin } from "./plugin.ts";
@@ -51,18 +52,25 @@ function Sessions() {
 	const [all, setAll] = useState(false);
 	const { rows, placeOf } = useCodings(recent.kind === "ready" ? recent.rows : NONE);
 
-	const needs = awake.filter((row) => moodOf(row) !== "working");
-	const works = awake.filter((row) => moodOf(row) === "working");
-	const rest = useMemo(() => {
-		const up = new Set(awake.map((row) => row.row));
-		return rows.filter((row) => !up.has(row.row));
-	}, [awake, rows]);
+	const asking = useAsking();
+	const asks = (row: SessionRow) => asking.has(sessionOf(row.row));
+	const up = new Set(awake.map((row) => row.row));
+	const asleep = rows.filter((row) => !up.has(row.row));
+	const needs = [...awake.filter((row) => moodOf(row) !== "working" || asks(row)), ...asleep.filter(asks)];
+	const works = awake.filter((row) => moodOf(row) === "working" && !asks(row));
+	const rest = asleep.filter((row) => !asks(row));
 	const shown = all ? rest : rest.slice(0, FEW);
 	const more = recent.kind === "ready" && (rest.length > shown.length || (all && recent.moreAfter));
 
 	return (
 		<div className={styles.sessions} data-studio-rises="">
-			<Group name={t("needs")} placeOf={placeOfAwake} rows={needs} says />
+			<Group
+				asking={asking}
+				name={t("needs")}
+				placeOf={(row) => placeOfAwake(row) || placeOf(row)}
+				rows={needs}
+				says
+			/>
 			<Group name={t("working")} placeOf={placeOfAwake} rows={works} says />
 			<Group name={t("earlier")} placeOf={placeOf} rows={shown} />
 			{more ? (
@@ -87,8 +95,11 @@ function Group({
 	rows,
 	placeOf,
 	says = false,
+	asking,
 }: {
 	readonly name: string;
+	/** What a session of theirs asks. */
+	readonly asking?: ReadonlyMap<string, string>;
 	readonly rows: readonly SessionRow[];
 	readonly placeOf: (row: SessionRow) => string;
 	readonly says?: boolean;
@@ -100,7 +111,12 @@ function Group({
 			<ul className={styles.rows}>
 				{rows.map((row, at) => (
 					<li key={row.row}>
-						<Row place={placeOf(row)} row={row} says={says && at < SAYING} />
+						<Row
+							asks={asking?.get(sessionOf(row.row))}
+							place={placeOf(row)}
+							row={row}
+							says={says && at < SAYING}
+						/>
 					</li>
 				))}
 			</ul>
@@ -108,9 +124,19 @@ function Group({
 	);
 }
 
-function Row({ row, place, says }: { readonly row: SessionRow; readonly place: string; readonly says: boolean }) {
+function Row({
+	row,
+	place,
+	says,
+	asks,
+}: {
+	readonly row: SessionRow;
+	readonly place: string;
+	readonly says: boolean;
+	readonly asks: string | undefined;
+}) {
 	const links = useLinks();
-	const mood = moodOf(row);
+	const mood = asks === undefined ? moodOf(row) : "wants";
 	return (
 		<a
 			className={styles.row}
@@ -122,7 +148,13 @@ function Row({ row, place, says }: { readonly row: SessionRow; readonly place: s
 				<span className={styles.name} data-studio-name="">
 					{row.name}
 				</span>
-				{says ? <Line mood={mood} row={row} /> : null}
+				{asks !== undefined ? (
+					<span className={styles.line}>
+						<span className={styles.said}>{asks}</span>
+					</span>
+				) : says ? (
+					<Line mood={mood} row={row} />
+				) : null}
 			</span>
 			<span className={styles.meta}>
 				{/* A project's own conversation has its name already. */}
