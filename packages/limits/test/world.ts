@@ -84,12 +84,16 @@ export async function world(folder: string) {
 		say,
 		all,
 		/** A session whose agent makes these calls, one a turn, once it is told to. */
-		session: async (name: string, calls: readonly (readonly [tool: string, args: unknown])[], words = "Do it.") => {
+		session: async (
+			name: string,
+			calls: readonly (string | readonly [tool: string, args: unknown])[],
+			words = "Do it.",
+		) => {
 			const session = await asServer(async (ctx) => {
 				const things = await ctx.get(Things, {});
 				const pi = await things.pi({}, ctx);
 				const script: string[] = [
-					...calls.map(([tool, args]) => callAnswer(tool, args as never)),
+					...calls.map((one) => (typeof one === "string" ? one : callAnswer(one[0], one[1] as never))),
 					"Done.",
 					"Heard.",
 				];
@@ -103,6 +107,16 @@ export async function world(folder: string) {
 			});
 			await say(session, words);
 			return session;
+		},
+		/** Whether its agent is at work, and the newest step of its conversation. */
+		sign: async (session: WorkspaceId): Promise<{ readonly state: string; readonly newest: string }> => {
+			const { state } = (await control(session, (held, ctx) => held.answer({}, ctx))) as Any;
+			const newest = await asServer(async (ctx) => {
+				const held = await ctx.get(AgentConversation, { session: sessionOf(session), conversation: ROOT_MAIN });
+				const page = (await (held as Any).entries({ limit: 1, order: "descending" }, ctx)) as Any;
+				return String(page.items[0]?.id);
+			});
+			return { state, newest };
 		},
 		idle: async (session: WorkspaceId, within: number) => {
 			const from = Date.now();
