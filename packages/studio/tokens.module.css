@@ -19,6 +19,10 @@
 	--studio-violet: light-dark(#8a6bf0, #a68dff);
 	--studio-sky: light-dark(#26a9d6, #58c8ee);
 
+	/* What waits on the person, and what went wrong, as words and as the tint of a card. */
+	--studio-needs: light-dark(#a8620a, #f5b95f);
+	--studio-failed: light-dark(#c2342b, #ff8a80);
+
 	/* Edges are one hairline, drawn as a shadow so it never takes room. */
 	--studio-hair: light-dark(rgb(22 22 20 / 0.07), rgb(255 255 255 / 0.075));
 	--studio-edge: 0 0 0 1px var(--studio-hair);

@@ -13,6 +13,7 @@ import { Face } from "./creature.tsx";
 import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
 import { SessionFace } from "./session-face.ts";
+import "./asks.module.css";
 import "./ground.module.css";
 import { GlobalsStandAlone } from "./globals.ts";
 import { HomeView } from "./home.tsx";
