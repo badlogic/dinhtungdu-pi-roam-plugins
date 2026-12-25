@@ -1,11 +1,12 @@
 // Says on the page where an answer's own next steps are the replies over the message box, so that a plugin that draws
-// them in the answer leaves them out there, and nowhere else: what shows in neither place would be gone.
+// them in the answer leaves them out there: what shows in neither place would be gone. Only where the person turned the
+// replies off are they left out of both, as that says they want no next steps there.
 //
 // The attribute is this plugin's, `data-tung-next-steps`, on the element it is about; the nearest one holds:
 // - "taken" on a conversation's transcript: next steps have their place over its message box. Those of an earlier answer
 //   were there too, while they were next.
 // - "left" on its latest answer: that one's own steps aren't there.
-// Without it (the replies are off, or this plugin is) an answer keeps its steps.
+// Without it (nothing is known yet, or this plugin is off) an answer keeps its steps.
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useEffect } from "react";
@@ -14,11 +15,14 @@ const ANSWER = '[data-transcript-answer="final"]';
 /** How long the steps of an answer just given may take to come up before they count as left (ms). */
 const COMING = 1_500;
 
-/** Marks `conversation` while the replies are on in it. `stepsOf`: the answer whose own steps are the replies, or were. */
+/**
+ * Marks `conversation`. `stepsOf`: the answer whose own steps are the replies, or were; "off": the replies are off here, so
+ * no answer shows any.
+ */
 export function useTakesNextSteps(
 	session: SessionId,
 	conversation: ConversationKey,
-	stepsOf: number | null | undefined,
+	stepsOf: number | "off" | null | undefined,
 ): void {
 	useEffect(() => {
 		if (stepsOf === undefined) return;
@@ -52,7 +56,7 @@ export function useTakesNextSteps(
 					since = performance.now();
 				}
 				if (answer === undefined) continue;
-				if (entryOf(answer) === stepsOf) delete answer.dataset.tungNextSteps;
+				if (stepsOf === "off" || entryOf(answer) === stepsOf) delete answer.dataset.tungNextSteps;
 				else if (performance.now() - since >= COMING) mark(answer, "left");
 				else timer = setTimeout(look, COMING);
 			}

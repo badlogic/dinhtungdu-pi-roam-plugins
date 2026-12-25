@@ -363,7 +363,7 @@ it(
 			const first = `document.querySelector("[data-tung-ask]").checkVisibility()`;
 			assert.equal(await browser.evaluate(first), false, "an earlier answer's are over");
 
-			// With the replies off, every answer has its own again.
+			// With the replies off, no answer shows any.
 			await server
 				.client(page.as, context)
 				.then((client) =>
@@ -372,7 +372,8 @@ it(
 						context,
 					),
 				);
-			await browser.wait(first);
+			await browser.wait(`!(${inAnswer})`);
+			assert.equal(await browser.evaluate(first), false);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {

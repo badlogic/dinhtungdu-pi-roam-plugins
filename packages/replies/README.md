@@ -32,8 +32,8 @@ agent: "turn off suggested replies". The same turns them on again.
 - **In some conversations they are off until you turn them on there**: those another plugin says so of, such as a project's
   own conversation or a lesson. One without a row of its own has the switch in the menu of the row that stands for it, a
   project's say. Everywhere else they are on until you turn them off. What you chose stays.
-- Off, nothing of this shows there: no pills, no highlight, and Pi's icons stand as they do without the plugin. What an
-  answer brings itself, its next steps among it, is in the answer.
+- Off, nothing of this shows there: no pills, no highlight, no next steps an answer brings, and Pi's icons stand as they do
+  without the plugin. Forms and choices in an answer stay.
 - It is your own choice, for that conversation alone, on all your devices. Others there keep theirs.
 - No model is asked while nobody there wants replies: "there" is who has said something in the part of the conversation
   the model would read, or has it open, and may write.
@@ -78,8 +78,8 @@ plugin is off that waits unread.
 | `AnswerOffers` | `contract.worker.ts`, a session's worker | `{ offers(answer) }`: the next steps your language in an answer brings (`steps`), and whether it waits for the person (`asks`) |
 
 On the page, `data-tung-next-steps` says where an answer's own next steps are; the nearest one holds, and only this plugin
-sets it. `"taken"` on a conversation (`[data-transcript]`): they have their place over its message box, so leave them out
-of its answers. `"left"` on an answer: its own aren't there, so show them. Without it, show them.
+sets it. `"taken"` on a conversation (`[data-transcript]`): they have their place over its message box, or the person wants none, so leave
+them out of its answers. `"left"` on an answer: its own aren't there, so show them. Without it, show them.
 
 `--replies-row`, set on the message field's foot (`[data-main-foot]`), is how high the row of replies is, and Pi's icons beside
 it: a theme gives both the height of its own buttons.

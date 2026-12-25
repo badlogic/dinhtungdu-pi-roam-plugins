@@ -44,11 +44,12 @@ function Suggestions({
 	const feed = useHeld(AgentConversation, { session, conversation }, NO_READ);
 	// Until it is known nothing shows: pills that are off would flash.
 	const mine = useHeld(MyChoice, {}, OFF);
-	const on = mine.kind === "ready" && !mine.held.data.off.includes(session);
+	const off = mine.kind === "ready" && mine.held.data.off.includes(session);
+	const on = mine.kind === "ready" && !off;
 	const hold = useHeld(Replies, on ? { session, conversation } : undefined, READ);
 	const { suggested = null, stepsOf } = hold.kind === "ready" ? hold.held.data : {};
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
-	useTakesNextSteps(session, conversation, send === undefined ? undefined : stepsOf);
+	useTakesNextSteps(session, conversation, send === undefined ? undefined : off ? "off" : stepsOf);
 	if (!suggested || send === undefined) return null;
 	return <Pills conversation={conversation} key={suggested.answer} send={send} suggested={suggested} {...writes} />;
 }

@@ -139,12 +139,12 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 			"kept over a reload",
 		);
 
-		// What an answer brings along isn't over the message box: it stays in the answer, where the agent put it.
+		// What an answer brings along is off too, and not back in the answer.
 		await say("What changed?");
 		await browser.wait(`${says("Here is what changed.")} && ${there("[data-tung-ask]")}`);
 		await pause(800);
 		const ask = `document.querySelector("[data-tung-ask]").checkVisibility()`;
-		assert.deepEqual(await browser.evaluate(`[${NOTHING}, ${ask}]`), [true, true]);
+		assert.deepEqual(await browser.evaluate(`[${NOTHING}, ${ask}]`), [true, false]);
 		await browser.evaluate("document.activeElement.blur()");
 		await shot("off-drawn");
 
