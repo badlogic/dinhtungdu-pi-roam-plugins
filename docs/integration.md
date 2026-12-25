@@ -33,7 +33,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 
 | Owner | Offers | Used by |
 | --- | --- | --- |
-| Replies | `SessionLines`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Tutor, Visuals; Studio |
+| Replies | `SessionLines`, `SessionActions`, `PillActions`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Tutor, Visuals; Studio |
 | Notify | `Origins` to give to: what an answer to your words means for the person | Tasks |
 | Studio | Marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Worktrees, Tour, Tutor |
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |
@@ -59,7 +59,7 @@ compares them. A shared folder would need all plugins in one source, and so a ch
 | Tasks, Automations, Studio | **Doubled:** three plugins hid rows of the same chat, each by its own reading of Pi's rows | Studio alone. The others mark what they draw |
 | Tasks | **Doubled**, and weaker than Automations: ending a turn without a word. A person's message could go unanswered | One file for both: never where a person wrote or a step failed |
 | Tasks | Its settings were behind a gear only | In the project's Settings too, the same form |
-| Tasks | Watched the whole page to mark a row of the sidebar; took a tablet's long press from Pi | Watches the sidebar; the hold is a phone's and a mouse's |
+| Tasks | **Fought:** watched the whole page to mark a row of the sidebar; took a tablet's long press from Pi | Watches the sidebar; the hold is a phone's and a mouse's |
 | Replies | **Reached** into Tasks' store and Worktrees' contract, and read Visuals' language by itself | Owns three registries; names nobody |
 | Replies, Visuals | An answer's own next steps could show nowhere | They leave the answer only where Replies shows them, or where the person turned replies off |
 | Notify | **Reached** into what Tasks writes. A project's conversation that failed as it woke was never told | Owns a registry; Tasks says what its words mean |
@@ -101,6 +101,7 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Checks' commands are kept by repository and folder**, not in the project's Settings: they belong to the files, also for a session outside a
   project. Whoever may configure one session there sets them for all, which matters once others work in the same Pi.
 - **Titles repeats Pi's rule for a first name**, to know which names are still Pi's. A test compares the two.
+- **Studio's Home knows whose a session is by its place's plugin**, not by what the place opens with: Tutor's older places don't say.
 - **A small model is chosen by price**, as Pi has no setting for one.
 - **Automations' tile and Tutor's both ask for Home's one place.** Pi shows the first. Without Studio, Tutor's isn't seen.
 
