@@ -403,7 +403,7 @@
  * pages. */
 :root
 	:is(
-		[class*="_rows_note"]:not([class*="_rows_noteText"]),
+		[class*="_rows_note"]:not([class*="_rows_noteText"], [class*="_rows_noteIcon"]),
 		[class*="_row_sheet_note"],
 		[class*="_me_sections_failure"],
 		[class*="_plugins_page_markdown"],

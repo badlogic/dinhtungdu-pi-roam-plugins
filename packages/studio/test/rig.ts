@@ -3,7 +3,7 @@
 
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,10 +30,15 @@ import {
 import { TutorSpace } from "../../tutor/contract.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const guests = [at("../../tutor/"), at("../../replies/")].filter((path) => existsSync(`${path}/plugin.json`));
+/** Others of this folder to have beside it: `RIG_BESIDE=worktrees`. */
+const beside = (process.env.RIG_BESIDE?.split(",") ?? []).map((name) => at(`../../${name}/`));
+const guests = [at("../../tutor/"), at("../../replies/"), ...beside].filter((path) =>
+	existsSync(`${path}/plugin.json`),
+);
 const self = process.env.RIG_BARE === undefined && existsSync(at("../plugin.json")) ? [at("../")] : [];
 
 const FOLDER = join(tmpdir(), "studio-rig", "storefront");
+await rm(join(FOLDER, ".."), { recursive: true, force: true });
 await mkdir(`${FOLDER}/src/checkout`, { recursive: true });
 await writeFile(
 	`${FOLDER}/src/checkout/drawer.ts`,
