@@ -95,6 +95,11 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   Save shows once something changed. **Ours:** where the fields make up a plan, one line over the button says it back in plain
   words ("Weekdays at 09:00, first tomorrow"). Several of a set that are on are tinted blue, as ink is the main button's.
 - **Empty state:** say in one line what will be here, and one button if there is something to begin. No row of disabled buttons.
+- **Offer (ours):** something new a person might want is offered once, where it would have helped, as a quiet line under the message
+  box: icon, a short question, the word to press, a cross. Either answer ends it; the settings have it from then on (`notify/offer.tsx`).
+- **Steps to do elsewhere (ours):** two or three rows of a sheet with a number for the icon, so words stand under the title's; the one
+  button is what has to be pressed here (`notify/steps.tsx`).
+- **On a lock screen (ours):** the session's name, then one plain sentence of what it says. No plugin's name, no "New message from".
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).

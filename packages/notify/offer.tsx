@@ -48,16 +48,18 @@ function Line() {
 	const me = useMe();
 	const turning = useTurning(held);
 	const [steps, setSteps] = useState(false);
-	if (held === undefined || held.data.on) return null;
+	if (held === undefined || held.data.on || me === undefined) return null;
 	const press = async () => {
 		if (able() === "add") setSteps(true);
-		else if (me?.kind === "person" && (await turning.turnOn(me.person))) rememberOffer("");
+		else if (me.kind === "person" && (await turning.turnOn(me.person))) rememberOffer("");
 	};
 	return (
 		<>
 			<div className={styles.offer} data-notify-offer="">
 				<BellIcon />
-				<span className={styles.said}>{turning.error ?? t("offer")}</span>
+				<span className={styles.said} data-failed={turning.error === undefined ? undefined : ""}>
+					{turning.error ?? t("offer")}
+				</span>
 				<Button data-notify-on="" hierarchy="tertiary" onClick={() => void press()} pending={turning.pending}>
 					{t("turnOn")}
 				</Button>

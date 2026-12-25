@@ -17,7 +17,7 @@ export const messages = notifyPlugin.messages({
 		notifications: "Notifications",
 		device: "On this device",
 		deviceHint: "Hear when something needs you, with Pi closed too.",
-		deviceDenied: "This browser blocks them for Pi. Allow them in its settings for this page.",
+		deviceDenied: "This browser blocks them. Allow them for this page in its settings.",
 		deviceNone: "This browser can't show them.",
 		deviceAdd: "Add Pi to your Home Screen first.",
 		done: "Also when it's done",

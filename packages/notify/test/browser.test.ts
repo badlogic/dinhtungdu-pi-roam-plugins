@@ -119,11 +119,45 @@ describe("on a phone", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 		assert.ok((await browser.evaluate<string>("location.href")).startsWith(origin));
 
 		// In front of it nothing comes.
-		const before = service.came.length;
+		// The other tests' phones share the push service.
+		const came = () => service.came.filter(({ path }) => path === device.path).length;
+		const before = came();
 		await pi.ask(other, "Thanks");
 		await pause(GATHER + 2_500);
-		assert.equal(service.came.length, before);
+		assert.equal(came(), before);
 		assert.deepEqual(browser.errors, []);
+	});
+
+	it("takes a no, and doesn't ask again", async (test) => {
+		const { browser, open, pi, device, shot, narrow, devices } = await begin(test, PHONES.wide, "dark");
+		const project = await pi.project("Shop", ["Done."]);
+		const [session, next] = [await pi.session(project, "Add Apple Pay"), await pi.session(project, "Show the total")];
+		const away = async (one: string) => {
+			await open(`/at/w/${one}`);
+			await browser.wait(`document.querySelector("[data-message]") !== null`);
+			await device.leave();
+			await pi.ask(one as typeof session, "Do it");
+			await until("it answered", () => browser.evaluate<boolean>(says("Done.")));
+			await device.comeBack();
+		};
+		await away(session);
+		await browser.wait(`document.querySelector("${OFFER}") !== null`);
+		const room = await browser.evaluate<number[]>(
+			`[...document.querySelectorAll("${OFFER} button")].map((one) => Number.parseFloat(getComputedStyle(one, "::after").height))`,
+		);
+		assert.ok(room.length === 2 && room.every((high) => high >= 44), `a finger's room: ${room}`);
+		await device.answers("denied");
+		await browser.click(`${OFFER} [data-notify-on]`);
+		await browser.wait(says("This browser blocks them."));
+		await narrow();
+		await shot("offer-denied");
+		assert.deepEqual(await devices(), []);
+		await browser.click(`${OFFER} [aria-label="Not now"]`);
+		await browser.wait(`document.querySelector("${OFFER}") === null`);
+		await away(next);
+		await pause(1_000);
+		assert.equal(await browser.evaluate(`document.querySelector("${OFFER}") === null`), true);
+		assert.equal(await device.asked(), 1);
 	});
 
 	it("shows an iPhone the way through its Home Screen", async (test) => {

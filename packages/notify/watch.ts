@@ -82,7 +82,9 @@ export class Watcher {
 			} catch (error) {
 				// Pi itself ends.
 				if (this.#signal.aborted || isChordError(error, "released")) return;
-				if (wait === 2_000) reportError(`notify: watching for ${this.#person}`, error);
+				// Someone let in only further down has no list of all of Pi.
+				if (wait === 2_000 && !isChordError(error, "forbidden"))
+					reportError(`notify: watching for ${this.#person}`, error);
 			}
 			this.#look = () => {};
 			if (Date.now() - began > 60_000) wait = 2_000;

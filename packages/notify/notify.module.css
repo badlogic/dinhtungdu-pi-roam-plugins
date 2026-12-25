@@ -1,5 +1,7 @@
 /* The offer: one quiet line under the message box. */
 .offer {
+	/* After what others put in the same place: suggested replies stay the first row there. */
+	order: 1;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -15,12 +17,29 @@
 	block-size: 16px;
 }
 
+/* A finger's room around what is as small as the line. */
+.offer > button {
+	position: relative;
+	flex: none;
+}
+
+.offer > button::after {
+	content: "";
+	position: absolute;
+	inset: -10px;
+}
+
 .said {
 	flex: 1;
 	min-inline-size: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* What went wrong is said whole. */
+.said[data-failed] {
+	white-space: normal;
 }
 
 /* The iPhone's steps: rows as every sheet of Pi's has, a number for the icon. */

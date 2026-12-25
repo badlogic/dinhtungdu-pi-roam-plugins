@@ -56,7 +56,13 @@ export function AddSteps({ onClose }: { readonly onClose: () => void }) {
 						<ChoiceRow description={t("addFirstHow")} Icon={One} name={t("addFirst")} />
 						<ChoiceRow description={t("addSecondHow")} Icon={Two} name={t("addSecond")} />
 					</RowList>
-					<Button className={styles.wide} data-notify-copy="" onClick={() => void copy()} hierarchy="primary">
+					<Button
+						className={styles.wide}
+						data-notify-copy=""
+						disabled={linkDevice === undefined}
+						onClick={() => void copy()}
+						hierarchy="primary"
+					>
 						{copied === "yes" ? <CheckIcon /> : <LinkIcon />}
 						{t(copied === "yes" ? "copied" : "copyLink")}
 					</Button>
@@ -69,7 +75,8 @@ export function AddSteps({ onClose }: { readonly onClose: () => void }) {
 
 export function Welcome({ onClose }: { readonly onClose: () => void }) {
 	const { t } = useMessages(messages);
-	const turning = useTurning(useDevice());
+	const held = useDevice();
+	const turning = useTurning(held);
 	const me = useMe();
 	return (
 		<RowSheet
@@ -84,6 +91,7 @@ export function Welcome({ onClose }: { readonly onClose: () => void }) {
 					<Button
 						className={styles.wide}
 						data-notify-on=""
+						disabled={held === undefined || me === undefined}
 						hierarchy="primary"
 						onClick={async () => {
 							if (me?.kind === "person" && (await turning.turnOn(me.person))) close();
