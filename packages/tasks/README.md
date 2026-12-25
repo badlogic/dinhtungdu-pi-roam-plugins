@@ -3,7 +3,7 @@
 Makes a project's home the place you work from: one ongoing conversation, and under it everything it has going.
 
 - **Open a project** and say what you want. It goes to the project's one conversation, which never ends. The box shows what was
-  said there last; press that to open it.
+  said there last; press that to open it. In the sidebar it is the first row under its project, called Conversation.
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
 - **It asks before big work**: more than two pieces, or something large, wait for your **Start**. Smaller work begins at once.
@@ -30,6 +30,9 @@ once, and the rules every session reads. Say "from now on …" in the conversati
 - Without a git repository the sessions share the project's folder.
 - A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
   Pi's own start screen is back.
+- The conversation's row is there from your first message on. Pi sorts the sidebar's sessions by when they were last used and lets
+  no plugin change that, so only a style puts this row first. In Chrome the Tab key and screen readers follow it; in Safari and
+  Firefox, on an iPhone too, they still meet the row where Pi has it. Pinned, it stands under Pinned instead, as any session does.
 - Two aims that don't belong together: make a second project on the same folder.
 
 ## For agents

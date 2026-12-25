@@ -5,7 +5,7 @@ import { pageHold, TaskAltIcon, thingPage, workspaceView } from "@earendil-works
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
-import { ConversationIsTheProject } from "./in-sidebar.ts";
+import { ConversationFirst } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { GivenSaid, NewsSaid, startCard, WaitingHere } from "./said-here.tsx";
@@ -29,6 +29,6 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, GivenEntry, GivenSaid);
 	entryRenderer(self, NewsEntry, NewsSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
-	pageHold(self, ConversationIsTheProject);
+	pageHold(self, ConversationFirst);
 	self.contribute(Translations, messages.translations);
 });

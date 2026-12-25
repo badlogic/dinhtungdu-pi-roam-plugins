@@ -210,11 +210,10 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 			`document.querySelector("[data-coding-session]").dataset.codingSession`,
 		);
 		await browser.wait(there('[data-tung-waiting="3"]'));
-		// It is the project's own: no session among the others in the sidebar, where the project is the one open.
-		await browser.wait(`document.querySelector('[data-coding-row="${session}"]')?.checkVisibility() !== true`);
-		assert.equal(
-			await browser.evaluate(`document.querySelector('[data-coding-row="${own}"]').checkVisibility()`),
-			true,
+		// It is the project's own: the first of its sessions in the sidebar, and the one open.
+		await browser.wait(there(`[data-coding-row="${session}"][aria-current="page"]`));
+		await browser.wait(
+			`document.querySelector('[data-coding-row="${session}"]').getBoundingClientRect().bottom < document.querySelector('[data-coding-row="${own}"]').getBoundingClientRect().top`,
 		);
 		await shot("conversation-desktop");
 		await page.open(`/at/w/${own}?app=${CodingApp}`);
