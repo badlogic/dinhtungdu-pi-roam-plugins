@@ -3,6 +3,8 @@ import { it } from "node:test";
 import { added, moved, told, without } from "../rules.ts";
 import { begun, leading, standing, taken } from "../said.ts";
 
+const TRUSTED = { on: true, works: true, why: [] };
+
 const pieces = (count: number) =>
 	added(
 		[],
@@ -12,14 +14,14 @@ const pieces = (count: number) =>
 	).tasks;
 
 it("tells the conversation how the work stands, whoever changed it", () => {
-	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays." };
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays.", archives: true };
 	const started = without(moved(moved(pieces(3), 1, "working", "", 1), 3, "stopped", "", 2), 2);
-	const told = leading("Shop", settings, started);
+	const told = leading("Shop", settings, started, TRUSTED);
 	assert.match(told, /- 1\. T1: working/);
 	assert.match(told, /- 3\. T3: stopped by the person/);
 	assert.doesNotMatch(told, /T2/);
 	assert.match(told, /Never on Fridays/);
-	assert.match(leading("Shop", settings, []), /No work is going on now/);
+	assert.match(leading("Shop", settings, [], TRUSTED), /No work is going on now/);
 });
 
 it("names the newest of those done and counts the rest, so it stays short over the months", () => {
@@ -36,10 +38,10 @@ it("names the newest of those done and counts the rest, so it stays short over t
 });
 
 it("tells a new piece and one gone on with the same way to end, and keeps the project's rules in both", () => {
-	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays." };
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "Never on Fridays.", archives: true };
 	const both = [
 		begun({ title: "Pay", brief: "Apple Pay.", said: [] }, { copy: true, settings }),
-		taken("Finish it.", settings),
+		taken("Finish it.", { copy: true, settings }),
 	];
 	for (const text of both) {
 		assert.match(text, /finish\(\{ note \}\)/);
@@ -50,7 +52,7 @@ it("tells a new piece and one gone on with the same way to end, and keeps the pr
 });
 
 it("gives a piece what was said about it before it began, in order and by whom, and leaves it as it stood", () => {
-	const settings = { atOnce: 3, lands: true, asks: true, rules: "" };
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "", archives: true };
 	const after = told(told(pieces(1), 1, { text: "In euro.", by: "Ann" }), 1, { text: "Keep it short.", by: "" });
 	assert.equal(after[0]?.state, "proposed");
 	const text = begun(after[0] as (typeof after)[number], { copy: true, settings });
@@ -61,5 +63,20 @@ it("gives a piece what was said about it before it began, in order and by whom, 
 	assert.throws(
 		() => Array.from({ length: 60 }).reduce<typeof after>((now) => told(now, 1, { text: "x", by: "" }), after),
 		/messages waiting/,
+	);
+});
+
+it("tells the conversation what it may do while it is trusted, and what keeps it from it otherwise", () => {
+	const settings = { atOnce: 3, lands: true, asks: true, rules: "", archives: true };
+	const trusted = leading("Shop", settings, [], TRUSTED);
+	assert.match(trusted, /You manage this project's sessions/);
+	assert.doesNotMatch(trusted, /once the person agrees/);
+	const off = leading("Shop", settings, [], { on: false, works: false, why: [] });
+	assert.match(off, /a person turned that off/);
+	assert.match(off, /once the person agrees/);
+	assert.doesNotMatch(off, /You manage this project's sessions for/);
+	assert.match(
+		leading("Shop", settings, [], { on: true, works: false, why: ["Bo"] }),
+		/Bo can write here without being Admin/,
 	);
 });

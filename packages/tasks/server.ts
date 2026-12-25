@@ -1,21 +1,26 @@
 // A project's work on the server: as people see and steer it, and what the sessions themselves ask and say.
 import {
 	allow,
+	BACKGROUND_CONTEXT,
 	type Ctx,
 	constant,
 	defineFacet,
 	deny,
 	invalid,
 	type PiRoamPrincipal,
+	type Reference,
 	type SessionId,
+	sessionOf,
 	ThingsList,
 	Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, serveSelections, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { Conversations, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
+import { Conversations, type Did, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
+import * as manage from "./manage.ts";
+import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
@@ -24,6 +29,8 @@ import { leading } from "./said.ts";
 import { AwakeInProject } from "./sessions.ts";
 import { CONVERSATION, serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
+import { serveTidy } from "./tidy.ts";
+import { trustOf } from "./trust.ts";
 
 /** What a rule refuses, said to whoever asked. */
 async function byTheRules<T>(work: Promise<T>): Promise<T> {
@@ -38,6 +45,10 @@ async function byTheRules<T>(work: Promise<T>): Promise<T> {
 /** How long an idle session still counts as one that may be gone on with (ms). */
 const LATELY = 30 * 24 * 60 * 60_000;
 
+/** The settings as a page of before knows them. */
+const SET_AS_IT_IS = { set: { args: (given: Partial<Omit<Settings, "archives">>) => given } };
+const withoutArchives = ({ archives: _archives, ...settings }: Settings) => settings;
+
 /** The person who calls, whose words they are. */
 const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
 	principal?.kind === "person" ? { person: principal.person, name: principal.name } : null;
@@ -47,6 +58,7 @@ export default defineFacet((host) => {
 	serveCrew(host);
 	serveNaming(host);
 	serveProjects(host);
+	serveTidy(host);
 	serveSelections(host, [AwakeInProject]);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],
@@ -61,8 +73,18 @@ export default defineFacet((host) => {
 					change: "refuse",
 				},
 			},
-			2: { state: { tasks: (tasks) => tasks.map(({ worked: _worked, said: _said, ...task }) => task) } },
-			3: { state: { tasks: (tasks) => tasks.map(({ said: _said, ...task }) => task) } },
+			2: {
+				state: {
+					tasks: (tasks) => tasks.map(({ worked: _worked, said: _said, ...task }) => task),
+					settings: withoutArchives,
+				},
+				methods: SET_AS_IT_IS,
+			},
+			3: {
+				state: { tasks: (tasks) => tasks.map(({ said: _said, ...task }) => task), settings: withoutArchives },
+				methods: SET_AS_IT_IS,
+			},
+			4: { state: { settings: withoutArchives }, methods: SET_AS_IT_IS },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
@@ -73,10 +95,22 @@ export default defineFacet((host) => {
 				goOn(runtime.value, thing, workspace);
 				return null;
 			};
+			const trust = (ctx: Ctx<PiRoamPrincipal>) => {
+				const { trusted, conversation } = stored.value.value;
+				return runtime.value.host.root(
+					(server) => trustOf({ project: workspace, conversation, on: trusted }, server),
+					ctx,
+				);
+			};
 			return {
 				tasks: () => self.derive([stored.value], ([now]) => now.tasks),
 				settings: () => self.derive([stored.value], ([now]) => now.settings),
 				conversation: () => self.derive([stored.value], ([now]) => now.conversation),
+				trust: (_args, ctx) => trust(ctx),
+				setTrusted: async ({ on }, ctx) => {
+					await stored.update((now: Stored) => ({ ...now, trusted: on }), ctx);
+					return trust(ctx);
+				},
 				talk: (_args, ctx) => crew.talk({ workspace }, ctx),
 				start: async ({ task }, ctx) => {
 					await byTheRules(crew.start({ workspace, task }, ctx));
@@ -188,14 +222,89 @@ export default defineFacet((host) => {
 				);
 				return null;
 			};
+			/** What the project's conversation does with the project's sessions, while it is trusted to; to its end, once begun. */
+			const managing = async <T>(
+				ctx: Ctx<PiRoamPrincipal>,
+				does: (at: Project & { readonly crew: Reference<typeof Crew> }, server: Ctx<PiRoamPrincipal>) => Promise<T>,
+			): Promise<T> => {
+				const row = await rowOf(ctx);
+				if (row?.task !== CONVERSATION)
+					throw invalid("args", "tasks: only a project's own conversation manages its sessions");
+				const { list, workspace: project } = row;
+				return byTheRules(
+					runtime.value.host.root(async (server) => {
+						const held = await server.get(TasksKind.contract, { workspace: project, thing: list });
+						const { on, works, why } = await held.trust!({}, server);
+						if (!works)
+							throw new RuleError(
+								on
+									? `This conversation can't manage the project: ${why.join(", ")} can write in it without being Admin of the project.`
+									: "A person turned off that this conversation manages the project. Ask them, or ask for each thing.",
+							);
+						const leads = async (one: WorkspaceId, at: Ctx<PiRoamPrincipal>) =>
+							(await store.rows.one.page({ session: sessionOf(one) }, 1, at)).items[0]?.task === CONVERSATION;
+						const crew = await server.get(Crew, { list });
+						return does(
+							{
+								project,
+								known: await crew.see({ workspace: project }, server),
+								tasks: held.tasks!.value,
+								conversation: held.conversation!.value,
+								leads,
+								crew,
+							},
+							server,
+						);
+					}, BACKGROUND_CONTEXT),
+				);
+			};
+			const say = (at: Project, did: Did["did"], found: Parameters<typeof line>[1]) =>
+				note(runtime.value, at.conversation, line(did, found), `did:${crypto.randomUUID()}`);
 			return {
+				sessions: ({ archived }, ctx) => managing(ctx, (at, server) => manage.sessions(at, archived, server)),
+				archive: (given, ctx) =>
+					managing(ctx, async (at, server) => {
+						const { handled, moved } = await manage.archive(at, given, server);
+						say(at, "archived", moved);
+						return handled;
+					}),
+				restore: ({ sessions }, ctx) =>
+					managing(ctx, async (at, server) => {
+						const { handled, moved } = await manage.restore(at, sessions, server);
+						say(at, "restored", moved);
+						return handled;
+					}),
+				rename: (given, ctx) =>
+					managing(ctx, async (at, server) => {
+						say(at, "renamed", [await manage.renamed(at, given, server)]);
+						return null;
+					}),
+				answers: (given, ctx) => managing(ctx, (at, server) => manage.answers(at, given, server)),
+				say: ({ session: to, text }, ctx) =>
+					managing(ctx, async (at, server) => {
+						const piece = at.tasks.find((task) => task.session === to);
+						// A piece's own way: it is known to work again.
+						if (piece !== undefined)
+							await at.crew.tell({ workspace: at.project, task: piece.id, text, by: null }, server);
+						else say(at, "told", [await manage.say(at, { session: to, text }, server)]);
+						return null;
+					}),
+				interrupt: ({ session: one }, ctx) =>
+					managing(ctx, async (at, server) => {
+						const piece = at.tasks.find((task) => task.session === one);
+						if (piece !== undefined) await at.crew.stop({ workspace: at.project, task: piece.id }, server);
+						const { found, stopped } = await manage.interrupt(at, one, server);
+						if (stopped || piece !== undefined) say(at, "stopped", [found]);
+						return { stopped: stopped || piece !== undefined };
+					}),
 				told: async (_args, ctx) => {
 					const row = await rowOf(ctx);
 					if (row?.task !== CONVERSATION) return "";
 					return runtime.value.host.root(async (server) => {
 						const { name } = (await server.get(Workspace, { workspace: row.workspace })).info.value;
 						const { settings, tasks } = await workOf(row.list, server);
-						return leading(name, settings, tasks);
+						const held = await server.get(TasksKind.contract, { workspace: row.workspace, thing: row.list });
+						return leading(name, settings, tasks, await held.trust!({}, server));
 					}, ctx);
 				},
 				read: async (_args, ctx) => {

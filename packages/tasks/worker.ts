@@ -8,6 +8,7 @@ import {
 	type Context,
 	contribute,
 	defineFacet,
+	described,
 	int,
 	nullable,
 	obj,
@@ -21,6 +22,7 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { ControlAnswer } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	chord,
 	defineExtension,
@@ -38,7 +40,8 @@ import {
 	SessionSettings,
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { NewTask, Overview, SettingsChange, TasksId, TasksKind, Work } from "./contract.ts";
+import { Handled, NewTask, Overview, Session, Sessions, SettingsChange, TasksId, TasksKind, Work } from "./contract.ts";
+import { serveLines } from "./lines.worker.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { conflicted } from "./said.ts";
 
@@ -49,6 +52,7 @@ const INSTRUCTIONS = `The work of the project this session is in: pieces done by
 when one is done or has a question, so never wait or poll. \`finish\` and \`need\` are for a piece's own session only.`;
 
 export default defineFacet((host, self) => {
+	serveLines(host);
 	/** Where the agent's question stands: `said` in this turn, then `open` until its next one. */
 	const question: { stands: "none" | "said" | "open" } = { stands: "none" };
 	thingTools(self, TasksKind, {
@@ -66,6 +70,7 @@ export default defineFacet((host, self) => {
 			one(here, "again", "Begins a piece anew, in a new session with a new copy"),
 			one(here, "done", "Marks a piece done, whatever its session says; nothing of it is put on the main branch"),
 			one(here, "remove", "Takes a piece off the project's home; its session stays"),
+			...manage(here),
 			finish(here),
 			need(here, () => {
 				question.stands = "said";
@@ -191,7 +196,7 @@ function take(here: Here) {
 	return defineTool({
 		name: "take",
 		description:
-			"Goes on with a session the person began on their own (`session` from `read`'s `others`), as a piece of the project's work: it keeps all it knows and gets `text` as what to do now. Ask the person first.",
+			"Goes on with a session the person began on their own (`session` from `read`'s `others`), as a piece of the project's work: it keeps all it knows and gets `text` as what to do now. It works in a copy of the project of its own from then on. Ask the person first, unless you manage this project.",
 		parameters: obj({ session: WorkspaceId, text: str({ min: 1, max: 20_000 }) }),
 		structuredOutputSchema: Started,
 		subject: startedOf as never,
@@ -233,7 +238,7 @@ function set(here: Here) {
 	return defineTool({
 		name: "set",
 		description:
-			"Changes how work is done in this project, when the person asks for it. `rules`: what every piece's session is told besides its own brief, the whole text (it replaces what is kept; `read` gives it). `atOnce`: how many side by side. `lands`: finished work goes on the main branch by itself. `asks`: the person is asked before big work.",
+			"Changes how work is done in this project, when the person asks for it. `rules`: what every piece's session is told besides its own brief, the whole text (it replaces what is kept; `read` gives it). `atOnce`: how many side by side. `lands`: finished work goes on the main branch by itself. `asks`: the person is asked before big work. `archives`: the sessions of finished pieces go to the Archive by themselves.",
 		parameters: SettingsChange,
 		structuredOutputSchema: Nothing,
 		execute: async (given, _api, context) => {
@@ -252,6 +257,77 @@ function land(here: Here) {
 		structuredOutputSchema: obj({ landed: bool() }),
 		execute: async (given, _api, context) => answered(await act(here, (work, ctx) => work.land(given, ctx), context)),
 	});
+}
+
+/** What the project's conversation does with any session of the project, while it is trusted to; refused to all others. */
+function manage(here: Here) {
+	const ONLY = "For the project's own conversation, while it manages the project.";
+	const session = described(WorkspaceId, "From `sessions`.");
+	const several = described(Sessions, "From `sessions`.");
+	return [
+		defineTool({
+			name: "sessions",
+			description: `${ONLY} Lists every session of the project, whoever began it, the last used first: name, state, when something last happened in it (epoch ms) and the number of the piece it does. \`archived: true\`: those in the Archive instead.`,
+			parameters: obj({ archived: opt(bool()) }),
+			structuredOutputSchema: arr(Session),
+			replay: "safe",
+			execute: async ({ archived }, _api, context) =>
+				answered(await act(here, (work, ctx) => work.sessions({ archived: archived === true }, ctx), context)),
+		}),
+		defineTool({
+			name: "archive",
+			description: `${ONLY} Puts sessions in the Archive. \`left\`: those it left where they are, with why: at work, or with work that would be left behind. \`stop: true\` stops one at work first: only when the person named it.`,
+			parameters: obj({ sessions: several, stop: opt(bool()) }),
+			structuredOutputSchema: Handled,
+			execute: async ({ sessions, stop }, _api, context) =>
+				answered(await act(here, (work, ctx) => work.archive({ sessions, stop: stop === true }, ctx), context)),
+		}),
+		defineTool({
+			name: "restore",
+			description: `${ONLY} Takes sessions out of the Archive (\`sessions({ archived: true })\`).`,
+			parameters: obj({ sessions: several }),
+			structuredOutputSchema: Handled,
+			execute: async (given, _api, context) =>
+				answered(await act(here, (work, ctx) => work.restore(given, ctx), context)),
+		}),
+		defineTool({
+			name: "rename",
+			description: `${ONLY} Gives a session another name.`,
+			parameters: obj({ session, name: str({ min: 1, max: 200 }) }),
+			structuredOutputSchema: Nothing,
+			execute: async (given, _api, context) => {
+				await act(here, (work, ctx) => work.rename(given, ctx), context);
+				return answered(DONE);
+			},
+		}),
+		defineTool({
+			name: "answers",
+			description: `${ONLY} Reads what a session's agent answered last, the newest at the end, among its newest \`entries\` entries (10 by default), and whether it works now.`,
+			parameters: obj({ session, entries: opt(int({ min: 1, max: 100 })) }),
+			structuredOutputSchema: ControlAnswer,
+			replay: "safe",
+			execute: async ({ session, entries }, _api, context) =>
+				answered(await act(here, (work, ctx) => work.answers({ session, entries: entries ?? 10 }, ctx), context)),
+		}),
+		defineTool({
+			name: "say",
+			description: `${ONLY} Writes to a session, which goes on with it once it is free.`,
+			parameters: obj({ session, text: str({ min: 1, max: 20_000 }) }),
+			structuredOutputSchema: Nothing,
+			execute: async (given, _api, context) => {
+				await act(here, (work, ctx) => work.say(given, ctx), context);
+				return answered(DONE);
+			},
+		}),
+		defineTool({
+			name: "interrupt",
+			description: `${ONLY} Stops what a session's agent is at. \`stopped: false\`: it wasn't at anything.`,
+			parameters: obj({ session }),
+			structuredOutputSchema: obj({ stopped: bool() }),
+			execute: async (given, _api, context) =>
+				answered(await act(here, (work, ctx) => work.interrupt(given, ctx), context)),
+		}),
+	];
 }
 
 const one = (here: Here, name: "again" | "done" | "remove", description: string) =>

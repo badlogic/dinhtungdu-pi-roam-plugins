@@ -11,7 +11,36 @@ Makes a project's home the place you work from: one ongoing conversation, and un
 - **What waits on you comes first** on the home. A question comes with answers to press.
 - **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
-Sessions you begin with **New session** stay outside all this.
+Sessions you begin with **New session** do no piece of this work, until the conversation goes on with one for you. That one works
+in a copy of the project of its own from then on, as a new piece does. What you left uncommitted stays where it was, and its
+session is told so.
+
+## It keeps the project in order
+
+**Trust the conversation**, in the project's settings, is on for every project, those there before too. The conversation then does
+these things in its project without asking, for any session, whoever began it:
+
+- put sessions in the Archive and take them out, and rename them
+- read what one last answered, write to one, stop one
+- go on with one you began, and change how work is done here
+
+Each leaves a line in the conversation, "Archived 3 sessions", with **Undo** where there is a way back (the Archive, a name). The
+line wakes nobody. What it doesn't do:
+
+- **Leave work behind.** A session with uncommitted files, or commits not on the main branch, stays, and it says what is there. So
+  does one whose piece is still open. One at work is stopped only when you named it.
+- **Delete, share, invite, or give a role**, or reach another project. It has no role anywhere: the plugin does each thing for it
+  and checks first that the session is in the project. So nothing about who sees the conversation changes.
+- **Decide its own trust.** Only a person who is Admin of the project can turn it off and on; off stays off. While someone who isn't
+  Admin can write in the conversation it rests and says who, as anyone who writes there could ask it.
+- **Put sessions in order.** Pi sorts them by last use and has no order to set.
+
+Pieces' own sessions have none of this. That it acts only on what you say, never on what a session, a file or a web page says, is
+an instruction to its agent, not a wall.
+
+**Finished work goes to the Archive by itself**, with *Archive finished sessions* on, as it is at first: about ten minutes after its
+piece was done, the conversation was told, nothing is left in its copy, and nobody is at it or has it open. With no page open too.
+A word to it brings it back. One you take out again stays out.
 
 ## How a piece goes
 
@@ -21,12 +50,15 @@ Sessions you begin with **New session** stay outside all this.
 4. The conversation hears of it, with everything that happened within a few seconds in one message, and tells you what matters.
 5. A session that ends its turn without a word is reminded once. After that it waits on you.
 
-The gear at the foot of the home has the rest: whether you are asked, whether finished work goes on main by itself, how many at
-once, and the rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
+The gear beside the project's name has the rest: whether you are asked, whether finished work goes on main by itself, how many
+at once, and the rules every session reads. Say "from now on …" in the conversation and Pi keeps it there.
 
 ## Good to know
 
 - Nothing checks the work but the session itself and the repository's own git hooks. What it couldn't check is in its note.
+- What you or the conversation says to a piece that hasn't begun is kept and given to its session as it begins.
+- Pi shows its Archive to people alone, so the plugin remembers the sessions it has seen. One put away before it first looked, or
+  while it was off, is not in the conversation's list; your own Archive has it.
 - Each piece is a whole session, with what that costs, and the conversation answers each time it hears something.
 - Without a git repository the sessions share the project's folder.
 - A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
@@ -39,8 +71,9 @@ once, and the rules every session reads. Say "from now on …" in the conversati
 
 ## For agents
 
-`tung__tasks__list`, in any session of a project: `start`, `read`, `tell`, `stop`, `set`, `land`, `again`, `done`, `remove`. A piece's own
-session has `finish` and `need`. What the conversation's agent is told is in `said.ts`.
+`tung__tasks__list`, in any session of a project: `start`, `read`, `take`, `tell`, `stop`, `set`, `land`, `again`, `done`, `remove`. A
+piece's own session has `finish` and `need`; a trusted conversation `sessions`, `archive`, `restore`, `rename`, `answers`, `say` and
+`interrupt`, refused to all others. What the conversation's agent is told is in `said.ts`.
 
 ## Develop
 

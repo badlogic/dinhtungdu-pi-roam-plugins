@@ -1,5 +1,7 @@
 // What a list of tasks allows: what may be begun, what may wait for what. Values in, values out.
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./contract.ts";
+import type { Away, Known, Stored } from "./stored.ts";
 
 /** A change the list doesn't allow, in words a person or an agent reads. */
 export class RuleError extends Error {}
@@ -104,4 +106,68 @@ function checked(tasks: readonly Task[]): void {
 		fine.add(id);
 	};
 	for (const { id } of tasks) visit(id, []);
+}
+
+/** How long a finished piece's session is left where it is, so that a quick word to it still finds it (ms). */
+export const QUIET = 10 * 60_000;
+
+/** The finished pieces whose sessions may be on their way to the Archive: their end was told, and none was put there yet. */
+export const finished = ({
+	tasks,
+	unheard,
+	away,
+	settings,
+}: Pick<Stored, "tasks" | "unheard" | "away" | "settings">): (Task & { readonly session: WorkspaceId })[] =>
+	settings.archives
+		? tasks.flatMap((task) => {
+				const { session, state, id, at } = task;
+				if (session === null || state !== "done" || unheard.includes(id)) return [];
+				return away.some((one) => one.session === session && one.at === at && one.put)
+					? []
+					: [{ ...task, session }];
+			})
+		: [];
+
+/**
+ * Who goes to the Archive at `now`, and how the others stand. `live`: the sessions not in it already; `alone`: those with
+ * nobody at them and nothing left in them. One a person took out again stays out, until its piece is worked on anew.
+ */
+export function tidied(
+	{ tasks, away }: Pick<Stored, "tasks" | "away">,
+	waiting: readonly { readonly session: WorkspaceId; readonly at: number }[],
+	{
+		live,
+		alone,
+		now,
+	}: { readonly live: ReadonlySet<string>; readonly alone: ReadonlySet<string>; readonly now: number },
+): { readonly away: Away[]; readonly due: WorkspaceId[] } {
+	const put = away.filter(
+		(one) =>
+			one.put &&
+			tasks.some(({ session, at, state }) => session === one.session && at === one.at && state === "done"),
+	);
+	const due: WorkspaceId[] = [];
+	const next = waiting.flatMap(({ session, at }): Away[] => {
+		if (!live.has(session)) return [{ session, at, since: now, put: true }];
+		if (!alone.has(session)) return [];
+		const since = away.find((one) => one.session === session && one.at === at)?.since ?? now;
+		if (now - since >= QUIET) due.push(session);
+		return [{ session, at, since, put: now - since >= QUIET }];
+	});
+	return { away: [...put, ...next], due };
+}
+
+/** How many sessions a project remembers, the ones last seen. */
+const KNOWN_MAX = 1_000;
+
+/** The register of a project's sessions with `live` as they are now; the same array where nothing about any changed. */
+export function noted(known: readonly Known[], live: readonly Known[]): Known[] {
+	const by = new Map(known.map((one) => [one.session, one]));
+	const news = live.filter((one) => {
+		const before = by.get(one.session);
+		return before === undefined || before.name !== one.name || before.parent !== one.parent;
+	});
+	if (news.length === 0) return known as Known[];
+	const changed = new Set(news.map(({ session }) => session));
+	return [...known.filter(({ session }) => !changed.has(session)), ...news].slice(-KNOWN_MAX);
 }

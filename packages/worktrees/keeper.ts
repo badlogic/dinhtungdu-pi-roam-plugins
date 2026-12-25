@@ -509,6 +509,11 @@ export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
 				if (ahead === 0 && dirty === 0) return { kind: "nothing" };
 				return toTheEnd(runtime.value, (keeper, server) => keeper.land({ session, working: true }, server));
 			},
+			standing: async ({ session }, ctx) => {
+				if (!(await hasTree(session, ctx))) return { dirty: 0, ahead: 0 };
+				const { dirty, ahead } = await keeper.look({ session }, ctx);
+				return { dirty, ahead };
+			},
 		};
 	});
 }

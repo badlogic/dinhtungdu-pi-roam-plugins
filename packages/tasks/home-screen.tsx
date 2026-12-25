@@ -64,6 +64,7 @@ function Work({
 	const others = useOthers(workspace, data?.tasks ?? NONE, data?.conversation ?? null);
 	const sheet = useSheet();
 	const run = hold.kind === "ready" ? hold.held.can.run : undefined;
+	const entrust = hold.kind === "ready" ? hold.held.can.entrust : undefined;
 	const action = useAction(run);
 	const [all, setAll] = useState(false);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
@@ -156,7 +157,7 @@ function Work({
 				))}
 			</TranscriptColumn>
 			{run !== undefined && sheet.isOpen("work-settings") ? (
-				<SettingsSheet onClose={() => sheet.close()} run={run} settings={settings} />
+				<SettingsSheet entrust={entrust} onClose={() => sheet.close()} run={run} settings={settings} />
 			) : null}
 		</div>
 	);

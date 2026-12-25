@@ -62,8 +62,8 @@ export function PieceSheet({
 							// Not begun: what it would be is what the person decides on.
 							<RowNote>
 								<span className={styles.brief}>
-									{told}
 									{since}
+									{told === "" ? null : <span className={styles.first}>{told}</span>}
 								</span>
 							</RowNote>
 						) : (
@@ -71,8 +71,8 @@ export function PieceSheet({
 								<details className={styles.told}>
 									<summary>{t("told")}</summary>
 									<p className={styles.brief}>
-										{told}
 										{since}
+										{told === "" ? null : <span className={styles.first}>{told}</span>}
 									</p>
 								</details>
 							</RowNote>

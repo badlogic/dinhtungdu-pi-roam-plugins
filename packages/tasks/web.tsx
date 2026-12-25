@@ -3,7 +3,8 @@ import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { pageHold, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
-import { GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
+import { DidEntry, GivenEntry, HomeView, NewsEntry, TasksKind } from "./contract.ts";
+import { DidSaid } from "./did.tsx";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
 import { ConversationFirst } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
@@ -28,6 +29,7 @@ export default defineFacet((_host, self) => {
 	for (const tool of ["start", "take"]) toolCard(self, agentTool(TasksKind.name, tool), startCard);
 	entryRenderer(self, GivenEntry, GivenSaid);
 	entryRenderer(self, NewsEntry, NewsSaid);
+	entryRenderer(self, DidEntry, DidSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	pageHold(self, ConversationFirst);
 	self.contribute(Translations, messages.translations);

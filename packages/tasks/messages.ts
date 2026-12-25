@@ -8,6 +8,7 @@ export const messages = tasksPlugin.messages({
 		work: "Project's work",
 		tickRead: "See the project's work",
 		tickRun: "Start and steer the project's work",
+		tickEntrust: "Let the project's conversation manage its sessions",
 		// The home.
 		home: "Home",
 		ask: "What do you want to do?",
@@ -62,7 +63,24 @@ export const messages = tasksPlugin.messages({
 		rules: "What holds for all work here",
 		rulesHint: "Every session reads this. Pi adds to it when you say so in the conversation.",
 		save: "Save",
+		archives: "Archive finished sessions",
+		archivesHint: "Ten minutes after, once nothing is left in them. A word to one brings it back.",
+		manages: "Trust the conversation",
+		managesHint:
+			"It archives, renames, reads, writes to and stops this project's sessions without asking. It never deletes or shares.",
+		managesRests: (names: string) =>
+			`Rests while someone who isn't Admin of this project can write in the conversation: ${names}.`,
+		managesNotYours: "An Admin of this project decides this.",
 		// In a conversation.
+		didArchive: (n: number, name: string) => (n === 1 ? `Archived “${name}”` : `Archived ${n} sessions`),
+		didFinish: (n: number, name: string) =>
+			n === 1 ? `Archived “${name}”, finished` : `Archived ${n} finished sessions`,
+		didRestore: (n: number, name: string) =>
+			n === 1 ? `Took “${name}” out of the Archive` : `Took ${n} sessions out of the Archive`,
+		didRename: (was: string, name: string) => `Renamed “${was}” to “${name}”`,
+		didStop: (name: string) => `Stopped “${name}”`,
+		didTell: (name: string) => `Wrote to “${name}”`,
+		undo: "Undo",
 		waitingOnYou: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
 		newsDone: (title: string) => `${title}: done`,
 		newsNeeds: (title: string) => `${title}: has a question`,

@@ -9,6 +9,10 @@
 - How long each piece took, and has taken so far; proposals say what they are about, and are started from a button always in sight.
 - A project's conversation has a row of its own in the sidebar, always the first under its project; while it is open, that row is the open one.
 - A project's conversation has its project's name, so the title over it, Home and the Inbox say which project it is. It follows when the project is renamed; a name you gave it stays.
+- The project's conversation keeps the project's sessions in order without asking: it archives, restores, renames, reads, writes to
+  and stops them, each with a line that can be undone. On for every project; an Admin can turn it off.
+- Sessions of finished pieces go to the Archive by themselves after a while, and a word brings one back.
+- A session the conversation goes on with works in a copy of the project of its own.
 
 ### Fixed
 

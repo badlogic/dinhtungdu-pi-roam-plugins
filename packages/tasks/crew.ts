@@ -26,13 +26,28 @@ import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
+import { line, note } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { Naming } from "./naming.ts";
+import { bringBack, type Found, isAtWork, isOpen, liveIn, putAway, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
-import { added, changed, isBig, moved, RuleError, STOPPABLE, startable, taskOf, told } from "./rules.ts";
+import {
+	added,
+	changed,
+	finished,
+	isBig,
+	moved,
+	noted,
+	RuleError,
+	STOPPABLE,
+	startable,
+	taskOf,
+	tidied,
+	told,
+} from "./rules.ts";
 import { begun, conflicted, NUDGE, news, taken, whole } from "./said.ts";
 import { CONVERSATION, WorkStore } from "./store.ts";
-import { type Stored, TasksValue } from "./stored.ts";
+import { Known, type Stored, TasksValue } from "./stored.ts";
 import { Worktrees } from "./worktrees.ts";
 
 /** Where the project's work lives: the project itself. */
@@ -52,7 +67,7 @@ export const GO_ON = "Go on.";
 const GATHER = 4_000;
 
 export const Crew = tasksPlugin.local("crew", {
-	version: 2,
+	version: 3,
 	params: { list: TasksId },
 	members: {
 		/** Begins what can be begun. */
@@ -72,6 +87,12 @@ export const Crew = tasksPlugin.local("crew", {
 		need: method(obj({ ...Own, question: str(), options: arr(str()) })),
 		resumed: method(obj(Own)),
 		ended: method(obj({ ...Own, run: str(), failed: nullable(str()), stopped: bool() })),
+		/** Every session the project has or had, as it was last noted. */
+		see: method(obj(At), arr(Known)),
+		/** How many ends of pieces the conversation has yet to hear of. */
+		unheard: method(obj({}), int()),
+		/** Archives the sessions of pieces finished a while ago that nobody is at and nothing is left in. Answers them. */
+		tidy: method(obj({ ...At, now: int() }), arr(WorkspaceId)),
 	},
 });
 
@@ -142,6 +163,33 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			);
 		const isLive = async (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
 			(await things.archivedOf({ workspaces: [session] }, ctx))[0]?.archived === false;
+		/** A finished piece's session is in the Archive after a while: a word to it brings it back. */
+		const awake = async (workspace: WorkspaceId, session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) => {
+			if (await isLive(session, ctx)) return;
+			// One put away before the project kept a register is right in the project, as every piece's is.
+			const known = [...now().known, { session, name: "", parent: workspace, at: 0 }];
+			await asServer((server) => bringBack(known, session, server), ctx);
+		};
+		/** Notes which sessions the project has, so that one put in the Archive later is still known. */
+		const see = async (workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) => {
+			const live = await asServer((server) => liveIn(workspace, now().tasks, server), ctx);
+			const known = noted(
+				now().known,
+				live.map(({ session, name, parent, at }) => ({ session, name, parent, at })),
+			);
+			if (known !== now().known) await stored.update((value: Stored) => ({ ...value, known }), ctx);
+			return known;
+		};
+		/** Whether nobody is at `session` and nothing of its work is left in it. */
+		const isAlone = (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
+			asServer(async (server) => {
+				if ((await isAtWork(session, server)) || (await isOpen(session, server))) return false;
+				const { dirty, ahead } = await worktrees.standing({ session: sessionOf(session) }, server);
+				return dirty === 0 && ahead === 0;
+			}, ctx).catch((error: unknown) => {
+				reportError(`tasks: looking at ${session}`, error);
+				return false;
+			});
 
 		/** Sees that the conversation is called as its project is. */
 		const named = (workspace: WorkspaceId, conversation: WorkspaceId, context: Context) =>
@@ -293,6 +341,17 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 						throw new RuleError("That is no session of this project someone began on their own.");
 					if (tasks.some((task) => task.session === session))
 						throw new RuleError("That session does a piece already: use `tell`.");
+					if (await asServer((server) => isAtWork(session, server), ctx))
+						throw new RuleError(
+							"That session is at work. Say something to it, or go on with it once it is done.",
+						);
+					// From here on it works as a piece does, in a copy of its own. What it left uncommitted stays where it is.
+					const { made: copy } = await worktrees
+						.begin({ session: sessionOf(session) }, ctx)
+						.catch((error: unknown) => {
+							reportError(`tasks: a copy for ${session}`, error);
+							return { made: false };
+						});
 					const at = Date.now();
 					let id = 0;
 					await update((all) => {
@@ -301,7 +360,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 						return changed(next.tasks, id, { state: "working", session, at });
 					}, ctx);
 					await store.put({ session: sessionOf(session), list, workspace, task: id }, ctx);
-					await tell(session, taken(text, settings), `take:${id}:${session}`, ctx, {
+					await tell(session, taken(text, { copy, settings }), `take:${id}:${session}`, ctx, {
 						entry: { kind: GivenEntry.kind, data: { title: name, brief: text } },
 					});
 					return id;
@@ -348,11 +407,41 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 							return waits ? kept : moved(kept, id, "waiting", "", Date.now());
 						}, ctx);
 					} else {
+						await awake(workspace, session, ctx);
 						await tell(session, text, `tell:${crypto.randomUUID()}`, ctx, { by });
 						await update((tasks) => moved(tasks, id, "working", "", Date.now()), ctx);
 					}
 					goOn(runtime.value, list, workspace);
 					return null;
+				}),
+			unheard: async () => now().unheard.length,
+			see: ({ workspace }, ctx) => inTurn(() => see(workspace, ctx)),
+			tidy: ({ workspace, now: at }, ctx) =>
+				inTurn(async () => {
+					await see(workspace, ctx);
+					const waiting = finished(now());
+					if (waiting.length === 0 && now().away.length === 0) return [];
+					const archived = await things.archivedOf({ workspaces: waiting.map(({ session }) => session) }, ctx);
+					const live = new Set<string>(archived.filter((one) => !one.archived).map((one) => one.workspace));
+					const alone = new Set<string>();
+					for (const { session } of waiting)
+						if (live.has(session) && (await isAlone(session, ctx))) alone.add(session);
+					const { away, due } = tidied(now(), waiting, { live, alone, now: at });
+					const gone: Found[] = [];
+					for (const session of due)
+						await asServer(async (server) => {
+							const found = await sessionIn(workspace, session, server);
+							await putAway(found, server);
+							gone.push(found);
+						}, ctx).catch((error: unknown) => reportError(`tasks: putting ${session} away`, error));
+					const went = new Set<string>(gone.map(({ session }) => session));
+					const next = away.map((one) =>
+						one.put && due.includes(one.session) ? { ...one, put: went.has(one.session) } : one,
+					);
+					if (JSON.stringify(next) !== JSON.stringify(now().away))
+						await stored.update((value: Stored) => ({ ...value, away: next }), ctx);
+					note(runtime.value, now().conversation, line("archived", gone, true), `finished:${at}:${gone.length}`);
+					return gone.map(({ session }) => session);
 				}),
 			again: ({ workspace, task }, ctx) =>
 				inTurn(async () => {

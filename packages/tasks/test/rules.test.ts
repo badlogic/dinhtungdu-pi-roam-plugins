@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Task } from "../contract.ts";
-import { added, changed, isBig, moved, RuleError, startable, without, workedOn } from "../rules.ts";
-import { fromV1, fromV3 } from "../stored.ts";
+import {
+	added,
+	changed,
+	finished,
+	isBig,
+	moved,
+	noted,
+	QUIET,
+	RuleError,
+	startable,
+	tidied,
+	without,
+	workedOn,
+} from "../rules.ts";
+import { fromV1, fromV3, type Stored } from "../stored.ts";
 
 const ROOM = { atOnce: 2 };
 const list = (...after: number[][]): Task[] =>
@@ -101,4 +115,66 @@ it("reads work of version 3: nothing was said to its pieces before they began", 
 		nudged: [],
 	});
 	assert.deepEqual(read.tasks, [{ ...old, said: [] }]);
+	// And of version 4: trusted, and tidied, with nothing to press.
+	assert.equal(read.trusted, true);
+	assert.equal(read.settings.archives, true);
+});
+
+describe("finished sessions", () => {
+	const at = 1_000;
+	const session = "s1" as WorkspaceId;
+	const work = (change: Partial<Task> = {}, rest: Partial<Pick<Stored, "unheard" | "away" | "settings">> = {}) => ({
+		tasks: changed(list([]), 1, { state: "done", session, at, ...change }),
+		unheard: [],
+		away: [],
+		settings: { atOnce: 3, lands: true, asks: true, rules: "", archives: true },
+		...rest,
+	});
+	const seen = { live: new Set([session]), alone: new Set([session]) };
+
+	it("go once they were left alone for ten minutes, and not before", () => {
+		const first = tidied(work(), finished(work()), { ...seen, now: 5_000 });
+		assert.deepEqual(first, { away: [{ session, at, since: 5_000, put: false }], due: [] });
+		const later = work({}, { away: first.away });
+		assert.deepEqual(tidied(later, finished(later), { ...seen, now: 5_000 + QUIET - 1 }).due, []);
+		assert.deepEqual(tidied(later, finished(later), { ...seen, now: 5_000 + QUIET }), {
+			away: [{ session, at, since: 5_000, put: true }],
+			due: [session],
+		});
+	});
+
+	it("start counting anew when somebody is at them, or something is left in them", () => {
+		const waited = work({}, { away: [{ session, at, since: 0, put: false }] });
+		const busy = tidied(waited, finished(waited), { live: seen.live, alone: new Set(), now: QUIET * 2 });
+		assert.deepEqual(busy, { away: [], due: [] });
+	});
+
+	it("stay while their piece isn't done, its end wasn't told, or nobody wants them put away", () => {
+		for (const state of ["working", "needs", "review", "stopped"] as const)
+			assert.deepEqual(finished(work({ state })), [], state);
+		assert.deepEqual(finished(work({}, { unheard: [1] })), []);
+		assert.deepEqual(finished(work({ session: null })), []);
+		const { settings } = work();
+		assert.deepEqual(finished(work({}, { settings: { ...settings, archives: false } })), []);
+	});
+
+	it("stay out once a person took them out again, until their piece is worked on anew", () => {
+		const away = [{ session, at, since: 0, put: true }];
+		const back = work({}, { away });
+		assert.deepEqual(finished(back), []);
+		assert.deepEqual(tidied(back, [], { ...seen, now: QUIET * 9 }), { away, due: [] });
+		const anew = work({ at: 9_000 }, { away });
+		assert.equal(finished(anew).length, 1);
+		assert.deepEqual(tidied(anew, finished(anew), { ...seen, now: 9_500 }).away, [
+			{ session, at: 9_000, since: 9_500, put: false },
+		]);
+	});
+});
+
+it("keeps a register of a project's sessions, and writes it only when a name or a place changed", () => {
+	const [a, b] = ["a", "b"].map((id) => ({ session: id as WorkspaceId, name: id, parent: "p" as WorkspaceId, at: 1 }));
+	const known = noted([], [a!, b!]);
+	assert.equal(noted(known, [{ ...a!, at: 9 }]), known, "used again is no news");
+	assert.deepEqual(noted(known, [{ ...a!, name: "A" }]), [b, { ...a, name: "A" }]);
+	assert.equal(noted(known, []), known, "one that is gone, or in the Archive, is still known");
 });

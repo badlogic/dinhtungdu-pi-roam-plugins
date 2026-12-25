@@ -9,10 +9,11 @@ const LandAnswer = union([
 ]);
 
 export const Worktrees = plugin("tung.worktrees").local("worktrees", {
-	version: 1,
+	version: 2,
 	params: {},
 	members: {
 		begin: method(ofSession, obj({ made: bool() })),
 		land: method(ofSession, union([LandAnswer, obj({ kind: lit("nothing") })])),
+		standing: method(ofSession, obj({ dirty: int(), ahead: int() })),
 	},
 });

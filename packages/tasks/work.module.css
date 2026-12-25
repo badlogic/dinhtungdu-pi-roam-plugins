@@ -507,10 +507,14 @@
 	mask-image: linear-gradient(to top, transparent, #000 24px);
 }
 
-/* What was said about it after that, in turn. */
+/* What was said about it since comes first, as the last word on it. */
 .since {
 	display: block;
-	margin-block-start: 8px;
+	margin-block-end: 8px;
+}
+
+.first {
+	display: block;
 }
 
 .since > strong {
@@ -525,6 +529,35 @@
 
 .told > .brief {
 	margin-block-start: 6px;
+}
+
+/* What was done with the project's sessions: a quiet line between the messages. */
+.did {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 28px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.did > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.didWords {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.undo[class] {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
 }
 
 /* What a piece was told, and the news of others. */

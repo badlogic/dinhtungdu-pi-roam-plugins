@@ -4,6 +4,7 @@ import { Button, IconButton, TextArea } from "@earendil-works/elanor-react";
 import {
 	AddIcon,
 	ErrorLine,
+	type Held,
 	RowList,
 	SheetFrame,
 	SwitchRow,
@@ -11,18 +12,24 @@ import {
 	useMessages,
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
-import { AT_ONCE_MAX, type Settings } from "./contract.ts";
+import { useEffect, useEffectEvent, useState } from "react";
+import { AT_ONCE_MAX, type Settings, type TasksKind, type Trust } from "./contract.ts";
 import { messages } from "./messages.ts";
 import type { Run } from "./pieces.tsx";
 import styles from "./work.module.css";
 
+/** What Entrust gives on a project's work. */
+export type Entrust = NonNullable<Held<typeof TasksKind.contract, readonly []>["can"]["entrust"]>;
+
 export function SettingsSheet({
 	run,
+	entrust,
 	settings,
 	onClose,
 }: {
 	readonly run: Run;
+	/** What an Admin of the project alone has. */
+	readonly entrust: Entrust | undefined;
 	readonly settings: Settings;
 	readonly onClose: () => void;
 }) {
@@ -31,6 +38,18 @@ export function SettingsSheet({
 	const [rules, setRules] = useState(settings.rules);
 	const { atOnce } = settings;
 	const set = (change: Partial<Settings>) => void action.run((ctx) => run.set(change, ctx));
+	const [trust, setTrust] = useState<Trust>();
+	const looking = useAction(run);
+	const look = useEffectEvent(async () => {
+		const now = await looking.overlap((ctx) => run.trust({}, ctx));
+		if (now.kind === "done") setTrust(now.value);
+	});
+	useEffect(() => void look(), []);
+	const giving = useAction(entrust);
+	const give = async (on: boolean) => {
+		const now = await giving.run((ctx) => entrust!.setTrusted({ on }, ctx));
+		if (now.kind === "done") setTrust(now.value);
+	};
 	return (
 		<SheetFrame onClose={onClose} title={t("settings")}>
 			<div className={styles.form} data-tung-work-settings="">
@@ -47,6 +66,29 @@ export function SettingsSheet({
 						label={t("lands")}
 						onChange={(lands) => set({ lands })}
 					/>
+					<SwitchRow
+						checked={settings.archives}
+						data={{ "data-tung-archives": "" }}
+						description={t("archivesHint")}
+						label={t("archives")}
+						onChange={(archives) => set({ archives })}
+					/>
+					{trust === undefined ? null : (
+						<SwitchRow
+							checked={trust.on}
+							data={{ "data-tung-trusted": trust.works ? "works" : trust.on ? "rests" : "off" }}
+							description={
+								trust.on && !trust.works
+									? t("managesRests", trust.why.join(", "))
+									: entrust === undefined
+										? t("managesNotYours")
+										: t("managesHint")
+							}
+							disabled={entrust === undefined || giving.pending}
+							label={t("manages")}
+							onChange={(on) => void give(on)}
+						/>
+					)}
 					<ValueRow
 						control={
 							<span className={styles.stepper}>
@@ -88,7 +130,7 @@ export function SettingsSheet({
 						value={rules}
 					/>
 				</div>
-				<ErrorLine text={action.error} />
+				<ErrorLine text={action.error ?? giving.error ?? looking.error} />
 				{rules === settings.rules ? null : (
 					<Button
 						className={styles.next}
