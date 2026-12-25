@@ -17,6 +17,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Conversations, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
 import { messages } from "./messages.ts";
+import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading } from "./said.ts";
@@ -44,6 +45,7 @@ const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
 export default defineFacet((host) => {
 	serveStore(host);
 	serveCrew(host);
+	serveNaming(host);
 	serveProjects(host);
 	serveSelections(host, [AwakeInProject]);
 	thingServer(host, TasksKind, {

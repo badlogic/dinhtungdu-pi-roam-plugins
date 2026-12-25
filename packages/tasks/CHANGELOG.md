@@ -8,6 +8,7 @@
 - The home as Pi's start screen, and every session in it as Home shows one, those a person began among them; what waits on the person in amber.
 - How long each piece took, and has taken so far; proposals say what they are about, and are started from a button always in sight.
 - A project's conversation has a row of its own in the sidebar, always the first under its project; while it is open, that row is the open one.
+- A project's conversation has its project's name, so the title over it, Home and the Inbox say which project it is. It follows when the project is renamed; a name you gave it stays.
 
 ### Fixed
 

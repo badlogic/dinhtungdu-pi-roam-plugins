@@ -125,7 +125,8 @@ function Row({ row, place, says }: { readonly row: SessionRow; readonly place: s
 				{says ? <Line mood={mood} row={row} /> : null}
 			</span>
 			<span className={styles.meta}>
-				{place === "" ? null : <span className={styles.place}>{place}</span>}
+				{/* A project's own conversation has its name already. */}
+				{place === "" || place === row.name ? null : <span className={styles.place}>{place}</span>}
 				<TimeAgo at={row.touchedAt} className={styles.time} />
 			</span>
 		</a>

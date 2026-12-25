@@ -31,6 +31,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
+import { isDue } from "../../titles/title.ts";
 import { HomeView, type Task, type TaskState, type TasksId, TasksKind } from "../contract.ts";
 import { Crew } from "../crew.ts";
 import { tasksPlugin } from "../plugin.ts";
@@ -66,7 +67,7 @@ const step = (titles: readonly string[], piece: string) =>
 			if (tasks.length === 0)
 				return await tools[T + "start"]({ pieces: ${JSON.stringify(titles.map((title) => ({ title, brief: "It." })))} });
 			const { session } = await tools.pi__sessions__session__config({}).then(async ({ name }) => ({ session: name }));
-			if (session === "Conversation") return "nothing";
+			if (session === "Shop") return "nothing";
 			${piece}`,
 	});
 const does = (code: string) =>
@@ -196,7 +197,7 @@ it("goes on with a session the person began and left, instead of beginning a sec
 			code: `
 				const T = "tung__tasks__list__";
 				const { name } = await tools.pi__sessions__session__config({});
-				if (name === "Conversation") {
+				if (name === "Shop") {
 					const [other] = (await tools[T + "read"]({})).others.filter((one) => one.state === "idle");
 					if (other === undefined) return "none";
 					return await tools[T + "take"]({ session: other.session, text: "Finish it." });
@@ -209,7 +210,7 @@ it("goes on with a session the person began and left, instead of beginning a sec
 				const T = "tung__tasks__list__";
 				const { name } = await tools.pi__sessions__session__config({});
 				const { tasks, others } = await tools[T + "read"]({});
-				if (name !== "Conversation") return tasks.length > 0 ? await tools[T + "finish"]({ note: "Finished." }) : 0;
+				if (name !== "Shop") return tasks.length > 0 ? await tools[T + "finish"]({ note: "Finished." }) : 0;
 				if (tasks.length === 0) return await tools[T + "take"]({ session: others[0].session, text: "Finish it." });`,
 		}),
 		"Fine.",
@@ -356,4 +357,39 @@ describe("a piece of a project's work", () => {
 		assert.deepEqual(await run((held, ctx) => held.land({ task: 1 }, ctx)), { landed: true });
 		assert.equal((await piece(1, "done")).note, "There.");
 	});
+});
+
+it("calls the conversation as its project, also when that gets another name, and leaves a name a person gave", async () => {
+	await begin(["Fine."]);
+	const nameOf = (workspace: WorkspaceId, name: string) =>
+		asServer(async (ctx) => {
+			const { info } = await ctx.get(Workspace, { workspace });
+			await until(info, (now) => now.name === name, within(`the name ${name}`, ctx));
+		});
+	const rename = (workspace: WorkspaceId, name: string) =>
+		asOwner(async (ctx) => {
+			await withTicks(await ctx.get(Workspace, { workspace }), "rename")?.setName({ name }, ctx);
+		});
+	await nameOf(conversation, "Shop");
+	await rename(project, "Bakery");
+	await nameOf(conversation, "Bakery");
+	// One from before it had its project's name, and one given that by hand: both go along.
+	await rename(conversation, "Conversation");
+	await run((held, ctx) => held.talk({}, ctx));
+	await nameOf(conversation, "Bakery");
+	await rename(conversation, "Corner shop");
+	await rename(project, "Corner shop");
+	await run((held, ctx) => held.talk({}, ctx));
+	await rename(project, "Kiosk");
+	await nameOf(conversation, "Kiosk");
+	// A person's own stays.
+	await rename(conversation, "Where I plan");
+	await rename(project, "Shop");
+	await run((held, ctx) => held.talk({}, ctx));
+	await nameOf(conversation, "Where I plan");
+});
+
+it("has a conversation's name that the titles leave alone", () => {
+	// They name a session anew while it is called as its first message is, or as they called it before.
+	assert.equal(isDue("Shop", "A cart people like", null), false);
 });

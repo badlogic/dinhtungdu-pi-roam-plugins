@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, Workspace, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -30,6 +30,15 @@ const HOME = "[data-tung-home]";
 /** The sessions as Pi has them in the page. */
 const inPage = `[...document.querySelectorAll('[data-coding-item-of="session"]')].map((item) => item.dataset.codingItem)`;
 const slim = `[...document.querySelectorAll("[data-studio-slim-session]")].map((link) => link.dataset.studioSlimSession)`;
+
+/** What stands in place of a row's name, and whether its box shows no more than that one line. */
+const nameIn = (workspace: string) => `document.querySelector('${rowOf(workspace)} [data-coding-row-name]')`;
+const label = (workspace: string) => `getComputedStyle(${nameIn(workspace)}, "::before").content`;
+const oneLine = (workspace: string) =>
+	`${nameIn(workspace)}.getBoundingClientRect().height <= parseFloat(getComputedStyle(${nameIn(workspace)}).lineHeight) + 1`;
+/** Whether the title over the conversation says `name`. Pi has none on a desktop, where the sidebar says it. */
+const titled = (name: string) =>
+	`(document.querySelector("[data-studio-title], h1")?.textContent ?? "").includes(${JSON.stringify(name)})`;
 
 type AXNode = {
 	readonly nodeId: string;
@@ -171,7 +180,13 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 		await sidebar();
 		const open = await looks(session);
 		assert.deepEqual(await marked(), [session], "the project's row isn't marked");
-		assert.equal(await browser.evaluate(`document.querySelector('${rowOf(session)}').textContent`), "Conversation");
+		// Its row says what it is under the project's name, which the page has over it.
+		await browser.wait(`${label(session)} === ${JSON.stringify('"Conversation" / "Conversation"')}`);
+		assert.ok(await browser.evaluate(`${oneLine(session)}`), "nothing but that shows");
+		if (phone) await browser.back();
+		if (phone || studio) await browser.wait(titled("Shop"));
+		await shot("title");
+		await sidebar();
 		await shot("open");
 
 		// Another session is used after it, so Pi has that one first.
@@ -210,8 +225,12 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 							...(node.role?.value === "link" ? [node.name?.value ?? ""] : []),
 							...(node.childIds ?? []).flatMap((id) => read(byId.get(id))),
 						];
-			const names = read(nodes[0]).filter((each) => ["Shop", "Conversation", "Dark mode"].includes(each));
-			assert.deepEqual(names, ["Shop", "Conversation", "Dark mode"]);
+			const names = read(nodes[0]).filter((each) => /^(Shop$|Conversation|Dark mode$)/.test(each));
+			assert.deepEqual(
+				names.map((each) => each.split(" ")[0]),
+				["Shop", "Conversation", "Dark"],
+				names.join(" | "),
+			);
 		}
 
 		// One press opens it, and the project's name still opens the project's page.
@@ -223,9 +242,39 @@ async function walk(name: string, studio: boolean, phone: boolean) {
 		await browser.wait(there(`${HOME} [data-message]`));
 		await sidebar();
 		assert.deepEqual(await marked(), [project]);
+
+		// The project gets another name: the conversation goes along, and one a person gave it is what its row says.
+		const rename = (workspace: string, name: string) =>
+			server.host.root(async (ctx) => {
+				const place = await ctx.get(Workspace, { workspace: workspace as WorkspaceId });
+				await withTicks(place, "rename")?.setName({ name }, ctx);
+			}, context);
+		await rename(project, "A bakery with a rather long name to it");
+		await browser.click(`${rowOf(session)} [data-coding-row-name]`);
+		await shows(session);
+		if (phone || studio) await browser.wait(titled("A bakery with a rather long name to it"));
+		await sidebar();
+		await browser.wait(`${label(session)} !== "none"`);
+		await shot("renamed");
+		await rename(session, "Where I plan");
+		await browser.wait(`${label(session)} === "none"`);
+		await shot("own-name");
+		await rename(session, "Shop");
+		await rename(project, "Shop");
+		await browser.wait(`${label(session)} !== "none"`);
+		if (phone) await browser.back();
+		await page.open("/");
+		if (studio)
+			await browser.wait(
+				`document.querySelector('[data-studio-card="${session}"] [data-studio-name]')?.textContent === "Shop"`,
+			);
+		await shot("home");
+		await page.open(`/at/w/${session}?app=${CodingApp}`);
+		await shows(session);
 		if (phone) return;
 
 		// The slim column has all sessions in one list: each project's in its place, also on a page opened with it.
+		await browser.wait(there("[data-coding-rail-collapse]"));
 		await browser.click("[data-coding-rail-collapse]");
 		if (studio) {
 			await browser.wait(`${slim}.length === 3`);

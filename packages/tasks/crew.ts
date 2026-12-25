@@ -27,6 +27,7 @@ import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { Finished, GivenEntry, NewsEntry, NewTask, type Task, TasksId } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { Naming } from "./naming.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { added, changed, isBig, moved, RuleError, STOPPABLE, startable, taskOf, told } from "./rules.ts";
 import { begun, conflicted, NUDGE, news, taken, whole } from "./said.ts";
@@ -142,6 +143,10 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		const isLive = async (session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) =>
 			(await things.archivedOf({ workspaces: [session] }, ctx))[0]?.archived === false;
 
+		/** Sees that the conversation is called as its project is. */
+		const named = (workspace: WorkspaceId, conversation: WorkspaceId, context: Context) =>
+			asServer(async (ctx) => (await ctx.get(Naming, {})).see({ workspace, conversation }, ctx), context);
+
 		/** Notes that the conversation should hear of piece `id`, and sees that it does. */
 		const report = async (id: number, ctx: Ctx<PiRoamPrincipal>) => {
 			await stored.update(
@@ -227,6 +232,9 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 		return {
 			go: ({ workspace }, ctx) =>
 				inTurn(async () => {
+					const { conversation } = now();
+					if (conversation !== null && (await isLive(conversation, ctx)))
+						await named(workspace, conversation, ctx);
 					await go(workspace, ctx);
 					if (now().unheard.length > 0 && now().conversation !== null) hearOf(runtime.value, list);
 					return null;
@@ -247,8 +255,16 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			talk: ({ workspace }, ctx) =>
 				inTurn(async () => {
 					const { conversation } = now();
-					if (conversation !== null && (await isLive(conversation, ctx))) return conversation;
-					const session = await makeSession(workspace, "Conversation", ctx);
+					if (conversation !== null && (await isLive(conversation, ctx))) {
+						await named(workspace, conversation, ctx);
+						return conversation;
+					}
+					const { name } = await asServer(
+						async (server) => (await server.get(Workspace, { workspace })).info.value,
+						ctx,
+					);
+					const session = await makeSession(workspace, name, ctx);
+					await named(workspace, session, ctx);
 					await store.put({ session: sessionOf(session), list, workspace, task: CONVERSATION }, ctx);
 					await stored.update((value: Stored) => ({ ...value, conversation: session }), ctx);
 					if (now().unheard.length > 0) hearOf(runtime.value, list);
