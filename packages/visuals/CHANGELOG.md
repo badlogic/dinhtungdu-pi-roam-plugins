@@ -19,3 +19,4 @@
 - Long words in a fact go on to the next line instead of being cut.
 - What was filled in is kept by Pi's own page storage, for each person; what a device had is taken over.
 - A conversation full of drawings opens at its end: a block keeps its height until its drawing stands.
+- A figure or an idea without an icon has none, where a dot stood for it.

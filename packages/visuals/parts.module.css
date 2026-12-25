@@ -377,6 +377,12 @@
 	white-space: normal;
 }
 
+/* A part with no icon of its own and no tone has none: OpenUI asks for one, and the dot `short.ts` gives says nothing. */
+:root [class~="openui-icon-tag"]:has(> [class~="lucide-circle-dot"]),
+:root [data-tung-drawing] [class~="lucide-circle-dot"] {
+	display: none;
+}
+
 :root [class~="openui-icon-tag--neutral"] {
 	background: var(--semantic-color-background-fill-secondary);
 }
