@@ -24,6 +24,7 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
+import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
@@ -145,7 +146,8 @@ export const Crew = tasksPlugin.local("crew", {
 		go: method(obj(At)),
 		/** Tells the conversation what it has yet to hear, a little later, so that what happens together is said once. */
 		hear: method(obj({})),
-		talk: method(obj(At), WorkspaceId),
+		/** The project's conversation, made with `model` where there is none (`null`: the project's own). */
+		talk: method(obj({ ...At, model: nullable(ModelChoice) }), WorkspaceId),
 		split: method(
 			obj({ ...At, pieces: arr(NewTask), ask: bool() }),
 			obj({ ids: arr(int()), proposed: bool(), waits: str() }),
@@ -453,7 +455,8 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 			chosen: Task["model"] = null,
 		) => {
 			const { model } = await asServer((server) => nearestDefaults(workspace, server), ctx);
-			if (model === null) throw invalid("args", "tasks: no model", { message: messages.message("noModel") });
+			if (model === null && chosen === null)
+				throw invalid("args", "tasks: no model", { message: messages.message("noModel") });
 			const by = { kind: "plugin", plugin: tasksPlugin.name } as const;
 			const made = await asServer(
 				(server) =>
@@ -468,9 +471,9 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 									? {}
 									: {
 											model: {
-												...model,
+												...(model ?? { thinking: "off" }),
 												...Object.fromEntries(Object.entries(chosen).filter(([, value]) => value !== "")),
-											},
+											} as ModelChoice,
 										},
 							by,
 						},
@@ -992,7 +995,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 					return null;
 				});
 			},
-			talk: ({ workspace }, ctx) =>
+			talk: ({ workspace, model }, ctx) =>
 				inTurn(async () => {
 					const { conversation } = now();
 					if (conversation !== null && (await isLive(conversation, ctx))) {
@@ -1003,7 +1006,7 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 						async (server) => (await server.get(Workspace, { workspace })).info.value,
 						ctx,
 					);
-					const session = await makeSession(workspace, name, ctx);
+					const session = await makeSession(workspace, name, ctx, model);
 					await named(workspace, session, ctx);
 					await store.put({ session: sessionOf(session), list, workspace, task: CONVERSATION }, ctx);
 					await stored.update((value: Stored) => ({ ...value, conversation: session }), ctx);

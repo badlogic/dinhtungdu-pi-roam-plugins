@@ -24,7 +24,7 @@ import {
 	viewer,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
+import { ModelChoice, ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 
@@ -480,7 +480,9 @@ const TasksKindV8 = TasksKindV7.evolve((e) =>
 		}),
 );
 /** Version 9: pictures with their size, and videos. */
-export const TasksKind = TasksKindV8.evolve((e) => e.state("tasks", arr(Task)));
+const TasksKindV9 = TasksKindV8.evolve((e) => e.state("tasks", arr(Task)));
+/** Version 10: what the conversation starts with, as the person chose it with their first words. */
+export const TasksKind = TasksKindV9.evolve((e) => e.args("talk", obj({ model: opt(ModelChoice) })));
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 

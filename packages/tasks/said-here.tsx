@@ -25,12 +25,13 @@ import type {
 	Label,
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useContext, useMemo } from "react";
 import { type Decided, type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
 import { DecisionCard } from "./decision.tsx";
 import { openOf } from "./decisions.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
+import { OnHome } from "./on-home.ts";
 import { Pictures } from "./pictures.tsx";
 import { Compact, Pieces, Proposed } from "./pieces.tsx";
 import { unpacked } from "./proof.ts";
@@ -288,7 +289,7 @@ export function DecidedSaid({ entry }: EntryRendererProps<Decided>) {
 
 /** In the row under the box: the way back to an open decision, else how many of the project's pieces wait on the person. */
 export function WaitingHere({ where }: ComposerButtonProps) {
-	return where.session === undefined ? null : (
+	return useContext(OnHome) || where.session === undefined ? null : (
 		<WaitingOf conversation={where.conversation} session={sessionOf(where.workspace)} />
 	);
 }

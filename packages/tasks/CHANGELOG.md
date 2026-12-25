@@ -40,6 +40,9 @@
 - Work starts without a press, big work too, in projects there before as well. *Ask before big work* turns asking on.
 - Pictures are made small as they are kept, and cleared away after four weeks. They come with the answer, no longer before it.
 
+- The message box of a project's home is Pi's own field of its conversation, with all that field does: `/compact`, chat mode, what waits,
+  Stop, its notices and the row under it. Files can be dropped anywhere on the page.
+
 ### Fixed
 
 - A finished piece whose session is in the Archive opens with one press, from every way to it, as from the Archive in the sidebar. It
@@ -49,6 +52,8 @@
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - What a person writes while the conversation looks after the work by itself is answered also when news of the pieces came after it,
   and a turn in which something failed no longer ends without a word. A turn that is to end so does, over a restart too.
+- The home keeps what Pi's project page has: rename, archive, delete and the session defaults in Cmd+K, the sign-in where there is no
+  model, a choice of model for the first words, and a word on why there is no message box for who may only look.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
 - A picture that can't be used is said to its session, which gives another, instead of being left out unseen.
 - A piece asked about its own question no longer loses it: the card stays until it is answered.

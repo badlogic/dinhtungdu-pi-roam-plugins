@@ -15,8 +15,9 @@ export const messages = tasksPlugin.messages({
 		workOn: "Work on",
 		conversation: "Open conversation",
 		openConversation: (said: string) => `Open the conversation. ${said}`,
+		nothingSaid: "Nothing said yet",
 		thinking: "Working on it…",
-		notReached: "The conversation can't be reached. Try again in a moment.",
+		noBox: "You can see this project's work. Only people who can edit the project write here.",
 		settings: "How work is done here",
 		proposed: "Shall I start?",
 		needs: "Waiting on you",
@@ -135,6 +136,7 @@ export const messages = tasksPlugin.messages({
 		cardStarting: (n: number) => `Splitting off ${pieces(n)}`,
 		// Refusals.
 		rule: (words: string) => words,
+		noModelYet: "There is no model to answer yet.",
 		noModel: "New sessions here have no model. Set one in the project's settings.",
 		noSession: "It has no session yet.",
 	},

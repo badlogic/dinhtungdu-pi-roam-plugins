@@ -89,10 +89,31 @@
 /* The last words and the field are one box: they lie in the field's own frame, over the room it makes for them. */
 .box {
 	position: relative;
+	/* As high as it will be: nothing under it moves as the field comes. */
+	min-block-size: 152px;
 }
 
-.box :has(> .last) {
-	display: contents;
+.noBox {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: center;
+}
+
+/* Pi's own way to a model, where a first message found none. */
+.last + .noBox {
+	margin-block-start: 8px;
+}
+
+.signIn {
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	padding: var(--semantic-dimension-space-padding-large);
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.signIn:empty {
+	display: none;
 }
 
 /* Their part of the frame, from edge to edge, with a line under it: it lights up as a row does. */
@@ -101,7 +122,7 @@
 	position: absolute;
 	inset-block-start: 0;
 	inset-inline: 0;
-	block-size: var(--tung-last, 44px);
+	block-size: 44px;
 	border-block-end: 1px solid var(--semantic-color-border-secondary);
 	border-start-start-radius: inherit;
 	border-start-end-radius: inherit;
@@ -115,21 +136,26 @@
 
 /* One line and a chevron, the whole of it the press. As high whatever is said: nothing under it moves as that changes. */
 .last {
-	position: absolute;
-	z-index: 1;
-	inset-block-start: 6px;
-	inset-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	box-sizing: border-box;
 	block-size: 44px;
 	/* Its words over the message's, its chevron over the arrow that sends it. */
-	padding-inline: 16px calc(var(--tung-send, 23px) - 10px);
+	padding-inline: var(--tung-words, 16px) calc(var(--tung-send, 23px) - 10px);
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	text-decoration: none;
 	outline: 0;
+}
+
+/* Where the field stands in the box is measured (`talk-box.tsx`). */
+.box[data-tung-field] > .last {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: var(--tung-field-top);
+	inset-inline-start: var(--tung-field-left);
+	inline-size: var(--tung-field-wide);
 }
 
 .lastWords {
@@ -165,7 +191,7 @@
 
 /* Under them the field begins as it does under its own edge elsewhere. */
 .box [data-composer-field] {
-	padding-block-start: calc(var(--tung-last, 44px) + var(--semantic-dimension-space-padding-small));
+	padding-block-start: calc(44px + var(--semantic-dimension-space-padding-small));
 }
 
 /* What goes on. */

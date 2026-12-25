@@ -3,9 +3,12 @@
 Makes a project's home the place you work from: one ongoing conversation, and under it everything it has going.
 
 - **Open a project** and say what you want. It goes to the project's one conversation, which never ends. The box shows what was
-  said there last; press that to open it. The sidebar has no row for it: the project's own
+  said there last; press that to open it. Under that it is Pi's own message field of that session, with all it has there: the model,
+  files (dropped anywhere on the page too), `/compact`, talking to people, what waits and Stop. The sidebar has no row for it: the project's own
   is marked as open while you are in it. It has the project's name, also after you rename the project. Rename the conversation
   itself and your name stays.
+- **It is still the project's page.** Cmd+K renames, archives and deletes the project there and sets what new sessions start with. Where no
+  model is there yet your first message stays, and the sign-in shows over it. Who may only look is told so.
 - **Hold the project's row** in the sidebar, with a finger or the mouse, to go straight into the conversation; a tap opens the
   project's page. The row's menu has **Open conversation** too, for the keyboard and a screen reader.
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own

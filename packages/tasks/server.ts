@@ -62,7 +62,9 @@ const AT_ONCE_WAS = 3;
 const settingsV5 = (settings: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS });
 const settingsV4 = ({ archives: _archives, ...settings }: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS });
 const withoutAtOnce = <T extends { readonly atOnce?: number | undefined }>({ atOnce: _atOnce, ...given }: T) => given;
-const SET_AS_IT_IS = { set: { args: withoutAtOnce } };
+/** Nothing was chosen for the conversation then. */
+const TALK_AS_IT_IS = { talk: { args: (given: object) => given } };
+const AS_IT_IS = { set: { args: withoutAtOnce }, ...TALK_AS_IT_IS };
 const taskV8 = ({ pictures, ...task }: Task) => ({ ...task, pictures: pictures.map(toV8) });
 const taskV5 = ({
 	wait: _wait,
@@ -112,13 +114,17 @@ export default defineFacet((host, self) => {
 					change: "refuse",
 				},
 			},
-			2: { state: { tasks: (tasks) => tasks.map(taskV2), settings: settingsV4 }, methods: SET_AS_IT_IS },
-			3: { state: { tasks: (tasks) => tasks.map(taskV3), settings: settingsV4 }, methods: SET_AS_IT_IS },
-			4: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV4 }, methods: SET_AS_IT_IS },
-			5: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV5 }, methods: SET_AS_IT_IS },
-			6: { state: { tasks: (tasks) => tasks.map(taskV8), outlook: ({ busy, next }) => ({ busy, next }) } },
-			7: { state: { tasks: (tasks) => tasks.map(taskV8) } },
-			8: { state: { tasks: (tasks) => tasks.map(taskV8) } },
+			2: { state: { tasks: (tasks) => tasks.map(taskV2), settings: settingsV4 }, methods: AS_IT_IS },
+			3: { state: { tasks: (tasks) => tasks.map(taskV3), settings: settingsV4 }, methods: AS_IT_IS },
+			4: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV4 }, methods: AS_IT_IS },
+			5: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV5 }, methods: AS_IT_IS },
+			6: {
+				state: { tasks: (tasks) => tasks.map(taskV8), outlook: ({ busy, next }) => ({ busy, next }) },
+				methods: TALK_AS_IT_IS,
+			},
+			7: { state: { tasks: (tasks) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
+			8: { state: { tasks: (tasks) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
+			9: { methods: TALK_AS_IT_IS },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
@@ -173,7 +179,7 @@ export default defineFacet((host, self) => {
 					await stored.update((now: Stored) => ({ ...now, trusted: on }), ctx);
 					return trust(ctx);
 				},
-				talk: (_args, ctx) => crew.talk({ workspace }, ctx),
+				talk: ({ model = null }, ctx) => crew.talk({ workspace, model }, ctx),
 				start: async ({ task }, ctx) => {
 					await byTheRules(crew.start({ workspace, task }, ctx));
 					return {};
