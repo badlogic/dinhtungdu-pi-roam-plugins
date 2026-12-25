@@ -287,7 +287,8 @@
 	:root [data-composer-footer] :is([data-providers-picker], [data-sessions-location], [data-figure])::after {
 		content: "";
 		position: absolute;
-		inset: -11px 0;
+		/* As far as the field's edge: what stands at its foot reaches there too. */
+		inset: calc((100% - 44px) / 2) 0;
 	}
 }
 
@@ -337,6 +338,15 @@
 		[class*="_coding_stripView"]
 		[data-coding-view]:has([data-terminals-pane], [data-canvas], [data-html-widgets-view], [data-main-foot]) {
 		padding-inline: 0;
+	}
+
+	/* A board alone fills its page too: a sheet to draw on has no margin round it. */
+	:root [class*="_coding_inset"]:has([data-coding-hosted-view] [data-canvas]) {
+		padding: 0;
+	}
+
+	:root :is([data-coding-hosted], [data-coding-hosted-view]):has([data-canvas]) {
+		padding-block-start: 0;
 	}
 
 	/* A box of rows begins where all else in the view does. */

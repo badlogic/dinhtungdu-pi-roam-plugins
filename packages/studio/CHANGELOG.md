@@ -54,3 +54,4 @@
 - Under the message field a desktop shows what a phone does, the model, how full the context is and the cost; the figures are a press away.
 - On a phone everything under the message field, and every row of a list that opens over it, answers a finger over 44.
 - A turned phone keeps the session's name in the bar, an answer keeps its room from its first word, and nothing says any more that a conversation starts where it starts.
+- A board fills its page on a phone, and in a narrow window a changed plugin is its sign alone.

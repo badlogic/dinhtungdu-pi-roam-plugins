@@ -197,6 +197,13 @@
 	.needs > span:last-child {
 		display: none;
 	}
+
+	/* So is that a plugin changed: its sign, as on a phone. */
+	:root [data-title-bar] [data-plugins-link] {
+		gap: 0;
+		padding-inline: 6px;
+		font-size: 0;
+	}
 }
 
 /* A phone's way to the list is a small list: a dot and a name, thrice, in the creatures' own pixels and on their tile,
