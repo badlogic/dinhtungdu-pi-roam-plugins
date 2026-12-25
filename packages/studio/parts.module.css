@@ -416,11 +416,6 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* Its picture begins where its words do; only in the middle of an empty pane both stand in the middle. */
-:root [class*="empty-state-module_illustration"]:not([data-terminals-pane] *) {
-	align-self: flex-start;
-}
-
 /* One of a few lists: the one shown in ink over an ink line, the others quiet. */
 :root [class*="tabs-module_tab__"] {
 	color: var(--semantic-color-text-secondary);

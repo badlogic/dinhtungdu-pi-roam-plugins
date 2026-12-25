@@ -149,7 +149,7 @@ work, never written in. Held by `studio/test/asks.test.ts`, `studio/test/around-
 | On a phone's side the session is called "C…", with "1 plugin changed" nothing at all and "+" lies on its creature | 2 | fixed: the app in use and the changed plugin are their signs alone there |
 | Files' box begins 8 left of everything else in its view | 2 | fixed: at the page's edge |
 | A board on a phone has a margin round its sheet | 3 | fixed: it fills the page |
-| "Not available" has its lock in the middle and its words at the left | 3 | fixed: both at the left |
+| "Not available" has its lock in the middle and its words at the left | 3 | fixed: both in the middle, by part 3 |
 | Changes has two rows for a long file's name on a phone narrower than 400 | 3 | left: Pi's own |
 
 **Not reached in part 2:** a real iPhone with its keyboard, its hold and its text selection; a microphone (Dictation's states were seen with a
