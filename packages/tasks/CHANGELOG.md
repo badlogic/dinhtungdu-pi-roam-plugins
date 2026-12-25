@@ -52,6 +52,8 @@
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - What a person writes while the conversation looks after the work by itself is answered also when news of the pieces came after it,
   and a turn in which something failed no longer ends without a word. A turn that is to end so does, over a restart too.
+- *Opens with: Default* can be chosen for a project and stays. It was put back to the plugin's home.
+- A project made inside another one has its home at once.
 - The home keeps what Pi's project page has: rename, archive, delete and the session defaults in Cmd+K, the sign-in where there is no
   model, a choice of model for the first words, and a word on why there is no message box for who may only look.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.

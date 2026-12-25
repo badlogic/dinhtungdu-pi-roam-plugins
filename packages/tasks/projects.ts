@@ -1,45 +1,87 @@
-// Every project's home: its work is made, and the project opens with it unless someone chose another view.
+// Every project's home: its work is made, and the project opens with it. That is set once for each project and noted, so
+// whatever a person chooses after it stays, Pi's own default too.
 import {
 	type Ctx,
 	contribute,
+	eq,
 	type FacetHost,
+	method,
+	obj,
 	PI_WORKSPACE,
 	type PiRoamPrincipal,
+	queries,
+	query,
+	reportError,
+	SelectionList,
 	ThingsList,
 	Workspace,
-	type WorkspaceId,
+	WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { makeThing, serveSelections, Things } from "@earendil-works/pi-roam/v1/server";
 import { HomeView, type TasksId, TasksKind } from "./contract.ts";
 import { Crew } from "./crew.ts";
 import { tasksPlugin } from "./plugin.ts";
 
-export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
-	contribute(host, tasksPlugin.id("projects"), (self) => {
-		const pi = self.get(Workspace, { workspace: PI_WORKSPACE });
-		// At the start, and whenever a place is made or goes below Pi.
-		self.on(pi.children, (_change, ctx) => below(PI_WORKSPACE, ctx));
-	});
-}
+/** Every project of this Pi, however deep it lies. */
+const Projects = tasksPlugin.selection("projects", {
+	kinds: [Project],
+	depth: "below",
+	sort: [{ by: "name", dir: "asc" }],
+});
 
-/** Sees to every project at or below `workspace`. */
-async function below(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
-	const place = await ctx.get(Workspace, { workspace });
-	try {
-		const children = await place.children.watch(ctx);
-		const { rows } = children.value;
-		await children.stop();
-		for (const row of rows) {
-			if (row.kind === SessionWorkspace.name || row.leaf) continue;
-			if (row.kind === Project.name) await home(row.workspace, ctx);
-			await below(row.workspace, ctx);
-		}
-	} finally {
-		place.release();
-	}
+const OF = { project: WorkspaceId };
+const Rows = tasksPlugin.table("homes", { version: 1, columns: OF, key: ["project"] });
+/** The projects whose home was set, or left as it was, already. Server code of this plugin only: it checks no caller. */
+const Homes = tasksPlugin.local("homes", {
+	version: 1,
+	params: {},
+	members: { set: queries(obj(OF), { one: obj(OF) }), note: method(obj(OF)) },
+});
+
+export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
+	serveSelections(host, [Projects]);
+	host.serve(Homes, (_params, self) => {
+		const rows = self.table(Rows);
+		return {
+			set: self.queries(
+				rows,
+				{ map: ({ project }) => ({ project }) },
+				{ one: ({ project }: { project: WorkspaceId }) => query(Rows).where((row) => eq(row.project, project)) },
+			),
+			note: (row, ctx) =>
+				self.tx(async (tx) => {
+					tx.put(rows, row);
+					return null;
+				}, ctx),
+		};
+	});
+	contribute(host, tasksPlugin.id("projects"), (self) => {
+		const all = self.get(SelectionList, {
+			screen: tasksPlugin.id("projects"),
+			selection: Projects.name,
+			workspace: PI_WORKSPACE,
+		});
+		/** Those seen to since the start: a row also changes when something happens in its project. */
+		const seen = new Set<string>();
+		// At the start, and whenever a project comes, wherever.
+		self.on(all.list, async (_change, ctx) => {
+			const { rows, moreAfter } = all.list.value;
+			for (const { row } of rows) {
+				if (seen.has(row)) continue;
+				seen.add(row);
+				try {
+					await home(row as WorkspaceId, ctx);
+				} catch (error) {
+					// One that can't be seen to keeps no other from its home. The next change of the list tries it again.
+					seen.delete(row);
+					reportError(`tasks: the home of ${row}`, error);
+				}
+			}
+			if (moreAfter) await all.more(ctx);
+		});
+	});
 }
 
 /** Gives project `workspace` its work and its home. */
@@ -57,10 +99,13 @@ export async function home(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): P
 			{ workspace, name: "Work", input: {}, by: { kind: "plugin", plugin: tasksPlugin.name } },
 			ctx,
 		);
+	const homes = await ctx.get(Homes, {});
+	if ((await homes.set.one.page({ project: workspace }, 1, ctx)).items.length > 0) return;
 	const place = await ctx.get(Workspace, { workspace });
 	try {
 		if (place.info.value.opensWith === null)
 			await withTicks(place, "rename")?.setOpensWith({ opensWith: { kind: "view", view: HomeView } }, ctx);
+		await homes.note({ project: workspace }, ctx);
 	} finally {
 		place.release();
 	}

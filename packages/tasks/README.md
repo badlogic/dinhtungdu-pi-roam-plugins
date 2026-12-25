@@ -167,7 +167,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 - How busy a machine is, is read by a few commands on it (macOS, Linux). One that can't be read counts as calm.
 - An undo that later work is in the way of is done by a session, as a piece of its own.
 - Without a git repository the sessions share the project's folder.
-- A project opens with this home unless you chose another view for it (its Settings, Opens with). Turn the plugin off and
+- A project opens with this home from the first time the plugin sees it. What you choose after that (its Settings, Opens with) stays, Pi's
+  own default too. Turn the plugin off and
   Pi's own start screen is back.
 - Pi has no setting that leaves a session out of the sidebar, so a style hides the conversation's row. Pinned, it stands under
   Pinned as any session does, and is the open row itself. Turn the plugin off and it is an ordinary row again.
