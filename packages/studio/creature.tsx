@@ -1,10 +1,10 @@
 // A creature on the page, and the tile it lives in. Asleep it is grey with its eyes shut; working it walks; wanting the
 // person it stands lit on its own colour. The state is said in words by whoever places it: a creature is decoration.
 import { type CSSProperties, useRef } from "react";
-import type { SessionFaceProps } from "./contract.web.ts";
 import styles from "./creature.module.css";
 import { creatureOf } from "./creature.ts";
 import { type Stand, useStand } from "./flight.tsx";
+import type { SessionFaceProps } from "./session-face.ts";
 
 export type Mood = "asleep" | "working" | "wants" | "failed";
 
@@ -53,7 +53,7 @@ export function EggTile({ size }: { readonly size: number }) {
 	);
 }
 
-/** What Studio gives other plugins (`contract.web.ts`). */
+/** What Studio gives other plugins (`session-face.ts`). */
 export function Face({ session, mood, size = 24 }: SessionFaceProps) {
 	return session === null ? <EggTile size={size} /> : <CreatureTile id={session} mood={mood} size={size} />;
 }

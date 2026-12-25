@@ -39,9 +39,14 @@ to the folder named by `TUTOR_SHOTS`.
 Tung waits while tests run. A small change is checked in under 15 seconds, everything in about a minute.
 
 - Run only the tests a change touches, by name; run a package's whole set once, before pushing something bigger. In
-  `packages/studio`: `npm run only -- "<words of the test's name>"`.
+  `packages/studio`: `test/only.sh "<words of the test's name>"`.
 - Browser tests run side by side, each with a Pi of its own (`packages/studio/test/together.ts`), and a desktop and a phone
   are two tests, not one after the other. A test that moves a finger goes in a file of its own.
 - Wait for what should happen (`browser.wait`), not for a time.
 - A test that hangs fails within 45 seconds. When one hangs twice, stop and find out where; don't run it again to see.
 - Stop only what you started, by its process id. Never `pkill` by a browser's name: other sessions test at the same time.
+
+## Leave a plugin's package.json alone
+
+A plugin already in Tung's Pi stops loading when its `package.json` changes ("needs install") until Pi is restarted, which
+stops every session's work. Put a script in a file instead, and change it only together with a restart he agreed to.

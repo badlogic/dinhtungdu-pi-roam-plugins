@@ -69,7 +69,7 @@ fixed, that part looks as Pi draws it.
 ## For other plugins
 
 Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
-creature: `SessionFace` (`contract.web.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
+creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
 of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
 
 ## Changing it
@@ -77,7 +77,7 @@ of its one line and ask `useComponent` for it: nothing is needed from this folde
 ```sh
 npm run format && npm run check
 PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm test
-PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm run only -- "phone's foot"   # the tests with these words in their name
+PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> test/only.sh "phone's foot"   # the tests with these words in their name
 node aurora.mjs   # draws the start screen's aurora again
 ```
 

@@ -12,7 +12,7 @@ export function together(name: string, atOnce: number) {
 		it: (name: string, options: Options, test: Test) => void tests.push([name, options, test]),
 		run: () =>
 			void describe(name, { concurrency: atOnce }, () => {
-				for (const [name, options, test] of tests) each(name, options, test);
+				for (const [name, options, test] of tests) each(name, { ...options, timeout: 45_000 }, test);
 			}),
 	};
 }
