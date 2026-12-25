@@ -8,7 +8,7 @@ import { CheckIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil
 import type { ActionEvent, ParseResult } from "@openuidev/react-lang";
 import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { fill, filledIn } from "./filled.ts";
+import { useFilled, useFilledBefore } from "./filled.ts";
 import { messages } from "./messages.ts";
 import { BuiltinActionType, chatLibrary, Picked, Renderer, ThemeProvider } from "./openui/library.js";
 import { type Place, usePlaces } from "./places.ts";
@@ -18,6 +18,7 @@ import styles from "./visuals.module.css";
 
 /** Every drawing on the page, each in its block. */
 export function Drawings() {
+	useFilledBefore();
 	const places = usePlaces();
 	const mode = useSyncExternalStore(followScheme, schemeNow);
 	if (places.length === 0) return null;
@@ -46,7 +47,7 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 	const [empty, setEmpty] = useState(false);
 	const drawn = useRef<HTMLDivElement>(null);
 	const key = `${session}/${conversation}/${code}`;
-	const [initial] = useState(() => filledIn(key));
+	const { start, nth, keep } = useFilled(key);
 	// Nothing came of what was written: the block shows as it is.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: looked at again as the code changes.
 	useLayoutEffect(() => {
@@ -93,15 +94,19 @@ const Drawing = memo(function Drawing({ place }: { readonly place: Place }) {
 		>
 			<Picked value={revising ? undefined : picked}>
 				<Renderer
+					key={nth}
 					isStreaming={writing}
 					library={chatLibrary}
 					onAction={press}
 					// What it couldn't draw it leaves out; with nothing left the source shows.
 					onError={() => {}}
 					onParseResult={(result: ParseResult | null) => setEmpty(result?.root == null)}
-					onStateUpdate={(state) => fill(key, state)}
+					// While it is written it is another drawing with every line.
+					onStateUpdate={(state) => {
+						if (!writing) keep(state);
+					}}
 					response={code}
-					{...(initial === undefined ? {} : { initialState: initial })}
+					{...(start === undefined ? {} : { initialState: start })}
 				/>
 			</Picked>
 			{folded ? <Sent reply={reply} revise={() => setRevising(true)} /> : null}

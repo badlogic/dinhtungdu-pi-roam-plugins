@@ -149,6 +149,25 @@ it("draws in the reply and sends what is pressed", { skip: BROWSER_SKIP }, async
 		await browser.wait(`${fold}?.innerText.includes("Orders, Refunds, Customers") === true && !${formShows}`);
 		assert.match(await browser.evaluate(`${fold}.innerText`), /PDF/, "kept over the reload");
 		await browser.wait(`${drawings}.at(-1).innerText.includes("Was 9 s")`);
+		// What an older version kept, in a place of its own, is taken over once.
+		await browser.evaluate(`(() => {
+			const kept = Object.keys(localStorage).filter((key) => key.includes("tung.visuals.filled"));
+			const before = kept.map((key) => [key.slice(key.lastIndexOf(":") + 1), JSON.parse(localStorage.getItem(key)).value]);
+			for (const key of kept) localStorage.removeItem(key);
+			localStorage.setItem("tung.visuals.filled", JSON.stringify(before));
+		})()`);
+		await browser.reload();
+		await browser.wait(`${fold} !== null && !${formShows}`);
+		await inFold("Revise");
+		await browser.wait(formShows);
+		const isOn = (text: string) =>
+			browser.evaluate<boolean>(
+				`[...${drawings}[1].querySelectorAll("[aria-checked=true], [aria-selected=true]")].some((one) => one.textContent.includes(${JSON.stringify(text)}))`,
+			);
+		assert.deepEqual([await isOn("Refunds"), await isOn("Customers"), await isOn("CSV")], [true, true, false]);
+		assert.equal(await browser.evaluate(`localStorage.getItem("tung.visuals.filled")`), null);
+		await inFold("Keep what I sent");
+		await browser.evaluate(`${drawings}.at(-1).scrollIntoView({ block: "end" })`);
 		await shot("phone");
 		await browser.evaluate(`document.documentElement.dataset.colorScheme = "dark"`);
 		await shot("phone-dark");
