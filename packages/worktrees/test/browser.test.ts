@@ -36,7 +36,8 @@ const SESSION = "[data-coding-session]";
 const SWITCH = "[data-tung-worktree-start]";
 const CHIP = "[data-tung-worktree]";
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
-/** The button after the model's name, their words on one line; the words' middles, and where each starts. */
+/** The button after the model's name, their words on one line; the words' middles, and where each starts. On a phone a
+ * session's button is its sign alone. */
 const ROW = `(() => {
 	const words = (within) => {
 		const walk = document.createTreeWalker(within, NodeFilter.SHOW_TEXT);
@@ -49,7 +50,8 @@ const ROW = `(() => {
 	};
 	const button = [...document.querySelectorAll("[data-tung-worktree-start], [data-tung-worktree]")].find((each) => each.getBoundingClientRect().height > 0);
 	const model = button.closest("[data-composer-footer]").querySelector("[data-providers-picker]");
-	return { button: words(button), model: words(model) };
+	const sign = button.querySelector("svg").getBoundingClientRect();
+	return { button: words(button) ?? { left: sign.left, middle: (sign.top + sign.bottom) / 2 }, model: words(model) };
 })()`;
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 
@@ -91,7 +93,11 @@ it("gives a new session a worktree, lands its work, and clears it away", { skip:
 	const lined = async (where: string) => {
 		type Words = { readonly left: number; readonly middle: number };
 		const { button, model } = await browser.evaluate<{ button: Words; model: Words }>(ROW);
-		assert.ok(Math.abs(button.middle - model.middle) < 0.75, `${where}: ${button.middle} beside ${model.middle}`);
+		// A sign alone stands by the computer's, which Pi has a pixel under the words' middle.
+		assert.ok(
+			Math.abs(button.middle - model.middle) < (where === "a session on a phone" ? 1.25 : 0.75),
+			`${where}: ${button.middle} beside ${model.middle}`,
+		);
 		assert.ok(model.left < button.left, `${where}: the model starts the row`);
 	};
 	const send = async (at: string, words: string) => {

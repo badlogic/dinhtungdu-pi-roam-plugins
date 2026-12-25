@@ -85,7 +85,9 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; th
   with a small sign while it is held and nothing done when the finger leaves it (Send: `packages/studio/hold.ts`).
 - Nothing by hover alone: what a desktop shows under the pointer a phone has in the sheet.
 - The bar at the foot (46px) is Pi's: Home, apps, Inbox. Put nothing there. The row under the message field has room for the
-  model and one or two short things: add nothing without need.
+  model and one or two short things: add nothing without need. It is one line, however long a name in it is (**Tung** sent a
+  picture of it in two): what a plugin has there is its icon alone, 44 to press, and as high as the row is without it, so the
+  field doesn't jump. Its words show where the row, not the window, has room, cut with "…" (`worktrees/button.module.css`).
 - A sheet's main button stays in sight however long the text: long text scrolls in a room of its own.
 - With the keyboard up only the field and what is written show.
 

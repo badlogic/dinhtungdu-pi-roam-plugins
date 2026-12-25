@@ -39,6 +39,31 @@
 	text-overflow: ellipsis;
 }
 
+/* A session's row is one line, however long the names in it are. Pi puts its end on a second line when the row's parts
+ * don't fit at their full length: here they ask for less, and grow to their full length while there is room, the model
+ * first. Pi's rule still holds where even that is too much, as with another plugin's words in the row. */
+.button.mark {
+	flex: 1 1 5rem;
+	min-inline-size: 0;
+	max-inline-size: max-content;
+	/* No taller than what stands beside it: the row is as high without it, and the message field stays where it is. */
+	padding-block: 2px;
+}
+
+.mark .name {
+	max-inline-size: 9rem;
+}
+
+[data-composer-footer]:has(.mark) > :has(> [data-providers-picker]) {
+	flex: 1000 1 8rem;
+	max-inline-size: max-content;
+}
+
+/* It was to have a copy and has none. */
+.button[data-tung-worktree-wrong] > :has(> svg) {
+	color: var(--semantic-color-icon-on-secondary-fill-warning);
+}
+
 .button[class]:is(:hover, [aria-pressed="true"]),
 .button:is(:hover, [aria-pressed="true"]) > :has(> svg) {
 	color: var(--semantic-color-text-primary);
@@ -49,9 +74,33 @@
 }
 
 @media (width < 48rem) {
-	.button[class] {
+	.button:not(.mark) {
 		max-inline-size: 9rem;
 		padding-block: 8px;
+	}
+}
+
+/* In a row as short as a phone's (its container is the message box) the sign alone, its name in the sheet and in what
+ * a screen reader says. It takes 44 for a finger, 8 of them the empty end of the word before it. */
+@container (inline-size <= 30rem) {
+	.button.mark {
+		z-index: 1;
+		flex: none;
+		align-self: center;
+		justify-content: center;
+		inline-size: 44px;
+		max-inline-size: none;
+		block-size: 24px;
+		margin-inline-start: -8px;
+		padding: 0;
+	}
+
+	.button.mark::after {
+		inset: -10px 0;
+	}
+
+	.mark .name {
+		display: none;
 	}
 }
 

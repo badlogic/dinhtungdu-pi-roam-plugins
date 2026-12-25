@@ -4,8 +4,9 @@ Gives a session its own copy of the project (a git worktree), so sessions never 
 
 - **Where you begin a session** in a project with a git repository, **Worktree** under the message box is a switch: while it
   is on, every new session of that project starts in a copy of its own. It stays as you leave it, for everyone in the project.
-- **In a session**, the same place shows the copy's name, such as *swift-otter*. Press it to see what isn't on the main
-  branch yet, and for the next step: ask the agent to commit, **Push to main**, bring in what's new, or delete the copy.
+- **In a session**, the same place shows the copy's name, such as *swift-otter*; on a phone its sign alone. Press it to see
+  what isn't on the main branch yet, and for the next step: ask the agent to commit, **Push to main**, bring in what's new,
+  or delete the copy.
 - A session that works in the project's folder can move to a copy of its own there too.
 
 ## Why it is quick

@@ -87,22 +87,22 @@ function SessionButton({
 	if (tree === undefined || now === undefined) return null;
 	if (name === "" && seen?.repository !== true) return null;
 	const close = () => setOpen(false);
+	const wrong = name === "" && now !== null;
 	return (
 		<>
 			<Button
 				aria-haspopup="dialog"
-				aria-label={name === "" ? t("move") : `${t("worktree")}: ${name}`}
-				className={styles.button}
+				aria-label={wrong ? t("failed") : name === "" ? t("move") : `${t("worktree")}: ${name}`}
+				className={`${styles.button} ${styles.mark}`}
 				data-tung-worktree={name}
+				data-tung-worktree-wrong={wrong ? "" : undefined}
 				density="compact"
 				hierarchy="tertiary"
 				iconStart={<CallSplitIcon />}
 				onClick={() => setOpen(true)}
 				title={name === "" ? t("move") : t("line", now?.branch ?? "", now?.base ?? "")}
 			>
-				{name === "" && now === null ? null : (
-					<span className={styles.name}>{name === "" ? t("failed") : name}</span>
-				)}
+				{name === "" && !wrong ? null : <span className={styles.name}>{wrong ? t("failed") : name}</span>}
 			</Button>
 			{!open ? null : now === null || name === "" ? (
 				<MoveSheet onClose={close} problem={now?.problem ?? ""} tree={tree} />

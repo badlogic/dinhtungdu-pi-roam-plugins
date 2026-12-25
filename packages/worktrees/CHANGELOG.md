@@ -9,3 +9,4 @@
 - For projects that don't push straight to main: open a pull request from the sheet, see its checks and comments, send them to the agent, and merge it.
 - The pull request in the sheet is one row, its colour saying if it is well, broken or waits on you, with one button under it for the next step: also where `gh` is missing or not signed in (the agent sets it up), and one press where it conflicts.
 - Other plugins' server code can ask what is in a session's copy that main doesn't have.
+- The row under the message field stays one line on a phone: the button is its sign alone there, amber where a copy couldn't be made, and the copy's name is in its sheet. Where there is room the name shows, a long one cut with "…".

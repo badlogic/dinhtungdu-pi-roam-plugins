@@ -22,9 +22,7 @@ import {
 import { Hub } from "./hub.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const BESIDE = (process.env.WORKTREES_BESIDE?.split(",") ?? []).map((name) =>
-	fileURLToPath(new URL(`../../${name}/`, import.meta.url)),
-);
+const BESIDE = process.env.WORKTREES_BESIDE?.split(",") ?? [];
 const START = "[data-coding-start-composer]";
 const SWITCH = "[data-tung-worktree-start]";
 export const CHIP = "[data-tung-worktree]";
@@ -44,8 +42,16 @@ export const commit = (file: string, words: string) =>
 
 type Script = Parameters<typeof testModelProvider>[1]["script"];
 
+type More = {
+	/** How much the agent thinks; what it is set to stands in the message box's row then. */
+	readonly thinking?: "off" | "medium";
+	/** Other plugins on the page, beside those of `WORKTREES_BESIDE`. */
+	readonly beside?: readonly string[];
+};
+
 /** Opens it, its first session through; `script`: what the agent does and says after that. */
-export async function openShop(size: "desktop" | "phone", script: Script = [], base = "main") {
+export async function openShop(size: "desktop" | "phone", script: Script = [], base = "main", more: More = {}) {
+	const { thinking = "off", beside = [] } = more;
 	const top = await realpath(await mkdtemp(join(tmpdir(), "worktrees-pull-page-")));
 	const shop = join(top, "shop");
 	await git(top, "init", "-q", "-b", base, shop);
@@ -58,8 +64,11 @@ export async function openShop(size: "desktop" | "phone", script: Script = [], b
 	const { PATH } = process.env;
 	process.env.PATH = hub.path;
 	const viewport = size === "desktop" ? DESKTOP : PHONE;
+	const others = [...new Set([...BESIDE, ...beside])].map((name) =>
+		fileURLToPath(new URL(`../../${name}/`, import.meta.url)),
+	);
 	const page = await openPage(
-		{ plugins: [ROOT, ...BESIDE, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme: "dark" },
+		{ plugins: [ROOT, ...others, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme: "dark" },
 		context,
 	);
 	const { browser, server } = page;
@@ -107,7 +116,10 @@ export async function openShop(size: "desktop" | "phone", script: Script = [], b
 				{
 					workspace: pi,
 					name: "Shop",
-					input: { folder: shop, model: { provider, model: ids.model("faux-1"), thinking: "off" } },
+					input: {
+						folder: shop,
+						model: { provider, model: ids.model(thinking === "off" ? "faux-1" : "faux-thinking"), thinking },
+					},
 					by: { kind: "person", person: page.as.person },
 				},
 				ctx,
