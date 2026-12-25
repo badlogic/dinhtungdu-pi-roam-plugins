@@ -1,4 +1,4 @@
-// Pictures a person sent, seen: over the words of their message, where Pi shows a file's name alone. Pi marks a chip
+// Pictures a person sent, seen: over the bubble of their words, where Pi shows a file's name alone. Pi marks a chip
 // that names a picture, says which file it is to whoever it is dragged to, and shows it full screen on a press; so the
 // chip is asked as a drag would, its picture is drawn, and a press on that is a press on the chip. A picture that can't
 // be read leaves the chip as it was.
@@ -67,17 +67,21 @@ function fileOf(chip: HTMLElement): FilesAt | undefined {
 	return { workspace: dragged.from, machine: subject.machine as MachineId, path: subject.path, name };
 }
 
-/** The place over the words of the chip's message, made with its first picture. */
+/** The place over the bubble of the chip's message, made with its first picture. */
 function shelfOver(chip: HTMLElement): HTMLElement | undefined {
-	const words = chip.closest<HTMLElement>("[class*='message-module_text']") ?? chip.closest("p");
-	if (words === null || words.parentElement === null || chip.closest("[data-transcript-user]") === null)
-		return undefined;
-	const before = words.previousElementSibling;
+	const bubble = chip.closest<HTMLElement>("[class*='message-module_bubble']");
+	const said = chip.closest<HTMLElement>("[class*='_rows_said']");
+	if (bubble === null || said === null || chip.closest("[data-transcript-user]") === null) return undefined;
+	// Words beside the names of its files: without any, there is nothing for a bubble to hold.
+	const names = [...said.querySelectorAll("[data-mention-look]")].map((each) => each.textContent ?? "");
+	const words = names.reduce((rest, name) => rest.replace(name, ""), said.textContent ?? "").trim();
+	bubble.toggleAttribute("data-studio-wordless", words === "");
+	const before = bubble.previousElementSibling;
 	if (before instanceof HTMLElement && before.hasAttribute("data-studio-shelf")) return before;
 	const shelf = document.createElement("div");
 	shelf.className = styles.shelf ?? "";
 	shelf.setAttribute("data-studio-shelf", "");
-	words.before(shelf);
+	bubble.before(shelf);
 	return shelf;
 }
 

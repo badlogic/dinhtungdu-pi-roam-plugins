@@ -3,26 +3,46 @@
 	animation: studio-picture-here 1ms;
 }
 
+/* On the message's own side, as its bubble under it: a tall picture leaves no empty bubble beside it. */
 .shelf {
-	--tall: 17rem;
+	--tall: min(24rem, 50dvh);
 	display: flex;
 	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 6px;
+	min-inline-size: 0;
+}
+
+/* A row of its own over the bubble's, as wide as the conversation. */
+:root [data-transcript-user][data-align="end"]:has(> .shelf) {
+	grid-template-areas: "shelf shelf shelf" ". actions bubble" "footer footer footer";
+}
+
+:root [data-transcript-user]:not([data-align="end"]):has(> .shelf) {
+	grid-template-areas: "shelf shelf shelf" "bubble actions ." "footer footer footer";
+}
+
+:root [data-transcript-user] > .shelf {
+	grid-area: shelf;
+}
+
+:root [data-transcript-user]:not([data-align="end"]) > .shelf {
+	justify-content: flex-start;
 }
 
 /* Several stand side by side, as high as each other. */
 .shelf:has(> :nth-child(2)) {
-	--tall: 10rem;
-}
-
-@media (width < 48rem) {
-	.shelf:has(> :nth-child(2)) {
-		--tall: 7rem;
-	}
+	--tall: 13rem;
 }
 
 .shelf:has([data-studio-picture=""]) {
-	margin-block: 2px 8px;
+	margin-block-end: 6px;
+}
+
+/* A picture says it all: no bubble round the time alone. */
+:root [data-studio-wordless]:has([data-studio-pictured]) {
+	padding: 0 4px;
+	background: none;
 }
 
 .picture {
@@ -31,7 +51,7 @@
 	padding: 0;
 	overflow: clip;
 	border: 0;
-	border-radius: var(--studio-corner);
+	border-radius: var(--studio-pane-radius);
 	background: none;
 	box-shadow: var(--studio-edge);
 	cursor: zoom-in;
@@ -54,7 +74,7 @@
 }
 
 .picture[data-studio-picture=""] {
-	inline-size: min(22rem, var(--tall) * var(--ratio), var(--wide));
+	inline-size: min(26rem, var(--tall) * var(--ratio), var(--wide));
 }
 
 .picture > img {

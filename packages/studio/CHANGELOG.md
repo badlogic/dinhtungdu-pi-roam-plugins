@@ -20,3 +20,4 @@
 - A phone's bar at the foot of every page: Home, the apps and the Inbox with its count; the profile and Settings under the person at the head.
 - A session's creature for other plugins' lists, and an egg for work that has no session yet.
 - What a plugin puts in the row under the composer stands on its line, and the row makes way for a phone's keyboard.
+- Pictures a person sends stand by themselves over the bubble of the words, tall ones whole and at the message's side.

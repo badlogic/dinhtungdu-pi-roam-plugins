@@ -283,48 +283,68 @@ it("shows more of its places a layer at a time", { skip: BROWSER_SKIP }, async (
 	}
 });
 
-it("shows a picture that was sent over the message's words", { skip: BROWSER_SKIP }, async () => {
+it("shows a picture that was sent over the bubble of its words", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(DESKTOP);
 	const { browser } = page;
-	try {
-		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
-		// Pasted, as a screenshot is: 400 by 200.
+	/** Pastes one of `width` by `height`, as a screenshot is, and sends it with `words`; how its message stands then. */
+	const send = async (width: number, height: number, words: string) => {
+		const before = await browser.evaluate<number>(`document.querySelectorAll('[data-studio-picture=""]').length`);
 		await browser.evaluate(`(async () => {
-			const canvas = Object.assign(document.createElement("canvas"), { width: 400, height: 200 });
-			canvas.getContext("2d").fillRect(0, 0, 400, 200);
+			const canvas = Object.assign(document.createElement("canvas"), { width: ${width}, height: ${height} });
+			canvas.getContext("2d").fillRect(0, 0, ${width}, ${height});
 			const picture = await new Promise((done) => canvas.toBlob(done, "image/png"));
 			const data = new DataTransfer();
-			data.items.add(new File([picture], "shot.png", { type: "image/png" }));
+			data.items.add(new File([picture], "shot-${width}.png", { type: "image/png" }));
 			const field = document.querySelector(${JSON.stringify(FIELD)});
 			field.focus();
 			field.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
 		})()`);
 		await browser.wait(`document.querySelector("[data-composer-field] [data-mention-type]") !== null`);
-		await browser.type(FIELD, " too much space?");
+		if (words !== "") await browser.type(FIELD, ` ${words}`);
 		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
 		await browser.click("[data-composer-send]");
-		await browser.wait(`document.querySelector('[data-studio-picture=""]') !== null`);
-		const seen = await browser.evaluate<{
-			width: number;
-			height: number;
+		await browser.wait(`document.querySelectorAll('[data-studio-picture=""]').length === ${before + 1}`);
+		return browser.evaluate<{
+			size: number[];
 			over: boolean;
+			side: number;
+			spare: number;
 			chip: number;
-			whole: boolean;
+			named: boolean;
+			bubble: boolean;
 		}>(`(() => {
-			const picture = document.querySelector('[data-studio-picture=""]');
-			const { width, height, bottom } = picture.getBoundingClientRect();
-			const chip = document.querySelector("[data-mention-look]");
-			const words = chip.closest("p");
+			const picture = [...document.querySelectorAll('[data-studio-picture=""]')].at(-1);
+			const message = picture.closest("[data-transcript-user]");
+			const bubble = message.querySelector("[class*='message-module_bubble']");
+			const words = message.querySelector("[class*='_rows_said']");
+			const [at, under] = [picture.getBoundingClientRect(), bubble.getBoundingClientRect()];
+			const range = document.createRange();
+			range.selectNodeContents(words);
 			return {
-				width: Math.round(width),
-				height: Math.round(height),
-				over: bottom <= words.getBoundingClientRect().top,
-				chip: Math.round(chip.getBoundingClientRect().width),
-				whole: words.textContent.includes("shot.png"),
+				size: [Math.round(at.width), Math.round(at.height)],
+				over: at.bottom <= under.top,
+				side: Math.round(at.right - under.right),
+				spare: Math.round(under.width - range.getBoundingClientRect().width),
+				chip: Math.round(message.querySelector("[data-mention-look]").getBoundingClientRect().width),
+				named: words.textContent.includes("shot-"),
+				bubble: getComputedStyle(bubble).backgroundColor !== "rgba(0, 0, 0, 0)",
 			};
 		})()`);
-		// In its own shape, over the words; the chip gives it its place and still says it to whoever copies them.
-		assert.deepEqual(seen, { width: 352, height: 176, over: true, chip: 1, whole: true });
+	};
+	try {
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+		// In its own shape, on the bubble's side; the chip gives it its place and still says it to whoever copies the words.
+		const wide = await send(400, 200, "too much space?");
+		assert.deepEqual(
+			[wide.size, wide.over, wide.side, wide.chip, wide.named, wide.bubble],
+			[[400, 200], true, 0, 1, true, true],
+		);
+		// A tall one stands whole, and makes the bubble under it no wider than its words and their time need.
+		const tall = await send(390, 844, "tight?");
+		assert.deepEqual([tall.size, tall.over, tall.side], [[177, 384], true, 0]);
+		assert.ok(tall.spare < 110, `${tall.spare} beside the words`);
+		// By itself it needs no bubble.
+		assert.equal((await send(300, 600, "")).bubble, false);
 		// A press is one on its chip: Pi's own full screen.
 		await browser.click("[data-studio-picture]");
 		await browser.wait(`document.querySelector('[role="dialog"] img') !== null`);
