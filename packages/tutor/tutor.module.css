@@ -197,11 +197,6 @@
 	min-inline-size: 0;
 }
 
-/* Our Replies plugin guesses what the learner says next: in a lesson that is the answer to the tutor's question. */
-.chat [data-tung-replies] {
-	display: none;
-}
-
 .map {
 	display: flex;
 	flex-direction: column;

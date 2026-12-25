@@ -3,6 +3,7 @@ import {
 	type Ctx,
 	type FacetHost,
 	method,
+	nullable,
 	obj,
 	PersonId,
 	type PiRoamPrincipal,
@@ -26,7 +27,11 @@ const Open = obj({ workspace: WorkspaceId, person: PersonId, name: str() });
 export const Sitting = tutorPlugin.local("sitting", {
 	version: 1,
 	params: { topic: TopicId },
-	members: { open: method(Open, WorkspaceId) },
+	members: {
+		open: method(Open, WorkspaceId),
+		/** The latest lesson, whether it still goes on or not. */
+		last: method(obj({}), nullable(WorkspaceId)),
+	},
 });
 
 export function serveSitting(host: FacetHost<PiRoamPrincipal>): void {
@@ -35,6 +40,7 @@ export function serveSitting(host: FacetHost<PiRoamPrincipal>): void {
 		const runtime = self.registry(ServerRuntime);
 		let last: Promise<unknown> = Promise.resolve();
 		return {
+			last: async () => stored.value.value.session,
 			open: (args, ctx) => {
 				const run = last.then(() => open(args, ctx));
 				last = run.catch(() => undefined);
@@ -50,13 +56,13 @@ export function serveSitting(host: FacetHost<PiRoamPrincipal>): void {
 			const fresh = Date.now() - studiedAt < SITTING && answeredAt <= studiedAt && studiedAt >= TAUGHT_SINCE;
 			if (session !== null && fresh && (await isLive(session, ctx))) return session;
 			const topicName = (await (await ctx.get(Things, {})).nameOf({ thing: topic }, ctx)) ?? "Topic";
-			const made = await makeSession({ workspace, name: topicName, person }, ctx);
+			const made = await makeSession({ topic, workspace, name: topicName, person }, ctx);
 			const said = {
 				text: `Let's study "${topicName}" (topic: ${topic}).`,
 				entry: { kind: StudyEntry.kind, data: { name: topicName } },
 				id: `${topic}:${made}`,
 			};
-			await tell(runtime.value.host, made, { person, name }, said, ctx);
+			await tell(runtime.value.host, made, { kind: "person", person, name }, said, ctx);
 			// Kept only once its first message is in: a start that failed is started again, never reopened empty.
 			await stored.update((now) => ({ ...now, session: made, studiedAt: Date.now() }), ctx);
 			return made;

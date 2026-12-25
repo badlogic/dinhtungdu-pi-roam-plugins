@@ -8,11 +8,13 @@ import {
 	sessionOf,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import type { FromNote, StudyStart } from "./contract.ts";
+import type { FromNote, StudyStart, TopicId } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { TutorSessions } from "./sessions.ts";
 
 /** What a session is told: the agent's text, what the transcript shows of it, and an id a retry repeats. */
 export type Said = {
@@ -21,16 +23,18 @@ export type Said = {
 	readonly id: string;
 };
 
-/** Makes session `name` in `workspace` for `person`; refused where a new session has no model. */
+/** Makes session `name` of `topic` in `workspace` for `person`; refused where a new session has no model. */
 export async function makeSession(
-	{ workspace, name, person }: { workspace: WorkspaceId; name: string; person: PersonId },
+	{ topic, workspace, name, person }: { topic: TopicId; workspace: WorkspaceId; name: string; person: PersonId },
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<WorkspaceId> {
 	if ((await nearestDefaults(workspace, ctx)).model === null)
 		throw forbidden("tutor: no default model", { message: messages.message("noModel") });
 	const by = { kind: "person", person } as const;
-	return (await makeWorkspace(await ctx.get(Things, {}), SessionWorkspace, { workspace, name, input: {}, by }, ctx))
-		.workspace;
+	const things = await ctx.get(Things, {});
+	const { workspace: made } = await makeWorkspace(things, SessionWorkspace, { workspace, name, input: {}, by }, ctx);
+	await (await ctx.get(TutorSessions, {})).add({ session: sessionOf(made), topic }, ctx);
+	return made;
 }
 
 /** Whether `session` is there and not archived. */
@@ -39,18 +43,21 @@ export async function isLive(session: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): P
 	return state?.archived === false;
 }
 
-/** Tells `session`'s agent something as the learner. */
+/**
+ * Tells `session`'s agent something. `author`: the learner for what they press themselves; the plugin for what it does
+ * by itself, so nobody is told of the answer as one they wait for.
+ */
 export async function tell(
 	host: Pick<Host<PiRoamPrincipal>, "root">,
 	session: WorkspaceId,
-	by: { readonly person: PersonId; readonly name: string },
+	author: Extract<InputAuthor, { readonly kind: "person" | "plugin" }>,
 	{ text, entry, id }: Said,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<void> {
 	await host.root(
 		async (root) =>
 			(await root.get(SessionControl, { session: sessionOf(session) })).send(
-				{ text, author: { kind: "person", ...by }, entry, requestId: id, whenBusy: "followUp" },
+				{ text, author, entry, requestId: id, whenBusy: "followUp" },
 				root,
 			),
 		ctx,

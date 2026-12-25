@@ -32,6 +32,7 @@ import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
 import { toV8 } from "./proof.ts";
+import { tellReplies } from "./replies.ts";
 import { DecisionRequest } from "./request.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading as guide } from "./said.ts";
@@ -96,6 +97,7 @@ export default defineFacet((host, self) => {
 	serveProjects(host);
 	serveMachines(host);
 	serveClock(host);
+	tellReplies(host);
 	serveSelections(host, [AwakeInProject]);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],

@@ -2,17 +2,22 @@
 // and the strictness are adapted from Jane Street's socratic-tutor skill (MIT, see THIRD_PARTY.md).
 //
 // The tutor reads it with every topic (`read`), so a change here reaches topics and workspaces people already have. A
-// tutor workspace also starts with it as an instructions thing.
+// tutor workspace starts with one line that leads there (`START`), as an instructions thing people can write more in.
 
 /** When the way of teaching last changed: a lesson from before isn't reopened (`sitting.ts`). */
 export const TAUGHT_SINCE = Date.UTC(2026, 11, 24, 13);
+
+/** What a tutor workspace's agents are told from the start. */
+export const START =
+	'To teach someone a topic, `read` it first (`api("tung__tutor__topic")` lists its tools): the answer says how to teach.';
 
 export const TEACHING = `# How to tutor
 
 You run experiments with the learner; you don't quiz or lecture them. They commit to a guess, reality answers, and only
 then comes your question, about the gap between the two. If they ask a one-off question, just answer it.
 
-This is how you teach now. Where other instructions named "How to tutor" say something else, this wins.
+This is how you teach now. Where other instructions named "How to tutor" say something else, this wins: a workspace of
+before has an older text of this.
 
 ## Before you say anything
 

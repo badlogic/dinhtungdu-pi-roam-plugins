@@ -38,7 +38,7 @@ export const Replies = repliesPlugin.remote("replies", {
 
 /**
  * The sessions in which the replies are off for the person asking, on their every device: those where they turned them
- * off, and the projects' own conversations where they didn't turn them on.
+ * off, and those where they are off at first (`contract.server.ts`) and they didn't turn them on.
  */
 export const MyChoice = repliesPlugin.remote("my-choice", {
 	version: 1,
@@ -49,13 +49,13 @@ export const MyChoice = repliesPlugin.remote("my-choice", {
 	methods: { set: method(obj({ session: SessionId, on: bool() })) },
 });
 
-/** Each project's own conversation, where Tasks makes one: the sidebar has no row for it but the project's. */
-export const ProjectConversations = repliesPlugin.remote("project-conversations", {
+/** The sessions another place's row in the sidebar stands for, as they have none of their own: that row has their switch. */
+export const SharedRows = repliesPlugin.remote("shared-rows", {
 	version: 1,
 	params: {},
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { all: arr(obj({ session: SessionId, project: WorkspaceId })) },
+	state: { all: arr(obj({ session: SessionId, row: WorkspaceId })) },
 	methods: {},
 });
 

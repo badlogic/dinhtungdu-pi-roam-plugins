@@ -10,12 +10,13 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { CHOICES_MAX, Choices, isWanted, offFor, serveChoices } from "./choices.ts";
-import { MyChoice, ProjectConversations, SessionChoice, Thread } from "./contract.ts";
-import { Projects, serveProjects } from "./projects.ts";
+import { OffAtFirst, SessionLines } from "./contract.server.ts";
+import { MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
 import { standingOf } from "./thread.ts";
 
 export default defineFacet((host) => {
-	serveProjects(host);
+	host.serve(SessionLines, { compose: (table) => table.map(({ value }) => value) });
+	host.serve(OffAtFirst, { compose: (table) => table.flatMap(({ value }) => value) });
 	serveChoices(host);
 	host.serve(
 		MyChoice,
@@ -24,15 +25,11 @@ export default defineFacet((host) => {
 			if (principal.kind !== "person") throw invalid("args", "replies: only a person has a choice");
 			const { person } = principal;
 			const choices = self.get(Choices, {});
-			const projects = self.get(Projects, {});
+			const offAtFirst = self.registry(OffAtFirst);
 			return {
 				off: self.derive(
-					[self.liveQuery(choices.rows.of, { person }, { first: CHOICES_MAX }), projects.all],
-					([{ rows }, all]) =>
-						offFor(
-							rows,
-							all.map(({ session }) => session),
-						),
+					[self.liveQuery(choices.rows.of, { person }, { first: CHOICES_MAX }), offAtFirst],
+					([{ rows }, atFirst]) => offFor(rows, atFirst),
 				),
 				set: ({ session, on }, ctx) => choices.choose({ person, session, on }, ctx),
 			};
@@ -40,8 +37,12 @@ export default defineFacet((host) => {
 		{ admit: (_params, { kind }) => constant(kind === "person" ? IN : deny("replies: only a person has a choice")) },
 	);
 	host.serve(
-		ProjectConversations,
-		(_params, _principal, _admitted, self) => ({ all: self.derive([self.get(Projects, {}).all], ([all]) => all) }),
+		SharedRows,
+		(_params, _principal, _admitted, self) => ({
+			all: self.derive([self.registry(OffAtFirst)], ([all]) =>
+				all.flatMap(({ session, row }) => (row === undefined ? [] : [{ session, row }])),
+			),
+		}),
 		// Ids alone: what is behind them is let in on by itself.
 		{ admit: (_params, { kind }) => constant(kind === "person" ? IN : deny("replies: only for people")) },
 	);
@@ -49,9 +50,11 @@ export default defineFacet((host) => {
 		SessionChoice,
 		({ session }, _principal, _admitted, self) => {
 			const choices = self.get(Choices, {});
+			const offAtFirst = self.registry(OffAtFirst);
 			const runtime = self.registry(ServerRuntime);
 			return {
-				wanted: ({ said }, ctx) => runtime.value.host.root((server) => isWanted(session, said, server), ctx),
+				wanted: ({ said }, ctx) =>
+					runtime.value.host.root((server) => isWanted(session, said, offAtFirst.value, server), ctx),
 				set: ({ person, on }, ctx) => choices.choose({ person, session, on }, ctx),
 			};
 		},
@@ -62,10 +65,11 @@ export default defineFacet((host) => {
 	host.serve(
 		Thread,
 		({ session }, _principal, _admitted, self) => {
+			const known = self.registry(SessionLines);
 			const runtime = self.registry(ServerRuntime);
 			return {
 				standing: (_args, ctx) =>
-					runtime.value.host.root((server) => standingOf(session, runtime.value, server), ctx),
+					runtime.value.host.root((server) => standingOf(session, known.value, server), ctx),
 			};
 		},
 		{ admit: ({ session }, principal) => constant(isOwn(session, principal) ? IN : OUT) },

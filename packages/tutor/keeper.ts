@@ -20,6 +20,9 @@ export const Keeper = tutorPlugin.local("keeper", {
 	},
 });
 
+/** Who gives it work: the plugin does by itself. */
+const BY = { kind: "plugin", plugin: tutorPlugin.name, name: "Tutor" } as const;
+
 /** The notes app's command on this machine; none: no notes are kept. */
 export async function notesCommand(): Promise<string | undefined> {
 	for (const path of [join(homedir(), ".local/bin/markup"), "/Applications/Markup.app/Contents/Helpers/markup"]) {
@@ -41,11 +44,11 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const linked = (await store.linked.one.page({ topic }, 1, ctx)).items[0];
 				const command = await notesCommand();
 				if (linked === undefined || command === undefined) return null;
-				const { workspace, person, personName: name, path } = linked;
+				const { workspace, person, path } = linked;
 				const topicName = (await (await ctx.get(Things, {})).nameOf({ thing: topic }, ctx)) ?? "Topic";
 				let session = (await store.keeping.one.page({ topic }, 1, ctx)).items[0]?.session ?? null;
 				if (session === null || !(await isLive(session, ctx))) {
-					session = await makeSession({ workspace, name: `Notes: ${topicName}`, person }, ctx);
+					session = await makeSession({ topic, workspace, name: `Notes: ${topicName}`, person }, ctx);
 					await store.change({ topic, session }, ctx);
 				}
 				const now = Date.now();
@@ -56,7 +59,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const entry = { kind: NoteEntry.kind, data: { answer: answered?.answer ?? null } };
 				// The whole of it each time: the session lives long, and its older messages may have been summarized.
 				const text = `${what}\n\nTopic: "${topicName}" (topic: ${topic}). ${where}\n\n${keeping(command)}`;
-				await tell(runtime.value.host, session, { person, name }, { text, entry, id }, ctx);
+				await tell(runtime.value.host, session, BY, { text, entry, id }, ctx);
 				return null;
 			},
 		};

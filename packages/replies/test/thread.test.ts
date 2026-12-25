@@ -1,16 +1,8 @@
 // What a suggestion is grounded in besides the talk: what the agent can do here, and where its thread stands.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
 import { askedIn, quoted } from "../ask.ts";
 import { abilities } from "../can.ts";
-import { inLines } from "../thread.ts";
-import { Worktrees } from "../worktrees.ts";
-
-it("declares the worktrees' contract as they do", () => {
-	assert.equal(JSON.stringify(Worktrees), JSON.stringify(Theirs));
-	assert.match(JSON.stringify(Worktrees), /"fingerprint":"[0-9a-f]+"/);
-});
 
 it("lists the groups of tools the agent can call, in their own words, without what sets them up", () => {
 	const session = { name: "pi__sessions__session", description: "Sessions: make one,\n archive." };
@@ -26,13 +18,6 @@ it("lists the groups of tools the agent can call, in their own words, without wh
 	assert.equal(lines[0], "Sessions: make one, archive. (archive)");
 	assert.match(lines[1] ?? "", /^Long x+… \(go\)$/);
 	assert.equal(lines.length, 2);
-});
-
-it("says where the thread stands", () => {
-	assert.deepEqual(inLines("Cart", {}), ['This session is called "Cart".']);
-	assert.match(inLines("Shop", { part: "conversation" }).join(), /never suggest to archive/);
-	assert.match(inLines("Cart", { left: { dirty: 2, ahead: 1 } }).join(), /2 changed files .* 1 commits/);
-	assert.match(inLines("Cart", { left: { dirty: 0, ahead: 0 } }).join(), /Nothing of its work is left/);
 });
 
 it("quotes both beside the conversation, and nothing where nothing is known", () => {

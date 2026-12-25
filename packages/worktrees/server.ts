@@ -13,6 +13,7 @@ import { callerOfPrincipal, givesTo, ServerRuntime } from "@earendil-works/pi-ro
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { Start, Worktree } from "./contract.ts";
 import { Keeper, serveHooks, serveKeeper, serveWorktrees, toTheEnd } from "./keeper.ts";
+import { tellReplies } from "./replies.ts";
 import { serveStore, TreeStore } from "./store.ts";
 
 export default defineFacet((host) => {
@@ -20,6 +21,7 @@ export default defineFacet((host) => {
 	serveKeeper(host);
 	serveHooks(host);
 	serveWorktrees(host);
+	tellReplies(host);
 	host.serve(
 		Worktree,
 		({ session }, _principal, _admitted, self) => {

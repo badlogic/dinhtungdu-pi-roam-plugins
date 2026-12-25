@@ -1,6 +1,6 @@
 // Who has turned the replies off or on in which session, kept on the server: the same on all of a person's devices, there
-// after a restart, and known without starting the session's worker. Where a person chose nothing they are on, but off in a
-// project's own conversation.
+// after a restart, and known without starting the session's worker. Where a person chose nothing they are on, but off where
+// another plugin says so (`OffAtFirst`).
 import {
 	bool,
 	type Ctx,
@@ -21,8 +21,8 @@ import {
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionHere } from "@earendil-works/pi-roam/v1/sessions";
+import type { OffAtFirst } from "./contract.server.ts";
 import { repliesPlugin } from "./plugin.ts";
-import { Projects } from "./projects.ts";
 
 /** At most as many of a person's sessions, the last chosen first, and of a session's people. */
 export const CHOICES_MAX = 1_000;
@@ -86,12 +86,12 @@ export function serveChoices(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-/** The sessions where the replies are off for a person who chose `rows`; `projects`: the projects' conversations. */
+/** The sessions where the replies are off for a person who chose `rows`; `atFirst`: where they are without a choice. */
 export function offFor(
 	rows: readonly { readonly session: SessionId; readonly on: boolean }[],
-	projects: readonly SessionId[],
+	atFirst: OffAtFirst,
 ): SessionId[] {
-	const off = new Set(projects);
+	const off = new Set(atFirst.map(({ session }) => session));
 	for (const { session, on } of rows) off[on ? "delete" : "add"](session);
 	return [...off];
 }
@@ -104,10 +104,11 @@ export function offFor(
 export async function isWanted(
 	session: SessionId,
 	said: readonly PersonId[],
+	offAtFirst: OffAtFirst,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<boolean> {
 	const { items } = await (await ctx.get(Choices, {})).rows.here.page({ session }, CHOICES_MAX, ctx);
-	const atFirst = !(await ctx.get(Projects, {})).all.value.some((one) => one.session === session);
+	const atFirst = !offAtFirst.some((one) => one.session === session);
 	if (items.every(({ on }) => on === atFirst)) return atFirst;
 	const here = await until((await ctx.get(SessionHere, { session })).list, () => true, ctx);
 	const chosen = new Map(items.map(({ person, on }) => [person, on]));

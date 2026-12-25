@@ -126,14 +126,14 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 		assert.ok(seen.includes("Let's study Quantum physics."));
 		assert.ok(!seen.includes(topic), "no id in the chat");
 
-		// Replies suggests the answer; the lesson doesn't show it, where Coding would.
+		// Replies suggests nothing of an answer to a tutor's question, here or where Coding shows the lesson.
 		const suggested = `document.querySelector("[data-tung-replies]")`;
-		await browser.wait(`${suggested} !== null`);
 		const lessonAt = await browser.evaluate<string>("location.pathname + location.search");
-		assert.equal(await browser.evaluate(`${suggested}.getClientRects().length`), 0);
 		const inCoding = /\/w\/([^/?]+)/.exec(lessonAt)?.[1];
 		await page.open(`/w/${inCoding}/${workspace}/${lesson}?app=${CodingApp}`);
-		await browser.wait(`${suggested} !== null && ${suggested}.getClientRects().length > 0`);
+		await browser.wait(`document.body.textContent.includes("Why can't you know position")`);
+		await pause();
+		assert.equal(await browser.evaluate(`${suggested} === null`), true);
 		await page.open(lessonAt);
 		await browser.wait(asked);
 
@@ -264,10 +264,9 @@ it("is reached and used among our other plugins", { skip: BROWSER_SKIP }, async 
 		await pause();
 		await shot("studio-lesson");
 
-		// On a phone the apps are under the Pi mark.
+		// On a phone the apps are at its foot.
 		await browser.size(PHONE);
 		await page.open("/");
-		await browser.click("[data-studio-apps]");
 		await browser.click(item);
 		// Back where it was left, the lesson; from its bar to the topics, and into it again (no skills were planned: Begin).
 		await browser.wait(asked);

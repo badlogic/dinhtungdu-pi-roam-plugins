@@ -14,12 +14,14 @@ import { notesCommand, serveKeeper } from "./keeper.ts";
 import { type Keeping, NoteStore, serveNoteStore } from "./note-store.ts";
 import { dropRecord, exportRecord, lookAt, nameOfNote, PAUSE, serveNoteWatch, TAKES } from "./notes.ts";
 import { answered, emptyTopic, LOG_MAX, placed, planned, RuleError } from "./rules.ts";
+import { serveSessions } from "./sessions.ts";
 import { Sitting, serveSitting } from "./sitting.ts";
-import { TEACHING } from "./teaching.ts";
+import { START } from "./teaching.ts";
 import { EMPTY, type Stored, TopicValue } from "./topic-value.ts";
 
 export default defineFacet((host) => {
 	serveNoteStore(host);
+	serveSessions(host);
 	serveSitting(host);
 	serveKeeper(host);
 	serveNoteWatch(host);
@@ -29,7 +31,7 @@ export default defineFacet((host) => {
 			private: true,
 			// So links to the workspace and what is in it open in the Tutor app.
 			opensWith: { kind: "app", app: TutorApp },
-			things: [{ kind: InstructionsKind, name: "How to tutor", input: { text: TEACHING }, fixed: false }],
+			things: [{ kind: InstructionsKind, name: "How to tutor", input: { text: START }, fixed: false }],
 		}),
 	});
 	thingServer(host, TopicKind, {

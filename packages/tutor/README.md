@@ -10,6 +10,9 @@ Add a topic and press **Begin**: the lesson opens in the app, the chat with the 
 a phone), and the tutor asks its first question. **Continue** opens the same lesson for six hours after your last answer,
 then starts a new one that picks up from the recorded state. **Topics** goes back.
 
+A lesson has no suggested replies (`tung.replies`) until you turn them on there: the answer to the tutor's question is yours to
+find.
+
 Tutor stays out of the Coding app: its sidebar doesn't list the workspace or its lessons.
 
 New sessions need a default model (Settings).
@@ -49,7 +52,8 @@ question is about the gap. You test your own theory; it neither confirms nor den
 it runs that. The next experiment is prepared, and run, in the background after each lesson.
 
 The project is read from the topic's goal or from the "Goal" in your note on it. `teaching.ts` holds the instructions; they
-come with every topic, so changing them there changes every topic.
+come with every topic, so changing them there changes every topic. A Tutor workspace's own instructions, "How to tutor", only
+lead there: write more in them for all its topics.
 
 ## Credits
 

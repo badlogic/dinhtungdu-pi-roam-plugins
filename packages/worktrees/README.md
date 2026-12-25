@@ -80,5 +80,6 @@ none.
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`WORKTREES_SHOTS=<folder>` keeps the browser test's screenshots, and
+`replies.ts` tells `tung.replies` what a session's copy still holds, by a copy of what that plugin takes; a test holds the two
+to each other. `WORKTREES_SHOTS=<folder>` keeps the browser test's screenshots, and
 `WORKTREES_BESIDE=studio,selection` runs it with those plugins on.

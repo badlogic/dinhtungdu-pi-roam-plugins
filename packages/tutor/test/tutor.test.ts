@@ -19,6 +19,7 @@ import {
 	ids,
 	owner as machineOwner,
 	type PagePerson,
+	ROOT_CONVERSATION,
 	TEST_MODEL_PROVIDER,
 	type TestHarness,
 	type TestServer,
@@ -28,17 +29,28 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { OffAtFirst as Theirs } from "../../replies/contract.server.ts";
+import { MyChoice, Replies } from "../../replies/contract.ts";
 import { type TopicId, TopicKind, TutorSpace } from "../contract.ts";
+import { OffAtFirst, TutorSessions } from "../sessions.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const REPLIES = fileURLToPath(new URL("../../replies/", import.meta.url));
 
 let t: TestServer;
 beforeEach(async () => {
-	t = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
+	t = await testServer({ plugins: [ROOT, REPLIES, TEST_MODEL_PROVIDER] }, context);
 });
 afterEach(() => t?.close(context));
 
 const asServer = <T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> => t.host.root(fn, context);
+
+it("tells Replies by the registry it declares", () => {
+	assert.deepEqual(OffAtFirst, Theirs);
+	// Held by the types, both ways: a changed shape doesn't pass the check.
+	const [ours, theirs]: [Theirs, OffAtFirst] = [[], []];
+	const _same: [OffAtFirst, Theirs] = [ours, theirs];
+});
 
 describe("the tutor's tools", () => {
 	let h: TestHarness;
@@ -169,5 +181,22 @@ describe("a study session", () => {
 			const { rows } = await until(list.list, (now) => now.rows.length > 0, within("the instructions", ctx));
 			assert.ok(rows.some((row) => row.name === "How to tutor"));
 		});
+
+		// No replies are suggested in a lesson, also one from before the tutor kept which those are.
+		const off = () =>
+			asOwner(async (ctx) => {
+				const { off } = await ctx.get(MyChoice, {});
+				return [...(await until(off, (now) => now.length > 0, within("the lesson", ctx)))];
+			});
+		assert.deepEqual(await off(), [session]);
+		await asOwner(async (ctx) => {
+			const held = await ctx.get(Replies, { session: sessionOf(session), conversation: ROOT_CONVERSATION as never });
+			assert.equal(await until(held.suggested!, () => true, within("the replies", ctx)), null);
+		});
+		await asServer(async (ctx) => {
+			await (await ctx.get(TutorSessions, {})).drop({ session: sessionOf(session) }, ctx);
+		});
+		t = await t.restart(context);
+		assert.deepEqual(await off(), [session]);
 	});
 });

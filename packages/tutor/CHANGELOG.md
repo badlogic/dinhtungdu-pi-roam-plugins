@@ -6,4 +6,6 @@
 - Lessons are held in the Tutor app, with the skill map beside the chat.
 - Topics are kept in your own notes, in the background: what you showed you understand, in your words, and an open
   question you can answer in the note.
+- No replies are suggested in a lesson or to the note's keeper, and no model is asked for any.
+- The tutor is told once how to teach, not twice, and your phone hears nothing of the note's keeper being done.
 - The tutor teaches by experiments you predict, for a project of yours, and the note keeps your own words.

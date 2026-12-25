@@ -16,7 +16,7 @@ process.env.TUTOR_NOTE_PAUSE_MS = "1500";
 
 import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl, SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	BROWSER_SKIP,
 	callAnswer,
@@ -28,6 +28,7 @@ import {
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
 import { TutorApp } from "../contract.ts";
+import { TutorSessions } from "../sessions.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const REPLIES = fileURLToPath(new URL("../../replies/", import.meta.url));
@@ -177,6 +178,18 @@ it(
 			await new Promise((resolve) => setTimeout(resolve, 4_000));
 			assert.equal((await answers()).length, 4);
 			assert.equal(await browser.evaluate(`document.querySelector("[data-tutor-note]").dataset.tutorNote`), "kept");
+
+			// The learner waits for no answer of the keeper's: it isn't told in their name. The lesson is.
+			const told = await server.host.root(async (ctx) => {
+				const made = await (await ctx.get(TutorSessions, {})).made.all.page({}, 10, ctx);
+				return Promise.all(
+					made.items.map(async ({ session }) => {
+						const { answers } = await (await ctx.get(SessionControl, { session })).answer({ entries: 60 }, ctx);
+						return [...new Set(answers.map(({ author }) => author?.kind))].join();
+					}),
+				);
+			}, context);
+			assert.deepEqual(told.sort(), ["person", "plugin"]);
 
 			// Continue starts a lesson that knows of the answer, not the one from before it.
 			await browser.wait(press("Continue"));
