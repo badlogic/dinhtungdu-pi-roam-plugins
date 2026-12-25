@@ -6,5 +6,7 @@ export const messages = repliesPlugin.messages({
 		suggested: "Suggested replies",
 		hint: "Press to send, hold to edit",
 		edit: "Edit before sending",
+		on: "On",
+		off: "Off",
 	},
 });

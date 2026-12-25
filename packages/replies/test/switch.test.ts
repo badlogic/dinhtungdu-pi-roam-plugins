@@ -1,0 +1,222 @@
+// The replies turned off and on in the conversation's menu as a person does, on a phone and a desktop, with and without
+// Studio, beside the plugins that show next steps with them: nothing of them is left, in the answer neither.
+// Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; REPLIES_SHOTS=<folder> keeps screenshots.
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT as context, sessionOf } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	BROWSER_SKIP,
+	DESKTOP,
+	ids,
+	openPage,
+	owner,
+	PHONE,
+	TEST_MODEL_PROVIDER,
+	testModelProvider,
+	type Viewport,
+} from "@earendil-works/pi-roam/v1/testing";
+import { MyChoice } from "../contract.ts";
+
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const BOX = "[data-coding-session] [data-message]";
+const REPLIES = ["Commit it", "Test it on a phone first", "Now fix the footer overlap"];
+const KEY = "Shall I commit it, or test it on a phone first?";
+const SCRIPT = [
+	// Every plugin's own request gets this one: what to press next is the arrow's (`packages/next`).
+	JSON.stringify({ key: KEY, replies: REPLIES, press: "Commit it" }),
+	`The cart drawer no longer flickers: its height was measured before the font had loaded.\n\nThe tests pass on this machine. ${KEY}`,
+	'Here is what changed.\n\n```openui-lang\nroot = Card([facts, Ask(["Show the diff", "Commit both"])])\nfacts = Facts([Fact("Tests", 24, "All pass", "success")])\n```',
+	"Committed as 3f2a91c.",
+];
+
+const pills = (...texts: string[]) =>
+	`JSON.stringify([...document.querySelectorAll("[data-tung-reply]")].map((pill) => pill.textContent)) === ${JSON.stringify(JSON.stringify(texts))}`;
+const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
+const AIMS = `document.querySelector("[data-tung-next]")?.dataset.tungNext`;
+/** Nothing of the plugin, nor of what stands with it. */
+const NOTHING = `!${there("[data-tung-replies], [data-tung-reply], [data-tung-mark], [data-tung-next]")}`;
+/** Where Pi's icons and the message box stand, from the window's foot. */
+const DOCK = `JSON.stringify(["[data-coding-here]", "[data-composer-field]"].map((one) => { const { left, right, top, bottom } = document.querySelector("[data-coding-session] " + one).getBoundingClientRect(); return [left, right, innerHeight - top, innerHeight - bottom].map(Math.round); }))`;
+
+async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
+	const phone = viewport === PHONE;
+	const page = await openPage(
+		{
+			plugins: [
+				at("../"),
+				at("../../visuals/"),
+				at("../../next/"),
+				...(studio ? [at("../../studio/")] : []),
+				TEST_MODEL_PROVIDER,
+			],
+			leaveOut: ["onboarding"],
+			as: owner,
+			viewport,
+			colorScheme: "light",
+		},
+		context,
+	);
+	const { browser, server } = page;
+	let closing: Promise<void> | undefined;
+	const close = () => {
+		closing ??= page.close(context);
+		return closing;
+	};
+	// A test that ran out of time still waits in its page: closed, it ends, and the process with it.
+	signal.addEventListener("abort", () => void close().catch(() => {}));
+	const shot = async (name: string) => {
+		if (process.env.REPLIES_SHOTS === undefined) return;
+		for (const scheme of ["light", "dark"] as const) {
+			await browser.colorScheme(scheme);
+			await pause(700);
+			const file = `switch-${phone ? "phone" : "desktop"}${studio ? "-studio" : ""}-${name}-${scheme}.png`;
+			await browser.screenshot(join(process.env.REPLIES_SHOTS, file));
+		}
+		await browser.colorScheme("light");
+	};
+	try {
+		const session = await server.host.root(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const pi = await things.pi({}, ctx);
+			const provider = await testModelProvider(server, { workspace: pi, by: page.as, script: SCRIPT }, ctx);
+			const input = { model: { provider, model: ids.model("faux-1"), thinking: "off" } } as const;
+			const by = { kind: "person", person: page.as.person } as const;
+			return (await makeWorkspace(things, SessionWorkspace, { workspace: pi, name: "Cart", input, by }, ctx))
+				.workspace;
+		}, context);
+		const say = async (text: string) => {
+			await browser.type(BOX, text);
+			await browser.wait(there("[data-composer-send]:not([data-disabled], :disabled)"));
+			await browser.click("[data-coding-session] [data-composer-send]");
+		};
+		const row = `document.querySelector('[data-coding-row="${session}"]')`;
+		const middle = (element: string) =>
+			browser.evaluate<{ x: number; y: number }>(
+				`(() => { const { x, y, width, height } = ${element}.getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; })()`,
+			);
+		const press = async (element: string, button: "left" | "right" = "left") => {
+			const point = { ...(await middle(element)), button, clickCount: 1 };
+			await browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
+			await browser.call("Input.dispatchMouseEvent", { type: "mousePressed", buttons: 1, ...point });
+			await browser.call("Input.dispatchMouseEvent", { type: "mouseReleased", ...point });
+		};
+		/** Once `element` stands where it stood for some frames: a press on what is on its way meets nothing. */
+		const still = (element: string) =>
+			browser.evaluate(
+				`(async () => { for (let last, same = 0; same < 6; ) { await new Promise(requestAnimationFrame); const box = ${element}?.getBoundingClientRect(); const now = box && box.x + " " + box.y; same = now !== undefined && now === last ? same + 1 : 0; last = now; } })()`,
+			);
+		/** The conversation's menu, the way there is on this screen, and its switch pressed. */
+		const flip = async (stands: "on" | "off", name: string) => {
+			if (phone) {
+				await browser.click("[data-coding-rail-open]");
+				await browser.wait(`${row} !== null`);
+				await still(row);
+			}
+			const more = `${row}.closest("[class*='_rail_line']").querySelector("[data-coding-more]")`;
+			// Studio's rows have no "…" on a desktop: a right click opens the same menu.
+			if (studio && !phone) await press(row, "right");
+			else {
+				if (!phone) await browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...(await middle(row)) });
+				await still(more);
+				await press(more);
+			}
+			const item = `document.querySelector('[data-coding-action="tung.replies.turn-${stands === "on" ? "off" : "on"}"]')`;
+			await browser.wait(`${item} !== null`);
+			await still(item);
+			const seen = await browser.evaluate<string[]>(
+				`[...document.querySelectorAll('[data-coding-action^="tung.replies"]')].map((one) => [one.textContent, one.querySelector("svg").ariaLabel].join())`,
+			);
+			assert.deepEqual(seen, [`Suggested replies,${stands === "on" ? "On" : "Off"}`]);
+			const height = await browser.evaluate<number>(`${item}.getBoundingClientRect().height`);
+			assert.ok(!phone || height >= 44, `a finger's room (${height}px)`);
+			await shot(name);
+			await press(item);
+			await browser.wait(`${item} === null`);
+			if (
+				phone &&
+				!(await browser.evaluate(
+					`document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("[data-coding-session]") !== null`,
+				))
+			)
+				await browser.back();
+		};
+
+		await page.open(`/at/w/${session}?app=${CodingApp}`);
+		await browser.wait(there(BOX));
+		await browser.wait(there("[data-coding-session] [data-coding-here]"));
+		await pause(300);
+		const bare = await browser.evaluate<string>(DOCK);
+		await say("Fix the cart flicker.");
+		await browser.wait(pills(...REPLIES));
+		await say("Go on.");
+		await browser.wait(says("no longer flickers"));
+		await browser.wait(`${pills(...REPLIES)} && ${there("[data-tung-mark]")} && ${AIMS} === "Commit it"`);
+		await browser.evaluate("document.activeElement.blur()");
+		await shot("on");
+
+		// By chat, or on another device: they go from the open page at once, and the arrow with them.
+		const choose = async (on: boolean) =>
+			(await server.client(page.as, context)).root(
+				async (ctx) => (await ctx.get(MyChoice, {})).set({ session: sessionOf(session), on }, ctx),
+				context,
+			);
+		await choose(false);
+		await browser.wait(NOTHING);
+		// Long enough for the arrow to look for something else.
+		await pause(1_200);
+		assert.equal(await browser.evaluate(`document.querySelector("[data-tung-next]") === null`), true);
+		await choose(true);
+		await browser.wait(pills(...REPLIES));
+
+		await flip("on", "menu-on");
+		await browser.wait(NOTHING);
+		await browser.wait(`${DOCK} === ${JSON.stringify(bare)}`);
+		await shot("off");
+		await browser.reload();
+		await browser.wait(says("no longer flickers"));
+		await pause(800);
+		assert.equal(
+			await browser.evaluate(`${NOTHING} && ${DOCK} === ${JSON.stringify(bare)}`),
+			true,
+			"kept over a reload",
+		);
+
+		// What an answer brings along is off too, and not back in the answer.
+		await say("What changed?");
+		await browser.wait(`${says("Here is what changed.")} && ${there("[data-tung-ask]")}`);
+		await pause(800);
+		const ask = `document.querySelector("[data-tung-ask]").checkVisibility()`;
+		assert.deepEqual(await browser.evaluate(`[${NOTHING}, ${ask}]`), [true, false]);
+		await browser.evaluate("document.activeElement.blur()");
+		await shot("off-drawn");
+
+		await flip("off", "menu-off");
+		await browser.wait(pills("Show the diff", "Commit both"));
+		assert.equal(await browser.evaluate(ask), false);
+		await say("Commit both");
+		await browser.wait(says("Committed as 3f2a91c."));
+		await browser.wait(pills(...REPLIES));
+		assert.deepEqual(browser.errors, []);
+		assert.deepEqual(server.errors, []);
+	} finally {
+		await close();
+	}
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Screenshots take a while. */
+const timeout = process.env.REPLIES_SHOTS === undefined ? 45_000 : 110_000;
+
+describe("the replies' switch", { concurrency: 2, skip: BROWSER_SKIP }, () => {
+	for (const viewport of [PHONE, DESKTOP])
+		for (const studio of [false, true])
+			it(`on a ${viewport === PHONE ? "phone" : "desktop"}${studio ? " with Studio" : ""}`, { timeout }, (t) =>
+				walk(viewport, studio, t.signal),
+			);
+});

@@ -1,6 +1,18 @@
 // The replies on a session's worker: asked of a cheap model when a run of the main conversation ends with an
-// answer, kept per conversation, and taken away when the next run starts.
-import { BACKGROUND_CONTEXT, contribute, defineFacet, reportError, withAbortSignal } from "@earendil-works/pi-roam/v1";
+// answer, kept per conversation, and taken away when the next run starts. No model is asked while nobody there wants
+// them. And the agent's tool that turns them off and on for the person who asks it to.
+import {
+	BACKGROUND_CONTEXT,
+	bool,
+	type Context,
+	contribute,
+	defineFacet,
+	obj,
+	type PersonId,
+	type Reference,
+	reportError,
+	withAbortSignal,
+} from "@earendil-works/pi-roam/v1";
 import { type ConversationKey, conversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
@@ -16,6 +28,8 @@ import {
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
 import {
+	answered,
+	defineTool,
 	HarnessPlugins,
 	type InterfaceHeld,
 	SessionHarness,
@@ -25,7 +39,7 @@ import {
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { askedIn, INSTRUCTIONS, QUOTED_MAX, quoted, type Turn } from "./ask.ts";
 import { type Callable, cheapModel } from "./cheap.ts";
-import { Replies, type Suggested } from "./contract.ts";
+import { Replies, SessionChoice, type Suggested } from "./contract.ts";
 import { type Offered, offeredIn } from "./drawn.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { Store, serveStore } from "./store.ts";
@@ -35,6 +49,8 @@ const TIMEOUT = 60_000;
 /** How many entries one read takes, and how many are read at most: tool calls and results are entries too. */
 const PAGE = 100;
 const ENTRIES_MAX = 2_000;
+/** The agent's tool by name. */
+const SWITCH = "tung__replies__switch";
 
 export default defineFacet((host) => {
 	serveStore(host);
@@ -80,6 +96,15 @@ export default defineFacet((host) => {
 			},
 		);
 
+		/** Asks or tells the server what the people of this session want. */
+		const choice = <T>(
+			does: (choice: Reference<typeof SessionChoice>, ctx: Context) => Promise<T>,
+			context: Context,
+		): Promise<T> => {
+			const { session, host: worker } = runtime.value;
+			return worker.root(async (ctx) => does(await ctx.get(SessionChoice, { session }), ctx), context);
+		};
+
 		const ask = async (conversation: ConversationKey, answer: EntryId, api: RunEndApi) => {
 			const durable = harness.value?.durable;
 			if (durable === undefined) return;
@@ -90,7 +115,8 @@ export default defineFacet((host) => {
 			const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(TIMEOUT)]);
 			const context = withAbortSignal(signal, BACKGROUND_CONTEXT);
 			try {
-				const turns = await turnsUpTo(api, answer, context);
+				const { turns, said } = await turnsUpTo(api, answer, context);
+				if (!(await choice((held, ctx) => held.wanted({ said }, ctx), context))) return;
 				const chosen = (await (await durable.conversation(api.conversationId, context))?.agent(context))?.model;
 				if (!chosen || turns.at(-1)?.by !== "agent") return;
 				const { session, host: worker } = runtime.value;
@@ -164,6 +190,23 @@ export default defineFacet((host) => {
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: repliesPlugin.id("asking"),
+				tools: [
+					defineTool({
+						name: SWITCH,
+						description:
+							"Turns the suggested replies above the message box off or on in this conversation, for the person who asks for it. Only when they ask: never by yourself. Nothing else of theirs or of others changes.",
+						parameters: obj({ on: bool() }),
+						structuredOutputSchema: obj({ on: bool() }),
+						scope: "main",
+						execute: async ({ on }, api, context) => {
+							const history = await harness.value?.durable.conversation(api.conversationId, context);
+							const person = history && (await lastToSpeak(history, context));
+							if (person === undefined) throw new Error("replies: no person has asked for it here");
+							await choice((held, ctx) => held.set({ person, on }, ctx), context);
+							return answered({ on });
+						},
+					}),
+				],
 				hooks: [
 					hook(GenerationTask, {
 						beforeRequest: (_request, api) => {
@@ -187,15 +230,41 @@ export default defineFacet((host) => {
 	});
 });
 
-/** What people said and the agent finally answered, up to entry `last`, oldest first: as much as a request quotes. */
-async function turnsUpTo(api: RunEndApi, last: EntryId, context: typeof BACKGROUND_CONTEXT): Promise<Turn[]> {
+/** The person whose words came last in `history`; `undefined` where none said anything lately. */
+async function lastToSpeak(history: Pick<RunEndApi, "entries">, context: Context): Promise<PersonId | undefined> {
+	let read = 0;
+	let cursor: Parameters<RunEndApi["entries"]>[2];
+	do {
+		const page = await history.entries({ order: "descending" }, PAGE, cursor, context);
+		for (const entry of page.items) {
+			const author = inputAuthor(entry);
+			if (author?.kind === "person") return author.person;
+		}
+		read += page.items.length;
+		cursor = page.next;
+	} while (cursor !== undefined && read < ENTRIES_MAX);
+	return undefined;
+}
+
+/**
+ * What people said and the agent finally answered, up to entry `last`, oldest first: as much as a request quotes. And
+ * who the people are that said it.
+ */
+async function turnsUpTo(
+	api: RunEndApi,
+	last: EntryId,
+	context: Context,
+): Promise<{ readonly turns: Turn[]; readonly said: PersonId[] }> {
 	const turns: Turn[] = [];
+	const said = new Set<PersonId>();
 	let length = 0;
 	let read = 0;
 	let cursor: Parameters<RunEndApi["entries"]>[2];
 	do {
 		const page = await api.entries({ maxEntryId: last, order: "descending" }, PAGE, cursor, context);
 		for (const entry of page.items) {
+			const author = inputAuthor(entry);
+			if (author?.kind === "person") said.add(author.person);
 			const turn = turnOf(entry);
 			if (turn === undefined) continue;
 			turns.push(turn);
@@ -204,7 +273,7 @@ async function turnsUpTo(api: RunEndApi, last: EntryId, context: typeof BACKGROU
 		read += page.items.length;
 		cursor = page.next;
 	} while (cursor !== undefined && length < QUOTED_MAX && read < ENTRIES_MAX);
-	return turns.reverse();
+	return { turns: turns.reverse(), said: [...said] };
 }
 
 /** The turn `entry` is: a person's message, or an answer that called no tool. */

@@ -16,7 +16,7 @@ import {
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type MouseEvent, type TouchEvent, useEffect, useRef, useState } from "react";
 import { focusAboveKeyboard } from "./above-keyboard.ts";
-import { Replies, type Suggested } from "./contract.ts";
+import { MyChoice, Replies, type Suggested } from "./contract.ts";
 import { KeyMark } from "./mark.tsx";
 import { messages } from "./messages.ts";
 import styles from "./pills.module.css";
@@ -32,6 +32,7 @@ export function ReplyPills({ where, insert, focus }: ComposerButtonProps) {
 
 const READ = ["suggested"] as const;
 const NO_READ = [] as const;
+const OFF = ["off"] as const;
 
 function Suggestions({
 	session,
@@ -41,7 +42,10 @@ function Suggestions({
 	const hold = useHeld(Replies, { session, conversation }, READ);
 	// The composer's own hold of the conversation, for its Send.
 	const feed = useHeld(AgentConversation, { session, conversation }, NO_READ);
-	const suggested = hold.kind === "ready" ? hold.held.data.suggested : null;
+	// Until it is known nothing shows: pills that are off would flash.
+	const mine = useHeld(MyChoice, {}, OFF);
+	const on = mine.kind === "ready" && !mine.held.data.off.includes(session);
+	const suggested = on && hold.kind === "ready" ? hold.held.data.suggested : null;
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	if (!suggested || send === undefined) return null;
 	return <Pills conversation={conversation} key={suggested.answer} send={send} suggested={suggested} {...writes} />;

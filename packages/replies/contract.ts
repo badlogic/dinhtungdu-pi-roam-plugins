@@ -1,6 +1,19 @@
 // What the page reads of a session's worker: the replies suggested after a conversation's latest answer,
-// and the words of that answer that matter most.
-import { arr, int, nullable, obj, Session, SessionId, type Static, str } from "@earendil-works/pi-roam/v1";
+// and the words of that answer that matter most. And who wants them where, which the server keeps.
+import {
+	arr,
+	bool,
+	int,
+	method,
+	nullable,
+	obj,
+	PersonId,
+	Server,
+	Session,
+	SessionId,
+	type Static,
+	str,
+} from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { repliesPlugin } from "./plugin.ts";
 
@@ -20,4 +33,28 @@ export const Replies = repliesPlugin.remote("replies", {
 	state: { suggested: nullable(Suggested) },
 	methods: {},
 	ticks: { send: { gives: ["suggested"] } },
+});
+
+/** The sessions in which the person asking has turned the replies off: on their every device, and nobody else's. */
+export const MyChoice = repliesPlugin.remote("my-choice", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { off: arr(SessionId) },
+	methods: { set: method(obj({ session: SessionId, on: bool() })) },
+});
+
+/** What a session's own worker asks and tells of the people in it. */
+export const SessionChoice = repliesPlugin.remote("session-choice", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {},
+	methods: {
+		/** Whether anyone there wants replies; `said`: who has said something in the conversation. */
+		wanted: method(obj({ said: arr(PersonId) }), bool()),
+		set: method(obj({ person: PersonId, on: bool() })),
+	},
 });

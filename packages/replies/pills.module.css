@@ -291,3 +291,8 @@
 		--replies-row: 2rem;
 	}
 }
+
+/* The switch in a conversation's menu, on: blue, as what is on is everywhere. */
+.on.on {
+	color: var(--semantic-color-icon-information);
+}
