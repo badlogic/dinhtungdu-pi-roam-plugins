@@ -169,6 +169,6 @@ export const Turns = notifyPlugin.remote("turns", {
  */
 export const TASKS = "tung.tasks";
 export type News = {
-	readonly lines: { readonly title: string; readonly what: "done" | "needs"; readonly session?: string }[];
+	readonly lines: { readonly title: string; readonly what: "done" | "needs" | "failed" | "asks" }[];
 };
 export const NewsEntry = plugin(TASKS).entry<News>("news");

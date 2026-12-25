@@ -8,7 +8,7 @@ it("knows the news of a project's pieces by the name and the shape tung.tasks gi
 	assert.equal(TASKS, tasksPlugin.name);
 	assert.equal(NewsEntry.kind, TheirNews.kind);
 	const theirs: Theirs = { lines: [{ title: "Add Apple Pay", what: "needs" }] };
+	// Held by the types: another word for how a piece stands doesn't pass the check.
 	const ours: News = theirs;
-	const back: Theirs = ours;
-	assert.equal(back.lines[0]?.what, "needs");
+	assert.equal(ours.lines[0]?.what, "needs");
 });

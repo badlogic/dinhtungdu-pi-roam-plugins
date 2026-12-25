@@ -239,13 +239,15 @@ describe("the settings", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 			await browser.wait(`document.querySelector("[data-message]") !== null`);
 			if (viewport.phone) await browser.click("[data-coding-rail-open]");
 			// By the row's own menu: once pressed, it says the other.
+			// What slides in is on its way: a press on it meets nothing.
+			const still = (selector: string) =>
+				browser.evaluate(
+					`(async () => { for (let last, same = 0; same < 6; ) { await new Promise(requestAnimationFrame); const box = document.querySelector('${selector}')?.getBoundingClientRect(); const now = box && box.x + " " + box.y; same = now !== undefined && now === last ? same + 1 : 0; last = now; } })()`,
+				);
 			const menu = async (entry: string) => {
 				const row = `[data-coding-item="${session}"]`;
 				if (viewport.phone) {
-					// Its drawer slides in: a press on what is on its way meets nothing.
-					await browser.evaluate(
-						`(async () => { for (let last, same = 0; same < 6; ) { await new Promise(requestAnimationFrame); const now = document.querySelector('${row}')?.getBoundingClientRect().x; same = now !== undefined && now === last ? same + 1 : 0; last = now; } })()`,
-					);
+					await still(row);
 					await browser.click(`${row} [data-coding-more]`);
 				} else
 					await browser.evaluate(
@@ -253,6 +255,7 @@ describe("the settings", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 					);
 				const at = `[data-coding-action="tung.notify.${entry}"]`;
 				await browser.settled(at);
+				await still(at);
 				await shot(`menu-${name}-${entry}`);
 				await browser.click(at);
 				await browser.wait(`document.querySelector('${at}') === null`);

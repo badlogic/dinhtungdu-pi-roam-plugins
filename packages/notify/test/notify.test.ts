@@ -123,6 +123,12 @@ describe("a phone hears", { concurrency: 3 }, () => {
 		for (const one of [conversation, piece, automation]) await mark(one!, ReadAt.name, 1);
 		await pi.tell(piece!, "tung.tasks", { kind: "tung.tasks.given", data: { title: "", brief: "" } });
 		await pi.tell(automation!, "tung.automations");
+		await pi.tell(conversation!, "tung.tasks", { kind: "tung.tasks.woke", data: { why: "", at: 1, late: 0 } });
+		await pause(QUIET);
+		assert.deepEqual(pi.cameOn(phone), []);
+		// A piece that asks by Pi's own request is told by that one.
+		const asking = [{ title: "Add Apple Pay", what: "asks" as const }];
+		await pi.tell(conversation!, "tung.tasks", { kind: NewsEntry.kind, data: { lines: asking } });
 		await pause(QUIET);
 		assert.deepEqual(pi.cameOn(phone), []);
 		const lines = [{ title: "Add Apple Pay", what: "needs" as const }];

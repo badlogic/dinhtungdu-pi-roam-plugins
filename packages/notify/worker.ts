@@ -94,7 +94,9 @@ function fromOf(entry: EntryRecord): From | undefined {
 		case "plugin":
 			if (author.plugin === TASKS && entry.kind === NewsEntry.kind) {
 				const { lines } = drawnInput(entry)?.data as unknown as News;
-				return { origin: "news", person: null, asks: lines.some(({ what }) => what === "needs") };
+				// What a piece asks by a request of Pi's own is told by that request.
+				if (lines.length > 0 && lines.every(({ what }) => what === "asks")) return NOBODY;
+				return { origin: "news", person: null, asks: lines.some(({ what }) => what !== "done") };
 			}
 			return { origin: author.plugin === TASKS ? "piece" : "plugin", person: null, asks: false };
 		case "agent":
