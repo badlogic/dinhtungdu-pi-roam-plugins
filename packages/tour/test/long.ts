@@ -1,7 +1,7 @@
 // A change as large and as awkward as they come: paths and lines longer than a phone is wide, a file of a thousand
 // lines, one that isn't text, a folder of a hundred, and a tour whose titles and texts are as long as they may be.
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -75,15 +75,20 @@ export async function longShop() {
 	cart[3] = "export const line3 = 'another, and it says at some length why it is another one than it was before';";
 	cart[60] = "export const line60 = 60;";
 	await write("src/cart.ts", cart.join("\n"));
-	/** Git waits at the cart from now on, until what this gives is called: long enough to see a tour being made. */
+	/** Git waits for its settings from now on, until what this gives is called: time to see a tour being made. */
 	const slow = async () => {
-		const hold = join(folder, ".git/hold");
-		await write(".git/info/attributes", "src/cart.ts filter=slow\n");
-		await git("config", "filter.slow.clean", `while [ -e '${hold}' ]; do sleep 0.1; done; cat`);
-		await writeFile(hold, "");
-		// Changed once more, so that what Pi knows of it already won't do.
-		await write("src/cart.ts", `${cart.join("\n")}\n`);
-		return () => rm(hold);
+		const pipe = join(folder, ".git/wait");
+		const config = join(folder, ".git/config");
+		const before = await readFile(config, "utf8");
+		await promisify(execFile)("mkfifo", [pipe]);
+		await writeFile(config, `${before}[include]\n\tpath = wait\n`);
+		return async () => {
+			await writeFile(config, before);
+			// Opened and closed: whoever waits for the pipe reads that it is empty. Later ones find none.
+			const end = await open(pipe, "r+");
+			await rm(pipe);
+			await end.close();
+		};
 	};
 	return { folder, git, slow, remove: () => rm(top, { recursive: true, force: true }) };
 }
