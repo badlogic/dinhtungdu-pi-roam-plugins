@@ -112,6 +112,11 @@
 	border-radius: var(--semantic-dimension-radius-medium);
 }
 
+/* As far from its upper edge as from its others. */
+.signIn[class] > [data-sessions-first-login] {
+	padding-block-start: 0;
+}
+
 .signIn:empty {
 	display: none;
 }
@@ -500,6 +505,11 @@
 	gap: 6px;
 }
 
+/* What is said over a field begins where the words in it do, as over a list. */
+.field > span {
+	padding-inline: 12px;
+}
+
 .hint {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
@@ -515,6 +525,13 @@
 	field-sizing: content;
 	min-block-size: 7.5rem;
 	max-block-size: 36dvh;
+}
+
+/* A window's sheet leaves less of the screen to it: the button under it stays whole. */
+@media (width >= 48rem) {
+	.rules[class] {
+		max-block-size: clamp(7.5rem, 100dvh - 38rem, 36dvh);
+	}
 }
 
 .brief {
@@ -548,9 +565,30 @@
 	font-weight: 500;
 }
 
-.told > summary {
+/* What unfolds in place has the chevron of the chat's lines at its words' end, not a browser's triangle. */
+:is(.told, .looksBefore) > summary {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	color: var(--semantic-color-text-secondary);
 	cursor: pointer;
+}
+
+.told > summary::-webkit-details-marker,
+.looksBefore > summary::-webkit-details-marker {
+	display: none;
+}
+
+.turn[class] {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+	transition: rotate 160ms ease;
+}
+
+:is(.told, .looksBefore)[open] > summary > .turn {
+	rotate: 90deg;
 }
 
 .told > .brief {
@@ -882,8 +920,6 @@
 
 .looksBefore > summary {
 	min-block-size: 28px;
-	align-content: center;
-	cursor: pointer;
 }
 
 .looksBefore > ul {

@@ -4,6 +4,7 @@ import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	ActionRow,
 	CheckIcon,
+	ChevronRightIcon,
 	DeleteIcon,
 	ErrorLine,
 	OpenInNewIcon,
@@ -83,7 +84,10 @@ export function PieceSheet({
 						) : (
 							<RowNote>
 								<details className={styles.told}>
-									<summary>{t("told")}</summary>
+									<summary>
+										{t("told")}
+										<ChevronRightIcon className={styles.turn} />
+									</summary>
 									<p className={styles.brief}>
 										{since}
 										{told === "" ? null : <span className={styles.first}>{told}</span>}

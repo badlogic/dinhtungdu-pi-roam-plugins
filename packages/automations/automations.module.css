@@ -369,6 +369,11 @@
 	gap: 6px;
 }
 
+/* A field's name begins where the words in it do, as a heading over a list. */
+.field > label {
+	padding-inline: 12px;
+}
+
 .plan {
 	margin: 0;
 	color: var(--semantic-color-text-secondary);

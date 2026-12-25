@@ -71,3 +71,4 @@
 - A finished piece that is told more is at work again, and what comes of it is told. It stayed "done" and nobody heard.
 - A person who talks with a piece in its session is left in peace, and it isn't taken for stuck.
 - A first message written on a project's home before its conversation was reached is sent, not refused.
+- "How work is done here" keeps Save whole under a long text in a window. The home says "Needs you", as Home and the bar do.

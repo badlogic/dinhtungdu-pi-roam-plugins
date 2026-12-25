@@ -70,8 +70,9 @@ const DRAGGED = `(async () => {
 	const files = new DataTransfer();
 	files.items.add(new File(["x"], "plan.txt", { type: "text/plain" }));
 	document.querySelector("${HOME} [data-attach-drop]").dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: files }));
-	await new Promise((done) => setTimeout(done, 200));
-	const taken = document.querySelector("${HOME} [data-attach-drop-scrim]").dataset.attachDropScrim;
+	const scrim = () => document.querySelector("${HOME} [data-attach-drop-scrim]").dataset.attachDropScrim;
+	for (let turn = 0; turn < 40 && scrim() === ""; turn++) await new Promise((done) => setTimeout(done, 50));
+	const taken = scrim();
 	document.querySelector("${HOME} [data-attach-drop]").dispatchEvent(new DragEvent("dragleave", { bubbles: true }));
 	return taken;
 })()`;

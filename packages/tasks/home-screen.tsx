@@ -3,6 +3,7 @@
 import { Button, Heading, IconButton } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
+	ChevronRightIcon,
 	ErrorLine,
 	FolderIcon,
 	PiMark,
@@ -193,7 +194,10 @@ function Work({
 					))}
 					{outlook.looks.length === 0 ? null : (
 						<details className={styles.looksBefore} data-tung-looks="">
-							<summary>{t("looks")}</summary>
+							<summary>
+								{t("looks")}
+								<ChevronRightIcon className={styles.turn} />
+							</summary>
 							<ul>
 								{outlook.looks.toReversed().map(({ at, why }) => (
 									<li key={at}>{t("clockWhy", t("clock", at), why)}</li>

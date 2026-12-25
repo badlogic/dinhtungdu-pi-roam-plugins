@@ -83,6 +83,19 @@ describe("the settings of a project's work", { concurrency: 2 }, () => {
 				await browser.wait(there(`${HOME} [data-message]`));
 				await browser.click("[data-tung-home-settings]");
 				await browser.wait(isOn);
+				// However long what holds for all work is, its button stays whole under it.
+				const field = "[data-tung-work-rules]";
+				await browser.click(field);
+				await browser.call("Input.insertText", { text: "Say what was tried and what came of it.\n".repeat(40) });
+				const save = `[...document.querySelectorAll("${FORM} button")].find((one) => one.textContent === "Save")`;
+				await browser.wait(`${save} !== undefined`);
+				await browser.settled(field);
+				await shot("work-long");
+				const seen = await browser.evaluate(`(() => {
+					const { left, bottom, width } = ${save}.getBoundingClientRect();
+					return ${save}.contains(document.elementFromPoint(left + width / 2, bottom - 2));
+				})()`);
+				assert.ok(seen, "Save whole");
 				assert.deepEqual(browser.errors, []);
 			} finally {
 				await page.close(context);
