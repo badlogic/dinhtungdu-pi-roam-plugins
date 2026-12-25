@@ -213,7 +213,8 @@ function expected(from: Box): Box | undefined {
 function edge(): number {
 	const probe = document.createElement("div");
 	Object.assign(probe.style, { position: "fixed", visibility: "hidden", paddingBlockEnd: EDGE });
-	document.body.append(probe);
+	// In the page: a phone's dock keeps it clear of that edge.
+	(document.querySelector("[data-frame] > main") ?? document.body).append(probe);
 	const taken = Number.parseFloat(getComputedStyle(probe).paddingBlockEnd);
 	probe.remove();
 	return taken;

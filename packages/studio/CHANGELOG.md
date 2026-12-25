@@ -17,3 +17,4 @@
 - Pictures a person sends, seen in their message; Archive in place of a session's menu button on a desktop.
 - A field in a row reads as its value until it is written in, and what stands round rows starts where their words do.
 - A document, Changes or any plugin's view beside a conversation has the page's margin on a phone.
+- A phone's Home, sessions and apps in one strip at the foot of every page, and nothing of them at its head.

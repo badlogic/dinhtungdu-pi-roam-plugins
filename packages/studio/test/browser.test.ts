@@ -255,13 +255,7 @@ it("moves a session's creature from its row to the title bar and back to its row
 			);
 			assert.deepEqual(seen.at(-1), { copies: [], hidden: 0 });
 		};
-		const home = async () => {
-			if (viewport !== DESKTOP) {
-				await browser.click("[data-studio-apps]");
-				await browser.wait(`document.querySelector('${app(StudioHome)}') !== null`);
-			}
-			await browser.click(app(StudioHome));
-		};
+		const home = () => browser.click(app(StudioHome));
 		try {
 			await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
 			await home();
@@ -287,7 +281,8 @@ it("has the Inbox and Settings to themselves, from every app", { skip: BROWSER_S
 		const { page, made } = await open(viewport);
 		const { browser } = page;
 		const go = async (to: string) => {
-			if (viewport === PHONE) {
+			// Home is in a phone's dock, the rest under its Pi mark.
+			if (viewport === PHONE && to !== app(StudioHome)) {
 				await browser.click("[data-studio-apps]");
 				await browser.wait(`document.querySelector('${to}') !== null`);
 				await new Promise((done) => setTimeout(done, 250));
@@ -509,16 +504,10 @@ it(
 	},
 );
 
-it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () => {
+it("goes round on a phone with nothing but the page", { skip: BROWSER_SKIP }, async () => {
 	const { page, made } = await open(PHONE);
 	const { browser } = page;
 	const inside = () => browser.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth");
-	const menu = async (id: string) => {
-		await browser.click("[data-studio-apps]");
-		await browser.wait(`document.querySelector('${app(id)}') !== null`);
-		await browser.settled('[role="menu"]');
-		await browser.click(app(id));
-	};
 	try {
 		// The session's name is the title; with the conversation alone there are no tabs.
 		await named(page, "Add Apple Pay");
@@ -532,7 +521,7 @@ it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () =>
 		assert.deepEqual(await browser.evaluate(corners), [false, false, false, false]);
 		assert.ok(await inside());
 
-		await menu(StudioHome);
+		await browser.click(app(StudioHome));
 		await isHome(page);
 		assert.ok(await inside());
 		await browser.wait(`document.querySelector('${card(made.quiet)}') !== null`);
@@ -547,6 +536,110 @@ it("goes round by the bar alone on a phone", { skip: BROWSER_SKIP }, async () =>
 		await browser.wait(`${files} !== undefined`);
 		await browser.evaluate(`${files}.click()`);
 		await browser.wait(`document.querySelectorAll("[data-coding-strip] [data-coding-chip]").length === 2`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("goes anywhere from a phone's foot", { skip: BROWSER_SKIP }, async () => {
+	const { page, made, say } = await open(PHONE);
+	const { browser } = page;
+	const docked = (id: string) => `[data-studio-docked="${id}"]`;
+	const middle = (at: string) =>
+		browser.evaluate<{ x: number; y: number }>(
+			`(() => { const r = document.querySelector('${at}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`,
+		);
+	const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
+		browser.call("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [at] });
+	const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+	const held = () =>
+		browser.evaluate<string | null>(`document.querySelector("[data-studio-held]")?.textContent ?? null`);
+	/** The dock ends the window and the page ends on it. */
+	const stands = async (where: string) => {
+		const [page, top, bottom, window] = await browser.evaluate<number[]>(
+			`(() => { const d = document.querySelector("[data-studio-dock]").getBoundingClientRect(); return [document.querySelector("[data-frame] > main").getBoundingClientRect().bottom, d.top, d.bottom, innerHeight]; })()`,
+		);
+		assert.deepEqual([page, bottom], [top, window], where);
+	};
+	try {
+		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
+		await stands("a session");
+		await browser.wait(`document.querySelector('${docked(made.quiet)}') !== null`);
+		// Another app's stay in that app, here too.
+		assert.equal(await browser.evaluate(`document.querySelector('${docked(made.lesson)}') === null`), true);
+
+		// Any other session, and Home, in one press.
+		await browser.click(docked(made.quiet));
+		await shows(page, made.quiet);
+		await browser.wait(`document.querySelector('${docked(made.quiet)}').getAttribute("aria-current") === "page"`);
+		await browser.click(app(StudioHome));
+		await isHome(page);
+		await stands("Home");
+		for (const to of [app(TUTOR), '[data-studio-global="settings"]']) {
+			await browser.click("[data-studio-apps]");
+			await browser.wait(`document.querySelector('${to}') !== null`);
+			await pause(300);
+			await browser.click(to);
+			await pause(900);
+			await stands(to);
+		}
+
+		// Held, it says its name; the finger goes along to another, and letting go goes there.
+		await browser.click(docked(made.quiet));
+		await shows(page, made.quiet);
+		await pause(500);
+		const [from, to] = [await middle(docked(made.quiet)), await middle(docked(made.asks))];
+		await touch("touchStart", from);
+		await pause(600);
+		assert.equal(await held(), "Compare desks");
+		for (let step = 1; step <= 8; step++)
+			await touch("touchMove", { x: from.x + ((to.x - from.x) * step) / 8, y: from.y });
+		await pause(100);
+		assert.equal(await held(), "Add Apple Pay");
+		await touch("touchEnd");
+		await shows(page, made.asks);
+		assert.equal(await held(), null);
+
+		// Let go off the strip, it goes nowhere.
+		await pause(500);
+		const start = await middle(docked(made.quiet));
+		await touch("touchStart", start);
+		await pause(600);
+		for (let step = 1; step <= 8; step++) await touch("touchMove", { x: start.x, y: start.y - step * 20 });
+		await pause(100);
+		assert.equal(await held(), null);
+		await touch("touchEnd");
+		await pause(500);
+		await shows(page, made.asks);
+
+		// A swipe along it is no hold, also where the page is too busy to see it at once.
+		const swiped = await middle(docked(made.asks));
+		await touch("touchStart", { x: swiped.x + 60, y: swiped.y });
+		const busy = browser.evaluate(
+			`(() => { const from = performance.now(); while (performance.now() - from < 700); })()`,
+		);
+		const moves = [40, 20, 10, 0].map((by) => touch("touchMove", { x: swiped.x + by, y: swiped.y }));
+		await Promise.all([busy, ...moves]);
+		const other = await middle(docked(made.quiet));
+		await touch("touchMove", other);
+		assert.equal(await held(), null);
+		await touch("touchEnd");
+		await pause(600);
+		await shows(page, made.asks);
+
+		// Who needs the person stands first, lit.
+		await say("And now?");
+		await browser.click(docked(made.quiet));
+		await browser.wait(
+			`document.querySelector("[data-studio-docked]")?.dataset.studioDocked === "${made.asks}" && document.querySelector('${docked(made.asks)} [data-mood="wants"]') !== null`,
+		);
+
+		// A keyboard that takes room from the page takes the dock's.
+		await browser.size({ ...PHONE, height: PHONE.height - 320 });
+		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height === 0`);
+		await browser.size(PHONE);
+		await browser.wait(`document.querySelector("[data-studio-dock]").getBoundingClientRect().height > 0`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);
@@ -844,8 +937,8 @@ it("takes the field a session is begun in down to its conversation, alone", { sk
 		type Box = [left: number, top: number, width: number, height: number];
 		type Seen = { field: number; copies: Box[]; creatures: number };
 		const begin = async (from: "Home" | "New") => {
-			if (viewport === PHONE) {
-				await browser.click(from === "Home" ? "[data-studio-apps]" : "[data-coding-rail-open]");
+			if (viewport === PHONE && from === "New") {
+				await browser.click("[data-coding-rail-open]");
 				await new Promise((done) => setTimeout(done, 700));
 			}
 			await browser.click(from === "Home" ? app(StudioHome) : "[data-coding-new]");

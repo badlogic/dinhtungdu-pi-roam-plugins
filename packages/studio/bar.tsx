@@ -1,42 +1,22 @@
 // The title bar's end, the same on every page: who needs the person, the apps by name, what is no app's (`globals.ts`)
-// and the account. Pi's own bar draws the rest.
-import { IconButton } from "@earendil-works/elanor-react";
-import {
-	Apps,
-	CheckIcon,
-	homePath,
-	Menu,
-	navigate,
-	PersonIcon,
-	PiMark,
-	useCommand,
-	useLinkHref,
-	useLinks,
-	useMe,
-	useMessages,
-	useMessageText,
-	useNarrowViewport,
-	usePopup,
-	useRegistry,
-} from "@earendil-works/pi-roam/v1/web";
-import { MeModalRoute, type TitleBarViewProps, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useModalRouteHref } from "@earendil-works/pi-roam/v1/web/kit";
-import { type RefObject, useLayoutEffect, useMemo, useRef } from "react";
+// and the account. Pi's own bar draws the rest. A phone has all of it at its foot (`dock.tsx`).
+import { useCommand, useLinkHref, useLinks, useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
+import { type TitleBarViewProps, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { moodOf, useAwake } from "./awake.ts";
 import styles from "./bar.module.css";
 import { GoHome, NextWaiting } from "./commands.ts";
 import { CreatureTile } from "./creature.tsx";
+import { Dock } from "./dock.tsx";
 import { BeforePage, usePageKey } from "./flight.tsx";
 import { useGlobals } from "./globals.ts";
 import { messages } from "./messages.ts";
 import { useApps } from "./places.ts";
 import { StudioHome } from "./plugin.ts";
 import { useShownSession } from "./shown.ts";
+import { useSwitch } from "./switch.ts";
 import { SessionTitle } from "./title.tsx";
 import { IN_CODING, useCodings } from "./whereabouts.ts";
-
-/** Pi's own Home, which ours stands in for. */
-const PI_HOME = "pi.home.app";
 
 export function StudioBar(model: TitleBarViewProps) {
 	const { BuiltIn, account } = model;
@@ -44,53 +24,29 @@ export function StudioBar(model: TitleBarViewProps) {
 	const page = usePageKey();
 	// A phone bar shared with the host has the host's own switcher and menu.
 	if (useSharedPhoneBar()) return <BuiltIn {...model} />;
+	// A phone's stands at the thumb (`dock.tsx`); its bar keeps the list and the name.
+	if (narrow)
+		return (
+			<>
+				<BuiltIn {...model} account={<BeforePage page={page} />} home={null} />
+				<Dock />
+			</>
+		);
 	return (
 		<BuiltIn
 			{...model}
 			account={
 				<>
 					<BeforePage page={page} />
-					<NeedsYou narrow={narrow} />
-					{narrow ? <AppMenu /> : <AppTabs />}
-					{narrow ? null : account}
+					<NeedsYou />
+					<AppTabs />
+					{account}
 				</>
 			}
 			// Home is the first of the apps; at the bar's start stands what is worked on.
-			home={narrow ? null : <SessionTitle />}
+			home={<SessionTitle />}
 		/>
 	);
-}
-
-/** The apps in the order they are offered, Home first, each with where it was left. */
-function useSwitch() {
-	const text = useMessageText();
-	const href = useLinkHref();
-	const registered = useRegistry(Apps);
-	const { now, before, at } = useApps();
-	const apps = useMemo(() => {
-		const listed = [...(registered?.byId.values() ?? [])].flatMap(({ value }) =>
-			(value.listed && value.id !== PI_HOME) || value.id === StudioHome ? [value] : [],
-		);
-		return listed.sort((a, b) => Number(b.id === StudioHome) - Number(a.id === StudioHome));
-	}, [registered]);
-	return {
-		apps: apps.map(({ id, title, icon }) => ({
-			id,
-			title: text(title),
-			Icon: icon,
-			now: id === now,
-			path: id === StudioHome ? homePath([], StudioHome) : at(id),
-			href: href(id === StudioHome ? homePath([], StudioHome) : at(id)),
-		})),
-		/** Home from anywhere, and from Home back to the app left for it. */
-		toggle: () => {
-			if (now === StudioHome) {
-				if (before !== undefined) navigate(at(before));
-				return;
-			}
-			navigate(homePath([], StudioHome));
-		},
-	};
 }
 
 /** More than these by name would crowd the tabs beside them: then only the one in use says its name. */
@@ -167,83 +123,8 @@ function useLifted(list: RefObject<HTMLElement | null>, card: RefObject<HTMLElem
 	}, [list, card, key]);
 }
 
-/** A phone's: the Pi mark, under it the apps by name and the person. */
-function AppMenu() {
-	const { t } = useMessages(messages);
-	const popup = usePopup();
-	const { apps, toggle } = useSwitch();
-	const globals = useGlobals();
-	const waiting = globals.some((each) => each.waiting > 0);
-	const me = useMe();
-	const account = useModalRouteHref();
-	useCommand(GoHome, toggle);
-	return (
-		<Menu.Root popup={popup}>
-			<Menu.Trigger
-				render={
-					<IconButton aria-label={t("apps")} className={styles.mark} data-studio-apps="" hierarchy="tertiary" />
-				}
-			>
-				<PiMark size={20} />
-				{waiting ? <span aria-hidden="true" className={styles.dot} /> : null}
-			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Positioner align="end" sideOffset={6}>
-					<Menu.Popup className={styles.menu}>
-						{apps.map(({ id, title, Icon, path, now }) => (
-							<Menu.Item
-								aria-current={now ? "page" : undefined}
-								closeOnClick
-								data-studio-app={id}
-								endAdornment={now ? <CheckIcon /> : undefined}
-								icon={<Icon />}
-								key={id}
-								onClick={() => {
-									if (!now) navigate(path);
-								}}
-							>
-								{title}
-							</Menu.Item>
-						))}
-						{globals.length > 0 ? <Menu.Separator /> : null}
-						{globals.map(({ id, title, label, waiting, Icon, path, now }) => (
-							<Menu.Item
-								aria-current={now ? "page" : undefined}
-								aria-label={label}
-								closeOnClick
-								data-studio-global={id}
-								endAdornment={now ? <CheckIcon /> : waiting > 0 ? waiting : undefined}
-								icon={<Icon />}
-								key={id}
-								onClick={() => {
-									if (!now) navigate(path);
-								}}
-							>
-								{title}
-							</Menu.Item>
-						))}
-						{me?.kind === "person" ? (
-							<>
-								<Menu.Separator />
-								<Menu.Item
-									closeOnClick
-									data-studio-account=""
-									icon={<PersonIcon />}
-									onClick={() => navigate(account(MeModalRoute))}
-								>
-									{me.name}
-								</Menu.Item>
-							</>
-						) : null}
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
-	);
-}
-
 /** Who needs the person, but for the session they look at. A press goes to the one that has waited longest. */
-function NeedsYou({ narrow }: { readonly narrow: boolean }) {
+function NeedsYou() {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const here = useShownSession();
@@ -268,7 +149,7 @@ function NeedsYou({ narrow }: { readonly narrow: boolean }) {
 			type="button"
 		>
 			<CreatureTile id={first.row} mood={moodOf(first)} stand="needs" />
-			{narrow ? null : <span>{words}</span>}
+			<span>{words}</span>
 		</button>
 	);
 }

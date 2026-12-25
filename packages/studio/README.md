@@ -2,8 +2,11 @@
 
 A simpler Pi to go around in, and a calmer one to look at.
 
-- **The apps are always there**, by name, at the top right of every page (a phone has them under the Pi mark). One press
-  goes to an app, back to where you left it.
+- **The apps are always there**, by name, at the top right of every page. One press goes to an app, back to where you
+  left it.
+- **A phone has it all at the thumb.** The same strip under every page: Home, the sessions as their creatures, the ones
+  that need you first, and the other apps under the Pi mark. One press goes to a session. Held, a creature says its name;
+  sliding goes along them, and letting go goes there. The strip makes room while a keyboard is up.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
@@ -14,7 +17,7 @@ A simpler Pi to go around in, and a calmer one to look at.
   phone keeps its button.
 - **The sidebar's foot is about the sidebar**: how much of a place it shows, a layer more at each press (sessions only,
   with documents, everything), and hiding it.
-- **Needs you** shows at the top while a session has an answer you haven't seen, or failed. A press goes to the one that
+- **Needs you** shows at the top (on a phone, first in its strip) while a session has an answer you haven't seen, or failed. A press goes to the one that
   has waited longest (Cmd+Shift+J); it is gone once you have been to all of them.
 - **Every session is a creature**, drawn from its id, the same everywhere it shows: grey and asleep, walking while its
   agent works, lit on its own colour when it needs you. A folded project shows who is awake in it. With the sidebar
@@ -41,6 +44,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | Part | How |
 | --- | --- |
 | Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
+| A phone's strip | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |

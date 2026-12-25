@@ -26,6 +26,9 @@ export function moodOf(row: RowStatus): Mood {
 	}
 }
 
+/** What each says of a session, by its message; asleep is nothing to say. */
+export const MOOD_WORDS = { working: "working", wants: "needs", failed: "failed" } as const;
+
 /** The sessions awake, the latest first. */
 export function useAwake(): readonly SessionRow[] {
 	const found = useSelection(AwakeSessions, HERE);

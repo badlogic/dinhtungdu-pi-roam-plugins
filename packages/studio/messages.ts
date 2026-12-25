@@ -6,6 +6,7 @@ export const messages = studioPlugin.messages({
 		home: "Home",
 		goHome: "Go home, and back",
 		apps: "Apps",
+		goTo: "Go to",
 		nextWaiting: "Go to the next session that needs you",
 		newSession: "New session",
 		newProject: "New project",

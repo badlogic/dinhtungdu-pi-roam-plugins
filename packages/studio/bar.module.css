@@ -117,11 +117,6 @@
 	box-shadow: 0 0 0 2px var(--studio-ground);
 }
 
-.mark > .dot {
-	inset-block-start: 10px;
-	inset-inline-end: 9px;
-}
-
 .needs {
 	display: inline-flex;
 	flex: none;
@@ -146,11 +141,6 @@
 
 .needs:active {
 	scale: 0.97;
-}
-
-.mark[class] {
-	inline-size: 44px;
-	block-size: 44px;
 }
 
 /* A phone's way to the list is a small list: a dot and a name, thrice, in the creatures' own pixels and on their tile,
@@ -188,23 +178,10 @@
 	position: static;
 }
 
-.menu [aria-current] {
-	font-weight: 500;
-}
-
 @keyframes come {
 	from {
 		opacity: 0;
 		translate: 8px 0;
-	}
-}
-
-@media (width < 48rem) {
-	.needs {
-		justify-content: center;
-		inline-size: 44px;
-		block-size: 44px;
-		padding: 0;
 	}
 }
 

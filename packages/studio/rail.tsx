@@ -23,7 +23,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { moodOf, useAwake } from "./awake.ts";
+import { MOOD_WORDS, moodOf, useAwake } from "./awake.ts";
 import { CreatureTile, EmptyTile } from "./creature.tsx";
 import { useGlide } from "./glide.ts";
 import { useListed } from "./listed.ts";
@@ -100,8 +100,6 @@ function SessionLead({ row }: { readonly row: RailRow }) {
 		</span>
 	);
 }
-
-const MOOD_WORDS = { working: "working", wants: "needs", failed: "failed" } as const;
 
 /** One component per state, as a row is drawn again whenever its look's component changes. */
 const insides = new WeakMap<RailModel["state"], NonNullable<RowLook["line"]>>();
