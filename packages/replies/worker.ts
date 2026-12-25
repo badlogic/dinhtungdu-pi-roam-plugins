@@ -194,7 +194,7 @@ export default defineFacet((host) => {
 					defineTool({
 						name: SWITCH,
 						description:
-							"Turns the suggested replies above the message box off or on in this conversation, for the person who asks for it. Only when they ask: never by yourself. Nothing else of theirs or of others changes.",
+							"Turns the suggested replies above the message box off or on in this conversation, for the person who asks for it. Only when they ask: never by yourself. They are on at first, but off in a project's own conversation. Nothing else of theirs or of others changes.",
 						parameters: obj({ on: bool() }),
 						structuredOutputSchema: obj({ on: bool() }),
 						scope: "main",

@@ -13,6 +13,7 @@ import {
 	SessionId,
 	type Static,
 	str,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { repliesPlugin } from "./plugin.ts";
@@ -35,7 +36,10 @@ export const Replies = repliesPlugin.remote("replies", {
 	ticks: { send: { gives: ["suggested"] } },
 });
 
-/** The sessions in which the person asking has turned the replies off: on their every device, and nobody else's. */
+/**
+ * The sessions in which the replies are off for the person asking, on their every device: those where they turned them
+ * off, and the projects' own conversations where they didn't turn them on.
+ */
 export const MyChoice = repliesPlugin.remote("my-choice", {
 	version: 1,
 	params: {},
@@ -43,6 +47,16 @@ export const MyChoice = repliesPlugin.remote("my-choice", {
 	admission: obj({}),
 	state: { off: arr(SessionId) },
 	methods: { set: method(obj({ session: SessionId, on: bool() })) },
+});
+
+/** Each project's own conversation, where Tasks makes one: the sidebar has no row for it but the project's. */
+export const ProjectConversations = repliesPlugin.remote("project-conversations", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { all: arr(obj({ session: SessionId, project: WorkspaceId })) },
+	methods: {},
 });
 
 /** What a session's own worker asks and tells of the people in it. */

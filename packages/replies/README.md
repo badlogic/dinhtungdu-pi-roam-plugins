@@ -21,6 +21,9 @@ nothing shows here: the answer is the place to press.
 In Coding's sidebar, open the conversation's menu (**…**, or a right click) and press **Suggested replies**. Or tell the
 agent: "turn off suggested replies". The same turns them on again.
 
+- **In a project's own conversation** (with [`tung.tasks`](../tasks)) they are off until you turn them on there:
+  in the project's menu, as its conversation has no row of its own, or by telling the agent. Everywhere else they are on
+  until you turn them off. What you chose stays.
 - Off, nothing of this shows there: no pills, no highlight, no next steps an answer brings, and Pi's icons stand as they do
   without the plugin. Forms and choices in an answer stay.
 - It is your own choice, for that conversation alone, on all your devices. Others there keep theirs.
@@ -45,7 +48,7 @@ from earlier in the conversation count, also those from before a compaction.
   is. When the model misquotes the answer, nothing is marked.
 - The replies are kept with the session, so they are still there after a reload.
 - Only people who may write in the session see them.
-- Who has them off where is kept on the server, and goes with the session.
+- Who has turned them off or on where is kept on the server, and goes with the session.
 
 To stop it everywhere, turn the plugin off on the Plugins page.
 
