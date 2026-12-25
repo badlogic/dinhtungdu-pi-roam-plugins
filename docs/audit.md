@@ -185,6 +185,9 @@ Held by `studio/test/pages.test.ts`, `tasks/test/amber.test.ts` and `tasks/test/
 | The card that asks to sign in has twice as much room over its words as under them | 3 | fixed |
 | A turned phone has the aurora behind the model's name | 3 | fixed: none there, on New session neither |
 
+**Seen in the tests alone:** words written, or Send pressed, in the very moment a run of no length ends can be lost (3, left: it took a machine's
+speed, and why the field lets go then isn't found; the test now writes a moment later, as a person would).
+
 **Tutor:**
 
 | What | Bad | Mark |

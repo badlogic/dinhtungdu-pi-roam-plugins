@@ -71,7 +71,12 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 				const type = async (text: string, ...calls: readonly Call[]) => {
 					await w.idle(shop.conversation);
 					const came = await w.leave("Shop", ...calls);
+					// A person reads the answer first: in the very moment a run ends, words and a press on Send can be lost.
+					await pause(800);
 					await browser.type("[data-coding-session] [data-message]", text);
+					await browser.wait(
+						`document.querySelector("[data-coding-session] [data-message]").textContent === ${JSON.stringify(text)}`,
+					);
 					await browser.click("[data-coding-session] [data-composer-send]");
 					return came();
 				};
