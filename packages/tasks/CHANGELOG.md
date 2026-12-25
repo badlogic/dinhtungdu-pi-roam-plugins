@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
 - A piece asked about its own question no longer loses it: the card stays until it is answered.
 - A piece that got an answer and ended its turn is reminded to say how it went, instead of waiting for you.
 - The line about what was done with sessions is one row however long their names: the name is cut, and Undo stands at the end.

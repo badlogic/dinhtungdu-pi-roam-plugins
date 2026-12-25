@@ -218,6 +218,7 @@
 /* Decisions, one under the other. */
 .decisions {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
 }
 
@@ -603,6 +604,7 @@
 /* The news of others. */
 .newsAll {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 }
 
@@ -715,6 +717,7 @@
 
 .noted {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
@@ -735,9 +738,11 @@
 	white-space: nowrap;
 }
 
-/* One line for each piece of work, which changes in place. */
+/* One line for each piece of work, which changes in place. As wide as the chat and no wider: a column of its own accord grows to
+ * the longest name in it. */
 .cards {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 	margin: 0;
 	padding: 0;
@@ -814,6 +819,7 @@
 
 .looksBefore > ul {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 4px;
 	margin: 4px 0 0;
 	padding: 0;

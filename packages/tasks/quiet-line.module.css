@@ -113,6 +113,7 @@
 
 .quietTold {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;
 	margin-block: 4px;
 	padding: 10px 12px;
