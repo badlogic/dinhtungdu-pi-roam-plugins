@@ -89,6 +89,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).
 - **Long output:** what went wrong first, about 12 lines, and "Show all" on the page itself: no small window to scroll in on a
   phone (**ours**).
+- **Code (ours):** a long line goes on under itself, a little further in, never sideways. On a phone it runs from edge to
+  edge without a box, and the file's name stays over its lines.
+- **One of several (ours):** "3 of 5" and a thin line in as many parts, the one shown in ink; the next is the one main button.
 - **Header:** what is shown, by name, at the top left; settings of it a small gear beside the name. No second title below.
 
 ## Words on screen

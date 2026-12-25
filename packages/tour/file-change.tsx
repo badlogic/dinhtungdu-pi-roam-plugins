@@ -20,13 +20,12 @@ import { linesOf, type PatchLine } from "./patch.ts";
 import type { Change, Entry, Review } from "./read.ts";
 import styles from "./tour.module.css";
 
-const LETTERS: Readonly<Record<Entry["status"], string>> = {
-	added: "A",
-	modified: "M",
-	deleted: "D",
-	renamed: "R",
-	copied: "C",
-	typechange: "T",
+/** Said of a file that is not only changed. */
+const WORDS: Partial<Record<Entry["status"], "added" | "deleted" | "renamed" | "copied">> = {
+	added: "added",
+	deleted: "deleted",
+	renamed: "renamed",
+	copied: "copied",
 };
 
 export function FileChange({
@@ -47,31 +46,45 @@ export function FileChange({
 }) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState(opened);
-	const { path, status, additions, deletions } = entry;
+	const { path, status, additions, deletions, binary, count } = entry;
 	const cut = path.replace(/\/$/, "").lastIndexOf("/") + 1;
+	const word = WORDS[status];
+	// There are no lines to open: its head says what it is.
+	const told = binary ? t("binary") : path.endsWith("/") ? t("files", count) : undefined;
+	const head = (
+		<>
+			<span className={styles.path}>
+				<strong>{path.slice(cut)}</strong>
+				{cut === 0 ? null : <span>{path.slice(0, cut - 1)}</span>}
+				{since ? <span className={styles.since}>{t("changedSince")}</span> : null}
+			</span>
+			<span className={styles.fileEnd}>
+				{word === undefined ? null : t(word)}
+				{told === undefined ? <Counts additions={additions} deletions={deletions} /> : <span>{told}</span>}
+			</span>
+		</>
+	);
 	return (
 		<section className={styles.file} data-tung-tour-file={path}>
-			<button
-				aria-expanded={open}
-				className={styles.fileHead}
-				onClick={() => setOpen(!open)}
-				title={path}
-				type="button"
-			>
-				<span aria-hidden="true" className={styles.chevron}>
-					{open ? <ExpandMoreIcon /> : <ChevronRightIcon />}
-				</span>
-				<span className={styles.status} data-status={status}>
-					{LETTERS[status]}
-				</span>
-				<span className={styles.path}>
-					<strong>{path.slice(cut)}</strong>
-					{cut === 0 ? null : <span>{path.slice(0, cut - 1)}</span>}
-				</span>
-				{since ? <span className={styles.since}>{t("changedSince")}</span> : null}
-				<Counts additions={additions} deletions={deletions} />
-			</button>
-			{open ? <Body change={change} entry={entry} location={location} review={review} /> : null}
+			{told === undefined ? (
+				<button
+					aria-expanded={open}
+					className={styles.fileHead}
+					onClick={() => setOpen(!open)}
+					title={path}
+					type="button"
+				>
+					<span aria-hidden="true" className={styles.chevron}>
+						{open ? <ExpandMoreIcon /> : <ChevronRightIcon />}
+					</span>
+					{head}
+				</button>
+			) : (
+				<div className={styles.fileHead}>{head}</div>
+			)}
+			{open && told === undefined ? (
+				<Body change={change} entry={entry} location={location} review={review} />
+			) : null}
 		</section>
 	);
 }
@@ -88,9 +101,8 @@ function Body({
 	readonly location: LocationInput;
 }) {
 	const { t } = useMessages(messages);
-	const { path, previous, status, binary, count } = entry;
-	const told = binary ? t("binary") : path.endsWith("/") ? t("folder", count) : undefined;
-	const patch = useAsked(told === undefined ? `${change.at}` : undefined, (ctx) =>
+	const { path, previous, status } = entry;
+	const patch = useAsked(`${change.at}`, (ctx) =>
 		review.patch({ at: location, range: change.range, path, ...(previous === undefined ? {} : { previous }) }, ctx),
 	);
 	const lines = useMemo(() => {
@@ -99,7 +111,6 @@ function Body({
 		// A whole file that came or went has no place in it to name.
 		return status === "added" || status === "deleted" ? all.filter(({ kind }) => kind !== "place") : all;
 	}, [patch, status]);
-	if (told !== undefined) return <Note>{told}</Note>;
 	if (patch.kind === "loading") return <Note>{t("loading")}</Note>;
 	if (patch.kind === "failed") return <ErrorLine text={patch.error} />;
 	if (lines.length === 0) return <Note>{t("noLines")}</Note>;

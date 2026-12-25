@@ -1,42 +1,17 @@
 // The tour as a person meets it: opened beside a session from its "+" menu, made at a press, walked through step by
 // step, a comment on one, and what it says once files changed. On a desktop and on a phone. Skipped without
-// PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; TOUR_SHOTS=<folder> keeps screenshots, TOUR_BESIDE=studio runs it with other
-// plugins on.
+// PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; `world.ts` says how it is seen.
 import assert from "node:assert/strict";
 import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
-import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	BROWSER_SKIP,
-	DESKTOP,
-	ids,
-	openPage,
-	owner,
-	PHONE,
-	TEST_MODEL_PROVIDER,
-	testModelProvider,
-} from "@earendil-works/pi-roam/v1/testing";
-import { FILES, located, shop, TOUR } from "./shop.ts";
+import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { FILES, shop, TOUR } from "./shop.ts";
+import { opened, says, shows, there } from "./world.ts";
 
-const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const BESIDE = (process.env.TOUR_BESIDE?.split(",") ?? [])
-	.filter((name) => name !== "")
-	.map((name) => at(`../../${name}/`));
-const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
-const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 const PANE = "[data-tung-tour]";
-const shows = (state: string | number) => there(`[data-tung-tour="${state}"]`);
 const FILES_SHOWN = `[...document.querySelectorAll("[data-tung-tour-file]")].map((file) => file.dataset.tungTourFile)`;
 const GLANCES = `[...document.querySelectorAll("[data-tung-tour-step]")]`;
-const ROW = `[...document.querySelectorAll("[data-coding-sidebar] a, [data-coding-drawer] a, [data-coding-rail] a")].find((a) => a.textContent.includes("Apple Pay"))`;
-const OPENS = `${ROW} !== undefined`;
-const ITEM = `(document.querySelector('[data-coding-add-item="tung.tour.pane"]') ?? [...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent.startsWith("Tour")))`;
-const TAB = `[...document.querySelectorAll("[data-coding-chip] :is([role=tab], button)")].find((tab) => tab.textContent.includes("Tour"))`;
 const STEPS = [...TOUR.steps.map(({ title }) => title), "Everything else"];
 
 for (const [where, viewport, colorScheme] of [
@@ -45,50 +20,19 @@ for (const [where, viewport, colorScheme] of [
 ] as const)
 	it(`walks a person through a change of ${FILES.length} files on a ${where}`, { skip: BROWSER_SKIP }, async () => {
 		const { folder, remove } = await shop();
-		const page = await openPage(
-			{ plugins: [at("../"), ...BESIDE, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme },
-			context,
-		);
-		const { browser, server } = page;
-		const shot = async (name: string) => {
-			if (process.env.TOUR_SHOTS === undefined) return;
-			await new Promise((resolve) => setTimeout(resolve, 900));
-			await browser.screenshot(join(process.env.TOUR_SHOTS, `${where}-${name}.png`));
-		};
-		/** The pane, from the session's "+" menu; Studio has it behind the session's name on a phone. */
-		const fromMenu = async (first: boolean) => {
-			await browser.wait(`${there("[data-coding-add]")} || ${there("[data-studio-title]")}`);
-			const studio = !(await browser.evaluate(there("[data-coding-add]")));
-			await browser.click(studio ? "[data-studio-title]" : "[data-coding-add]");
-			await browser.wait(`(${ITEM} ?? null) !== null`);
-			if (first) await shot("menu");
-			await browser.evaluate(`${ITEM}.click()`);
-		};
+		const world = await opened({
+			name: where,
+			folder,
+			script: [JSON.stringify(TOUR), "Two, because each wallet asks its own."],
+			viewport,
+			colorScheme,
+		}).catch(async (error) => {
+			await remove();
+			throw error;
+		});
+		const { browser, server, shot } = world;
 		try {
-			await server.host.root(async (ctx) => {
-				const things = await ctx.get(Things, {});
-				const pi = await things.pi({}, ctx);
-				const by = { kind: "person", person: page.as.person } as const;
-				const provider = await testModelProvider(
-					server,
-					{ workspace: pi, by: page.as, script: [JSON.stringify(TOUR), "Two, because each wallet asks its own."] },
-					context,
-				);
-				const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
-				const input = { model, location: await located(ctx, pi, folder) };
-				await makeWorkspace(things, SessionWorkspace, { workspace: pi, name: "Apple Pay", input, by }, ctx);
-			}, context);
-
-			// From Coding's sidebar into the session, then the pane from its "+" menu.
-			await page.open(`/?app=${CodingApp}`);
-			if (viewport.phone) {
-				await browser.wait(`${there("[data-coding-rail-open]")} || ${OPENS}`);
-				if (!(await browser.evaluate(OPENS))) await browser.click("[data-coding-rail-open]");
-			}
-			await browser.wait(OPENS);
-			await browser.evaluate(`${ROW}.click()`);
-			await browser.wait(there("[data-coding-session] [data-message]"));
-			await fromMenu(true);
+			await world.fromMenu(() => shot("menu"));
 			await browser.wait(shows("none"));
 			assert.equal(
 				await browser.evaluate(`document.querySelector("[data-tung-tour-size]").dataset.tungTourSize`),
@@ -104,6 +48,16 @@ for (const [where, viewport, colorScheme] of [
 			);
 			await shot("overview");
 			assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+			// Text on text, icon under number.
+			const [words, icon] = await browser.evaluate<[number, number]>(`(() => {
+				const again = document.querySelector("[data-tung-tour-again]"), step = document.querySelector("[data-tung-tour-step]");
+				const text = document.createRange();
+				const walker = document.createTreeWalker(again, NodeFilter.SHOW_TEXT);
+				text.selectNodeContents(walker.nextNode());
+				const middle = (part) => { const r = part.getBoundingClientRect(); return r.left + r.width / 2; };
+				return [text.getBoundingClientRect().left - step.querySelector("strong").getBoundingClientRect().left, middle(again.querySelector("svg")) - middle(step.firstElementChild)];
+			})()`);
+			assert.ok(Math.abs(words) <= 1 && Math.abs(icon) <= 1, `off by ${words} and ${icon}`);
 
 			// Through all of them with Next: every changed file comes by once.
 			const seen: string[] = [];
@@ -129,6 +83,10 @@ for (const [where, viewport, colorScheme] of [
 			await browser.wait(shows("overview"));
 
 			// A step from the overview, back over the one before it, and with the browser's own Back.
+			assert.equal(
+				await browser.evaluate(`document.querySelector("[data-tung-tour-next]").textContent`),
+				"Start again",
+			);
 			await browser.click('[data-tung-tour-step="3"]');
 			await browser.wait(shows(3));
 			await browser.click("[data-tung-tour-back]");
@@ -147,6 +105,10 @@ for (const [where, viewport, colorScheme] of [
 			await shot("comment");
 			await browser.click("[data-tung-tour-overview]");
 			await browser.wait(shows("overview"));
+			assert.equal(
+				await browser.evaluate(`document.querySelector("[data-tung-tour-next]").textContent`),
+				"Go on with step 4",
+			);
 			await browser.click('[data-tung-tour-step="3"]');
 			await browser.wait(
 				`document.querySelector("[data-tung-tour-comment] textarea")?.value === "Why two files for one button?"`,
@@ -162,25 +124,19 @@ for (const [where, viewport, colorScheme] of [
 			// Files changed since: it says so, and the new one has its place.
 			await appendFile(join(folder, "src/cart/total.ts"), "// One more line.\n");
 			await writeFile(join(folder, "src/new.ts"), "export const fresh = 1;\n");
-			await browser.reload();
-			if (viewport.phone) {
-				// Its tab may be gone with the page, as the chat was in front.
-				await browser.wait(there("[data-coding-session] [data-message]"));
-				if (await browser.evaluate(`${TAB} !== undefined`)) await browser.evaluate(`${TAB}.click()`);
-				else await fromMenu(false);
-			}
-			await browser.wait(there('[data-tung-tour-stale="2"]'));
+			await world.anew();
 			if (!(await browser.evaluate(shows("overview")))) await browser.click("[data-tung-tour-overview]");
-			await browser.wait(shows("overview"));
+			await browser.wait(there('[data-tung-tour-stale="2"]'));
 			await shot("stale");
 			await browser.click(`[data-tung-tour-step="${STEPS.length}"]`);
 			await browser.wait(`${FILES_SHOWN}.includes("src/new.ts")`);
+			await browser.click("[data-tung-tour-overview]");
 			await browser.click("[data-tung-tour-again]");
 			await browser.wait(`${shows("overview")} && !${there("[data-tung-tour-stale]")}`);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {
-			await page.close(context);
+			await world.close();
 			await remove();
 		}
 	});

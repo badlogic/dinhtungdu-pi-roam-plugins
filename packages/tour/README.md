@@ -6,10 +6,12 @@ Explains a large change as a few steps, in the order in which it is easiest to f
   place). With Studio on a phone, press the session's name instead of **+**.
 - **Make the tour** asks the session's own model once, with the changed files and their patches. Nothing is asked before
   you press it. You can leave meanwhile.
-- **The steps**: an overview, then one at a time with **Back** and **Next**. Each says in a sentence or two what changes
-  there and why, and shows its files with their changed lines.
-- **Comment** on a step goes to the agent as your message, with the step's files.
-- **When files change afterwards** the tour says how many, marks them, and offers to be made again.
+- **The steps**: an overview, then one at a time with **Back** and **Next**; a line over it shows how many are left. Each
+  says in a sentence or two what changes there and why, and shows its files with their changed lines. A long line goes on
+  under itself: nothing scrolls sideways. The overview ticks the steps you looked at and goes on with the next.
+- **Comment** on a step goes to the agent as your message, with the step's files. Enter sends it, on a phone the arrow.
+- **When files change afterwards** the overview says how many and offers to be made again; each of them is
+  marked in its step.
 
 ## A tour never hides a change
 
@@ -36,9 +38,11 @@ Anyone who may write to the session's agent may make a tour; anyone in the sessi
 - It is the tour of the conversation's own folder. A subagent working elsewhere has none.
 - A new folder with 100 files or more is one entry, as in Pi's Changes. Changes lists what is in it.
 - Making one can't be stopped. It gives up after five minutes.
+- The ticks last as long as the page: they are gone when it is loaded anew.
 - It keeps one tour for a conversation: the latest.
 
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
-`TOUR_SHOTS=<folder>` keeps the browser test's screenshots, and `TOUR_BESIDE=studio` runs it with that plugin on.
+`TOUR_SHOTS=<folder>` keeps the browser tests' screenshots, and `TOUR_BESIDE=studio,selection` runs them with those on.
+`test/browser.test.ts` walks through a tour, `test/looks.test.ts` looks at one with everything long in it.
