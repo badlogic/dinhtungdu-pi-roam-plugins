@@ -24,6 +24,8 @@ export type Place = {
 const BLOCKS = "[data-transcript-answer] [data-transcript-markdown] [data-code-snippet]";
 /** A block of one line looks the same written and being written: it is written once it stayed as it is this long. */
 const SETTLES_MS = 1_000;
+/** As near as this to its end, a conversation is at it: Pi's own measure (`list/plain-list.tsx`). */
+const AT_END = 4;
 let keys = 0;
 
 export function usePlaces(): readonly Place[] {
@@ -44,6 +46,7 @@ export function usePlaces(): readonly Place[] {
 		};
 		const look = () => {
 			let changed = false;
+			const fresh: Place[] = [];
 			const seen = new Set<HTMLElement>();
 			const messages = [...document.querySelectorAll<HTMLElement>("[data-transcript-user]")];
 			for (const block of document.querySelectorAll<HTMLElement>(BLOCKS)) {
@@ -82,10 +85,8 @@ export function usePlaces(): readonly Place[] {
 					host.dataset.tungVisualHost = "";
 					// Elanor's word for where running text ends: its room between paragraphs stays out of the parts.
 					host.dataset.textContext = "ui";
-					block.append(host);
 				}
-				block.dataset.tungVisual = "drawn";
-				known.set(block, {
+				const place: Place = {
 					key: before?.key ?? keys++,
 					host,
 					block,
@@ -95,7 +96,9 @@ export function usePlaces(): readonly Place[] {
 					picked,
 					conversation: transcript.dataset.transcript ?? "",
 					session: sessionOf(block),
-				});
+				};
+				known.set(block, place);
+				if (before === undefined) fresh.push(place);
 				changed = true;
 			}
 			for (const [block, { host }] of known)
@@ -106,7 +109,18 @@ export function usePlaces(): readonly Place[] {
 				}
 			// At once, before the page is laid out: a transcript keeps its place by its rows' heights, and must not see a
 			// block without its drawing.
-			if (changed) flushSync(() => setPlaces([...known.values()]));
+			if (changed) {
+				const held = fresh.map(({ block }) => block.offsetHeight);
+				keepEnds(fresh);
+				// As high as its source was until it is drawn: a part measures itself before all of them are there.
+				for (const [at, { block, host }] of fresh.entries()) {
+					block.style.minBlockSize = `${held[at]}px`;
+					block.append(host);
+					block.dataset.tungVisual = "drawn";
+				}
+				flushSync(() => setPlaces([...known.values()]));
+				for (const { block } of fresh) block.style.removeProperty("min-block-size");
+			}
 			for (const { host, writing } of known.values()) if (writing) keepInk(host, inked);
 		};
 		const page = new MutationObserver((changes) => {
@@ -126,6 +140,20 @@ export function usePlaces(): readonly Place[] {
 		};
 	}, []);
 	return places;
+}
+
+/**
+ * A conversation shown at its end stays there while its blocks become drawings. The browser keeps the row at the top in its
+ * place as heights change, by a small step up; Pi takes that for the reader's own and lets go of the end, so the chat would
+ * open in the middle. At the end there is nobody's place to keep, so the browser doesn't until the next frame has passed.
+ */
+function keepEnds(places: readonly Place[]): void {
+	const lists = new Set(places.map(({ block }) => block.closest<HTMLElement>("[data-transcript-scroller]")));
+	for (const list of lists) {
+		if (list === null || list.scrollHeight - list.clientHeight - list.scrollTop > AT_END) continue;
+		list.style.overflowAnchor = "none";
+		requestAnimationFrame(() => requestAnimationFrame(() => list.style.removeProperty("overflow-anchor")));
+	}
 }
 
 /** What `messages` after `block`, in its transcript, say: the latest first. */

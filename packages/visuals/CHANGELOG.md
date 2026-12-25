@@ -18,3 +18,4 @@
 - Next steps stay in the answer wherever they don't show above the message box.
 - Long words in a fact go on to the next line instead of being cut.
 - What was filled in is kept by Pi's own page storage, for each person; what a device had is taken over.
+- A conversation full of drawings opens at its end: a block keeps its height until its drawing stands.
