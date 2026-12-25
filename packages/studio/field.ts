@@ -2,7 +2,10 @@
 // of the conversation, where Pi draws the next one only once the conversation is there. Until then a copy stands for
 // it, so there is always a field; one pressed meanwhile gives the press to the real one. Going to a session that is
 // there already moves its creature alone (`flight.tsx`): one thing moves, the one that was used.
-import { useEffect } from "react";
+import { messages as piMessages } from "@earendil-works/pi-roam/v1/transcript";
+import { type Command, useKeyMatch } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useEffectEvent } from "react";
+import { isWorkspacePath } from "./addresses.ts";
 import styles from "./flight.module.css";
 import { EASE, FLY_MS, HOLD_MS, movesAlone } from "./flight.tsx";
 
@@ -29,8 +32,19 @@ const seen = (element: Element | null | undefined): element is HTMLElement =>
 const isEmpty = (field: Element) => field.closest("[data-composer]")?.hasAttribute("data-empty") === true;
 const inConversation = () => [...document.querySelectorAll(`[data-main-foot] ${FIELD}`)].find(seen);
 
+// Pi's keys that send from a start, by their names (`composer-keys.ts` of its transcript): a person may have others.
+const Send: Command = { id: "pi.transcript.send", title: piMessages.message("send") };
+const Queue: Command = { id: "pi.transcript.queue", title: piMessages.message("send") };
+
 /** Watches the starts for what is sent from them. */
 export function FieldGoesOn() {
+	const isSend = useKeyMatch(Send);
+	const isQueue = useKeyMatch(Queue);
+	const sends = useEffectEvent((event: KeyboardEvent) => {
+		if (event.isComposing) return false;
+		// Under a finger Send's key is a new line.
+		return isQueue(event) || (!matchMedia("(pointer: coarse)").matches && isSend(event));
+	});
 	useEffect(() => {
 		let stop = () => {};
 		const sent = (field: HTMLElement) => {
@@ -41,8 +55,7 @@ export function FieldGoesOn() {
 			if (!(event.target instanceof Element)) return;
 			const field = event.target.closest(START)?.querySelector<HTMLElement>(FIELD);
 			if (!seen(field) || isEmpty(field)) return;
-			if (event instanceof KeyboardEvent)
-				event.key === "Enter" && !event.shiftKey && !event.isComposing && sent(field);
+			if (event instanceof KeyboardEvent) sends(event) && sent(field);
 			else if (event.target.closest("[data-composer-send]") !== null) sent(field);
 		};
 		document.addEventListener("keydown", pressed, true);
@@ -106,7 +119,7 @@ function follow(sent: HTMLElement): () => void {
 }
 
 const toConversation = () =>
-	/^\/(at\/)?w\//.test(location.pathname) && document.querySelector("[data-studio-home]") === null;
+	isWorkspacePath(location.pathname) && document.querySelector("[data-studio-home]") === null;
 
 function goOn(copy: HTMLElement, from: Box): () => void {
 	for (const element of [copy, ...copy.querySelectorAll("*")]) {
