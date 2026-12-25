@@ -3,7 +3,7 @@
 .page,
 .alone,
 .about {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 }
 
 .page {
@@ -140,7 +140,7 @@
 .failed,
 .why,
 .runFailed {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 	color: var(--tung-needs);
 }
 

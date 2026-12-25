@@ -72,3 +72,4 @@
 - A person who talks with a piece in its session is left in peace, and it isn't taken for stuck.
 - A first message written on a project's home before its conversation was reached is sent, not refused.
 - "How work is done here" keeps Save whole under a long text in a window. The home says "Needs you", as Home and the bar do.
+- Amber words can be read on their amber ground in the light, and the gear answers a finger over 44.

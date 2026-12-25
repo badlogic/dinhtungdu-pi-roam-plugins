@@ -2,7 +2,7 @@
  * plugin changes that; the one colour of its own is the amber of what waits on the person. */
 .home,
 .here {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 	--tung-row-inset: 12px;
 }
 
@@ -955,7 +955,7 @@
 
 /* Beside the model's name: how many wait on the person. */
 .waiting {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -995,5 +995,18 @@
 	.card,
 	.looksBefore > summary {
 		min-block-size: 44px;
+	}
+}
+
+/* The gear is as small as the words it stands among, and a finger's size to press. */
+@media (width < 48rem) {
+	.gear[class] {
+		position: relative;
+	}
+
+	.gear[class]::after {
+		content: "";
+		position: absolute;
+		inset: -10px;
 	}
 }

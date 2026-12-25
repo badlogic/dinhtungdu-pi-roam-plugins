@@ -1,7 +1,7 @@
 /* A decision's card, and the line it folds to. Everything by Elanor's tokens; the one colour of its own is the amber of
  * what waits on the person, as in `work.module.css`. */
 .card {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 	/* A button's own quiet ground is hardly seen on the amber: ink through it is. */
 	--semantic-color-background-fill-secondary: light-dark(rgb(22 22 20 / 0.08), rgb(255 255 255 / 0.12));
 	--semantic-color-background-fill-secondary-hover: light-dark(rgb(22 22 20 / 0.12), rgb(255 255 255 / 0.17));
@@ -216,7 +216,7 @@
 
 /* The way back to one out of sight, beside the model's name. */
 .back {
-	--tung-needs: light-dark(#a8620a, #f5b95f);
+	--tung-needs: light-dark(#965608, #f5b95f);
 	position: relative;
 	padding: 4px 8px 4px 28px;
 	border: 0;

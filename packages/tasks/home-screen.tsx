@@ -108,6 +108,7 @@ function Work({
 								{run === undefined ? null : (
 									<IconButton
 										aria-label={t("settings")}
+										className={styles.gear}
 										data-tung-home-settings=""
 										density="compact"
 										hierarchy="tertiary"

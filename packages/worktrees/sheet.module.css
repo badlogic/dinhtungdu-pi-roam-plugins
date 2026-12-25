@@ -3,7 +3,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
-	--tung-waits: light-dark(#a8620a, #f5b95f);
+	--tung-waits: light-dark(#965608, #f5b95f);
 	min-inline-size: 0;
 }
 
