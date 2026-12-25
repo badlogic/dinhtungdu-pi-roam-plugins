@@ -1,6 +1,7 @@
 // The field a session is begun in goes on as the session's own: sent, it goes from the middle of the page to the foot
 // of the conversation, where Pi draws the next one only once the conversation is there. Until then a copy stands for
-// it, so there is always a field; one pressed meanwhile gives the press to the real one. Going to a session that is
+// it, so there is always a field. The real one takes every press and word from the moment it is there, also while it is
+// still unseen under the copy, and is shown as soon as it is used. Going to a session that is
 // there already moves its creature alone (`flight.tsx`): one thing moves, the one that was used.
 import { messages as piMessages } from "@earendil-works/pi-roam/v1/transcript";
 import { type Command, useKeyMatch } from "@earendil-works/pi-roam/v1/web";
@@ -133,11 +134,36 @@ function goOn(copy: HTMLElement, from: Box): () => void {
 	copy.style.transform = `translate(${from.left}px, ${from.top}px)`;
 	document.body.append(copy);
 	const start = performance.now();
+	/** Pressed before there was a real one. */
 	let pressed = false;
-	copy.addEventListener("pointerdown", (event) => {
+	/** A press meant for the copy where the real one isn't yet: from going down until it is a click. */
+	let caught = false;
+	const use = (event: Event) => {
+		const at = event.target;
+		if (!(at instanceof Node)) return;
+		if (real?.contains(at)) {
+			// The browser gives it what was pressed there: Send, or a place in the words.
+			end();
+			return;
+		}
+		if (event.type === "pointerdown" && event instanceof PointerEvent)
+			caught = isOnWay(from, copy.getBoundingClientRect(), event);
+		if (event.type === "pointercancel") caught = false;
+		if (!caught || event.type === "input") return;
+		// What lies under the copy isn't what was meant, and the focus stays where it is.
 		event.preventDefault();
-		pressed = true;
-	});
+		event.stopPropagation();
+		if (event.type !== "click") return;
+		caught = false;
+		if (real === undefined) pressed = true;
+		else {
+			focus(real);
+			end();
+		}
+	};
+	const used = new AbortController();
+	for (const type of ["pointerdown", "pointercancel", "mousedown", "click", "input"])
+		document.addEventListener(type, use, { capture: true, signal: used.signal });
 
 	let now = from;
 	let goal: Box | undefined;
@@ -168,20 +194,28 @@ function goOn(copy: HTMLElement, from: Box): () => void {
 	});
 	const end = () => {
 		cancelAnimationFrame(frame);
+		used.abort();
 		movesAlone(false);
 		copy.remove();
 		real?.removeAttribute("data-studio-away");
 	};
+	const meet = () => {
+		const next = inConversation();
+		if (next === real) return;
+		real?.removeAttribute("data-studio-away");
+		next?.setAttribute("data-studio-away", "");
+		real = next;
+		// Only looked at from here on: what is pressed or written is the real one's.
+		copy.style.pointerEvents = real === undefined ? "" : "none";
+		if (pressed && real !== undefined) focus(real);
+		pressed = pressed && real === undefined;
+	};
+	meet();
 	let frame = requestAnimationFrame(function look() {
 		// Gone on to another page, there is nothing to stand for.
 		if (!toConversation()) return end();
 		if (performance.now() - start > WAIT_MS) return end();
-		const next = inConversation();
-		if (next !== real) {
-			real?.removeAttribute("data-studio-away");
-			next?.setAttribute("data-studio-away", "");
-			real = next;
-		}
+		meet();
 		const to = real === undefined ? expected(from) : restOf(real);
 		const arrived = moving?.playState === "finished";
 		if (to !== undefined && (goal === undefined || !near(to, goal))) {
@@ -190,17 +224,20 @@ function goOn(copy: HTMLElement, from: Box): () => void {
 				(moving.effect as KeyframeEffect).setKeyframes([sized(from, to), frameOf(to)]);
 				goal = to;
 			} else go(to);
-		} else if (real !== undefined && arrived && isSolid(real)) {
-			const field = real;
-			end();
-			if (pressed) field.querySelector<HTMLElement>("[contenteditable='true'], textarea")?.focus();
-			return;
-		}
+		} else if (real !== undefined && arrived && !caught && isSolid(real)) return end();
 		frame = requestAnimationFrame(look);
 	});
 	return end;
 }
 
+const focus = (field: HTMLElement) =>
+	field.querySelector<HTMLElement>("[contenteditable='true'], textarea")?.focus({ preventScroll: true });
+/** Whether a press is on the way from `from` to `now`: who aims at what moves presses where it was a moment ago. */
+const isOnWay = (from: Box, now: Box, { clientX: x, clientY: y }: PointerEvent) =>
+	x >= Math.min(from.left, now.left) &&
+	x <= Math.max(from.left + from.width, now.left + now.width) &&
+	y >= Math.min(from.top, now.top) &&
+	y <= Math.max(from.top + from.height, now.top + now.height);
 const near = (a: Box, b: Box) => Math.abs(a.left - b.left) + Math.abs(a.top - b.top) < 1 && alike(a, b);
 const alike = (a: Box, b: Box) => Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
 

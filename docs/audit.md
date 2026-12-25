@@ -185,8 +185,16 @@ Held by `studio/test/pages.test.ts`, `tasks/test/amber.test.ts` and `tasks/test/
 | The card that asks to sign in has twice as much room over its words as under them | 3 | fixed |
 | A turned phone has the aurora behind the model's name | 3 | fixed: none there, on New session neither |
 
-**Seen in the tests alone:** words written, or Send pressed, in the very moment a run of no length ends can be lost (3, left: it took a machine's
-speed, and why the field lets go then isn't found; the test now writes a moment later, as a person would).
+**A session just begun:** a press on Send or on the field in the first half second of a conversation went nowhere, and on a phone no words could
+be written then (2, fixed). It had nothing to do with a run's end: Studio's field on its way from the start to the conversation (`packages/studio/field.ts`)
+lay over the real one and took what was meant for it; a run of no length ends in that same half second. A person could hit it, by a quick
+second message. The real field now has every press and word from the moment it is there. With our plugins off, or any other of them on without
+Studio, it never happened, nor in about 170 messages written around the end of a run.
+
+**Pi's own, left:** what is typed on in the third of a second after a session is begun, before its conversation is drawn, goes nowhere. Begin one
+from a project's start with all our plugins off, and go on typing a letter every 40 ms: the first may stay in the start's own draft, the next
+five to seven are gone. Pi's `StartComposer` opens the new session as its message is handed over (`plugins/coding/start-composer.tsx`, `send`), its
+field leaves with the focus, and the next takes the focus only once it is drawn (`plugins/transcript/composer.tsx`, `DraftRoot`).
 
 **Tutor:**
 
