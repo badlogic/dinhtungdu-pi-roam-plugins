@@ -67,6 +67,11 @@
 	border-image: none;
 }
 
+/* What goes on under its foot fades into the ground it lies on. */
+:root [data-coding-sidebar] [class*="sidebar-module_scrollArea__"]::after {
+	--semantic-color-background-canvas: var(--studio-ground);
+}
+
 :root [data-coding-rail-foot] {
 	border-block-start-color: transparent;
 }

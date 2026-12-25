@@ -34,6 +34,7 @@ import { CreatureTile, EmptyTile } from "./creature.tsx";
 import { useGlide } from "./glide.ts";
 import { useListed } from "./listed.ts";
 import { messages } from "./messages.ts";
+import { useOpenedInSight } from "./opened.ts";
 import styles from "./rail.module.css";
 
 type LevelFacts = Extract<ReturnType<RailModel["source"]["useFacts"]>, { readonly kind: "ready" }>["value"];
@@ -44,6 +45,7 @@ export function StudioRail({ model }: { readonly model: RailModel }) {
 	const text = useMessageText();
 	const nav = useRef<HTMLElement>(null);
 	const card = useGlide(nav);
+	useOpenedInSight(nav);
 	const shown = useMemo(() => withCreatures(model), [model]);
 	const header = shown.sections.filter((section) => section.slot === "header");
 	const body = shown.sections.filter((section) => section.slot === "body");
