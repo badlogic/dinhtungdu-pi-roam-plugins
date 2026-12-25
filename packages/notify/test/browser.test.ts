@@ -1,0 +1,230 @@
+// Notifications as a person meets them: the quiet offer after something came while they were away, turning them on, what
+// shows on the device and where a press leads. The service worker and its notifications are the browser's own; only the
+// push service is a stand-in, as no browser of a test reaches one. Skipped without PI_ROAM_BROWSER_TESTS=1 and
+// CHROMIUM_BIN; NOTIFY_SHOTS=<folder> keeps screenshots, NOTIFY_BESIDE=studio runs it with other plugins on.
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { after, describe, it, type TestContext } from "node:test";
+import { type Ctx, BACKGROUND_CONTEXT as context, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
+import { BROWSER_SKIP, openPage, owner, TEST_MODEL_PROVIDER, type Viewport } from "@earendil-works/pi-roam/v1/testing";
+import { GATHER } from "../rules.ts";
+import { Store } from "../store.ts";
+import { deviceOn } from "./device.ts";
+import { at, pause, piOf, until } from "./pi.ts";
+import { receiver } from "./receiver.ts";
+
+const BESIDE = (process.env.NOTIFY_BESIDE?.split(",") ?? [])
+	.filter((name) => name !== "")
+	.map((name) => at(`../../${name}/`));
+const PHONES = {
+	narrow: { width: 390, height: 844, phone: true },
+	wide: { width: 420, height: 912, phone: true },
+} as const;
+const DESK = { width: 1280, height: 900, phone: false } as const;
+
+const service = await receiver();
+process.env.TUNG_NOTIFY_PUSH = service.origin;
+after(() => service.close());
+
+async function begin(test: TestContext, viewport: Viewport, colorScheme: "light" | "dark", phone?: "safari") {
+	const page = await openPage(
+		{ plugins: [at("../"), ...BESIDE, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme },
+		context,
+	);
+	let closing: Promise<void> | undefined;
+	const close = () => {
+		closing ??= page.close(context);
+		return closing;
+	};
+	test.after(close);
+	test.signal.addEventListener("abort", () => void close().catch(() => undefined));
+	const { browser, server } = page;
+	const device = await deviceOn(browser, page.origin, service, phone);
+	test.after(() => device.close());
+	const shot = async (name: string) => {
+		if (process.env.NOTIFY_SHOTS === undefined) return;
+		await pause(700);
+		await browser.screenshot(join(process.env.NOTIFY_SHOTS, `${name}.png`));
+	};
+	const narrow = async () => {
+		const [wide, has] = await browser.evaluate<[number, number]>(
+			"[document.documentElement.scrollWidth, document.documentElement.clientWidth]",
+		);
+		assert.ok(wide <= has, `nothing wider than the screen: ${wide} in ${has}`);
+	};
+	const devices = () =>
+		server.host.root(
+			async (ctx: Ctx<PiRoamPrincipal>) => (await (await ctx.get(Store, {})).devices.all.page({}, 10, ctx)).items,
+			context,
+		);
+	return { ...page, pi: piOf(server, page.as, service), device, shot, narrow, devices };
+}
+const says = (text: string) => `document.body.innerText.includes(${JSON.stringify(text)})`;
+const OFFER = "[data-notify-offer]";
+
+describe("on a phone", { concurrency: 2, skip: BROWSER_SKIP }, () => {
+	it("offers once, turns on, shows what comes and leads there", async (test) => {
+		const { browser, open, origin, pi, device, shot, narrow, devices } = await begin(test, PHONES.narrow, "light");
+		const project = await pi.project("Shop", [
+			"The cart has Apple Pay now, on phones that have a wallet with a card in it.",
+		]);
+		const session = await pi.session(project, "Add Apple Pay to the cart");
+		const other = await pi.session(project, "Say when it arrives");
+		await open(`/at/w/${session}`);
+		await browser.wait(`document.querySelector("[data-message]") !== null`);
+		await pause(500);
+		assert.equal(await browser.evaluate(`document.querySelector("${OFFER}") !== null`), false, "nothing at first");
+
+		// Away, and something comes.
+		await device.leave();
+		await pi.ask(session, "Add Apple Pay");
+		await until("it answered", () => browser.evaluate<boolean>(says("wallet with a card")));
+		await device.comeBack();
+		await browser.wait(`document.querySelector("${OFFER}") !== null`);
+		await narrow();
+		await shot("offer");
+		assert.equal(await device.asked(), 0, "the browser asks nothing by itself");
+
+		await device.answers("granted");
+		await browser.click(`${OFFER} [data-notify-on]`);
+		await until("it is on", async () => (await devices()).length === 1);
+		await browser.wait(`document.querySelector("${OFFER}") === null`);
+		await until("the first one shows", async () => (await device.shown()).length === 1);
+		assert.deepEqual(await device.shown(), [
+			{ title: "This is how Pi tells you", body: "A press opens the place.", tag: "works" },
+		]);
+
+		// Away again, and another session has something.
+		await device.leave();
+		await pi.ask(other, "Say when it arrives");
+		await until("it shows", async () => (await device.shown()).some(({ tag }) => tag === other));
+		assert.deepEqual(
+			(await device.shown()).filter(({ tag }) => tag === other),
+			[
+				{
+					title: "Say when it arrives",
+					body: "The cart has Apple Pay now, on phones that have a wallet with a card in it.",
+					tag: other,
+				},
+			],
+		);
+		await device.press(other);
+		await device.comeBack();
+		await browser.wait(`location.href.includes(${JSON.stringify(other)})`);
+		await browser.wait(says("Say when it arrives"));
+		assert.deepEqual(
+			(await device.shown()).filter(({ tag }) => tag !== "works"),
+			[],
+		);
+		assert.ok((await browser.evaluate<string>("location.href")).startsWith(origin));
+
+		// In front of it nothing comes.
+		const before = service.came.length;
+		await pi.ask(other, "Thanks");
+		await pause(GATHER + 2_500);
+		assert.equal(service.came.length, before);
+		assert.deepEqual(browser.errors, []);
+	});
+
+	it("shows an iPhone the way through its Home Screen", async (test) => {
+		const { browser, open, origin, pi, device, shot, narrow } = await begin(test, PHONES.wide, "light", "safari");
+		const project = await pi.project("Shop", ["Done."]);
+		const session = await pi.session(project, "Add Apple Pay");
+		await open(`/at/w/${session}`);
+		await browser.wait(`document.querySelector("[data-message]") !== null`);
+		await device.leave();
+		await pi.ask(session, "Add Apple Pay");
+		await until("it answered", () => browser.evaluate<boolean>(says("Done.")));
+		await device.comeBack();
+		await browser.wait(`document.querySelector("${OFFER}") !== null`);
+		await browser.click(`${OFFER} [data-notify-on]`);
+		await browser.wait(`document.querySelector("[data-notify-steps]") !== null`);
+		await narrow();
+		await shot("iphone-steps");
+		await browser.click("[data-notify-copy]");
+		await browser.wait(says("Copied"));
+		await shot("iphone-copied");
+		const link = await browser.evaluate<string>("window.copied");
+		assert.ok(link.startsWith(`${origin}/_pi-roam/sign-in/link/#`), link);
+
+		// Pi on the Home Screen: it starts signed out, with no address bar.
+		await device.toHomeScreen();
+		await open("/");
+		await browser.wait(`document.getElementById("tung-sign-in") !== null`);
+		await narrow();
+		await shot("iphone-signed-out");
+		await browser.type("#tung-sign-in input", "https://elsewhere.example.com/_pi-roam/sign-in/link/#x");
+		await browser.click("#tung-sign-in button");
+		await browser.wait(says("That is no sign-in link of this Pi."));
+		await browser.evaluate(
+			`(() => { document.querySelector("#tung-sign-in input").value = ${JSON.stringify(link)}; })()`,
+		);
+		await browser.click("#tung-sign-in button");
+		await browser.wait(`document.querySelector("[data-notify-welcome]") !== null`);
+		await narrow();
+		await shot("iphone-welcome");
+		await device.answers("granted");
+		await browser.click("[data-notify-welcome] [data-notify-on]");
+		await until("the first one shows", async () => (await device.shown()).length === 1);
+		await browser.wait(`document.querySelector("[data-notify-welcome]") === null`);
+		assert.equal(await device.asked(), 1);
+	});
+});
+
+const SETTINGS = "/?modal=pi.chrome.me/preferences";
+const ROW = { device: "[data-notify-device]", quiet: "[data-notify-quiet]", done: "[data-notify-done]" };
+
+describe("the settings", { concurrency: 2, skip: BROWSER_SKIP }, () => {
+	for (const [name, viewport, scheme] of [
+		["phone", PHONES.narrow, "dark"],
+		["desktop", DESK, "light"],
+		["desktop-dark", DESK, "dark"],
+	] as const)
+		it(`are in Pi's own preferences (${name})`, async (test) => {
+			const { browser, open, pi, device, shot, narrow, devices } = await begin(test, viewport, scheme);
+			const project = await pi.project("Shop", ["Done."]);
+			const session = await pi.session(project, "Add Apple Pay");
+			await open(SETTINGS);
+			await browser.wait(`document.querySelector("${ROW.device}") !== null`);
+			await browser.wait(says("Quiet hours"));
+			await narrow();
+			await browser.evaluate(`document.querySelector("${ROW.quiet}").scrollIntoView({ block: "center" })`);
+			await shot(`settings-${name}`);
+			await device.answers("granted");
+			await browser.click(ROW.device);
+			await until("it is on", async () => (await devices()).length === 1);
+			await browser.click(ROW.quiet);
+			await browser.wait(`document.querySelector("[data-notify-time=from]") !== null`);
+			await browser.evaluate(`document.querySelector("[data-notify-time=to]").scrollIntoView({ block: "center" })`);
+			await narrow();
+			await shot(`settings-${name}-quiet`);
+			await browser.click(ROW.device);
+			await until("it is off", async () => (await devices()).length === 0);
+
+			await open(`/at/w/${session}`);
+			await browser.wait(`document.querySelector("[data-message]") !== null`);
+			if (viewport.phone) await browser.click("[data-coding-rail-open]");
+			// By the row's own menu: once pressed, it says the other.
+			const menu = async (entry: string) => {
+				const row = `[data-coding-item="${session}"]`;
+				if (viewport.phone) {
+					// Its drawer slides in: a press on what is on its way meets nothing.
+					await browser.evaluate(
+						`(async () => { for (let last, same = 0; same < 6; ) { await new Promise(requestAnimationFrame); const now = document.querySelector('${row}')?.getBoundingClientRect().x; same = now !== undefined && now === last ? same + 1 : 0; last = now; } })()`,
+					);
+					await browser.click(`${row} [data-coding-more]`);
+				} else
+					await browser.evaluate(
+						`document.querySelector('[data-coding-row="${session}"]').dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 80, clientY: 200 }))`,
+					);
+				const at = `[data-coding-action="tung.notify.${entry}"]`;
+				await browser.settled(at);
+				await shot(`menu-${name}-${entry}`);
+				await browser.click(at);
+				await browser.wait(`document.querySelector('${at}') === null`);
+			};
+			await menu("mute");
+			await menu("unmute");
+			assert.deepEqual(browser.errors, []);
+		});
+});

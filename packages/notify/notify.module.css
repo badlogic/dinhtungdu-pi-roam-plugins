@@ -1,0 +1,59 @@
+/* The offer: one quiet line under the message box. */
+.offer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+	min-block-size: 36px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.offer > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.said {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The iPhone's steps: rows as every sheet of Pi's has, a number for the icon. */
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-block-end: 16px;
+}
+
+.number {
+	display: grid;
+	place-items: center;
+	inline-size: 20px;
+	block-size: 20px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.wide {
+	inline-size: 100%;
+	min-block-size: 44px;
+}
+
+/* A time reads as the row's value. */
+.time {
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	text-align: end;
+}
+
+.failure {
+	list-style: none;
+}
