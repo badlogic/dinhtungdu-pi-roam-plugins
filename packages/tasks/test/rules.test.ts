@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Task } from "../contract.ts";
-import { added, changed, isBig, moved, RuleError, startable, without } from "../rules.ts";
+import { added, changed, isBig, moved, RuleError, startable, without, workedOn } from "../rules.ts";
 import { fromV1 } from "../stored.ts";
 
 const ROOM = { atOnce: 2 };
@@ -58,6 +58,17 @@ describe("the pieces", () => {
 		const asked = changed(list([]), 1, { state: "needs", options: ["Yes"] });
 		assert.deepEqual(moved(asked, 1, "working", "", 1)[0]?.options, []);
 	});
+});
+
+it("counts only the time a piece was worked on, over a question and a stop", () => {
+	let tasks = moved(list([]), 1, "working", "", 1_000);
+	tasks = moved(tasks, 1, "needs", "Euro?", 4_000);
+	assert.equal(tasks[0]?.worked, 3_000);
+	tasks = moved(tasks, 1, "working", "", 60_000);
+	assert.equal(workedOn(tasks[0] as Task, 61_000), 4_000);
+	tasks = moved(moved(tasks, 1, "stopped", "", 62_000), 1, "working", "", 90_000);
+	assert.equal(moved(tasks, 1, "done", "There.", 95_000)[0]?.worked, 10_000);
+	assert.equal(changed(tasks, 1, { state: "waiting", at: 99_000, worked: 0 })[0]?.worked, 0);
 });
 
 it("reads a list of version 1: nothing in it begins without a yes, and what was stopped says so", () => {

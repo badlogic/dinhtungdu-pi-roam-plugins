@@ -58,6 +58,7 @@ export default defineFacet((host) => {
 					change: "refuse",
 				},
 			},
+			2: { state: { tasks: (tasks) => tasks.map(({ worked: _worked, ...task }) => task) } },
 		},
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);

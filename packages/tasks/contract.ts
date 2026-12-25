@@ -33,7 +33,9 @@ export type Given = { readonly title: string; readonly brief: string };
 export const GivenEntry = tasksPlugin.entry<Given>("given");
 
 /** What the conversation hears of its pieces, as its transcript shows it. */
-export type News = { readonly lines: { readonly title: string; readonly what: "done" | "needs" }[] };
+export type News = {
+	readonly lines: { readonly title: string; readonly what: "done" | "needs"; readonly session?: string }[];
+};
 export const NewsEntry = tasksPlugin.entry<News>("news");
 
 /** How many sessions work at once: at most, and until someone says otherwise. */
@@ -66,6 +68,8 @@ export const Task = obj({
 	options: arr(str()),
 	/** When it came into this state (epoch ms). */
 	at: int(),
+	/** How long its session worked on it until then (ms), without the time it waited or stood still. */
+	worked: int(),
 });
 export type Task = Static<typeof Task>;
 
@@ -94,6 +98,17 @@ const Words = str({ min: 1, max: 20_000 });
 export const NewTask = obj({ title: Title, brief: Brief, after: opt(After) });
 export type NewTask = Static<typeof NewTask>;
 
+const TaskV2 = obj({
+	id: int(),
+	title: str(),
+	brief: str(),
+	after: arr(int()),
+	state: TaskState,
+	session: nullable(WorkspaceId),
+	note: str(),
+	options: arr(str()),
+	at: int(),
+});
 const TaskV1 = obj({
 	id: int(),
 	title: str(),
@@ -145,9 +160,9 @@ const one = obj({ task: int() });
 const oneOrAll = obj({ task: nullable(int()) });
 
 /** Version 2: a project's one conversation and what it has going, on the project's home. */
-export const TasksKind = TasksKindV1.evolve((e) =>
+const TasksKindV2 = TasksKindV1.evolve((e) =>
 	e
-		.state("tasks", arr(Task))
+		.state("tasks", arr(TaskV2))
 		.state("settings", Settings)
 		.addState("conversation", nullable(WorkspaceId))
 		.args("set", SettingsChange)
@@ -167,6 +182,8 @@ export const TasksKind = TasksKindV1.evolve((e) =>
 			gives: ["read", "remove", "set", "answer", "land", "done", "again", "talk", "start", "stop", "goOn"],
 		}),
 );
+/** Version 3: how long each piece was worked on. */
+export const TasksKind = TasksKindV2.evolve((e) => e.state("tasks", arr(Task)));
 export type TasksId = IdOf<typeof TasksKind>;
 export const TasksId = str<TasksId>();
 
@@ -187,7 +204,7 @@ export const Overview = obj({
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 3,
+	version: 4,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),

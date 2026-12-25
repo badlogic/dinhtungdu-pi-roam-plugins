@@ -42,6 +42,7 @@ export function added(
 			note: "",
 			options: [],
 			at,
+			worked: 0,
 		}),
 	);
 	const all = [...tasks, ...next];
@@ -57,10 +58,16 @@ export function taskOf(tasks: readonly Task[], id: number): Task {
 
 export function changed(tasks: readonly Task[], id: number, change: Partial<Omit<Task, "id">>): Task[] {
 	taskOf(tasks, id);
-	const all = tasks.map((task) => (task.id === id ? { ...task, ...change } : task));
+	const all = tasks.map((task) =>
+		task.id === id ? { ...task, worked: workedOn(task, change.at ?? task.at), ...change } : task,
+	);
 	if (change.after !== undefined) checked(all);
 	return all;
 }
+
+/** How long `task` was worked on by `now` (ms). */
+export const workedOn = ({ state, at, worked }: Pick<Task, "state" | "at" | "worked">, now: number): number =>
+	state === "working" ? worked + Math.max(0, now - at) : worked;
 
 export const moved = (tasks: readonly Task[], id: number, state: TaskState, note: string, at: number): Task[] =>
 	changed(tasks, id, { state, note, at, options: [] });

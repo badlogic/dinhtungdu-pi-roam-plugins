@@ -155,7 +155,11 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				({ id, state }) => unheard.includes(id) && (state === "done" || state === "review" || state === "needs"),
 			);
 			if (about.length > 0 && conversation !== null && (await isLive(conversation, ctx))) {
-				const lines = about.map(({ title, state }) => ({ title, what: state === "needs" ? "needs" : "done" }));
+				const lines = about.map(({ title, state, session }) => ({
+					title,
+					what: state === "needs" ? "needs" : "done",
+					...(session === null ? {} : { session }),
+				}));
 				// The same news after a crash is the same message: heard once.
 				const id = `news:${about.map((task) => `${task.id}-${task.at}`).join(":")}`;
 				await tell(conversation, news(about), id.slice(0, 200), ctx, {
@@ -304,7 +308,14 @@ export function serveCrew(host: FacetHost<PiRoamPrincipal>): void {
 				inTurn(async () => {
 					await update(
 						(tasks) =>
-							changed(tasks, task, { state: "waiting", session: null, note: "", options: [], at: Date.now() }),
+							changed(tasks, task, {
+								state: "waiting",
+								session: null,
+								note: "",
+								options: [],
+								at: Date.now(),
+								worked: 0,
+							}),
 						ctx,
 					);
 					goOn(runtime.value, list, workspace);
