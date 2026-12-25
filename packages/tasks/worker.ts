@@ -21,15 +21,12 @@ import {
 	str,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { conversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
-	type AfterToolsDecision,
 	chord,
 	defineExtension,
-	defineTask,
 	GenerationTask,
 	hook,
-	hookTask,
 	raiseAsAgents,
 	section,
 	ToolTask,
@@ -77,6 +74,7 @@ import { DecisionRequest } from "./request.ts";
 import { conflicted, unusable } from "./said.ts";
 import { serveSight } from "./sight.worker.ts";
 import { isHeavy, NO_LOCK, waitsForLock } from "./turns.ts";
+import { hush, noPersons } from "./unsaid.ts";
 
 const INSTRUCTIONS = `The work of the project this session is in: pieces done by sessions of their own, each in its own copy of the project \
 (git worktree). The person sees them on the project's home and in its conversation, and answers there.
@@ -86,29 +84,13 @@ closely. Numbers name them. The project's conversation is told when one is done 
 \`finish\` is for a piece's own session only. \`need\` asks the person for a decision, for a piece's session and the project's \
 conversation, and \`decide\` keeps the answer they gave in words.`;
 
-/** Ends a run without a word: what a wake-up that found nothing to tell asks for. */
-const Hush = defineTask<null, { phase: "done" }, AfterToolsDecision>({
-	name: tasksPlugin.id("hush"),
-	version: 1,
-	initial: () => ({ phase: "done" }),
-	phases: {
-		done: (_task, runtime, context) =>
-			runtime.commit(
-				() => ({ status: "terminal", outcome: { status: "completed", result: { terminate: true } } }),
-				context,
-			),
-	},
-	abort: (_task, runtime, context) =>
-		runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
-});
-
 export default defineFacet((host, self) => {
 	serveLines(host);
 	serveSight(host);
 	serveAsker(host);
 	self.contribute(Origins, ORIGINS);
-	/** The main conversation's run: whether the project knows that one is under way, and whether it is to end unsaid. */
-	const now = { running: false, hushed: false };
+	/** Whether the project knows that a run of the main conversation is under way. */
+	const now = { running: false };
 	/** What keeps pictures, once an object can say it: a facet's own setup reads no registry. */
 	let keeper: Keeper | undefined;
 	thingTools(self, TasksKind, {
@@ -123,9 +105,7 @@ export default defineFacet((host, self) => {
 			tell(here),
 			change(here),
 			stop(here),
-			wake(here, () => {
-				now.hushed = true;
-			}),
+			wake(here),
 			set(here),
 			land(here),
 			one(here, "again", "Begins a piece anew, in a new session with a new copy"),
@@ -174,9 +154,9 @@ export default defineFacet((host, self) => {
 			silence = ended;
 		});
 		self.contribute(HarnessPlugins, [
+			hush.extension,
 			defineExtension({
 				name: tasksPlugin.id("watch"),
-				tasks: [Hush],
 				sections: [
 					section("project", async ({ conversationId }, context) => {
 						if (!isMain(conversationId)) return undefined;
@@ -209,18 +189,9 @@ export default defineFacet((host, self) => {
 						beforeRequest: (_request, api) => {
 							if (!now.running && isMain(api.conversationId)) {
 								now.running = true;
-								now.hushed = false;
 								report("saying it goes on", (held, ctx) => held.resumed({}, ctx));
 							}
 							return undefined;
-						},
-						afterTools: async (_assistant, _results, api, context) => {
-							if (!now.hushed || !isMain(api.conversationId)) return undefined;
-							now.hushed = false;
-							// Never to a person: what they say is answered.
-							const { items } = await api.entries({ order: "descending" }, 100, undefined, context);
-							const by = items.map(inputAuthor).find((author) => author !== undefined);
-							return by === undefined || by.kind === "person" ? undefined : { tasks: [hookTask(Hush, null)] };
 						},
 						onRunEnd: (end, api) => {
 							if (!isMain(api.conversationId)) return;
@@ -376,10 +347,10 @@ function stop(here: Here) {
 	});
 }
 
-function wake(here: Here, hush: () => void) {
+function wake(here: Here) {
 	return defineTool({
 		name: "wake",
-		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word, and the chat shows nothing of it: for a wake-up or news with nothing in it for the person. Alone it leaves the wake-up as it is.`,
+		description: `${LEAD} Sets when you look at the work next: in \`minutes\`, or \`at\` (epoch ms). There is one, a new one takes its place, and \`minutes: 0\` is none. You get a message then with how everything stands. With \`after\` (pieces' numbers) it is kept beside that instead: once all of them are done, \`why\` comes back to you as what to do then; \`why: ""\` drops it. \`quiet: true\`: ends your turn here without a word: for a wake-up or news with nothing in it for the person. Alone it leaves the wake-up as it is.`,
 		parameters: obj({
 			minutes: opt(int({ min: 0, max: 60 * 24 * 30 })),
 			at: opt(int({ min: 1 })),
@@ -388,10 +359,15 @@ function wake(here: Here, hush: () => void) {
 			quiet: opt(bool()),
 		}),
 		structuredOutputSchema: obj({ next: opt(int()), later: opt(arr(Later)) }),
-		execute: async ({ minutes, at, after, why, quiet }, _api, context) => {
-			// Nothing to tell, and the wake-up set before stays.
+		execute: async ({ minutes, at, after, why, quiet }, api, context) => {
+			// Nothing to tell. What a person wrote is answered all the same.
+			const end = async () => {
+				const asked = await hush.asked(api, noPersons, context);
+				if (asked !== undefined) await hush.end(api, asked.run, context);
+			};
+			// The wake-up set before stays.
 			if (quiet === true && minutes === undefined && at === undefined && after === undefined) {
-				hush();
+				await end();
 				return answered({});
 			}
 			const given = minutes === undefined || minutes === 0 ? at : Date.now() + minutes * 60_000;
@@ -408,7 +384,7 @@ function wake(here: Here, hush: () => void) {
 					),
 				context,
 			);
-			if (quiet === true) hush();
+			if (quiet === true) await end();
 			return answered({ ...(next === 0 ? {} : { next }), later });
 		},
 	});

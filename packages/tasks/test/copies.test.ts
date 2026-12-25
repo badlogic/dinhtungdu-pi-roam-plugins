@@ -49,6 +49,15 @@ it("tells Notify by the registry it declares, and whom an answer to each of its 
 	assert.deepEqual(of(WokeEntry.kind), { waits: false, asks: false, fails: true });
 });
 
+it("has the same way to end a run unsaid as the automations", async () => {
+	for (const file of ["hush.ts"]) {
+		const [ours, theirs] = await Promise.all(
+			["../", "../../automations/"].map((folder) => readFile(new URL(folder + file, import.meta.url), "utf8")),
+		);
+		assert.equal(ours, theirs, file);
+	}
+});
+
 it("reads the Detail level as Pi's transcript declares it", async () => {
 	const pis = await readFile(
 		new URL("../../../node_modules/@earendil-works/pi-roam/plugins/transcript/detail.ts", import.meta.url),

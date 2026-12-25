@@ -30,7 +30,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { AutomationId, AutomationKind, Beside, Change, Limit, Prompt, State, Zone } from "./contract.ts";
-import { hushExtension, nothingNew } from "./hush.ts";
+import { hush, nothingNew } from "./nothing-new.ts";
 import { dayIn, timeIn, When } from "./when.ts";
 
 const INSTRUCTIONS = `Prompts that run by themselves, for "every morning", "in an hour" or "each Monday". \`when\` is one of \
@@ -62,7 +62,7 @@ export default defineFacet((_host, self) => {
 			nothingNew(here),
 		],
 	});
-	self.contribute(HarnessPlugins, [hushExtension]);
+	self.contribute(HarnessPlugins, [hush.extension]);
 });
 
 /** What a tool says of one: the times also as the clocks of its zone show them. */
@@ -79,7 +79,7 @@ function make(here: Here) {
 		name: "make",
 		description:
 			"Makes an automation in your session, with `fresh: true` in its project (a new session for each run), or in the project or session " +
-			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. \`quiet: true\`: the chat shows nothing of a run that finds nothing new; for checks in a session that mostly find nothing (a new session always says what came of it). ` +
+			`\`workspace\` (${WORKSPACE_FROM}). \`zone\`: left out, this computer's. \`limit\`: runs a day at most, 24 when left out. \`quiet: true\`: a run that finds nothing new ends without a word; for checks in a session that mostly find nothing (a new session always says what came of it). ` +
 			`Answers it with \`next\`, its first run. ${MAKER_NOTE}`,
 		parameters: obj({
 			name: str({ min: 1, max: 200 }),

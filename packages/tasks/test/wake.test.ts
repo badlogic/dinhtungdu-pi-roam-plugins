@@ -15,7 +15,10 @@ import assert from "node:assert/strict";
 import { rm, writeFile } from "node:fs/promises";
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { Things } from "@earendil-works/pi-roam/v1/server";
+import { callAnswer, callsAnswer } from "@earendil-works/pi-roam/v1/testing";
+import { tasksPlugin } from "../plugin.ts";
 import { type Any, pause, type World, world } from "./world.ts";
 
 const MINUTE = 60_000;
@@ -129,6 +132,56 @@ describe("a wake-up", () => {
 		assert.equal(answers.length, 1, "only what it was asked");
 		assert.equal((await other.tasks())[0]?.title, "Theirs");
 		assert.equal((await other.held(async (all) => all.outlook.value)).next, 0);
+	});
+});
+
+describe("a turn that is to end without a word", () => {
+	const QUIET = `await tools.tung__tasks__list__wake({ quiet: true });`;
+	const answers = (session: WorkspaceId) =>
+		w.control(session, async (held, ctx) =>
+			(await held.answer({ entries: 50 }, ctx)).answers.map(({ text }) => text),
+		);
+
+	it("does, asked by the project alone", async () => {
+		const quiet = await w.project("Quiet", await w.model("Quiet", [callAnswer("codemode", { code: QUIET }), "Oh."]));
+		await w.say(quiet.conversation, "Look at the work.", false);
+		await pause(300);
+		await w.idle(quiet.conversation);
+		assert.deepEqual(await answers(quiet.conversation), []);
+	});
+
+	it("answers a person all the same, also when news came after them", async () => {
+		const model = await w.model("Asked", [
+			callAnswer("bash", { command: "sleep 2" }),
+			callAnswer("codemode", { code: QUIET }),
+			"Hello you.",
+		]);
+		const asked = await w.project("Asked", model);
+		await w.say(asked.conversation, "Look at the work.", false);
+		await pause(300);
+		const steer = (author: InputAuthor, text: string) =>
+			w.control(asked.conversation, (held, ctx) =>
+				held.send({ text, author, requestId: text, whenBusy: "steer" }, ctx),
+			);
+		await steer({ kind: "person", person: w.owner.person, name: "Ann" }, "Hello?");
+		await steer({ kind: "plugin", plugin: tasksPlugin.name, name: "Project" }, "Pay is done.");
+		await w.idle(asked.conversation);
+		assert.deepEqual(await answers(asked.conversation), ["Hello you."]);
+	});
+
+	it("goes on where something failed in the same step", async () => {
+		const model = await w.model("Fails", [
+			callsAnswer([
+				{ tool: "codemode", args: { code: QUIET } },
+				{ tool: "read", args: { path: "/tmp/there-is-no-such-file" } },
+			]),
+			"The file is gone.",
+		]);
+		const fails = await w.project("Fails", model);
+		await w.say(fails.conversation, "Look at the work.", false);
+		await pause(300);
+		await w.idle(fails.conversation);
+		assert.deepEqual(await answers(fails.conversation), ["The file is gone."]);
 	});
 });
 
