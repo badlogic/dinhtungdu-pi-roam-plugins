@@ -221,7 +221,7 @@ const walk = (viewport: Viewport) => {
 			assert.equal((await seen()).length, calm.length);
 			await look("gone");
 			assert.deepEqual(browser.errors, []);
-			assert.deepEqual(server.errors, []);
+			assert.deepEqual(faults(server.errors), []);
 		} finally {
 			await close();
 		}
