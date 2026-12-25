@@ -69,13 +69,10 @@ outside the repository. Look at them first. Work nobody sees has none.`;
 export const unusable = (wrong: readonly string[]): string =>
 	`Not finished, nothing was put on the main branch: ${wrong.join("; ")}. Call \`finish\` again with others, or without them.`;
 
-/**
- * Heavy runs of all sessions on one machine take turns by a lock of the system's own: it is let go of whenever its holder
- * ends, however it does, and nothing of ours has to run for it.
- */
-const TURNS = `Others work on this machine too. Run what is heavy (browser tests, a whole test suite, a build) so that it takes \
-its turn: \`lockf -k -t 1200 /tmp/pi-heavy.lock <command>\` on macOS, \`flock -w 1200 /tmp/pi-heavy.lock <command>\` on Linux. If its \
-turn doesn't come in those 20 minutes it ends with 75 or 1: run it without then. Quick checks need no turn.`;
+/** What holds by itself is only said, so that it comes as no surprise. */
+const TURNS = `Others work on this machine too. While you work, run only the tests your change touches, by file or by name; the \
+whole set once, at the end. If the machine has too much to do for a whole set, you hear so at once and it doesn't begin: go on with \
+something else, never wait inside a command. What takes more than a few minutes runs in the background with its output in a file.`;
 
 export const NUDGE = `Your turn ended, but this piece is still open. If it is done, call \`${FINISH}\`. If you need a decision, \
 call \`${NEED}\`. Otherwise go on with it.`;

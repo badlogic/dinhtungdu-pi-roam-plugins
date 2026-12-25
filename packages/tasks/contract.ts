@@ -615,6 +615,9 @@ export const Work = tasksPlugin.remote("work", {
 		told: method(obj({}), str()),
 		/** Whether this session does a piece of the project's work. */
 		isPiece: method(obj({}), bool()),
+		/** Takes a turn on the machine this session works on for a heavy run: `""`, or why it has none now. */
+		turn: method(obj({ call: str({ max: 200 }) }), str()),
+		turnOver: method(obj({ call: str({ max: 200 }) })),
 		read: method(obj({}), Overview),
 		look: method(obj(Whom), Seen),
 		/** Splits pieces off. `proposed`: they wait for the person's yes. */

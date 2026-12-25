@@ -77,7 +77,7 @@ export type World = Awaited<ReturnType<typeof world>>;
 export const pluginsWith = (beside: readonly string[]) => [
 	at("../"),
 	at("../../worktrees/"),
-	...beside.map((name) => at(`../../${name}/`)),
+	...beside.map((name) => (name.startsWith("/") ? name : at(`../../${name}/`))),
 	TEST_MODEL_PROVIDER,
 ];
 /** `beside`: other plugins on, by their folders. `given`: a server there is already, and whose it is. */

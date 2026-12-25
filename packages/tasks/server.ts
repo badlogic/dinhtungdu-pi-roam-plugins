@@ -25,7 +25,7 @@ import { serveClock } from "./clock.ts";
 import { Conversations, type Did, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
 import { decisionOf, LEAD, openOf } from "./decisions.ts";
-import { serveMachines } from "./machine.ts";
+import { Machines, serveMachines } from "./machine.ts";
 import * as manage from "./manage.ts";
 import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
@@ -41,6 +41,7 @@ import { seen } from "./sight.ts";
 import { CONVERSATION, serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 import { trustOf } from "./trust.ts";
+import { spotOf } from "./where.ts";
 
 /** What a rule refuses, said to whoever asked. */
 async function byTheRules<T>(work: Promise<T>): Promise<T> {
@@ -221,6 +222,7 @@ export default defineFacet((host, self) => {
 		({ session }, _principal, _admitted, self) => {
 			const store = self.get(WorkStore, {});
 			const runtime = self.registry(ServerRuntime);
+			const machines = self.get(Machines, {});
 			const rowOf = async (ctx: Ctx<PiRoamPrincipal>) => (await store.rows.one.page({ session }, 1, ctx)).items[0];
 			const crewOf = (list: TasksId, ctx: Ctx<PiRoamPrincipal>) => ctx.get(Crew, { list });
 			/** The work of the project the session is in, whatever its part in it. */
@@ -413,6 +415,16 @@ export default defineFacet((host, self) => {
 					});
 				},
 				isPiece: async (_args, ctx) => ((await rowOf(ctx))?.task ?? CONVERSATION) !== CONVERSATION,
+				turn: async ({ call }, ctx) => {
+					await own(ctx);
+					return runtime.value.host.root(async (server) => {
+						const at = await spotOf(session as string as WorkspaceId, server);
+						if (at === null) return "";
+						const workspace = session as string as WorkspaceId;
+						return machines.turn({ workspace, machine: at.machine, session, call }, server);
+					}, ctx);
+				},
+				turnOver: ({ call }, ctx) => machines.over({ session, call }, ctx),
 				told: async (_args, ctx) => {
 					const row = await rowOf(ctx);
 					if (row?.task !== CONVERSATION) return "";

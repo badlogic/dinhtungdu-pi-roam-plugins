@@ -32,6 +32,7 @@ import {
 	hookTask,
 	raiseAsAgents,
 	section,
+	ToolTask,
 	WorkerBusy,
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
@@ -74,6 +75,7 @@ import { type Given, shelve, unshelve } from "./proof.worker.ts";
 import { DecisionRequest } from "./request.ts";
 import { conflicted, unusable } from "./said.ts";
 import { serveSight } from "./sight.worker.ts";
+import { isHeavy, NO_LOCK, waitsForLock } from "./turns.ts";
 
 const INSTRUCTIONS = `The work of the project this session is in: pieces done by sessions of their own, each in its own copy of the project \
 (git worktree). The person sees them on the project's home and in its conversation, and answers there.
@@ -162,6 +164,8 @@ export default defineFacet((host, self) => {
 		self.contribute(LimitRules, async (context) =>
 			(await work((held, ctx) => held.isPiece({}, ctx), context)) ? OF_PIECES : undefined,
 		);
+		/** The calls that have a turn on the machine. */
+		const turns = new Set<string>();
 		/** Why the run that ends now does, where no person stopped it. */
 		let silence: { readonly why: string; readonly again: boolean } | undefined;
 		self.contribute(Silences, (ended) => {
@@ -179,6 +183,26 @@ export default defineFacet((host, self) => {
 					}),
 				],
 				hooks: [
+					hook(ToolTask, {
+						beforeTool: async (call, api, context) => {
+							const { command } = call.arguments;
+							if (call.name !== "bash" || typeof command !== "string") return undefined;
+							const locks = waitsForLock(command);
+							if (!locks && !isHeavy(command)) return undefined;
+							if (!(await work((held, ctx) => held.isPiece({}, ctx), context))) return undefined;
+							if (locks) return { block: NO_LOCK };
+							const why = await work((held, ctx) => held.turn({ call: String(api.taskId) }, ctx), context);
+							if (why !== "") return { block: why };
+							turns.add(String(api.taskId));
+							return undefined;
+						},
+						afterTool: (_call, _result, api) => {
+							const call = String(api.taskId);
+							if (turns.delete(call))
+								report("saying a heavy run is over", (held, ctx) => held.turnOver({ call }, ctx));
+							return undefined;
+						},
+					}),
 					hook(GenerationTask, {
 						beforeRequest: (_request, api) => {
 							if (!now.running && isMain(api.conversationId)) {

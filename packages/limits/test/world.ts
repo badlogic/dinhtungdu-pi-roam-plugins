@@ -39,7 +39,7 @@ export async function running(word: string): Promise<string[]> {
 }
 
 /** A plugin that has a session's model say nothing (`mute-worker.ts`): Pi takes none that lies in another's folder. */
-async function mute(): Promise<string> {
+export async function mute(): Promise<string> {
 	const folder = await mkdtemp(join(await realpath(tmpdir()), "limits-mute-"));
 	const about = {
 		name: "tung.mute",
