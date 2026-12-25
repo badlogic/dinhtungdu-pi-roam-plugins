@@ -125,6 +125,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   shows. Studio does it for messages (`studio/quiet.tsx`); a plugin that draws its own looks the same (`tasks/quiet-line.tsx`,
   `automations/said-here.tsx`) and marks it `data-quiet-line`. **Ours**, seen in Amp: its lead's chat holds what the person wrote,
   answers without a box and a card for each thread, and an ordinary one a stretch of work as "Worked for 6 minutes".
+- **What takes long (ours)** (`limits/long-run.tsx`): from a minute on, what it is about and how long, "Runs tests, 3 min": on a card in the
+  place of its state, in a session on the row over the message field where Coding has its icons at the other end. It is laid over
+  that row, so the field stays where it is.
 - **What waits (ours)**, over the message field (`studio/waiting.tsx`): lines without a box, 32 high and 44 on a phone, a sign over the
   field's first button and a cross over its last. More than four scroll and fade out where they go on. The one at work in the
   field is tinted blue, with "Cancel" at its end. Six dots are a handle, and only where there is something to change places with.

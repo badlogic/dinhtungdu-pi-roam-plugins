@@ -30,6 +30,8 @@
 
 ### Changed
 
+- Heavy runs no longer wait for a lock inside a command: a piece without a turn hears so at once and does something else.
+- A piece's card says what a command is about that runs for a while, "Runs tests, 3 min", with Limits on.
 - With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.
 - The chat holds what a person wrote, Pi's answers and one card for each piece, a line high, which changes in place. What Pi is told of its
   pieces and by its wake-ups, and its steps about that, take no room; Pi's own Detail level shows them.
@@ -39,6 +41,7 @@
 
 ### Fixed
 
+- A piece whose model gave no answer is told as a failure, with why, and not taken for one a person stopped.
 - A look at a machine or at git that doesn't answer ends after seconds, as meant, not after hours.
 - A long name of a piece no longer makes its card, and the whole chat, wider than a phone.
 - A picture that can't be used is said to its session, which gives another, instead of being left out unseen.

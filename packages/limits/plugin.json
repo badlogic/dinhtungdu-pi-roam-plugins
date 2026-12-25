@@ -3,6 +3,6 @@
 	"name": "tung.limits",
 	"version": "0.1.0",
 	"title": "Limits",
-	"description": "No command of an agent runs without an end: every one gets a limit, in every session, and when it is reached or someone presses Stop, all it started goes with it.",
+	"description": "No session stands still: every command of an agent gets a limit and ends with all it started, a model or a tool that gives no sign of life is ended, and what takes long says so.",
 	"requires": ["pi.harness", "pi.sessions", "pi.transcript"]
 }

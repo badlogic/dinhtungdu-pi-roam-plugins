@@ -48,6 +48,10 @@ Tung waits while tests run. A small change is checked in under 15 seconds, every
   doesn't answer it.
 - Wait for what should happen (`browser.wait`), not for a time.
 - A test that hangs fails within 45 seconds. When one hangs twice, stop and find out where; don't run it again to see.
+- Every command ends at its limit, with all it started (`packages/limits`): 5 minutes in a piece's session, 15 at most. What takes
+  longer runs in the background with its output in a file.
+- Take no lock before a test, and never wait for one inside a command. A whole set begins only when the machine has room for it: if
+  you hear that it doesn't, go on with something else or run the files you touched.
 - Stop only what you started, by its process id. Never `pkill` by a browser's name: other sessions test at the same time.
 
 ## Leave a plugin's package.json alone

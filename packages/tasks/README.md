@@ -148,8 +148,12 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
   sidebar. That is Pi's own and true.
 - Pi keeps what was said as it was: an answer can't be changed later, so a small addition is an answer of its own.
 - Costs are at list price, as Pi counts them, also where a subscription pays.
-- Heavy runs (browser tests, whole test suites) of all sessions take turns by a lock of the system's own, `/tmp/pi-heavy.lock`. Each
-  piece is asked to use it; nothing makes it. One runs at a time on a machine.
+- Heavy runs (whole test sets) of all pieces take turns, as many at once as the machine carries at that moment. A session that has no
+  turn is told so at once, instead of waiting inside a command where nobody sees it, and may begin in any case after three minutes.
+  They are known by their command (`npm test`, `playwright test`, …); one by another name takes no turn.
+- That no session hangs is [`tung.limits`](../limits)' work, which holds for every session. With it on, a piece's commands have 5
+  minutes, 15 at most; a card says what a command is about that runs for longer than a minute; and a piece whose model gave no
+  answer twice is told to the conversation as a failure, with why.
 - How busy a machine is, is read by a few commands on it (macOS, Linux). One that can't be read counts as calm.
 - An undo that later work is in the way of is done by a session, as a piece of its own.
 - Without a git repository the sessions share the project's folder.
@@ -174,7 +178,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others; a test holds them to each other. `detail.ts` copies the
-name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts` and `report.ts` decide by numbers handed in.
+name of Pi's Detail level, which no plugin gets from Pi; a test holds it to Pi's. `quiet.tsx` hides, `crew.ts` does the work, `clock.ts` has it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
 Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
 processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
