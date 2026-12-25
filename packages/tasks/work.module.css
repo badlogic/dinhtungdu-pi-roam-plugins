@@ -594,15 +594,7 @@
 	flex-basis: 100%;
 }
 
-/* What a piece was told, and the news of others. */
-.given {
-	overflow-wrap: anywhere;
-}
-
-.given > .brief {
-	margin-block-start: 4px;
-}
-
+/* The news of others. */
 .newsAll {
 	display: grid;
 	gap: 6px;

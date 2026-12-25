@@ -1,0 +1,259 @@
+/* Quiet lines in a conversation (`quiet.tsx`), and the runs of them (`quiet-runs.ts`). What Pi draws is found by its data
+ * attributes and by where it stands. The automations' line, and the tasks' ones, are as these. */
+
+/* Pi draws a message in a bubble under its sender's name: here it is a line of its own, and what it says under it. */
+:root:root [data-transcript-user]:has(> * > [data-studio-said]) {
+	display: block;
+}
+
+:root:root [data-transcript-user] > :has(> [data-studio-said]) {
+	display: block;
+	max-inline-size: none;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	scale: none;
+}
+
+:root:root :has(> [data-studio-said="folded"]) > :not([data-studio-said]) {
+	display: none;
+}
+
+/* Its time is in the line, and the whole of it is there: nothing is left to show more of. */
+:root:root
+	:has(> [data-studio-said="open"])
+	> :is(:has(> time), :has(> button[aria-controls])):not([data-studio-said]) {
+	display: none;
+}
+
+:root:root :has(> [data-studio-said="open"]) > [id]:not([data-studio-said]) {
+	max-block-size: none;
+	margin-block: 4px;
+	padding: 10px 12px;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+	mask-image: none;
+}
+
+/* The room Pi keeps for the time in the last line of the words. */
+:root:root :has(> [data-studio-said="open"]) > [id] ::after {
+	content: none;
+}
+
+.line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-inline-size: 0;
+}
+
+.press {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	min-block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	white-space: pre;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* It answers a finger past its edges. */
+.press::after,
+.way::after {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+.press > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: inherit;
+}
+
+.press > svg:first-child {
+	margin-inline-end: 8px;
+}
+
+.press > svg:last-child {
+	margin-inline-start: 4px;
+	transition: rotate var(--studio-quick);
+}
+
+.press[aria-expanded="true"] > svg:last-child {
+	rotate: 180deg;
+}
+
+.words[class] {
+	min-inline-size: 0;
+	overflow: hidden;
+	color: inherit;
+	font: inherit;
+	text-overflow: ellipsis;
+}
+
+.time {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.clock[class] {
+	color: inherit;
+	font: inherit;
+}
+
+/* The way to who sent it, at the end of its line. */
+.way {
+	position: relative;
+	flex: none;
+	margin-inline-start: auto;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	text-decoration: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.named {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.press:hover {
+		color: var(--semantic-color-text-primary);
+	}
+
+	:is(.way, .named):hover {
+		text-decoration: underline;
+	}
+}
+
+:is(.press, .way, .named):focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+/* Unfolded they stand closer than what is said around them, a little further in. */
+:root [data-studio-in-run] > :not([data-studio-run]) {
+	margin-inline-start: 24px;
+}
+
+/* A run of them is the one line over its first row. The rows stay where they are, without height, as Pi finds the
+ * reader's place by them. */
+:root [data-studio-tucked]:not(:has(> [data-studio-run])) {
+	padding-block: 0;
+}
+
+:root:root:root:root [data-studio-tucked] > :not([data-studio-run]) {
+	display: none;
+}
+
+:root [data-studio-in-run] > [data-studio-run] {
+	margin-block-end: 16px;
+}
+
+@media (width >= 48rem) {
+	:root [data-studio-in-run] > [data-studio-run] {
+		margin-block-end: 4px;
+	}
+
+	:root [data-studio-in-run] {
+		padding-block: 2px;
+	}
+
+	:root [data-studio-in-run]:has(> [data-studio-run]) {
+		padding-block-start: 8px;
+	}
+
+	:root [data-studio-in-run]:not(:has(+ [data-studio-in-run])) {
+		padding-block-end: 8px;
+	}
+}
+
+/* While Pi's Detail level is low, what isn't the person's takes no room. No height rather than no row: the list finds the
+ * reader's place by where its rows stand. */
+:root:root:root [data-row-key][data-studio-away] {
+	block-size: 0;
+	padding-block: 0;
+	overflow: clip;
+	content-visibility: hidden;
+}
+
+/* What stands under an answer comes under the pointer, or with the keyboard. */
+@media (hover: hover) {
+	:root[data-studio-quiet] [data-row-key] [data-transcript-answer-foot] {
+		opacity: 0;
+		transition: opacity var(--studio-quick);
+	}
+
+	:root[data-studio-quiet] [data-row-key]:is(:hover, :focus-within) [data-transcript-answer-foot] {
+		opacity: 1;
+	}
+}
+
+/* With a finger it takes no room until its answer is pressed. Whoever listens to the page has it all along. */
+@media not (hover: hover) {
+	:root[data-studio-quiet]
+		[data-row-key]:not([data-studio-asked], :focus-within)
+		[data-transcript-answer-foot][data-transcript-answer-foot] {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* It is quieter on a phone than Pi's own size of it, and as easy to hit. */
+@media (pointer: coarse) {
+	:root [data-transcript-answer-foot] svg[class] {
+		inline-size: 18px;
+		block-size: 18px;
+	}
+
+	:root [data-transcript-answer-foot] [data-icon-button]:not(:hover, :focus-visible, :active) {
+		opacity: 0.55;
+	}
+}
+
+/* Says that a line is there, whoever drew it; it moves nothing. */
+:root [data-quiet-line] {
+	animation: studio-quiet-here 1ms;
+}
+
+@keyframes studio-quiet-here {
+	from {
+		outline-offset: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.press > svg:last-child {
+		transition: none;
+	}
+}

@@ -19,6 +19,8 @@
 - Questions, what a session asks for through Pi, failures, and pictures before and after come into the conversation, to be answered there.
 - The conversation wakes itself when it is time to look, and the chat shows nothing of it when there is nothing to tell.
 - How much runs side by side follows from what the machine carries, not from a number; what waits says why.
+- What a piece was told is one quiet line in its session. A press unfolds it.
+- A project's conversation has no lines of what Pi did there ("Ran 2 scripts"), only the sign that it works. Pi's Detail level at With thinking or Every step shows them.
 
 ### Changed
 

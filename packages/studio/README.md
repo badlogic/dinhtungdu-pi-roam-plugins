@@ -33,6 +33,14 @@ A simpler Pi to go around in, and a calmer one to look at.
   and moving off before it is full does nothing. With no agent at work both send. Holding Stop stops nobody. Where a
   person took Pi's key for Queue away, a long press opens Pi's own menu, which has it. A finger's long press no longer
   opens that menu otherwise: to send to people, press the chat button; a right click has all of it.
+- **The chat is calm.** It holds what people wrote and the answers. Messages of other sessions' agents, subagents' reports,
+  plugins' news and wake-ups take no room, and Copy, Quote and the time under an answer come under the pointer, or at a press on
+  the answer. What a session was begun with stays as one line at its top. A person's message, a question, an approval and a
+  failure always show. Pi's own **Detail level** (Settings, Preferences, Transcript, or "Detail level…" in the command menu)
+  decides: Answers only and Standard are calm; With thinking and Every step show each as a grey line, "Message from Polish ·
+  14:02". A press unfolds the whole of it where it stands, with Open, the way to its session; several in a row are one line,
+  "4 updates". A link or a search hit in one that isn't shown shows it. Pi keeps that level for all chats together, so it can't
+  be another one in a single chat.
 - **New session is the next of them**: the first row, with a creature's tile that is still empty.
 - **What lies over the page moves**, any plugin's too: a sheet comes up from the edge and goes back down, a dialog comes
   out of the page.
@@ -55,6 +63,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | Home | An app of its own (`home.tsx`) around Pi's start composer |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
 | Send, held | Any press can be held (`hold.ts`). Pi has no call to queue for a plugin, so the field gets the key of Pi's own Queue, whichever it is (`queue.ts`). Whether an agent works is told by a part in the composer's `attach` slot that attaches nothing, the one place in every composer of a session that takes no room (`send-hold.tsx`) |
+| Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`): it stands in the message, so a few rules make its bubble a line. Which take no room and which stand together is read from the rows (`quiet-runs.ts`), as only the page knows what every plugin drew in them. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
 | Ground and panes, Elanor's parts, the places | Style sheets (`ground`, `parts`, `places`), found by data attributes and by the component's name in a class |
 
@@ -79,6 +88,11 @@ fixed, that part looks as Pi draws it.
 Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
 creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
 of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
+
+A plugin that draws its own entries in a chat can have a quiet line of its own: it marks the line's element `data-quiet-line`, and
+unfolds it by a button with `aria-expanded`. Its row then takes no room while Pi's Detail level is low, and joins the others in a
+row at a high one, so the mark is for a row that holds nothing else. `data-quiet-line="stays"` keeps it at every level. What it
+draws without the mark stays as it draws it, and stands by itself.
 
 ## Changing it
 

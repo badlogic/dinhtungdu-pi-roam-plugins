@@ -11,6 +11,7 @@ import { ConversationIsTheProject, OPEN_CONVERSATION } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { GivenSaid, NewsSaid, startCard, ToldSaid, WaitingHere, WokeSaid } from "./said-here.tsx";
+import { StepsAway } from "./steps-away.ts";
 
 export default defineFacet((_host, self) => {
 	workspaceView(self, {
@@ -35,6 +36,7 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, ToldEntry, ToldSaid);
 	composerPart(self, { slot: "footer", part: tasksPlugin.id("waiting"), component: WaitingHere });
 	pageHold(self, ConversationIsTheProject);
+	pageHold(self, StepsAway);
 	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
 	self.contribute(Translations, messages.translations);
 });

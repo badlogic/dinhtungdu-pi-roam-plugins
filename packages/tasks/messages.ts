@@ -99,6 +99,8 @@ export const messages = tasksPlugin.messages({
 		after: "After",
 		close: "Close",
 		woke: "Looked after the work",
+		waits: "waiting",
+		open: "Open",
 		long: (seconds: number) => {
 			const minutes = Math.floor(seconds / 60);
 			if (seconds < 60) return `${Math.max(1, seconds)}s`;

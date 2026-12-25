@@ -55,22 +55,31 @@ function QuietRun({ quiet, ...props }: EntryRendererProps<Said> & { readonly qui
 	);
 }
 
-function Run({ entry, committed, failed = false }: EntryRendererProps<Said> & { readonly failed?: boolean }) {
+/** The lines unfolded: they stay so while the page is open, also once their session is left and back. */
+const unfolded = new Set<string>();
+
+function Run({ entry, committed, session, failed = false }: EntryRendererProps<Said> & { readonly failed?: boolean }) {
 	const { t } = useMessages(messages);
 	const moments = useMoments();
-	const [open, setOpen] = useState(false);
+	const key = committed === undefined ? undefined : `${session}:${committed.id}`;
+	const [open, setOpen] = useState(key !== undefined && unfolded.has(key));
+	const press = () => {
+		if (key !== undefined) unfolded[open ? "delete" : "add"](key);
+		setOpen(!open);
+	};
 	const id = useId();
 	const { prompt, due, late } = entry.data;
 	const sent = committed?.model?.[0]?.timestamp;
 	const was = due === null ? t("saidNow") : late ? t("saidLate", moments.at(ownZone(), due)) : null;
 	return (
-		<div className={styles.run} data-automation-said={late ? "late" : ""}>
+		// Studio makes one line of several in a row; one that failed stands by itself.
+		<div className={styles.run} data-automation-said={late ? "late" : ""} data-quiet-line={failed ? undefined : ""}>
 			<button
 				aria-controls={open ? id : undefined}
 				aria-expanded={open}
 				className={styles.runLine}
 				data-automation-unfold=""
-				onClick={() => setOpen(!open)}
+				onClick={press}
 				type="button"
 			>
 				<ClockIcon />

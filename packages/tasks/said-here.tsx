@@ -6,6 +6,7 @@ import {
 	CheckIcon,
 	ErrorLine,
 	HistoryIcon,
+	TaskAltIcon,
 	useAction,
 	useLinks,
 	useMessages,
@@ -28,6 +29,7 @@ import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import { Compact, Pieces, Proposed } from "./pieces.tsx";
 import { Quiet, useAll } from "./quiet.tsx";
+import { QuietLine } from "./quiet-line.tsx";
 import styles from "./work.module.css";
 
 const STARTED = ["tasks", "outlook"] as const;
@@ -96,14 +98,20 @@ function StartedPieces({
 	);
 }
 
-/** A piece's first message: its own words, not what every session is told. */
-export function GivenSaid({ entry }: EntryRendererProps<Given>) {
+/** A piece's first message: its own words, not what every session is told. Whoever opens the session has its name above. */
+export function GivenSaid({ entry, committed, session }: EntryRendererProps<Given>) {
 	const { title, brief } = entry.data;
 	return (
-		<div className={styles.given} data-tung-given="">
-			<strong>{title}</strong>
-			{brief === title ? null : <p className={styles.brief}>{brief}</p>}
-		</div>
+		<QuietLine
+			committed={committed}
+			icon={<TaskAltIcon />}
+			mark={{ "data-tung-given": "" }}
+			session={session}
+			stays
+			words={title}
+		>
+			<p className={styles.brief}>{brief}</p>
+		</QuietLine>
 	);
 }
 

@@ -316,6 +316,9 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		// A piece's card leads to its session, which opens with its own words only.
 		await browser.click("[data-tung-started] [data-tung-piece] a");
 		await browser.wait(there("[data-tung-given]"));
+		// One quiet line, unfolded by a press.
+		await browser.click("[data-tung-given] button");
+		await browser.wait(there('[data-tung-given] [aria-expanded="true"]'));
 		assert.equal(await browser.evaluate(says("Your turn ends the work")), false);
 		await shot("piece-phone");
 		assert.deepEqual(browser.errors, []);

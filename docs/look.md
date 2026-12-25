@@ -23,6 +23,12 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 - A quiet line is one line: icon, words and action on one row. **Tung** circled one whose icon, words and Undo stood in three.
   Icon 16 in the words' grey, a long name cut with "…", the action at the row's end, 28 high and 36 to the next
   (`tasks/did.tsx`; its test has names too long for a phone).
+- **Tung:** "I like how ampcode handles the messaging and agent to agent messages. I like a calm, quiet chat with the ability to
+  show the detail if needed." Two voices are in a chat: what the person wrote and the answer to them. Messages between agents,
+  plugins' news and wake-ups take no room at all, in every session; a project's conversation has no steps of the agent's work
+  either, only the sign that it works. What stands under an answer comes under the pointer or at a press.
+- **Tung:** no second feature for what Pi has. How much a chat shows is Pi's own **Detail level** (Settings > Preferences >
+  Transcript) and nothing beside it: Answers only and Standard are quiet, With thinking and Every step show it all, as quiet lines.
 - **Tung:** no label for what is plain already, no button where the whole row can be pressed: a chevron is enough.
 - **Ours:** if it needs explaining, cut it. One thing on a screen stands out, all else is quiet.
 
@@ -103,6 +109,13 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **Steps to do elsewhere (ours):** two or three rows of a sheet with a number for the icon, so words stand under the title's; the one
   button is what has to be pressed here (`notify/steps.tsx`).
 - **On a lock screen (ours):** the session's name, then one plain sentence of what it says. No plugin's name, no "New message from".
+- **Quiet line**, for what comes into a chat from anyone but a person, where the Detail level shows it: one grey line, icon 16,
+  who and in a few words what, " · " and the time, a chevron. A press unfolds the whole of it under the line in a soft box, with
+  "Open" at the line's end as the way to its session; a second folds it. Several in a row are one, "4 updates". What a session was
+  begun with has its line at every level. What needs the person, a question, an approval or a failure, is never one and always
+  shows. Studio does it for messages (`studio/quiet.tsx`); a plugin that draws its own looks the same (`tasks/quiet-line.tsx`,
+  `automations/said-here.tsx`) and marks it `data-quiet-line`. **Ours**, seen in Amp: its lead's chat holds what the person wrote,
+  answers without a box and a card for each thread, and an ordinary one a stretch of work as "Worked for 6 minutes".
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).

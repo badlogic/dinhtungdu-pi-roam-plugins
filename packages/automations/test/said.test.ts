@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { BROWSER_SKIP, callAnswer, DESKTOP, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
@@ -88,6 +89,11 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			}, context);
 			await run(session, { minutes: 300 });
 
+			// With Studio such lines are what a high Detail level of Pi's is for.
+			if (studio)
+				await (await server.client(page.as, context)).root(async (ctx) => {
+					await (await ctx.get(MyPreferences, { key: "pi.transcript.detail" })).set({ version: 1, value: 3 }, ctx);
+				}, context);
 			await open(session);
 			await browser.wait(`document.querySelectorAll(${JSON.stringify(LINE)}).length === 2`);
 			const [before, late] = await lines();

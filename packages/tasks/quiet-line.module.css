@@ -1,0 +1,132 @@
+/* A quiet line (`quiet-line.tsx`), as the automations' runs are: Pi draws it as someone's message, in a bubble under
+ * their name. */
+:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] > .quietLine) {
+	display: block;
+}
+
+:root:root [data-transcript-user] > :has(> [data-transcript-drawn] > .quietLine) {
+	max-inline-size: none;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	scale: none;
+}
+
+:root:root :has(> [data-transcript-drawn] > .quietLine) > :not([data-transcript-drawn]) {
+	display: none;
+}
+
+.quietHead {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-inline-size: 0;
+}
+
+.quietPress {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	min-block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	white-space: pre;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* It answers a finger past its edges. */
+.quietPress::after,
+.quietWay::after {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+.quietPress > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: inherit;
+}
+
+.quietPress > svg:first-child {
+	margin-inline-end: 8px;
+}
+
+.quietPress > svg:last-child {
+	margin-inline-start: 4px;
+	transition: rotate 160ms ease;
+}
+
+.quietPress[aria-expanded="true"] > svg:last-child {
+	rotate: 180deg;
+}
+
+.quietWords {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.quietTime {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.quietTime > time[class] {
+	color: inherit;
+	font: inherit;
+}
+
+.quietWay {
+	position: relative;
+	flex: none;
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	text-decoration: none;
+}
+
+@media (hover: hover) {
+	.quietPress:hover {
+		color: var(--semantic-color-text-primary);
+	}
+
+	.quietWay:hover {
+		text-decoration: underline;
+	}
+}
+
+:is(.quietPress, .quietWay):focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.quietTold {
+	display: grid;
+	gap: 12px;
+	margin-block: 4px;
+	padding: 10px 12px;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.quietPress > svg:last-child {
+		transition: none;
+	}
+}

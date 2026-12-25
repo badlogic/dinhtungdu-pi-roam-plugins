@@ -194,7 +194,8 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			assert.equal(visited.filter((row) => row.includes(NAME)).length, 2, "the visited one and the failed one");
 			await go(session);
 			await browser.wait(`document.querySelectorAll("[data-transcript-answer-foot]").length === 2`);
-			assert.equal((await seen()).filter((row) => row.includes(NAME)).length, 1, "the failed one");
+			// The failed one, as soon as the page knows that it failed.
+			await browser.wait(`${SEEN}.filter((row) => row.includes("${NAME}")).length === 1`);
 			assert.deepEqual(browser.errors, []);
 			assert.deepEqual(server.errors, []);
 		} finally {

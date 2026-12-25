@@ -361,7 +361,7 @@
 	flex: none;
 	inline-size: 16px;
 	block-size: 16px;
-	color: var(--semantic-color-icon-secondary);
+	color: inherit;
 }
 
 .runLine > svg:first-child {

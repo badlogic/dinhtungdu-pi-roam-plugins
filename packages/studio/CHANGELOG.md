@@ -26,3 +26,5 @@
 - The slim column leaves out what a plugin takes out of the list, also on a page that opens with it.
 - Home says a session's project only where its name doesn't say it already.
 - Send, held, queues the message until the agent is done, by finger or mouse; a tap sends it as ever.
+- A calm chat: messages of other sessions, subagents and plugins take no room, and Copy, Quote and the time come under the pointer or at a press. With Pi's Detail level at With thinking or Every step they are one grey line each, several in a row one together, unfolded by a press. What needs you always shows.
+- Copy and Quote under an answer are smaller and quieter on a phone, and as easy to hit.

@@ -42,6 +42,15 @@ export const messages = studioPlugin.messages({
 		running: (what: string) => `Running ${what}`,
 		using: (what: string) => `Using ${what}`,
 		script: "Running a script",
+		// Messages of other sessions, subagents and plugins, each a quiet line.
+		quietFrom: (name: string) => `Message from ${name}`,
+		quietDone: (name: string) => `${name} finished`,
+		quietStopped: (name: string) => `${name} stopped`,
+		quietFailed: (name: string) => `${name} · failed`,
+		quietNote: "Note to the agent",
+		quietWaits: "waiting",
+		quietUpdates: (n: number) => `${n} updates`,
+		someone: "Someone",
 		// Send, held.
 		queue: "Queue",
 		holdToQueue: "Hold to queue: it waits until Pi is done.",
