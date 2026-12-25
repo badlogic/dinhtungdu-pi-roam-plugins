@@ -194,6 +194,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
+`contract.ts` is the project's work as others hold it, `shapes.ts` what it is made of, `history.ts` its versions of before, `work.ts` what a
+session asks of it, `entries.ts` what transcripts keep.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
 session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `quiet-line.tsx`, its
 style sheet and `hush.ts`, by which a turn ends without a word, are the same files in [`packages/automations`](../automations), held by

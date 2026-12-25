@@ -26,13 +26,14 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useState } from "react";
-import { CALM, type Task, type TasksKind } from "./contract.ts";
+import type { TasksKind } from "./contract.ts";
 import { plain } from "./doing.ts";
 import { DoingLine } from "./doing-line.tsx";
 import { Face, type Mood, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { PieceSheet } from "./piece-sheet.tsx";
 import type { Other } from "./sessions.ts";
+import { CALM, type Task } from "./shapes.ts";
 import styles from "./work.module.css";
 import { Worked } from "./worked.tsx";
 

@@ -3,9 +3,9 @@ import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useSelection } from "@earendil-works/pi-roam/v1/web";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo } from "react";
-import type { Task } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { AwakeInProject, type Other } from "./sessions.ts";
+import type { Task } from "./shapes.ts";
 
 const NONE: readonly Other[] = [];
 

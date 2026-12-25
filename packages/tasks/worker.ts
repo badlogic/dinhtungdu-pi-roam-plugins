@@ -45,27 +45,7 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { serveAsker } from "./asker.worker.ts";
-import {
-	CALM,
-	Change,
-	Half,
-	Handled,
-	Later,
-	NewTask,
-	Option,
-	Overview,
-	PICTURES_MAX,
-	Seen,
-	Session,
-	Sessions,
-	SettingsChange,
-	Shown,
-	TasksId,
-	TasksKind,
-	Told,
-	When,
-	Work,
-} from "./contract.ts";
+import { TasksId, TasksKind } from "./contract.ts";
 import { LimitRules, OF_PIECES, Silences } from "./limits.ts";
 import { serveLines } from "./lines.worker.ts";
 import { ORIGINS, Origins } from "./notify.ts";
@@ -74,9 +54,11 @@ import { packed, SHELF } from "./proof.ts";
 import { type Given, shelve, unshelve } from "./proof.worker.ts";
 import { DecisionRequest } from "./request.ts";
 import { conflicted, unusable } from "./said.ts";
+import { CALM, Change, Later, NewTask, SettingsChange, Shown } from "./shapes.ts";
 import { serveSight } from "./sight.worker.ts";
 import { isHeavy, NO_LOCK, waitsForLock } from "./turns.ts";
 import { hush, noPersons } from "./unsaid.ts";
+import { Half, Handled, Option, Overview, PICTURES_MAX, Seen, Session, Sessions, Told, When, Work } from "./work.ts";
 
 const INSTRUCTIONS = `The work of the project this session is in: pieces done by sessions of their own, each in its own copy of the project \
 (git worktree). The person sees them on the project's home and in its conversation, and answers there.

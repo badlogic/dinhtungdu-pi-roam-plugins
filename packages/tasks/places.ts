@@ -10,9 +10,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionPresence, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import type { Session, Task } from "./contract.ts";
 import { RuleError } from "./rules.ts";
+import type { Task } from "./shapes.ts";
 import type { Known } from "./stored.ts";
+import type { Session } from "./work.ts";
 
 type Server = Ctx<PiRoamPrincipal>;
 export type Found = { readonly session: WorkspaceId; readonly name: string; readonly parent: WorkspaceId };

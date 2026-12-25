@@ -3,7 +3,7 @@
 import { CheckIcon, plugin, useComponent } from "@earendil-works/pi-roam/v1/web";
 import { SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import type { TaskState } from "./contract.ts";
+import type { TaskState } from "./shapes.ts";
 import styles from "./work.module.css";
 
 export type Mood = "asleep" | "working" | "wants" | "failed";

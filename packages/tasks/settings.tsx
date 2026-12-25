@@ -12,9 +12,10 @@ import {
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { Settings, TasksKind, Trust } from "./contract.ts";
+import type { TasksKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import type { Run } from "./pieces.tsx";
+import type { Settings, Trust } from "./shapes.ts";
 import styles from "./work.module.css";
 
 /** What Entrust gives on a project's work. */

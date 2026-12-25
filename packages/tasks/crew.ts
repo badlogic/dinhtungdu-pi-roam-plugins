@@ -32,27 +32,7 @@ import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/ses
 import { Asked } from "./asked.ts";
 import { askerOf } from "./asker.ts";
 import { checksOf } from "./checks.ts";
-import {
-	Change,
-	DecidedEntry,
-	type Decision,
-	Finished,
-	GivenEntry,
-	Kept,
-	Later,
-	type News,
-	NewsEntry,
-	NewTask,
-	PiecesNow,
-	Seen,
-	Shown,
-	type Task,
-	TasksId,
-	Told,
-	ToldEntry,
-	When,
-	WokeEntry,
-} from "./contract.ts";
+import { TasksId } from "./contract.ts";
 import {
 	asked,
 	canChange,
@@ -65,6 +45,7 @@ import {
 	withChange,
 } from "./decisions.ts";
 import { delivered } from "./deliver.ts";
+import { DecidedEntry, GivenEntry, type News, NewsEntry, ToldEntry, WokeEntry } from "./entries.ts";
 import { machineLine, type Pace } from "./load.ts";
 import { Machines, type Stands } from "./machine.ts";
 import { line, note } from "./manage.ts";
@@ -95,10 +76,12 @@ import {
 	workedOn,
 } from "./rules.ts";
 import { agreed, begun, conflicted, decided, NUDGE, news, runaway, taken, undoing, whole, woken } from "./said.ts";
+import { Change, type Decision, Kept, Later, NewTask, Shown, type Task } from "./shapes.ts";
 import { type Seeing, seen } from "./sight.ts";
 import { CONVERSATION, WorkStore } from "./store.ts";
 import { Known, onShelf, type Stored, TasksValue, type Watch } from "./stored.ts";
 import { machineOf, reached, setModel, spotOf } from "./where.ts";
+import { Finished, PiecesNow, Seen, Told, When } from "./work.ts";
 import { Worktrees } from "./worktrees.ts";
 
 /** Where the project's work lives: the project itself. */

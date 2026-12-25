@@ -2,9 +2,9 @@
 // that needs it raises it (`worker.ts`), and Pi puts its card in that session's transcript. What the answer sets going is
 // done here (`settling.ts`), so Pi tells the agent nothing of it.
 import { editor, obj, str } from "@earendil-works/pi-roam/v1";
-import { Question } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
+import { Question } from "./shapes.ts";
 
 /** The kind of the entry Pi puts in a transcript for a request's card. Pi has no name for it that a plugin could take. */
 export const REQUEST_CARD = "pi.things.request";

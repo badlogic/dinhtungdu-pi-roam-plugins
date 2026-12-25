@@ -3,7 +3,7 @@
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { type ChatData, ChatEntry } from "@earendil-works/pi-roam/v1/sessions";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
-import { NewsEntry, WokeEntry } from "./contract.ts";
+import { NewsEntry, WokeEntry } from "./entries.ts";
 
 /** What `person` said in the conversation, to its agent or to the people there, also what still waits for the agent. */
 export function wordsBy(view: unknown, person: string): ReadonlySet<string> {

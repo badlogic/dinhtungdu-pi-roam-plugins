@@ -7,9 +7,9 @@ import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import { ErrorLine, useAction, useHeld, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Shown } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { isOver, SIDE_BY_SIDE } from "./proof.ts";
+import type { Shown } from "./shapes.ts";
 import styles from "./work.module.css";
 
 type Tile = {

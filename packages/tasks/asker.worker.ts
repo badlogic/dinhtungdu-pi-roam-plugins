@@ -14,7 +14,7 @@ import { conversationId } from "@earendil-works/pi-roam/v1/harness";
 import { WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Asker } from "./asker.ts";
-import { type News, NewsEntry } from "./contract.ts";
+import { type News, NewsEntry } from "./entries.ts";
 import { REQUEST_CARD } from "./request.ts";
 
 const PAGE = 100;

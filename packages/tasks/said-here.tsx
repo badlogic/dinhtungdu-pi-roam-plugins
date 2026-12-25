@@ -26,9 +26,10 @@ import type {
 	ToolCard,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useContext, useMemo } from "react";
-import { type Decided, type Given, type News, type TasksId, TasksKind, type ToldTo, type Woke } from "./contract.ts";
+import { type TasksId, TasksKind } from "./contract.ts";
 import { DecisionCard } from "./decision.tsx";
 import { openOf } from "./decisions.ts";
+import type { Decided, Given, News, ToldTo, Woke } from "./entries.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { OnHome } from "./on-home.ts";

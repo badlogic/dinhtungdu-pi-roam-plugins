@@ -15,11 +15,11 @@ import {
 	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import type { Task } from "./contract.ts";
 import { Face, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import type { Run } from "./pieces.tsx";
+import type { Task } from "./shapes.ts";
 import styles from "./work.module.css";
 
 export function PieceSheet({

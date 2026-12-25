@@ -10,13 +10,15 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import { type Did, type Handled, type Session, type Task, type Told, ToldEntry, type When } from "./contract.ts";
 import { delivered } from "./deliver.ts";
+import { type Did, ToldEntry } from "./entries.ts";
 import { Lines } from "./lines.ts";
 import { areArchived, bringBack, type Found, isAtWork, liveIn, putAway, rename, sessionIn } from "./places.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { RuleError } from "./rules.ts";
+import type { Task } from "./shapes.ts";
 import type { Known } from "./stored.ts";
+import type { Handled, Session, Told, When } from "./work.ts";
 import { Worktrees } from "./worktrees.ts";
 
 type Server = Ctx<PiRoamPrincipal>;

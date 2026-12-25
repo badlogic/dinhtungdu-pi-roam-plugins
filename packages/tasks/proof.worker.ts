@@ -3,8 +3,8 @@
 // worker, as Pi's own image processor is there, and the machine the session works on.
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
-import type { Kept, Shot } from "./contract.ts";
 import { filesOf } from "./proof.ts";
+import type { Kept, Shot } from "./shapes.ts";
 
 type Images = WorkerRuntime["images"];
 export type Given = {

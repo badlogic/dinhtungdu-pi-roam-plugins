@@ -16,7 +16,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { AttachDrop, type SessionComposerHandle, TranscriptColumn } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useRef, useState } from "react";
-import { type Task, type TaskState, type TasksId, TasksKind } from "./contract.ts";
+import { type TasksId, TasksKind } from "./contract.ts";
 import { DecisionCard } from "./decision.tsx";
 import { openOf } from "./decisions.ts";
 import { FirstWords } from "./first-words.tsx";
@@ -25,6 +25,7 @@ import { useOthers } from "./others.ts";
 import { Others, Pieces, Proposed } from "./pieces.tsx";
 import { PlaceCommands } from "./place-commands.tsx";
 import { SettingsSheet } from "./settings.tsx";
+import type { Task, TaskState } from "./shapes.ts";
 import { TalkBox } from "./talk-box.tsx";
 import styles from "./work.module.css";
 

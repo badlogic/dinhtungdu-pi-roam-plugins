@@ -1,7 +1,8 @@
 // What the person is asked and what became of it: values in, values out. A question is open until it is answered, left
 // to Pi, or no longer matters; its answer can be changed until something was built on it.
-import type { Decision, Task } from "./contract.ts";
+
 import { RuleError } from "./rules.ts";
+import type { Decision, Task } from "./shapes.ts";
 
 /** A question nobody has answered. */
 export const UNANSWERED = {

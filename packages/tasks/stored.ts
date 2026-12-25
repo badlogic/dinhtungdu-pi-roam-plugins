@@ -1,10 +1,11 @@
 // A project's stored work: one value, so a piece's step and what it lets begin are one write.
 import { arr, bool, int, nullable, obj, oneOf, type Static, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { Decision, Later, Look, type Picture, Settings, Task, TasksKind } from "./contract.ts";
+import { TasksKind } from "./contract.ts";
 import { UNANSWERED } from "./decisions.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { filesOf, type PictureV8, fromV8 as pictureFromV8 } from "./proof.ts";
 import { FRESH } from "./rules.ts";
+import { Decision, Later, Look, type Picture, Settings, Task } from "./shapes.ts";
 
 /** A finished piece's session: `at` when its piece was done, `since` when it was first left alone, `put`: it was archived. */
 export const Away = obj({ session: WorkspaceId, at: int(), since: int(), put: bool() });

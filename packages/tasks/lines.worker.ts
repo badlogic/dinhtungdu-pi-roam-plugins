@@ -2,7 +2,7 @@
 import { allow, constant, deny, type FacetHost, type PiRoamPrincipal, until } from "@earendil-works/pi-roam/v1";
 import { conversationId } from "@earendil-works/pi-roam/v1/harness";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { type Did, DidEntry } from "./contract.ts";
+import { type Did, DidEntry } from "./entries.ts";
 import { Lines } from "./lines.ts";
 
 export function serveLines(host: FacetHost<PiRoamPrincipal>): void {

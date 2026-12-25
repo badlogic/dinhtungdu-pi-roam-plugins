@@ -11,7 +11,7 @@ import {
 } from "../../replies/contract.server.ts";
 import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
 import { Checks } from "../checks.ts";
-import { NewsEntry, WokeEntry } from "../contract.ts";
+import { NewsEntry, WokeEntry } from "../entries.ts";
 import { LimitRules, Silences } from "../limits.ts";
 import { ORIGINS, Origins } from "../notify.ts";
 import { ArchiveHolds, OffAtFirst, SessionLines } from "../replies.ts";

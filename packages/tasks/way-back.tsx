@@ -5,9 +5,10 @@ import { ArrowUpwardIcon, type Held, useAction, useComponent, useMessages } from
 import { TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { cardOf, useOutOfSight } from "./cards.ts";
-import type { Decision, TasksId, TasksKind } from "./contract.ts";
+import type { TasksId, TasksKind } from "./contract.ts";
 import styles from "./decision.module.css";
 import { messages } from "./messages.ts";
+import type { Decision } from "./shapes.ts";
 
 type Run = NonNullable<Held<typeof TasksKind.contract, readonly []>["can"]["run"]>;
 type Entry = ComponentProps<typeof TranscriptEntryLink>["entry"];

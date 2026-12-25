@@ -1,7 +1,7 @@
 // What a list of tasks allows: what may be begun, what may wait for what. Values in, values out.
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CALM, type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./contract.ts";
 import type { Pace } from "./load.ts";
+import { CALM, type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./shapes.ts";
 import type { Away, Known, Stored } from "./stored.ts";
 
 /** A change the list doesn't allow, in words a person or an agent reads. */

@@ -4,18 +4,10 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { pageHold, requestForm, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailActions, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
-import {
-	DecidedEntry,
-	DidEntry,
-	GivenEntry,
-	HomeView,
-	NewsEntry,
-	TasksKind,
-	ToldEntry,
-	WokeEntry,
-} from "./contract.ts";
+import { HomeView, TasksKind } from "./contract.ts";
 import { DecisionForm, DecisionWords } from "./decision.tsx";
 import { DidSaid } from "./did.tsx";
+import { DecidedEntry, DidEntry, GivenEntry, NewsEntry, ToldEntry, WokeEntry } from "./entries.ts";
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
 import { ConversationIsTheProject, OPEN_CONVERSATION, PROJECT_IS_OPEN } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";

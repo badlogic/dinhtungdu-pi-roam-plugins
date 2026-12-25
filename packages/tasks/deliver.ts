@@ -1,7 +1,7 @@
 // Brings words to a session's agent, whatever it is at: into the run under way, behind it, or in its place.
 import { type Ctx, type PiRoamPrincipal, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import type { Told, When } from "./contract.ts";
+import type { Told, When } from "./work.ts";
 
 export async function delivered(
 	session: WorkspaceId,

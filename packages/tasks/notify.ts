@@ -5,7 +5,7 @@
 // A copy of `Origins` in packages/notify/contract.worker.ts, as a plugin's build takes nothing from a folder beside it.
 // `test/copies.test.ts` holds the two to each other.
 import { plugin } from "@earendil-works/pi-roam/v1";
-import { DecidedEntry, GivenEntry, type News, NewsEntry, ToldEntry, WokeEntry } from "./contract.ts";
+import { DecidedEntry, GivenEntry, type News, NewsEntry, ToldEntry, WokeEntry } from "./entries.ts";
 
 export type Origin = { readonly waits: boolean; readonly asks: boolean; readonly fails: boolean };
 export type Origins = readonly { readonly kind: string; of(data: unknown): Origin }[];

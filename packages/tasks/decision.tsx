@@ -14,12 +14,13 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { stands } from "./cards.ts";
-import { type Decision, type Question, type TasksId, TasksKind } from "./contract.ts";
+import { type TasksId, TasksKind } from "./contract.ts";
 import styles from "./decision.module.css";
 import { canChange, LEAD } from "./decisions.ts";
 import { Face } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { type DecisionRequest, REQUEST_CARD } from "./request.ts";
+import type { Decision, Question } from "./shapes.ts";
 
 const READ = ["decisions"] as const;
 const TITLES = ["tasks"] as const;

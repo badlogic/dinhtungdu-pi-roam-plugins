@@ -22,27 +22,30 @@ import { ServerRuntime, serveRequestTypes, serveSelections, thingServer } from "
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { serveAsked } from "./asked.ts";
 import { serveClock } from "./clock.ts";
-import { Conversations, type Did, type Settings, type Task, type TasksId, TasksKind, Work } from "./contract.ts";
+import { Conversations, type TasksId, TasksKind } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
 import { decisionOf, LEAD, openOf } from "./decisions.ts";
+import type { Did } from "./entries.ts";
+import { earlier } from "./history.ts";
 import { Machines, serveMachines } from "./machine.ts";
 import * as manage from "./manage.ts";
 import { line, note, type Project } from "./manage.ts";
 import { messages } from "./messages.ts";
 import { serveNaming } from "./naming.ts";
 import { serveProjects } from "./projects.ts";
-import { toV8 } from "./proof.ts";
 import { tellReplies } from "./replies.ts";
 import { DecisionRequest } from "./request.ts";
 import { moved, RuleError, without } from "./rules.ts";
 import { leading as guide } from "./said.ts";
 import { AwakeInProject } from "./sessions.ts";
 import { serveSettling } from "./settling.ts";
+import type { Task } from "./shapes.ts";
 import { seen } from "./sight.ts";
 import { CONVERSATION, serveStore, WorkStore } from "./store.ts";
 import { type Stored, TasksValue } from "./stored.ts";
 import { trustOf } from "./trust.ts";
 import { spotOf } from "./where.ts";
+import { Work } from "./work.ts";
 
 /** What a rule refuses, said to whoever asked. */
 async function byTheRules<T>(work: Promise<T>): Promise<T> {
@@ -56,34 +59,6 @@ async function byTheRules<T>(work: Promise<T>): Promise<T> {
 
 /** How long an idle session still counts as one that may be gone on with (ms). */
 const LATELY = 30 * 24 * 60 * 60_000;
-
-/** What a page of before knows: a number at once, which nothing goes by any more. */
-const AT_ONCE_WAS = 3;
-const settingsV5 = (settings: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS });
-const settingsV4 = ({ archives: _archives, ...settings }: Settings) => ({ ...settings, atOnce: AT_ONCE_WAS });
-const withoutAtOnce = <T extends { readonly atOnce?: number | undefined }>({ atOnce: _atOnce, ...given }: T) => given;
-/** Nothing was chosen for the conversation then. */
-const TALK_AS_IT_IS = { talk: { args: (given: object) => given } };
-const AS_IT_IS = { set: { args: withoutAtOnce }, ...TALK_AS_IT_IS };
-const taskV8 = ({ pictures, ...task }: Task) => ({ ...task, pictures: pictures.map(toV8) });
-const taskV5 = ({
-	wait: _wait,
-	trouble: _trouble,
-	request: _request,
-	cost: _cost,
-	model: _model,
-	pictures: _pictures,
-	landed: _landed,
-	...task
-}: Task) => task;
-const taskV3 = (task: Task) => {
-	const { said: _said, ...rest } = taskV5(task);
-	return rest;
-};
-const taskV2 = (task: Task) => {
-	const { worked: _worked, ...rest } = taskV3(task);
-	return rest;
-};
 
 /** The person who calls, whose words they are. */
 const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
@@ -103,29 +78,7 @@ export default defineFacet((host, self) => {
 	serveSelections(host, [AwakeInProject]);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],
-		// A page of before reads on until it reloads with the plugin.
-		accepts: {
-			1: {
-				state: { tasks: () => [], settings: ({ lands }) => ({ running: true, atOnce: AT_ONCE_WAS, lands }) },
-				methods: {
-					set: { args: ({ lands }) => ({ lands }) },
-					add: "refuse",
-					plan: "refuse",
-					change: "refuse",
-				},
-			},
-			2: { state: { tasks: (tasks) => tasks.map(taskV2), settings: settingsV4 }, methods: AS_IT_IS },
-			3: { state: { tasks: (tasks) => tasks.map(taskV3), settings: settingsV4 }, methods: AS_IT_IS },
-			4: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV4 }, methods: AS_IT_IS },
-			5: { state: { tasks: (tasks) => tasks.map(taskV5), settings: settingsV5 }, methods: AS_IT_IS },
-			6: {
-				state: { tasks: (tasks) => tasks.map(taskV8), outlook: ({ busy, next }) => ({ busy, next }) },
-				methods: TALK_AS_IT_IS,
-			},
-			7: { state: { tasks: (tasks) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
-			8: { state: { tasks: (tasks) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
-			9: { methods: TALK_AS_IT_IS },
-		},
+		accepts: earlier,
 		implement: ({ thing, workspace, self }) => {
 			const stored = TasksValue.at(self, thing);
 			const crew = self.get(Crew, { list: thing });

@@ -1,9 +1,9 @@
 // How long a piece was worked on, as long as it is still going to the minute.
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
-import type { Task } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { workedOn } from "./rules.ts";
+import type { Task } from "./shapes.ts";
 import styles from "./work.module.css";
 
 const LOOK_MS = 20_000;

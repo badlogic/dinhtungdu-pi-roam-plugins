@@ -1,7 +1,8 @@
 // What the sessions are told: a piece's own, the conversation's, and what comes back to it.
 import { agentTool, Workspace } from "@earendil-works/pi-roam/v1";
-import { type Decision, type Settings, type Task, TasksKind, type Trust } from "./contract.ts";
+import { TasksKind } from "./contract.ts";
 import { LEAD, openOf } from "./decisions.ts";
+import type { Decision, Settings, Task, Trust } from "./shapes.ts";
 
 /** How a script calls the tools of the project's work: the verb follows. */
 const T = `tools.${agentTool(TasksKind.name, "")}`;

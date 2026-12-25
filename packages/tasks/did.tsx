@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentType, Fragment } from "react";
-import type { Did } from "./contract.ts";
+import type { Did } from "./entries.ts";
 import { messages } from "./messages.ts";
 import styles from "./work.module.css";
 

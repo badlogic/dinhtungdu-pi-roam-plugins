@@ -2,7 +2,7 @@
 // command is git itself; nothing here moves a branch or rewrites a commit.
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
-import type { Task } from "./contract.ts";
+import type { Task } from "./shapes.ts";
 import { run } from "./where.ts";
 
 type At = { readonly env: ExecutionEnv; readonly folder: string };

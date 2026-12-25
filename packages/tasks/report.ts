@@ -1,7 +1,8 @@
 // How the work stands, said in lines: for the conversation as it reads it and with each of its wake-ups, by one set of
 // words. And when a conversation that set no wake-up is woken all the same. Values in, values out.
-import { CALM, type Task } from "./contract.ts";
+
 import { workedOn } from "./rules.ts";
+import { CALM, type Task } from "./shapes.ts";
 
 const MINUTE = 60_000;
 

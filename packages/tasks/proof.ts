@@ -1,7 +1,7 @@
 // The pictures of what a piece changed on screen: which of them the chat shows, how long they are kept, and where they
 // may lie. Values in, values out; the worker makes them small (`proof.worker.ts`), the page draws them (`pictures.tsx`).
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import type { Picture, Shown, Task } from "./contract.ts";
+import type { Picture, Shown, Task } from "./shapes.ts";
 
 /** How long the files are kept (ms): long enough to look back, and nothing piles up. */
 export const KEPT_FOR = 28 * 24 * 60 * 60_000;

@@ -11,8 +11,8 @@ import {
 import { conversationId, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { InboxDoc, LiveDoc, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { DecidedEntry } from "./contract.ts";
 import { doingOf } from "./doing.ts";
+import { DecidedEntry } from "./entries.ts";
 import { DecisionRequest } from "./request.ts";
 import { Sight } from "./sight.ts";
 

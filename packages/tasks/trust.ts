@@ -3,7 +3,7 @@
 // trusted only while each of them is Admin of the project.
 import { type Ctx, PI_WORKSPACE, type PiRoamPrincipal, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { callerKey, People, RolePersons, SessionAccess, Things } from "@earendil-works/pi-roam/v1/server";
-import type { Trust } from "./contract.ts";
+import type { Trust } from "./shapes.ts";
 
 /** Asked as the server. */
 export async function trustOf(
