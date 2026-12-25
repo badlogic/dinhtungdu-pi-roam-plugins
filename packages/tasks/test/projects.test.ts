@@ -9,6 +9,7 @@ import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type PiRoamPrincipal,
+	ThingsList,
 	until,
 	Workspace,
 	type WorkspaceId,
@@ -16,8 +17,9 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { owner as machineOwner, testServer, within } from "@earendil-works/pi-roam/v1/testing";
-import { HomeView } from "../contract.ts";
+import { ids, owner as machineOwner, testModelProvider, testServer, within } from "@earendil-works/pi-roam/v1/testing";
+import { HomeView, type TasksId, TasksKind } from "../contract.ts";
+import { Crew } from "../crew.ts";
 import { pause, pluginsWith } from "./world.ts";
 
 const OURS = { kind: "view", view: HomeView } as const;
@@ -26,7 +28,8 @@ it("sets a project's home once, wherever it lies, and leaves what was chosen sin
 	const folder = await mkdtemp(join(tmpdir(), "tasks-projects-"));
 	let t = await testServer({ plugins: pluginsWith([]) }, context);
 	try {
-		const { person } = await machineOwner(t, context);
+		const who = await machineOwner(t, context);
+		const { person } = who;
 		const asServer = <T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) => t.host.root(fn, context);
 		const make = (name: string, above?: WorkspaceId) =>
 			asServer(async (ctx) => {
@@ -56,6 +59,28 @@ it("sets a project's home once, wherever it lies, and leaves what was chosen sin
 		const shelf = await make("Shelf", cellar);
 		await opens(cellar, JSON.stringify(OURS));
 		await opens(shelf, JSON.stringify(OURS));
+
+		// Its conversation goes by its name, there too.
+		const conversation = await asServer(async (ctx) => {
+			const lists = await (
+				await ctx.get(ThingsList, { workspace: shelf, kind: TasksKind.name, from: "" })
+			).list.watch(ctx);
+			const list = lists.value.rows.find(({ from }) => from === null)?.thing as TasksId;
+			await lists.stop();
+			const provider = await testModelProvider(
+				t,
+				{ workspace: await (await ctx.get(Things, {})).pi({}, ctx), by: who, script: ["Fine."] },
+				context,
+			);
+			const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+			return (await ctx.get(Crew, { list })).talk({ workspace: shelf, model }, ctx);
+		});
+		await asServer(async (ctx) => {
+			const place = await ctx.get(Workspace, { workspace: shelf });
+			await withTicks(place, "rename")!.setName({ name: "Rack" }, ctx);
+			const { info } = await ctx.get(Workspace, { workspace: conversation });
+			await until(info, ({ name }) => name === "Rack", within("the conversation's new name", ctx));
+		});
 
 		// Pi's default, by the person's choice: another project made, and a restart, change nothing of it.
 		await choose(shop, null);

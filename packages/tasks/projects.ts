@@ -63,14 +63,14 @@ export function serveProjects(host: FacetHost<PiRoamPrincipal>): void {
 			selection: Projects.name,
 			workspace: PI_WORKSPACE,
 		});
-		/** Those seen to since the start: a row also changes when something happens in its project. */
-		const seen = new Set<string>();
-		// At the start, and whenever a project comes, wherever.
+		/** Those seen to since the start, by the name they had: a row also changes when something happens in its project. */
+		const seen = new Map<string, string>();
+		// At the start, and whenever a project comes or gets another name, wherever: its conversation goes by it.
 		self.on(all.list, async (_change, ctx) => {
 			const { rows, moreAfter } = all.list.value;
-			for (const { row } of rows) {
-				if (seen.has(row)) continue;
-				seen.add(row);
+			for (const { row, name } of rows) {
+				if (seen.get(row) === name) continue;
+				seen.set(row, name);
 				try {
 					await home(row as WorkspaceId, ctx);
 				} catch (error) {
