@@ -1,4 +1,4 @@
-// What `tung.checks` lets other plugins' server code ask, as its `contract.server.ts` declares it: a copy, since a
+// A copy of `tung.checks`'s contract in packages/checks/contract.server.ts: what it lets other plugins' server code ask. A copy, since a
 // plugin's build takes nothing from a folder beside it. `test/copies.test.ts` holds the two to each other.
 import {
 	arr,

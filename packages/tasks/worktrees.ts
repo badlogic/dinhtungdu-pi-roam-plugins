@@ -1,4 +1,4 @@
-// What `tung.worktrees` lets other plugins' server code do, as its `contract.server.ts` declares it: a copy, since a
+// A copy of `tung.worktrees`'s contract in packages/worktrees/contract.server.ts: what it lets other plugins' server code do. A copy, since a
 // plugin's build takes nothing from a folder beside it. `test/copies.test.ts` holds the two to each other.
 import { arr, bool, int, lit, method, obj, plugin, SessionId, str, union } from "@earendil-works/pi-roam/v1";
 

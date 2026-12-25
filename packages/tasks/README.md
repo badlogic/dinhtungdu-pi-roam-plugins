@@ -199,8 +199,12 @@ session asks of it, `entries.ts` what transcripts keep.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
 session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `quiet-line.tsx`, its
 style sheet and `hush.ts`, by which a turn ends without a word, are the same files in [`packages/automations`](../automations), held by
-a test too. What is quiet carries the marks in Studio's README. `crew.ts` does the work, `clock.ts` has it looked after, `load.ts`,
-`turns.ts` and `report.ts` decide by numbers handed in.
+a test too. What is quiet carries the marks in Studio's README.
+`crew.ts` does the work, one step after another in each project, on `desk.ts`, with a part for each thing beside it: `questions.ts` what
+only the person can answer, `shelf.ts` the pictures, `reading.ts` how it all stands, `finished.ts` what goes to the Archive. `clock.ts` has
+it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
+The home is `home-screen.tsx`; `talk-box.tsx` lays the last words over Pi's own message field, `first-words.tsx` has the one before there is a
+conversation.
 Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
 processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
