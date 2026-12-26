@@ -1,7 +1,14 @@
 // A project's work on the page: the project's home, the live cards in its conversation, and the texts.
-import { agentTool, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { agentTool, collect, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { pageHold, requestForm, TaskAltIcon, thingPage, workspaceView } from "@earendil-works/pi-roam/v1/web";
+import {
+	Components,
+	pageHold,
+	requestForm,
+	TaskAltIcon,
+	thingPage,
+	workspaceView,
+} from "@earendil-works/pi-roam/v1/web";
 import { CodingRailActions, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { HomeView, TasksKind } from "./contract.ts";
@@ -11,6 +18,7 @@ import { DecidedEntry, DidEntry, GivenEntry, NewsEntry, ToldEntry, WokeEntry } f
 import { HOME_READ, HomeScreen } from "./home-screen.tsx";
 import { ConversationIsTheProject, OPEN_CONVERSATION, PROJECT_IS_OPEN } from "./in-sidebar.ts";
 import { messages } from "./messages.ts";
+import { ON_PIS_HOME } from "./on-pis-home.tsx";
 import { tasksPlugin } from "./plugin.ts";
 import { QuietSteps } from "./quiet-steps.tsx";
 import { DecisionRequest } from "./request.ts";
@@ -63,6 +71,7 @@ export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "attach", part: tasksPlugin.id("quiet-steps"), component: QuietSteps });
 	pageHold(self, ConversationIsTheProject);
 	pageHold(self, FinishedThreads);
+	collect(self, Components, [ON_PIS_HOME]);
 	self.contribute(CodingRailActions, [OPEN_CONVERSATION]);
 	self.contribute(CodingRailSections, [PROJECT_IS_OPEN]);
 	self.contribute(Translations, messages.translations);

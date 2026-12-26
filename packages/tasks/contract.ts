@@ -27,3 +27,10 @@ export const Conversations = tasksPlugin.remote("conversations", {
 	state: { all: arr(obj({ session: SessionId, project: WorkspaceId })) },
 	methods: {},
 });
+
+/** Every project's work, wherever it is. */
+export const AllWork = tasksPlugin.selection("all", {
+	kinds: [TasksKind],
+	depth: "everything",
+	sort: [{ by: "touchedAt", dir: "desc" }],
+});

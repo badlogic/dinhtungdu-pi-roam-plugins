@@ -73,3 +73,4 @@
 - A first message written on a project's home before its conversation was reached is sent, not refused.
 - "How work is done here" keeps Save whole under a long text in a window. The home says "Needs you", as Home and the bar do.
 - Amber words can be read on their amber ground in the light, and the gear answers a finger over 44.
+- Studio's Home has a project as one row: its question, what waits for you or what is at work, in place of its conversation's and its pieces' sessions.

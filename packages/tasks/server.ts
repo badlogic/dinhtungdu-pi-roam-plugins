@@ -22,7 +22,7 @@ import { ServerRuntime, serveRequestTypes, serveSelections, thingServer } from "
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { serveAsked } from "./asked.ts";
 import { serveClock } from "./clock.ts";
-import { Conversations, type TasksId, TasksKind } from "./contract.ts";
+import { AllWork, Conversations, type TasksId, TasksKind } from "./contract.ts";
 import { Crew, GO_ON, goOn, serveCrew } from "./crew.ts";
 import { decisionOf, LEAD, openOf } from "./decisions.ts";
 import type { Did } from "./entries.ts";
@@ -75,7 +75,7 @@ export default defineFacet((host, self) => {
 	serveMachines(host);
 	serveClock(host);
 	tellReplies(host);
-	serveSelections(host, [AwakeInProject]);
+	serveSelections(host, [AwakeInProject, AllWork]);
 	thingServer(host, TasksKind, {
 		values: [TasksValue],
 		accepts: earlier,

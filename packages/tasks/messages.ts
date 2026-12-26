@@ -5,6 +5,11 @@ const pieces = (n: number) => (n === 1 ? "1 piece of work" : `${n} pieces of wor
 
 export const messages = tasksPlugin.messages({
 	en: {
+		// On Studio's Home.
+		manyQuestions: (count: number) => `${count} questions for you`,
+		pieceNeeds: (title: string) => `Waits for you: ${title}`,
+		piecesNeed: (count: number) => `${count} pieces wait for you`,
+		piecesWork: (count: number) => `${count} pieces at work`,
 		work: "Project's work",
 		tickRead: "See the project's work",
 		tickRun: "Start and steer the project's work",

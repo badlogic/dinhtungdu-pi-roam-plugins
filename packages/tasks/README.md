@@ -15,6 +15,8 @@ Makes a project's home the place you work from: one ongoing conversation, and un
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
 - **Work starts at once.** *Ask before big work*, in the project's settings, has more than two pieces wait for your **Start**.
 - **What waits on you comes first** on the home. A decision comes as a card with its answers to press.
+- **On [Studio](../studio)'s Home** the project is one row by its own name, not its sessions: its question, what waits for you, or what is
+  at work. A press opens the project.
 - **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
 Sessions you begin with **New session** do no piece of this work, until the conversation goes on with one for you. That one works
@@ -189,7 +191,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 ## For other plugins
 
 Nothing is offered: no store, entry or attribute here is for others. What they need to know of a project's sessions and words this
-plugin tells them itself, by what each of them offers (`replies.ts`, `notify.ts`, Studio's marks).
+plugin tells them itself, by what each of them offers (`replies.ts`, `notify.ts`, `at-home.ts`, Studio's marks).
 
 ## Develop
 
@@ -197,7 +199,7 @@ From the repository's top: `npm install --ignore-scripts`, then `npm run format`
 `contract.ts` is the project's work as others hold it, `shapes.ts` what it is made of, `history.ts` its versions of before, `work.ts` what a
 session asks of it, `entries.ts` what transcripts keep.
 `worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
-session, and `notify.ts` tells `tung.notify` whom an answer is for; a test holds them to each other. `quiet-line.tsx`, its
+session, `notify.ts` tells `tung.notify` whom an answer is for, and `on-pis-home.tsx` tells Studio's Home how each project stands (`at-home.ts`, `stands.ts`); a test holds them to each other. `quiet-line.tsx`, its
 style sheet and `hush.ts`, by which a turn ends without a word, are the same files in [`packages/automations`](../automations), held by
 a test too. What is quiet carries the marks in Studio's README.
 `crew.ts` does the work, one step after another in each project, on `desk.ts`, with a part for each thing beside it: `questions.ts` what
