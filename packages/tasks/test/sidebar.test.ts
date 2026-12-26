@@ -276,9 +276,10 @@ async function walk(name: string, studio: boolean, phone: boolean, signal: Abort
 		await shot("title");
 		if (studio) {
 			await page.open("/");
-			await browser.wait(
-				`document.querySelector('[data-studio-card="${session}"] [data-studio-name]')?.textContent === "Bakery"`,
-			);
+			// There the project stands for it, and opens as a press in the sidebar does.
+			const row = `document.querySelector('[data-studio-home] a[href*="${project}"]:not([href*="${session}"])')`;
+			await browser.wait(`${row}?.querySelector("[data-studio-name]").textContent === "Bakery"`);
+			assert.equal(await browser.evaluate(there(`[data-studio-card="${session}"]`)), false);
 			await shot("home");
 			await page.open(`/at/w/${session}?app=${CodingApp}`);
 			await shows(session);
