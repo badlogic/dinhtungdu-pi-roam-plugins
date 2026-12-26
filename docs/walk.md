@@ -106,7 +106,7 @@ A picture hid each of these; the number found it.
 | Nothing off the side | `document.documentElement.scrollWidth <= innerWidth` |
 | Nothing jumps | Note positions in every `requestAnimationFrame` from before the page loads, print only the changes |
 | Moves well | `film` on the rig; frames a second over 3 s |
-| Off the scale | `READ` in `crawl.cjs`: text sizes, weights, corners and icon sizes that `look.md` doesn't have |
+| Off the scale | `READ` in `crawl.cjs`: text sizes, weights, corners and icon sizes that `look.md` doesn't have (its spacing scale isn't read yet) |
 
 ## What took several rounds
 

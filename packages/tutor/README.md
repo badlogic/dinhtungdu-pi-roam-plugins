@@ -65,5 +65,7 @@ Based on Jane Street's [socratic-tutor skill](https://github.com/janestreet/agen
 
 ## Develop
 
+A topic is a row like any other with Continue as a quiet button at its end: the page's one ink button makes a new topic (`topics-screen.tsx`).
+
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check`, `npm test` and
 `npm run test:page`.

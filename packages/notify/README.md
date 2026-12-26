@@ -74,6 +74,9 @@ needs no word.
 
 ## Develop
 
+The lock screen has the session's name and one plain sentence, never a plugin's name or "New message from". The iPhone's steps are
+rows with a number for the icon, so words stand under the title's; the one button is what has to be pressed here (`steps.tsx`).
+
 `npm run format`, `npm run check` and `npm test` here. The tests send to a push service on this machine
 (`TUNG_NOTIFY_PUSH` names one); what a windowless browser hasn't, the permission and the lock screen, is stood in for
 (`test/device.ts`). `NOTIFY_SHOTS=<folder>` keeps pictures, `NOTIFY_BESIDE=studio,replies` runs it with other plugins on.

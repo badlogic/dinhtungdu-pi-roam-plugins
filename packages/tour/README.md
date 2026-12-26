@@ -43,6 +43,8 @@ Anyone who may write to the session's agent may make a tour; anyone in the sessi
 
 With [`tung.replies`](../replies) on, **Take a tour** may stand over the message box after a change of five files and more. It opens the tour; making one is still your press.
 
+How it looks: "3 of 5" and a thin line in as many parts, the one shown in ink. The next step is the one main button.
+
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.

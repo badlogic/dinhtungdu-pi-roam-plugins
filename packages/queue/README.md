@@ -30,6 +30,7 @@ it off, Pi's own rows for queued messages are in the chat again, and Pi's long p
 | Send, held | Any press can be held (`hold.ts`). Pi has no call to queue for a plugin, so the field gets the key of Pi's own Queue, whichever it is (`queue.ts`). Whether an agent works is told by a part in the composer's `attach` slot that attaches nothing, the one place in every composer of a session that takes no room (`in-composer.tsx`) |
 | What waits | Read from the conversation as Pi's chat reads it, and taken back by Pi's own call. `waiting.tsx` draws it over the field, `waiting-field.ts` has Send mean the message being changed, `editing.ts` remembers which that is, and the chat's rows of the same messages take no room |
 | Change, move, send now | Pi has no call for these, so the session's worker does them (`worker.ts`). `inbox.ts` alone writes Pi's inbox, each change in one commit: a message is there or taken, never lost or twice. `as-sent.ts` makes a changed message what Pi would have sent: Pi keeps that to itself, so `test/waiting.test.ts` holds it to the same message sent by Pi |
+| The lines | 32 high and 44 on a phone, a sign over the field's first button and a cross over its last. More than four scroll and fade out. The one being changed is tinted blue, with Cancel at its end; the six dots to drag by are there only where there is something to change places with |
 | The look | Elanor's tokens alone, so it is Pi's look by itself and Studio's beside it |
 
 ## For other plugins

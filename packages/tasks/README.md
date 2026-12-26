@@ -235,7 +235,8 @@ Pictures: a session's `finish` has them made small and put on their shelf by its
 processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` and `gallery.tsx` draw them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
 A decision is Pi's request `tung.tasks.decision` (`request.ts`), raised by the session that asks (`worker.ts`) and followed by the server
-(`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere.
+(`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere. Its answers are one row that wraps, on amber with a ground of ink
+at 8 to 12%, "Something else" as words at the end; answered, the question is cut before the answer is.
 `test/proven.test.ts` and `test/proven.browser.test.ts` have pieces proven by the real plugins (`test/voices.ts`).
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

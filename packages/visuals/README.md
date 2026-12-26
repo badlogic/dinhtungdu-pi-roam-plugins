@@ -65,9 +65,11 @@ corners, edges. `parts.module.css` has what no token says, each measure one of E
 (`openui/button.ts`), since a theme such as [`tung.studio`](../studio) draws buttons by what they are. After a change here,
 look at every part, light and dark: `VISUALS_SHOTS=<folder>`, and once more with `VISUALS_BESIDE=studio`.
 
-Pictures are found the same way (`shown-places.ts`): a paragraph whose every line `shown.ts` takes for one, with its pictures inside
-it (`shown.tsx`). They build on Pi's Files for the rights and the addresses, on its viewer, its sheets and where it says a conversation
-works. While an answer is written its files are looked at already, so a picture stands at once at its size.
+Pictures are found the same way (`shown-places.ts`): a paragraph whose every line `shown.ts` takes for one, with its pictures inside it
+(`shown.tsx`). They build on Pi's Files for the rights and the addresses, on its viewer, its sheets and where it says a conversation
+works. The words with a picture are under it, in the middle, or from the left where it stands alone. A press on one leaves the focus
+where it was, as what comes under an answer would move the chat. While an answer is written its files are looked at already, so a
+picture stands at once at its size.
 
 What a drawing offers is told to `tung.replies` by its `AnswerOffers` (`offers.ts`), read from the answer's text with the same
 rule for what a drawing is as the page's. Where the page says by that plugin's `data-tung-next-steps` that it has them, the
