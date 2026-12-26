@@ -174,7 +174,8 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
   Make sure there is no dead end." What is put out of sight can be had back, and Back closes it. Of a list of it under
   the session's name: "let's remove them. Just keep the toggle". What holds for every chat is set in Preferences, never in one
   session's menu: "it should be global, no?" And of the box opening from its sign: "feel like not as smooth as just showing the
-  input always": what opens is laid out once, and moves (`studio/smooth.ts`)
+  input always". Moving it before the keyboard is there hid it on his iPhone ("I cannot input at all"): follow what the phone says,
+  never guess ahead of it.
   And: "Keep the input like normal when it has text", "Limiting state of ui we need. Keep it lean": a pill when empty, else the box.
   (Studio's README, "The foot of a phone's chat").
 

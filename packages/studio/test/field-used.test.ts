@@ -20,9 +20,6 @@ for (const viewport of [DESKTOP, PHONE])
 		const { browser } = page;
 		/** Begins a session at Home, and holds the field still on its way there, `part` of it behind it. */
 		const hold = async (part: number) => {
-			// On a phone the bar with it is back once no keyboard has come.
-			await browser.wait(`document.documentElement.dataset.studioKeyboard === undefined`);
-			await new Promise((done) => setTimeout(done, 400));
 			await browser.click(app(StudioHome));
 			await browser.wait(`document.querySelector("[data-coding-start-composer] h2") !== null`);
 			await new Promise((done) => setTimeout(done, 900));
@@ -55,10 +52,7 @@ for (const viewport of [DESKTOP, PHONE])
 			await browser.wait(`document.querySelector("${REAL}").contains(document.activeElement)`);
 			await browser.call("Input.insertText", { text });
 			await browser.wait(`document.querySelector("${REAL}").textContent === ${JSON.stringify(text)}`);
-			// A phone's box goes back up once no keyboard has come.
-			await browser.wait(
-				`document.querySelector("${SEND}") !== null && document.documentElement.dataset.studioKeyboard === undefined && document.getAnimations().every((each) => each.id !== "studio-smooth" || each.playState !== "running")`,
-			);
+			await browser.wait(`document.querySelector("${SEND}") !== null`);
 			await press(SEND);
 			await browser.wait(
 				`document.querySelector("${REAL}").textContent === "" && document.querySelector("[data-transcript]").textContent.includes(${JSON.stringify(text)})`,

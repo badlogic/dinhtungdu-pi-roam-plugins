@@ -1,4 +1,4 @@
-/* A chat's foot on a phone (`chat-foot.tsx`). `data-studio-chat` on it says how the message box in it is: `open`, as
+/* A chat's foot on a phone (`chat-foot.tsx`). `data-studio-chat` on the conversation says how its message box is: `open`, as
  * Pi has it; `rest`, empty and left, a pill at the end of one row over the chat.
  * What a plugin has in the box or around it is in that row by its own mark, `data-studio-rests` (README). */
 .keys,
@@ -10,33 +10,28 @@
 	display: contents;
 }
 
-/* Over the chat's end, which can be scrolled clear of it (`chat-foot.tsx`), so that nothing in the chat is laid out again as
- * the box opens. */
-.over {
-	position: absolute;
-	z-index: 3;
-	inset-block-end: 0;
-	inset-inline: 0;
-	pointer-events: none;
+/* Out of the box's way, over the chat's end, which can be scrolled clear of it (`--transcript-dock-overlap`). */
+:root [data-studio-chat="rest"] {
+	position: relative;
 
-	& > * > * {
+	& > :has(> * > [data-main-foot]) {
+		position: absolute;
+		z-index: 3;
+		inset-block-end: 0;
+		inset-inline: 0;
 		pointer-events: none;
 	}
 
-	& > * > [data-studio-chat="open"] > * {
-		pointer-events: auto;
+	& [data-main-foot] {
+		--rest-high: 44px;
+		position: relative;
+		isolation: isolate;
+		flex-flow: row wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+		padding-block: 8px;
 	}
-}
-
-:root [data-studio-chat="rest"] {
-	--rest-high: 44px;
-	position: relative;
-	isolation: isolate;
-	flex-flow: row wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 8px;
-	padding-block: 8px;
 
 	/* The box's parts stand in that row themselves: what is said over it (a plugin's own line, Pi's notices) has a line of
 	 * its own, as it needs the person. */
@@ -69,7 +64,7 @@
 
 	/* Under the pill the line is as high as a finger wants it, and what is in it gets shorter by its
 	 * width: the box, by whose width it does else, has no room of its own here. */
-	&[data-studio-line] {
+	&[data-studio-line] [data-main-foot] {
 		padding-block-end: 2px;
 	}
 
@@ -82,22 +77,23 @@
 	}
 
 	/* Beside the pill, as much as is left. */
-	& [data-studio-rests=""]:not([data-composer-field] *) {
+	& [data-main-foot] [data-studio-rests=""]:not([data-composer-field] *) {
 		order: 2;
 		flex: 1 1 5rem;
 		min-inline-size: 0;
 		pointer-events: auto;
 	}
 
-	& [data-studio-rests="line"] {
+	& [data-main-foot] [data-studio-rests="line"] {
 		order: 1;
 		flex: 1 0 100%;
 		pointer-events: auto;
 	}
 
 	/* Under what stands beside the pill the chat fades out. */
-	&:is(
-			[data-studio-line],
+	&
+		[data-main-foot]:is(
+			[data-studio-line] *,
 			:has(
 					[data-composer] > [data-studio-rests]:not(:empty),
 					[data-composer-below] [data-studio-rests],
@@ -140,22 +136,9 @@
 	}
 }
 
-/* The chat goes past behind it as it opens. */
-:root [data-studio-chat="open"] {
-	isolation: isolate;
-
-	&::before {
-		content: "";
-		position: absolute;
-		z-index: -1;
-		inset: 0 calc(-1 * var(--transcript-column-padding, 0px));
-		background: var(--studio-pane);
-	}
-}
-
 /* Of Coding's own line over the box those who are there now and the agents at work stand beside the pill. Who may come in is
  * over the open box, and behind the session's name. */
-:root [data-studio-chat="rest"] > :has(> [data-coding-here]) {
+:root [data-studio-chat="rest"] [data-main-foot] > :has(> [data-coding-here]) {
 	position: static;
 	order: 2;
 	flex: 1 1 5rem;
@@ -176,16 +159,12 @@
 	}
 }
 
-:root [data-studio-chat="rest"]:has([data-composer-below] [data-studio-rests=""]) > :has(> [data-coding-here]) {
+:root
+	[data-studio-chat="rest"]
+	[data-main-foot]:has([data-composer-below] [data-studio-rests=""])
+	> :has(> [data-coding-here]) {
 	flex: 0 1 auto;
 	max-inline-size: 30%;
-}
-
-/* With nobody else there it would lie on the chat's last words. */
-:root
-	[data-studio-chat="open"]:not(:has([data-composer-below] [data-studio-rests=""]))
-	> :has(> [data-coding-here]):not(:has([data-subagents-bar], [data-coding-here-part])) {
-	display: none;
 }
 
 /* The pill. */
@@ -249,7 +228,8 @@
 
 /* Next to words of one's own on their way nobody looks for others'. */
 :root
-	[data-studio-chat="rest"]:has([data-composer] > [data-studio-rests]:not(:empty))
+	[data-studio-chat="rest"]
+	[data-main-foot]:has([data-composer] > [data-studio-rests]:not(:empty))
 	[data-composer-below]
 	[data-studio-rests=""] {
 	display: none;
@@ -280,7 +260,7 @@
 }
 
 /* What needs all of the row has it alone. */
-:root [data-studio-chat="rest"]:has([data-studio-rests="row"]) {
+:root [data-studio-chat="rest"] [data-main-foot]:has([data-studio-rests="row"]) {
 	& [data-studio-rests=""]:not([data-composer-field] *),
 	& > :has(> [data-coding-here]),
 	& .keys {
@@ -288,7 +268,11 @@
 	}
 }
 
-:root [data-studio-chat="rest"]:has([data-studio-rests="row"]) [data-composer] > [data-composer-field] {
+:root
+	[data-studio-chat="rest"]
+	[data-main-foot]:has([data-studio-rests="row"])
+	[data-composer]
+	> [data-composer-field] {
 	flex: 1 0 100%;
 	min-inline-size: 0;
 	padding-inline: 6px;

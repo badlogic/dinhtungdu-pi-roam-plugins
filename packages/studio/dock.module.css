@@ -13,10 +13,17 @@
 	user-select: none;
 }
 
-/* While a phone's keyboard is up (`keyboard.ts`) it makes way for what is written. At once, as
- * the page is laid out again by it: what is to be seen of that moves by itself (`smooth.ts`). */
+/* While a phone's keyboard is up (`keyboard.ts`) it makes way for what is written. Where the keyboard lies over the page
+ * it goes down behind it, and the field follows without a jump; where the page itself is shorter, all moves at once. */
 :root[data-studio-keyboard="beside"] .dock {
 	display: none;
+}
+
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="left"]) .dock {
+	overflow: clip;
+	transition:
+		block-size var(--studio-quick),
+		visibility var(--studio-quick);
 }
 
 :root[data-studio-keyboard="over"] .dock {
@@ -36,18 +43,10 @@
 	pointer-events: none;
 }
 
-/* The dock keeps the phone's own edge clear, so the page over it needn't; the keyboard does it for all else, as a
- * sheet. Not for the page as a whole: each row of a chat would be drawn anew as the keyboard comes. */
+/* The dock keeps the phone's own edge clear, so the page over it needn't; the keyboard does it for all of the page. */
 :root [data-frame]:has(> .dock) > main,
-:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) body > :not(:has(.dock)) {
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) body {
 	--safe-area-inset-bottom: 0px;
-}
-
-/* But for the bar an iPhone lays over its keyboard, which a sheet, Search and a page without a chat keep clear of as they do of
- * the phone's edge. */
-:root[data-studio-keyboard-bar][data-studio-keyboard-bar]
-	:is(body > :not(:has(.dock)), [data-frame] > main:not(:has([data-main-foot]))) {
-	--safe-area-inset-bottom: 44px;
 }
 
 /* What Pi says at the window's foot, over the dock. */

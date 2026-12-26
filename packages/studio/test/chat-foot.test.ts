@@ -46,8 +46,6 @@ type End = { readonly left: number; readonly words: number; readonly list: numbe
 type Rect = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 type Browser = Awaited<ReturnType<typeof chat>>["browser"];
 
-/** Once all of the chat stands where it goes: no keyboard comes here, which is waited for a second. */
-const STILL = `document.documentElement.dataset.studioKeyboard === undefined && document.getAnimations().every((each) => each.id !== "studio-smooth" || each.playState !== "running")`;
 const back = (browser: Browser) => browser.evaluate("history.back()");
 const shoot = async (browser: Browser, name: string) => {
 	const folder = process.env.STUDIO_SHOTS;
@@ -139,68 +137,6 @@ it("is one row at rest, and the whole box at the first press", { skip: BROWSER_S
 	}
 });
 
-it("goes up and down with the keyboard, each part one way", { skip: BROWSER_SKIP }, async () => {
-	const { browser, close } = await chat();
-	/** Where the last words, the box's foot and the bar at the page's stand, frame by frame, as `act` is done. */
-	const film = (act: string) =>
-		browser.evaluate<{ words: number; foot: number; bar: number }[]>(`new Promise((done) => {
-			const seen = [], from = performance.now();
-			const at = (one) => one.getBoundingClientRect();
-			const words = [...document.querySelectorAll("[data-transcript-answer] p")].at(-1);
-			const look = () => {
-				seen.push({ words: at(words).bottom, foot: at(document.querySelector("[data-composer-field]")).bottom, bar: at(document.querySelector("[data-studio-dock]")).top });
-				if (performance.now() - from < 900) requestAnimationFrame(look);
-				else done(seen);
-			};
-			look();
-			${act};
-			look();
-		})`);
-	const goes = (all: readonly number[], up: boolean) =>
-		all.every((each, n) => n === 0 || (up ? each <= all[n - 1]! + 1 : each >= all[n - 1]! - 1));
-	const covers = (by: number) => `Object.defineProperties(visualViewport, {
-		height: { configurable: true, get: () => innerHeight - ${by} }, offsetTop: { configurable: true, get: () => ${by} },
-	}); visualViewport.dispatchEvent(new Event("resize"))`;
-	try {
-		await browser.wait(`${state("rest")} && ${END}.left === 0`);
-		const opens = await film(`document.querySelector("${WRITE}").click(); setTimeout(() => { ${covers(380)} }, 300)`);
-		assert.ok(
-			goes(
-				opens.map(({ words }) => words),
-				true,
-			),
-			"the words go up",
-		);
-		assert.ok(
-			goes(
-				opens.map(({ foot }) => foot),
-				false,
-			),
-			"the box goes to the page's foot",
-		);
-		assert.ok(opens[0]!.words - opens.at(-1)!.words > 20);
-		const closes = await film(`document.activeElement.blur(); setTimeout(() => { ${covers(0)} }, 250)`);
-		assert.ok(
-			goes(
-				closes.map(({ words }) => words),
-				false,
-			),
-			"the words come down",
-		);
-		assert.ok(
-			goes(
-				closes.map(({ foot }) => foot),
-				true,
-			),
-			"the row comes up with the bar",
-		);
-		assert.equal(Math.round(closes.at(-1)!.words), Math.round(opens[0]!.words));
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await close();
-	}
-});
-
 it("stays whole with words in it, and is a pill again once they are sent", { skip: BROWSER_SKIP }, async () => {
 	const { browser, close } = await chat();
 	try {
@@ -208,7 +144,6 @@ it("stays whole with words in it, and is a pill again once they are sent", { ski
 		await browser.type(TEXT, "Every two hours is enough for me, and please tell me on Telegram as well");
 		await swipe(browser, -60);
 		assert.equal(await browser.evaluate(state("open")), true, "one reads on while writing");
-		await browser.wait(STILL);
 		const high = async () => {
 			const { top, bottom } = await browser.evaluate<Rect>(box("[data-composer-field]"));
 			return bottom - top;
@@ -220,7 +155,7 @@ it("stays whole with words in it, and is a pill again once they are sent", { ski
 		await browser.click(TEXT);
 		await browser.wait(focused);
 		await back(browser);
-		await browser.wait(`!(${focused}) && ${STILL}`);
+		await browser.wait(`!(${focused})`);
 		assert.equal(await browser.evaluate(state("open")), true);
 		assert.equal(await high(), whole);
 		await shoot(browser, "words");
@@ -232,10 +167,8 @@ it("stays whole with words in it, and is a pill again once they are sent", { ski
 		);
 		await browser.click(TEXT);
 		await browser.wait(`${state("open")} && ${focused}`);
-		await browser.wait(STILL);
 		await browser.click("[data-composer-send]");
 		await browser.wait(`${state("rest")} && ${seen("[data-composer-stop]")}`);
-		await browser.wait(STILL);
 		assert.equal(await browser.evaluate(reach("[data-composer-stop]")), true);
 		await shoot(browser, "work");
 		await browser.click("[data-composer-stop]");
@@ -250,7 +183,6 @@ it("stays whole with words in it, and is a pill again once they are sent", { ski
 		await browser.click('[data-tung-dictation="use"]');
 		await browser.wait(`${state("open")} && document.querySelector("${TEXT}").textContent.includes("two hours")`);
 		assert.equal(await browser.evaluate(focused), false);
-		await browser.wait(STILL);
 		await browser.click("[data-composer-send]");
 		await browser.wait(state("rest"));
 		assert.deepEqual(browser.errors, []);
@@ -356,7 +288,6 @@ it("shows what waits beside the box, and all of it at a press", { skip: BROWSER_
 		await browser.wait(seen("[data-composer-stop]"));
 		await queue("Tell me on Telegram too");
 		await queue("Then look at last night's log");
-		await browser.wait(STILL);
 		const [waits, pill] = [
 			await browser.evaluate<Rect>(box("[data-queue-waiting]")),
 			await browser.evaluate<Rect>(box("[data-composer-field]")),

@@ -67,5 +67,4 @@
 - Home's signs, headings and times stand on one edge with the message box, and every row is as high as the next. The list comes whole also on a busy machine, and stays where it is while you point at it or scroll: what changes takes its place a moment later, and a press on a row that has just come under your finger opens nothing you didn't mean.
 - A line unfolded in a chat stays in sight in a short conversation and in Safari too, however long its text.
 - On a phone a chat ends in one row, replies beside a keyboard and a microphone, and goes on under it. The message box opens at a press and a draft stays in sight; the line of model, branch and cost shows for whoever turns it on, in Preferences.
-- The message box opens out of its pill on a phone, and goes up and down together with the chat and the keyboard.
-- On an iPhone the message box and every field stand above the bar iOS lays over its keyboard, and the box stays whole while there are words in it.
+- On a phone the box stays whole while there are words in it, and opens and closes with the keyboard as the phone tells of it, not before.
