@@ -183,7 +183,6 @@
 	margin-block-start: 6px;
 	/* Its words begin where the rows do. */
 	margin-inline-start: calc(var(--home-inset) - 8px);
-	color: var(--semantic-color-text-secondary);
 }
 
 @keyframes rise {

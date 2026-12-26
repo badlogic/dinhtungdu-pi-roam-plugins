@@ -162,6 +162,11 @@
 	gap: var(--semantic-dimension-space-gap-medium);
 }
 
+/* Room for the ring of the field at its top: what scrolls around it would cut it. */
+.form {
+	padding-block-start: var(--semantic-dimension-border-width-focus-halo);
+}
+
 .list {
 	margin: 0;
 	padding: 0;

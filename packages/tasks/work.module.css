@@ -18,7 +18,8 @@
 	padding-inline: 0;
 }
 
-:root :is([data-coding-hosted], [data-coding-hosted] *):has(> .home) {
+/* Nor the reach Pi's frames have into that room, each its own: the page would scroll sideways by it. */
+:root :is([data-coding-hosted], [data-coding-hosted] *):has(.home) {
 	--hosted-gutter: 0px;
 }
 
@@ -960,9 +961,6 @@
 /* Beside the model's name: how many wait on the person. */
 .waiting {
 	--tung-needs: light-dark(#965608, #f5b95f);
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
 	padding: 4px 8px;
 	border-radius: var(--semantic-dimension-radius-small);
 	color: var(--tung-needs);
@@ -973,14 +971,6 @@
 
 .waiting:hover {
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-}
-
-.waiting::before {
-	content: "";
-	inline-size: 6px;
-	block-size: 6px;
-	border-radius: 50%;
-	background: currentColor;
 }
 
 @media (width < 48rem) {

@@ -1,5 +1,5 @@
 // A session on a phone. Its name is the bar's title, and a press on it has what can be done with the session (`acts.tsx`)
-// and lists what is in it: the views open, and what can be opened. Tabs show only once there is more than the conversation to go between.
+// and lists what is in it: the views open, once there are two, and what can be opened. Tabs show only once there is more than the conversation to go between.
 import { IconButton, Tabs } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
@@ -195,18 +195,20 @@ function Inside({
 				return (
 					<>
 						<ActsRow acts={acts} close={close} rename={rename} />
-						<RowList>
-							{tabs.views.map((view) => (
-								<ChoiceRow
-									current={view.shown}
-									end={view.shown ? <CheckIcon /> : undefined}
-									Icon={view.icon ?? ChatBubbleIcon}
-									key={view.pane}
-									name={view.title}
-									onChoose={go(() => tabs.show(view.pane))}
-								/>
-							))}
-						</RowList>
+						{tabs.views.length < 2 ? null : (
+							<RowList>
+								{tabs.views.map((view) => (
+									<ChoiceRow
+										current={view.shown}
+										end={view.shown ? <CheckIcon /> : undefined}
+										Icon={view.icon ?? ChatBubbleIcon}
+										key={view.pane}
+										name={view.title}
+										onChoose={go(() => tabs.show(view.pane))}
+									/>
+								))}
+							</RowList>
+						)}
 						<RowHeading>{t("open")}</RowHeading>
 						<RowList>
 							{things.map((thing) => (

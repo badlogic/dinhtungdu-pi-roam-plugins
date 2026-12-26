@@ -18,7 +18,7 @@ export const messages = tutorPlugin.messages({
 		noTopics: "No topics yet. Add something you want to learn.",
 		name: "What do you want to learn?",
 		goal: "Why, or how deep? (optional)",
-		full: "Aim for full mastery (level 5 instead of 4)",
+		full: "Aim for full mastery",
 		start: "Create topic",
 		toTopics: "Topics",
 		showSkills: "Skills",
@@ -46,6 +46,6 @@ export const messages = tutorPlugin.messages({
 		grade_correct: "Correct",
 		grade_partial: "Partly",
 		grade_wrong: "Wrong",
-		moved: (from: number, to: number) => `Level ${from} → ${to}`,
+		moved: (from: number, to: number) => `Level ${from} to ${to}`,
 	},
 });

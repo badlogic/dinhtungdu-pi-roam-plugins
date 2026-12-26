@@ -177,7 +177,7 @@ function Work({
 							<Others others={others} />
 							{state === "done" && !all && pieces.length > FEW ? (
 								<Button
-									className={`${styles.quiet} ${styles.more}`}
+									className={styles.more}
 									data-tung-more=""
 									hierarchy="tertiary"
 									onClick={() => setAll(true)}

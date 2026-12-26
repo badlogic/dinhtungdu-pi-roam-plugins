@@ -3,7 +3,6 @@
 ### Changed
 
 - Make it again is in ink, beside what it says.
-- Easier to read, on a phone above all: a line shows where you are and how much is left, long code lines go on under
 - Less to read: a step says which it is of how many once, not by a bar too, and the overview has no counts.
 - Easier to read, on a phone above all: long code lines go on under
   themselves instead of off the edge, a file's name stays over its lines, and the overview is short, ticks the steps you
