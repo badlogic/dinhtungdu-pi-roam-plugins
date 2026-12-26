@@ -1,5 +1,8 @@
 // The tutor on a real server: its agent's tools through code mode, who may do what, and a study session from Continue.
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -13,12 +16,13 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl, SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl, SessionDefaultsKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
 	owner as machineOwner,
 	type PagePerson,
+	person,
 	ROOT_CONVERSATION,
 	TEST_MODEL_PROVIDER,
 	type TestHarness,
@@ -32,6 +36,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 import { OffAtFirst as Theirs } from "../../replies/contract.server.ts";
 import { MyChoice, Replies } from "../../replies/contract.ts";
 import { type TopicId, TopicKind, TutorSpace } from "../contract.ts";
+import { NoteStore } from "../note-store.ts";
 import { OffAtFirst, TutorSessions } from "../sessions.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -198,5 +203,53 @@ describe("a study session", () => {
 		});
 		t = await t.restart(context);
 		assert.deepEqual(await off(), [session]);
+
+		// Somebody who may not open the lesson hears nothing of it; who may, does.
+		const offOf = async (who: PagePerson) =>
+			(await t.client(who, context)).root(async (ctx) => {
+				const { off } = await ctx.get(MyChoice, {});
+				return [...(await until(off, () => true, within("their choice", ctx)))];
+			}, context);
+		assert.deepEqual(await offOf(await person(t, { name: "Kim" }, context)), []);
+		assert.deepEqual(await offOf(await person(t, { name: "Lee", in: [session], role: "viewer" }, context)), [
+			session,
+		]);
+	});
+
+	it("keeps notes for the owner alone, and hears of one from its keeper alone", async () => {
+		const guest = await person(t, { name: "Kim", in: [space] }, context);
+		const as = <T>(who: PiRoamPrincipal, fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>) =>
+			t.host.root(fn, context, { principal: who });
+		const at = { workspace: space, thing: topic };
+		const kept = () =>
+			asServer(async (ctx) => (await (await ctx.get(NoteStore, {})).linked.one.page({ topic }, 1, ctx)).items[0]);
+		await as(guest, async (ctx) => (await ctx.get(TopicKind.contract, at)).keep!({}, ctx));
+		assert.equal(await kept(), undefined);
+		await asOwner(async (ctx) => (await ctx.get(TopicKind.contract, at)).keep!({}, ctx));
+		assert.equal((await kept())?.person, owner.person);
+
+		const folder = await mkdtemp(join(tmpdir(), "tutor-ask-"));
+		const note = join(folder, "Diary.md");
+		await writeFile(note, "> [!question] How was it?\n\nMine alone.\n");
+		const by = { kind: "person", person: owner.person } as const;
+		const [lesson, keeper] = await asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const made = (name: string) =>
+				makeWorkspace(things, SessionWorkspace, { workspace: space, name, input: { model: null }, by }, ctx);
+			return [(await made("Lesson")).workspace, (await made("Notes")).workspace] as const;
+		});
+		await asServer(async (ctx) => (await ctx.get(NoteStore, {})).change({ topic, session: keeper }, ctx));
+		const ask = (session: WorkspaceId) =>
+			as({ kind: "worker", session: sessionOf(session) } as PiRoamPrincipal, async (ctx) =>
+				(await ctx.get(TopicKind.contract, { workspace: session, thing: topic })).ask!(
+					{ note, question: "How was it?" },
+					ctx,
+				),
+			);
+		await assert.rejects(ask(lesson), /only the note's keeper/);
+		assert.equal((await kept())?.path, "");
+		await ask(keeper);
+		assert.equal((await kept())?.path, note);
+		await rm(folder, { recursive: true });
 	});
 });

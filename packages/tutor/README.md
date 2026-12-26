@@ -22,7 +22,7 @@ New sessions need a default model (Settings).
 
 ## In your own notes
 
-With the Markup app on the machine, every topic you study is also a note in your notes folder. There is
+With the Markup app on the machine, every topic the owner of this Pi studies is also a note in their notes folder. There is
 nothing to press: two minutes after your last answer, a keeper of its own, in a background session, brings the note up to
 date. The note holds each settled experiment: its code, what it really printed, and what you said about it, word for
 word. One open experiment stands at its end. The lesson's chat never mentions it; the topic's page names it, and says when it couldn't be updated.

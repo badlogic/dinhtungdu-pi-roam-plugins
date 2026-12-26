@@ -13,3 +13,4 @@
 - The app's name stands where every app's does, and its topics in the column of the other pages.
 - Topics are rows as in every other list: how far you are and what is due. A press anywhere on the row opens the topic, where Begin or Continue is.
 - Studio's Home says which topics have reviews due, and else which one to go on with. Pi's lists know when a topic was last studied.
+- Notes are kept for the owner of this Pi alone, whose notes app it is, and only a note's keeper can say where it is.

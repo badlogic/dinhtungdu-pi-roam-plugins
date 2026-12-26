@@ -59,10 +59,11 @@ export default defineFacet((host) => {
 				if ((await linked(ctx)) !== undefined && (await notesCommand()) !== undefined)
 					await store.change({ topic: thing, dueAt: at }, ctx);
 			};
-			/** The learner opens the topic: from now on it has a note, theirs. */
+			/** The learner opens the topic: from now on it has a note, theirs. Only the owner's: the notes on this machine are theirs. */
 			const begin = async (ctx: Ctx<PiRoamPrincipal>) => {
 				const { person, name } = learner(ctx);
 				if ((await linked(ctx)) !== undefined) return;
+				if (person !== (await (await ctx.get(Things, {})).owner({}, ctx))) return;
 				await store.link(
 					{ topic: thing, workspace, person, personName: name, path: "", question: "", seen: "" },
 					ctx,
@@ -149,10 +150,15 @@ export default defineFacet((host) => {
 				keep: async (_args, ctx) => {
 					await begin(ctx);
 					// As if the pause was over already.
-					await store.change({ topic: thing, since: 0, dueAt: Date.now() - PAUSE }, ctx);
+					if ((await linked(ctx)) !== undefined)
+						await store.change({ topic: thing, since: 0, dueAt: Date.now() - PAUSE }, ctx);
 					return workspace;
 				},
 				ask: async ({ note, question }, ctx) => {
+					// It names a file of the owner's, which is read then: for the note's keeper alone.
+					const session = ctx.principal?.kind === "worker" ? ctx.principal.session : undefined;
+					if (session === undefined || (await keptBy(ctx))?.session !== session)
+						throw forbidden("tutor: only the note's keeper says where it is");
 					const row = await linked(ctx);
 					if (row === undefined) throw refused("This topic has no note: the learner hasn't opened it yet.");
 					const seen = await lookAt(note, question).catch((error: unknown) => {
