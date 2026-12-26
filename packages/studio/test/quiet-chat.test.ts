@@ -277,3 +277,53 @@ it(
 		}
 	},
 );
+
+it(
+	"leaves a text that fits the page where it was pressed, with an answer under it",
+	{
+		skip: BROWSER_SKIP,
+		timeout: 45_000,
+	},
+	async (t) => {
+		const answer = Array.from(
+			{ length: 7 },
+			(_, n) => `Line ${n + 1}: the shop is fine, nothing waits on you today.`,
+		);
+		const steps = [
+			...Array.from({ length: 3 }, () => ({ by: "you", text: "and?", answers: [REPORT] }) as const),
+			{ by: "Polish", text: REPORT.slice(0, 420), answers: [answer.join("\n\n")] },
+		] as const;
+		const thread = await openThread({ viewport: PHONE, signal: t.signal, beside: [], steps });
+		const { browser } = thread;
+		const line = () =>
+			browser.evaluate<number>(
+				`document.querySelector(${JSON.stringify(SAID)}).getBoundingClientRect().top - document.querySelector("[data-transcript-scroller]").getBoundingClientRect().top`,
+			);
+		try {
+			await thread.detail(4);
+			await thread.open();
+			await browser.wait(`document.querySelectorAll(${JSON.stringify(SAID)}).length === 1`);
+			await rest(400);
+			assert.ok((await line()) >= 0, "it is in sight to be pressed");
+			await browser.click(`${SAID} > button`);
+			await rest(400);
+			const after = await line();
+			assert.ok(after >= 30 && after <= 300, `the line stands at ${after}`);
+			// The last of its lines too, clear of the buttons over the chat's foot.
+			await browser.click(`${SAID} > button`);
+			await thread.say({ by: "Polish", text: REPORT.slice(0, 420) });
+			await thread.answered();
+			await browser.wait(`document.querySelectorAll(${JSON.stringify(SAID)}).length === 2`);
+			await browser.evaluate(`document.querySelector("[data-transcript-scroller]").scrollTop = 1e6`);
+			await rest(400);
+			await browser.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${SAID} > button`)})][1].click()`);
+			await rest(400);
+			const [end, buttons] = await browser.evaluate<[number, number]>(
+				`[[...document.querySelectorAll(${JSON.stringify(SAID)})][1].parentElement.getBoundingClientRect().bottom, document.querySelector("[data-composer-field]").getBoundingClientRect().top]`,
+			);
+			assert.ok(end <= buttons, `its text ends at ${end}, the buttons begin at ${buttons}`);
+		} finally {
+			await thread.close();
+		}
+	},
+);
