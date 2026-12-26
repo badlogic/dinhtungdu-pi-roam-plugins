@@ -28,6 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { type ComponentProps, type ComponentType, Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useGivenToName } from "./acts.tsx";
 import { NEW, startPath } from "./addresses.ts";
 import { MOOD_WORDS, moodOf, useAwake } from "./awake.ts";
 import { CreatureTile, EmptyTile } from "./creature.tsx";
@@ -46,6 +47,7 @@ export function StudioRail({ model }: { readonly model: RailModel }) {
 	const nav = useRef<HTMLElement>(null);
 	const card = useGlide(nav);
 	useOpenedInSight(nav);
+	useGivenToName(model);
 	const shown = useMemo(() => withCreatures(model), [model]);
 	const header = shown.sections.filter((section) => section.slot === "header");
 	const body = shown.sections.filter((section) => section.slot === "body");

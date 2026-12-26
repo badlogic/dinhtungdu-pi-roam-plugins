@@ -1,0 +1,64 @@
+/* At the top, in the middle: over nothing one writes in or presses next. The same file in packages/replies and
+ * packages/studio. */
+.place {
+	position: fixed;
+	z-index: 50;
+	inset-block-start: calc(env(safe-area-inset-top, 0px) + 3.75rem);
+	inset-inline: 1rem;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+/* A phone's page begins right under the header, and nothing stands in the header's middle for long. */
+@media (width < 48rem) {
+	.place {
+		inset-block-start: calc(env(safe-area-inset-top, 0px) + 0.25rem);
+	}
+}
+
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	max-inline-size: 100%;
+	min-block-size: 2.75rem;
+	padding-inline: 1rem;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: 0.875rem;
+	background: var(--semantic-color-background-canvas);
+	box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 14%);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	pointer-events: auto;
+	animation: come 160ms ease-out;
+}
+
+.notice:has(.undo) {
+	padding-inline-end: 0.375rem;
+}
+
+.undo.undo {
+	position: relative;
+	min-block-size: 2.25rem;
+}
+
+/* A finger's room, the whole height of the notice. */
+.undo::after {
+	content: "";
+	position: absolute;
+	inset: -0.25rem 0;
+}
+
+@keyframes come {
+	from {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.notice {
+		animation: none;
+	}
+}

@@ -31,6 +31,7 @@
 - A chat on a phone goes up and down alone: nothing in it can be pulled aside, and what is wide scrolls in itself.
 - While a phone's keyboard is up only the field and what is written stand over it, on an iPhone too: the bar at the foot goes, and who may see the conversation.
 - Plugins can have rows of their own at Home: what needs you, runs, comes up today or was last touched.
+- What can be done with a session from its own name: Archive, Rename, Pin and all else its row's menu has, on a phone in the name's sheet and on a desktop in a menu under it. Archive says so for a moment, with Undo.
 
 ### Changed
 

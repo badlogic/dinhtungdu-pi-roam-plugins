@@ -1,4 +1,5 @@
-/* At the top, in the middle: over nothing one writes in or presses next. */
+/* At the top, in the middle: over nothing one writes in or presses next. The same file in packages/replies and
+ * packages/studio. */
 .place {
 	position: fixed;
 	z-index: 50;

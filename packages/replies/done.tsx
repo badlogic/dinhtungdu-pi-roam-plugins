@@ -1,12 +1,19 @@
-// What a pill's action did, said for a moment at the top of the page, with the way back: the session it was pressed in may be
-// off the page by then, so it stands beside all of it.
+// What a press did, said for a moment at the top of the page, with the way back: the session it was pressed in may be off the
+// page by then, so it stands beside all of it. The same file in packages/replies and packages/studio.
+
 import { Button } from "@earendil-works/elanor-react";
+import type { Context, MessageData } from "@earendil-works/pi-roam/v1";
 import { ErrorLine, useAction, useErrorText, useMessages, useMessageText } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { Done } from "./contract.web.ts";
 import styles from "./done.module.css";
 import { messages } from "./messages.ts";
+
+/** What was done, in a word or two, and a hook that takes it back; it answers `undefined` while that can't be done. */
+type Done = {
+	readonly said: MessageData;
+	readonly useUndo?: () => ((context: Context) => Promise<unknown>) | undefined;
+};
 
 /** How long it shows, unless it is pointed at (ms). */
 const SHOWS = 7_000;

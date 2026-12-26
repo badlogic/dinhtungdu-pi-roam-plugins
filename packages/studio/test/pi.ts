@@ -60,6 +60,7 @@ export async function open(viewport: Viewport, beside: readonly string[] = [], l
 			ctx,
 		);
 		return {
+			shop,
 			lesson: await session(tutor, "System Programming"),
 			applies: await session(shop, "Apply it", { ...model, provider: other }),
 			quiet: await session(pi, "Compare desks"),

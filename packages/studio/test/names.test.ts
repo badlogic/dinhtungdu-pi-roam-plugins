@@ -13,8 +13,8 @@ const PI = await realpath(
 	process.env.PI_ROAM_AT ?? fileURLToPath(new URL("../../../node_modules/@earendil-works/pi-roam", import.meta.url)),
 );
 
-/** Studio's own: told to other plugins (README), or set and read in one part of it. */
-const MINE = /^data-(studio-|(quiet-(line|turn|keeps|steps|earlier)|on|crowded|mood|in-use|still)$)/;
+/** Studio's own: told to other plugins (README), or set and read in one part of it, as `done.tsx` does. */
+const MINE = /^data-(studio-|tung-done|(quiet-(line|turn|keeps|steps|earlier)|on|crowded|mood|in-use|still)$)/;
 
 /** The files under `folder` that end so, with what is in them. */
 async function filesOf(folder: string, ends: RegExp): Promise<readonly (readonly [path: string, text: string])[]> {

@@ -85,6 +85,7 @@ function Work({
 	/** Where the next look is said: beside what is going on, once. */
 	const looks = outlook.next === 0 ? undefined : groups.find(({ state }) => LOOKED_AT.includes(state))?.state;
 	const begun = conversation !== null || groups.length > 0 || decisions.length > 0;
+	const first = run === undefined ? null : <FirstWords composer={composer} run={run} workspace={workspace} />;
 	const every = (does: "start" | "stop") => void action.run((ctx) => run?.[does]({ task: null }, ctx));
 	return (
 		<div
@@ -121,11 +122,9 @@ function Work({
 							</span>
 						</div>
 						{conversation !== null ? (
-							<TalkBox composer={composer} key={conversation} session={conversation} />
-						) : run === undefined ? (
-							<p className={styles.noBox}>{t("noBox")}</p>
+							<TalkBox composer={composer} instead={first} key={conversation} session={conversation} />
 						) : (
-							<FirstWords composer={composer} run={run} workspace={workspace} />
+							(first ?? <p className={styles.noBox}>{t("noBox")}</p>)
 						)}
 					</div>
 					<ErrorLine text={action.error} />

@@ -10,6 +10,7 @@ import { AnswerFootAsked } from "./answer-foot.ts";
 import { StudioBar } from "./bar.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
 import { Face } from "./creature.tsx";
+import { SaysDone } from "./done.tsx";
 import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
 import { SessionFace } from "./session-face.ts";
@@ -64,6 +65,7 @@ export default defineFacet((_host, self) => {
 	pageHold(self, HomeStandIn);
 	pageHold(self, GlobalsStandAlone);
 	pageHold(self, SheetsMove);
+	pageHold(self, SaysDone);
 	pageHold(self, KeyboardMark);
 	pageHold(self, FieldGoesOn);
 	pageHold(self, TerminalNames);

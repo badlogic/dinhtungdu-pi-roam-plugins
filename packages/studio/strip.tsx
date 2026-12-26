@@ -1,5 +1,5 @@
-// A session on a phone. Its name is the bar's title, and a press on it lists what is in the session: the views open,
-// and what can be opened. Tabs show only once there is more than the conversation to go between.
+// A session on a phone. Its name is the bar's title, and a press on it has what can be done with the session (`acts.tsx`)
+// and lists what is in it: the views open, and what can be opened. Tabs show only once there is more than the conversation to go between.
 import { IconButton, Tabs } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
@@ -24,6 +24,7 @@ import { TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { CodingScreenTitleProps, SessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
 import { PaneTabMenu } from "@earendil-works/pi-roam/v1/web/layout";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { ActsRow, NameActs, type NamedActs } from "./acts.tsx";
 import { useMood } from "./awake.ts";
 import { CreatureTile } from "./creature.tsx";
 import { useShownSession } from "./shown.ts";
@@ -67,7 +68,11 @@ export function StudioStrip({ tabs }: { readonly tabs: SessionTabs }) {
 				// In another app's page the bar is that app's: what the name opens there is behind a +.
 				<Views onAdd={session === undefined ? () => setOpen(true) : undefined} tabs={tabs} />
 			) : null}
-			{open ? <Inside name={name} onClose={() => setOpen(false)} session={shown} tabs={tabs} /> : null}
+			{open ? (
+				<NameActs name={name} onClose={() => setOpen(false)} session={shown}>
+					{(acts) => <Inside acts={acts} name={name} session={shown} tabs={tabs} />}
+				</NameActs>
+			) : null}
 		</>
 	);
 }
@@ -158,40 +163,38 @@ function useNewestInSight(row: RefObject<HTMLElement | null>, { views, shown }: 
 	}, [all, shown, unseen.join("\n")]);
 }
 
-/** What is in the session: a press goes there, once the sheet has gone. */
+/** What can be done with the session, and what is in it: a press goes there, once the sheet has gone. */
 function Inside({
+	acts,
 	name,
 	session,
 	tabs,
-	onClose,
 }: {
+	readonly acts: NamedActs;
 	readonly name: string;
 	readonly session: WorkspaceId | undefined;
 	readonly tabs: SessionTabs;
-	readonly onClose: () => void;
 }) {
 	const { t } = useMessages(piMessages);
 	const iconOf = useKindIcon();
 	const mood = useMood(session);
-	const then = useRef<(() => void) | undefined>(undefined);
 	const things = tabs.things.kind === "ready" ? tabs.things.rows : [];
 	return (
 		<RowSheet
 			Icon={() => (session === undefined ? null : <CreatureTile id={session} mood={mood} />)}
 			line={null}
-			onClose={() => {
-				onClose();
-				then.current?.();
-			}}
+			onClose={acts.ended}
+			onRename={acts.rename}
 			title={name}
 		>
-			{({ close }) => {
+			{({ close, rename }) => {
 				const go = (act: () => void) => () => {
-					then.current = act;
+					acts.then(act);
 					close();
 				};
 				return (
 					<>
+						<ActsRow acts={acts} close={close} rename={rename} />
 						<RowList>
 							{tabs.views.map((view) => (
 								<ChoiceRow

@@ -5,6 +5,7 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { usePageView, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useTitleRowRegion } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { NameMenu } from "./acts.tsx";
 import { useMood } from "./awake.ts";
 import { CreatureTile } from "./creature.tsx";
 import { BeforePage, usePageKey } from "./flight.tsx";
@@ -56,9 +57,11 @@ export function SessionTitle() {
 				<div className={styles.region} data-studio-title="" ref={setRegion}>
 					<h1 className={styles.title} title={name}>
 						<CreatureTile id={session} mood={mood} stand="title" />
-						<span className={styles.name} data-studio-name="">
-							{name}
-						</span>
+						<NameMenu session={session}>
+							<span className={styles.name} data-studio-name="">
+								{name}
+							</span>
+						</NameMenu>
 					</h1>
 					<span className={styles.beside} ref={setBeside} />
 				</div>

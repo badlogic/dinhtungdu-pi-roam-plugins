@@ -58,6 +58,7 @@ What he disliked, and what replaced it:
 | The fade, the arrow and the lock over "Drop files to attach" (he circled them) | What is laid over a whole pane covers all of it. A pane's content keeps its layers to itself (`isolation`), never a bigger number (`studio/ground.module.css`) |
 | The message box at Home's foot, over the bar (a prototype): with the bar "I don't think it's look good" | It stays on top, "more balanced". Two buttons there, a keyboard and a microphone, looked "kind of better": to be looked at again later, not built |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
+| "On mobile, when you are in a thread, how do you perform an action like Archive? … like a dead end. You have to open the sidebar" | What can be done with what is open is done from its own name: the usual three as a sign over a word, 58 high in the rows' box, and More, over the views (`studio/acts.tsx`). Never a list of our own: it is the menu Pi has for its row |
 
 ## Values
 

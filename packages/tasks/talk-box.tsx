@@ -14,7 +14,16 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionComposer, type SessionComposerHandle, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type Ref, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
+import {
+	type ReactNode,
+	type Ref,
+	type RefObject,
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+} from "react";
 import { doingOf, lastSaid } from "./doing.ts";
 import { useDoingWords } from "./doing-line.tsx";
 import { messages } from "./messages.ts";
@@ -26,11 +35,12 @@ const MAIN = ["main"] as const;
 
 type Placed = { readonly session: WorkspaceId; readonly composer: Ref<SessionComposerHandle> };
 
-export function TalkBox({ session, composer }: Placed) {
+/** `instead`: what is there once the conversation is in the Archive or deleted, for whoever may begin another. */
+export function TalkBox({ session, composer, instead }: Placed & { readonly instead: ReactNode }) {
 	const { t } = useMessages(messages);
 	const agent = useSessionAgent(sessionOf(session), MAIN);
 	if (agent.kind === "failed") return <ErrorLine text={agent.error} />;
-	if (agent.kind === "unavailable") return <p className={styles.noBox}>{agent.why ?? t("noBox")}</p>;
+	if (agent.kind === "unavailable") return instead ?? <p className={styles.noBox}>{agent.why ?? t("noBox")}</p>;
 	const main = agent.kind === "ready" ? agent.held.data.main : null;
 	return main === null ? (
 		<div className={styles.box} data-tung-box="" />

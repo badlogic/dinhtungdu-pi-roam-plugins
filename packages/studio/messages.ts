@@ -25,6 +25,10 @@ export const messages = studioPlugin.messages({
 		earlier: "Earlier",
 		more: "Show more",
 		open: "Open",
+		// What can be done with the session shown, from its own name.
+		moreActs: "More",
+		archived: "Archived",
+		undo: "Undo",
 		thinking: "Thinking",
 		reading: (what: string) => `Reading ${what}`,
 		editing: (what: string) => `Editing ${what}`,

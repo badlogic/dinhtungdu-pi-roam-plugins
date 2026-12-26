@@ -11,6 +11,11 @@ A simpler Pi to go around in, and a calmer one to look at.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
+- **What can be done with a session is done from its name.** On a phone a press on it has Archive, Rename and Pin under the name and
+  the rest behind More, over the views; on a desktop it opens the same menu as a right click on the session's row. It is
+  Pi's own menu of that row, with your rights, its questions and what other plugins add. Archive leaves you at the place the session was in,
+  with Undo for a moment. A session in the Archive can't be opened, so it comes back from the Archive in the sidebar. In another
+  app's page (Tutor's) that app has the bar, and there is no such menu.
 - **Home** is the message box and, under it, what is there for you in all of Pi: what needs you, what is at work, what comes up
   today, and a few last things of every kind, each opening where it belongs. A project is one row, not its sessions. What is
   empty doesn't show. Cmd+J (Ctrl+J) goes there from anywhere, and back.
@@ -57,6 +62,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | Part | How |
 | --- | --- |
 | Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
+| What the session's name offers | The sidebar's model, which `rail.tsx` gives to `acts.tsx`: its row, its menu, and Pi's dialogs. Pin's call is the one thing a row brings itself, Pi's own mark |
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
 | Home | An app of its own (`home.tsx`) around Pi's start composer, its mark and headline left out while there is something to list. The list is worked out in `agenda.ts` from Pi's lists of sessions, documents, boards and widgets, the requests in the person's Inbox, and what other plugins give (`home-rows.ts`); while a person points at it or scrolls, what changes waits (`home-still.ts`) |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
