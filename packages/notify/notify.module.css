@@ -17,6 +17,14 @@
 	block-size: 16px;
 }
 
+/* What can be pressed is ink, 16 from the words that only say. */
+.offer > .on[class] {
+	padding-inline: 8px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
 /* A finger's room around what is as small as the line. */
 .offer > button {
 	position: relative;

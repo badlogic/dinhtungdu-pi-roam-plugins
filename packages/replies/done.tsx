@@ -3,7 +3,14 @@
 
 import { Button } from "@earendil-works/elanor-react";
 import type { Context, MessageData } from "@earendil-works/pi-roam/v1";
-import { ErrorLine, useAction, useErrorText, useMessages, useMessageText } from "@earendil-works/pi-roam/v1/web";
+import {
+	ErrorLine,
+	UndoIcon,
+	useAction,
+	useErrorText,
+	useMessages,
+	useMessageText,
+} from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import styles from "./done.module.css";
@@ -67,7 +74,11 @@ function Notice({ said }: { readonly said: Said }) {
 
 function Failed({ error }: { readonly error: unknown }) {
 	const words = useErrorText();
-	return <ErrorLine text={words(error)} />;
+	return (
+		<span className={styles.said}>
+			<ErrorLine text={words(error)} />
+		</span>
+	);
 }
 
 const NO_UNDO = () => undefined;
@@ -79,13 +90,15 @@ function Says({ done: { said, useUndo = NO_UNDO } }: { readonly done: Done }) {
 	const action = useAction(undefined);
 	return (
 		<>
-			<span>{text(said)}</span>
+			<span className={styles.said}>
+				{action.error === undefined ? text(said) : <ErrorLine text={action.error} />}
+			</span>
 			{undo === undefined ? null : (
 				<Button
 					className={styles.undo}
 					data-tung-done-undo=""
-					density="compact"
-					hierarchy="secondary"
+					hierarchy="tertiary"
+					iconStart={<UndoIcon />}
 					onClick={async () => {
 						if ((await action.run(undo)).kind === "done") set(undefined);
 					}}
@@ -94,7 +107,6 @@ function Says({ done: { said, useUndo = NO_UNDO } }: { readonly done: Done }) {
 					{t("undo")}
 				</Button>
 			)}
-			<ErrorLine text={action.error} />
 		</>
 	);
 }

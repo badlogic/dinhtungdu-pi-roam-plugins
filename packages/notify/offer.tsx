@@ -61,9 +61,9 @@ function Line() {
 					{turning.error ?? t("offer")}
 				</span>
 				<Button
+					className={styles.on}
 					data-notify-on=""
-					density="compact"
-					hierarchy="secondary"
+					hierarchy="tertiary"
 					onClick={() => void press()}
 					pending={turning.pending}
 				>

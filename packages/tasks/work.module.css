@@ -238,8 +238,11 @@
 	padding-inline: var(--tung-row-inset);
 }
 
-/* What can be pressed looks it, beside words that only say. */
-.groupHead > button {
+/* What can be pressed is ink, beside words that only say; it ends where the rows' times do. */
+.groupHead > button[class] {
+	margin-inline-end: -8px;
+	padding-inline: 8px;
+	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;
 }

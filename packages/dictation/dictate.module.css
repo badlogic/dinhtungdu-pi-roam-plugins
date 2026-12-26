@@ -99,10 +99,18 @@
 	margin-inline-end: 4px;
 }
 
-.line > button {
+/* What can be pressed is ink, 16 from the words that only say. */
+.line > button[class],
+.said > button[class] {
 	flex: none;
+	padding-inline: 8px;
+	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;
+}
+
+.line > button[class] {
+	margin-inline: 2px -4px;
 }
 
 .why {
@@ -182,7 +190,6 @@
 }
 
 .again,
-.said > button,
 .offer {
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;

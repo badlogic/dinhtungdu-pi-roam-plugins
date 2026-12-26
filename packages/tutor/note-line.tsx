@@ -28,7 +28,8 @@ export function NoteLine({
 						: t("kept", name)}
 			{state === "failed" && learn !== undefined && (
 				<Button
-					hierarchy="secondary"
+					className={styles.again}
+					hierarchy="tertiary"
 					onClick={() => action.run((ctx) => learn.keep({}, ctx))}
 					pending={action.pending}
 				>

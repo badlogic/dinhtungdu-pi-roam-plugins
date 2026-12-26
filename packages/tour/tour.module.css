@@ -555,7 +555,7 @@ button.fileHead {
 	.stale > button[class]::after {
 		content: "";
 		position: absolute;
-		inset: -4px;
+		inset: -4px 0;
 	}
 
 	.files {

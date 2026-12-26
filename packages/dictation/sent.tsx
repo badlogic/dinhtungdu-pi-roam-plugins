@@ -71,7 +71,7 @@ function Line({
 					data-tung-dictation="unsend"
 					density="compact"
 					disabled={undone}
-					hierarchy="secondary"
+					hierarchy="tertiary"
 					onClick={() => {
 						setUndone(true);
 						undo(id);

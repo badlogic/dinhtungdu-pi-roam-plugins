@@ -40,7 +40,7 @@ export function Overview({
 				className={className}
 				data-tung-tour-again=""
 				density="compact"
-				hierarchy={stale > 0 ? "secondary" : "tertiary"}
+				hierarchy="tertiary"
 				iconStart={stale > 0 ? undefined : <RefreshIcon />}
 				onClick={() => void press.make?.()}
 				pending={press.pending}

@@ -255,6 +255,11 @@
 		block-size: 44px;
 		padding: 0;
 	}
+
+	/* A note of what was done has the bar to itself (`done.module.css`). */
+	:root:has([data-tung-done]) .needs {
+		visibility: hidden;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

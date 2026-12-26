@@ -153,7 +153,7 @@ function Work({
 									<Button
 										data-tung-group-act={state}
 										density="compact"
-										hierarchy="secondary"
+										hierarchy="tertiary"
 										onClick={() => every("stop")}
 										pending={action.pending}
 									>

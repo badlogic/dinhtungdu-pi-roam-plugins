@@ -2,7 +2,7 @@
 
 ### Added
 
-- What a press did and its Undo are told apart at a glance: grey words, and a button. The note stands in the page's bar, where it covers no words.
+- What a press did and its Undo are told apart at a glance, in one pill: grey words, a hairline, and Undo in ink with its sign. It stands in the page's bar, where it covers no words.
 - Up to four suggested replies above the message box after each answer.
 - A highlighter's mark over the words of the latest answer that matter most: its question, or else its problem or result.
 - The best next step comes first in the row.
