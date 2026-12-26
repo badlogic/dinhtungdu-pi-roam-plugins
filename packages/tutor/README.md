@@ -13,6 +13,9 @@ then starts a new one that picks up from the recorded state. **Topics** goes bac
 A lesson has no suggested replies (`tung.replies`) until you turn them on there: the answer to the tutor's question is yours to
 find.
 
+With [Studio](../studio) on, its Home has your topics: the ones with reviews due, or else the one you studied last (in the last week) as
+what comes up today, the others among what you last touched.
+
 Tutor stays out of the Coding app: its sidebar doesn't list the workspace or its lessons.
 
 New sessions need a default model (Settings).

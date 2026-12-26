@@ -1,6 +1,6 @@
 // The tutor on the page: the Tutor app, the tutor workspace's topics, a topic's view, and the texts.
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
+import { collect, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { appView, Components, NeurologyIcon, thingPage, workspacePage } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailRows } from "@earendil-works/pi-roam/v1/web/coding";
 import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -9,6 +9,7 @@ import { NoteEntry, StudyEntry, TopicKind, TopicsView, TopicView, TutorApp, Tuto
 import { TUTOR_HOME_TILE } from "./home-tile.tsx";
 import { SaidFromNote, StudyStarted } from "./lesson.tsx";
 import { messages } from "./messages.ts";
+import { ON_HOME } from "./on-home.tsx";
 import { TOPIC_READ, TopicScreen } from "./topic-screen.tsx";
 import { TopicsScreen } from "./topics-screen.tsx";
 import { TutorAppView } from "./tutor-app.tsx";
@@ -43,6 +44,7 @@ export default defineFacet((_host, self) => {
 	entryRenderer(self, StudyEntry, StudyStarted);
 	entryRenderer(self, NoteEntry, SaidFromNote);
 	homePart(self, TUTOR_HOME_TILE);
+	collect(self, Components, [ON_HOME]);
 	self.contribute(CodingRailRows, [TUTOR_RAIL_ROW]);
 	self.contribute(Translations, messages.translations);
 });

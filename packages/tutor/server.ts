@@ -2,14 +2,22 @@
 import {
 	type Ctx,
 	defineFacet,
+	epochOf,
 	forbidden,
 	invalid,
 	type PiRoamPrincipal,
 	reportError,
 } from "@earendil-works/pi-roam/v1";
 import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
-import { thingServer, workspaceServer } from "@earendil-works/pi-roam/v1/server";
-import { type NoteState, TopicKind, TutorApp, TutorSpace } from "./contract.ts";
+import {
+	ServerRuntime,
+	serveSelections,
+	setRowFacts,
+	Things,
+	thingServer,
+	workspaceServer,
+} from "@earendil-works/pi-roam/v1/server";
+import { AllTopics, type NoteState, TopicKind, TutorApp, TutorSpace } from "./contract.ts";
 import { notesCommand, serveKeeper } from "./keeper.ts";
 import { type Keeping, NoteStore, serveNoteStore } from "./note-store.ts";
 import { dropRecord, exportRecord, lookAt, nameOfNote, PAUSE, serveNoteWatch, TAKES } from "./notes.ts";
@@ -25,6 +33,7 @@ export default defineFacet((host) => {
 	serveSitting(host);
 	serveKeeper(host);
 	serveNoteWatch(host);
+	serveSelections(host, [AllTopics]);
 	workspaceServer(host, TutorSpace, {
 		// Private: what someone gets wrong while learning is theirs to share.
 		making: async () => ({
@@ -39,6 +48,7 @@ export default defineFacet((host) => {
 		implement: ({ thing, workspace, self }) => {
 			const stored = TopicValue.at(self, thing);
 			const store = self.get(NoteStore, {});
+			const runtime = self.registry(ServerRuntime);
 			const sitting = self.get(Sitting, { topic: thing });
 			const linked = async (ctx: Ctx<PiRoamPrincipal>) =>
 				(await store.linked.one.page({ topic: thing }, 1, ctx)).items[0];
@@ -61,6 +71,20 @@ export default defineFacet((host) => {
 				await store.change({ topic: thing }, ctx);
 				if (stored.value.value.log.length > 0) await due(ctx);
 			};
+			/** Has Pi's lists say that the topic was studied at `at`. The answer stands, whatever becomes of that. */
+			const touched = (at: number, ctx: Ctx<PiRoamPrincipal>) =>
+				runtime.value.host
+					.root(
+						async (server) =>
+							setRowFacts(
+								await server.get(Things, {}),
+								TopicKind,
+								{ row: thing, touchedAt: epochOf(at) },
+								server,
+							),
+						ctx,
+					)
+					.catch((error: unknown) => reportError("tutor: saying when a topic was studied", error));
 			/** Changes the stored value by the rules, and the record beside the learner's notes with it. */
 			const change = async (fn: (now: Stored) => Stored, ctx: Ctx<PiRoamPrincipal>): Promise<null> => {
 				let refusal: string | undefined;
@@ -114,6 +138,7 @@ export default defineFacet((host) => {
 						return { ...now, topic, log, studiedAt: fromNote ? now.studiedAt : at };
 					}, ctx);
 					if (!fromNote) await due(ctx, at);
+					await touched(at, ctx);
 					return outcome;
 				},
 				study: async (_args, ctx) => {

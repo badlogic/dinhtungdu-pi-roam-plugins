@@ -33,6 +33,8 @@ export const messages = tutorPlugin.messages({
 		stage_mastered: "Mastered",
 		skills: (count: number) => (count === 1 ? "1 skill" : `${count} skills`),
 		due: (count: number) => `${count} due for review`,
+		reviews: (count: number) => (count === 1 ? "1 review due" : `${count} reviews due`),
+		goOn: "Go on where you were",
 		dueNow: "Due for review",
 		dueOn: (date: string) => `Review ${date}`,
 		level: (level: number, target: number) => `Level ${level}, target ${target}`,

@@ -11,3 +11,4 @@
 - The tutor teaches by experiments you predict, for a project of yours, and the note keeps your own words.
 - The app's name stands where every app's does, and its topics in the column of the other pages.
 - Topics are rows as in every other list: how far you are, what is due, and Continue at the end. A press on the row opens the topic.
+- Studio's Home says which topics have reviews due, and else which one to go on with. Pi's lists know when a topic was last studied.

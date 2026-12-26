@@ -193,3 +193,10 @@ export const TutorSpace = tutorPlugin.workspace("space", {
 	make: { atLeast: editor, for: "people" },
 	input: obj({}),
 });
+
+/** Every topic the reader may see, the one studied last first. */
+export const AllTopics = tutorPlugin.selection("all", {
+	kinds: [TopicKind],
+	depth: "everything",
+	sort: [{ by: "touchedAt", dir: "desc" }],
+});

@@ -49,6 +49,27 @@ export function dueSkills(topic: Topic, now: number): Skill[] {
 		.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
 }
 
+/** How long after it was studied a topic is still the one to go on with. */
+const FRESH = 7 * DAY;
+
+/**
+ * What of `all` comes up today: the topics with reviews due, the longest due first; where none is, the one studied last,
+ * if that was in the last days and there is more to learn in it.
+ */
+export function today<One extends { readonly topic: Topic; readonly at: number }>(
+	all: readonly One[],
+	now: number,
+): readonly One[] {
+	const dueAt = ({ topic }: One) => dueSkills(topic, now)[0]?.dueAt ?? undefined;
+	const due = all.filter((one) => dueAt(one) !== undefined);
+	if (due.length > 0) return due.sort((a, b) => (dueAt(a) ?? 0) - (dueAt(b) ?? 0));
+	const begun = all.filter(({ topic, at }) => {
+		const stage = stageOf(topic);
+		return stage !== "new" && stage !== "mastered" && now - at < FRESH;
+	});
+	return begun.sort((a, b) => b.at - a.at).slice(0, 1);
+}
+
 /** The topic with the skills `names`, in that order. */
 export function planned(topic: Topic, names: readonly string[]): Topic {
 	const wanted = names.map((name) => name.trim());
