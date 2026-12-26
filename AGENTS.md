@@ -84,7 +84,7 @@ Tung waits while tests run. A small change is checked in under 15 seconds, every
 - Take no lock before a test, and never wait for one inside a command.
 - Stop only what you started, by its process id. Never `pkill` by a browser's name: other sessions test at the same time.
 
-## Leave a plugin's package.json alone
+## When a package.json changes
 
-A plugin already in Tung's Pi stops loading when its `package.json` changes ("needs install") until Pi is restarted, which
-stops every session's work. Put a script in a file instead, and change it only together with a restart he agreed to.
+Pi takes such a plugin as "needs install" until `npm install --ignore-scripts` ran in the project's own folder; then Apply, no restart (since
+1.12). So do both right after it is on main, and change a `package.json` only where it is needed.

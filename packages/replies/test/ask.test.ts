@@ -61,6 +61,7 @@ it("picks the cheapest model with a price below the session's own", () => {
 		model: ids.model(model),
 		name: model,
 		reasoning: true,
+		thinkingLevels: [],
 		contextWindow,
 		cost: { input, output, cacheRead: 0, cacheWrite: 0 },
 	});

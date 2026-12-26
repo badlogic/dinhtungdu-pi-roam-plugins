@@ -6,8 +6,7 @@
 	"scripts": {
 		"format": "npm run format --workspaces --if-present",
 		"check": "npm run check --workspaces --if-present",
-		"test": "npm test --workspaces --if-present",
-		"test:page": "npm run test:page --workspaces --if-present"
+		"test": "npm test --workspaces --if-present"
 	},
 	"overrides": {
 		"marked-cjk-friendly": "0.1.3"

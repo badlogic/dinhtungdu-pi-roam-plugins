@@ -348,7 +348,17 @@ it("shows a picture that was sent over the bubble of its words", { skip: BROWSER
 		// By itself it needs no bubble.
 		assert.equal((await send(300, 600, "")).bubble, false);
 		// A press is one on its chip: Pi's own full screen.
-		await browser.click("[data-studio-picture]");
+		// One in sight, once the answer under it is whole and the chat stands at its end: Pi goes there by itself, and would
+		// take the picture from under the pointer.
+		await browser.wait(`(() => {
+			const list = document.querySelector("[data-transcript-scroller]");
+			const answer = [...document.querySelectorAll("[data-transcript-answer-foot]")].at(-1);
+			const picture = [...document.querySelectorAll("[data-studio-picture]")].at(-1);
+			picture.dataset.last = "";
+			const under = answer !== undefined && picture.getBoundingClientRect().bottom < answer.getBoundingClientRect().top;
+			return under && list.scrollHeight - list.clientHeight - list.scrollTop < 2;
+		})()`);
+		await browser.click("[data-studio-picture][data-last]");
 		await browser.wait(`document.querySelector('[role="dialog"] img') !== null`);
 		assert.deepEqual(browser.errors, []);
 	} finally {

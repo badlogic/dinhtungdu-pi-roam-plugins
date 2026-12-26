@@ -31,7 +31,7 @@ kill $(cat /tmp/pi-walk/pid)                         # by its id, never by a nam
   frame), `eval`, `errors`, `made` (the ids).
 - **`test/pi.ts` and `test/together.ts`** are for tests, not walks: a small Pi for each, several side by side.
 - **Another Pi version:** put a copy of the repository beside a `node_modules` whose `@earendil-works/*` link to the installed Pi's.
-  He runs 1.12.0, we build on 1.11.0. Nothing is written there.
+  He runs 1.12.0, and we build on it. Nothing is written there.
 - A whole crawl took 6 minutes with five pages at once (the last number); while others work take two, which is slower. Look at
   `uptime` before you blame a change.
 

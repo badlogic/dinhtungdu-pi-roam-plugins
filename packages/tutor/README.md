@@ -67,5 +67,4 @@ Based on Jane Street's [socratic-tutor skill](https://github.com/janestreet/agen
 
 A topic is a row like any other, all of it the press, with a chevron at its end; Begin and Continue are on its page. The page's one ink button makes a new topic (`topics-screen.tsx`).
 
-From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check`, `npm test` and
-`npm run test:page`.
+From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.

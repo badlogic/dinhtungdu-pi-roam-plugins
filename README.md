@@ -32,7 +32,6 @@ npm install --ignore-scripts
 npm run format
 npm run check
 npm test
-npm run test:page
 ```
 
 New plugin: `pi-roam plugin new packages/<name> --name tung.<name> --description "…"`, then `npm install` here. It is
