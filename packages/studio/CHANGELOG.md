@@ -58,3 +58,4 @@
 - A board fills its page on a phone, and in a narrow window a changed plugin is its sign alone.
 - A message written or sent in the first half second of a conversation just begun arrives: the field on its way there took the press for itself.
 - Home is for everything, not only coding: projects, automations, topics, documents and boards beside the sessions, by what needs you, what is at work and what comes up today. The mark and the headline are gone where there is something to go on with.
+- In the sidebar a place's lock stands right after its name, and only what is at a row's end gives way to the dots: no hole beside them, and nothing moves under the pointer.

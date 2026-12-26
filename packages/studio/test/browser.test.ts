@@ -954,46 +954,35 @@ for (const viewport of [DESKTOP, PHONE])
 		},
 	);
 
-it(
-	"keeps the row pointed at off the row in use, and a lock in the rows' last column",
-	{ skip: BROWSER_SKIP },
-	async () => {
-		const { page, made } = await open(DESKTOP);
-		const { browser } = page;
-		try {
-			const shop = await browser.evaluate<string>(
-				`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).dataset.codingRow`,
+it("keeps the row pointed at off the row in use, and a lock beside its name", { skip: BROWSER_SKIP }, async () => {
+	const { page, made } = await open(DESKTOP);
+	const { browser } = page;
+	try {
+		const shop = await browser.evaluate<string>(
+			`[...document.querySelectorAll("[data-studio-rail] [data-coding-row]")].find((row) => row.textContent.includes("shop")).dataset.codingRow`,
+		);
+		await page.open(`/at/w/${shop}/-/~settings?app=${CodingApp}`);
+		await browser.wait(`document.querySelector("[data-things-private]") !== null`);
+		await browser.evaluate(`document.querySelector("[data-things-private]").click()`);
+		await browser.wait(`document.querySelector("[data-things-confirm-go]") !== null`);
+		await browser.click("[data-things-confirm-go]");
+		const mark = `document.querySelector('[data-studio-rail] [data-coding-row="${shop}"]')?.closest('[class*="_rail_line"]').querySelector("[data-coding-access]")`;
+		await browser.wait(`${mark} != null`);
+		const line = (id: string) =>
+			browser.evaluate<{ top: number; bottom: number }>(
+				`(() => { const r = document.querySelector('[data-studio-rail] [data-coding-row="${id}"]').closest('[class*="_rail_line"]').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })()`,
 			);
-			await page.open(`/at/w/${shop}/-/~settings?app=${CodingApp}`);
-			await browser.wait(`document.querySelector("[data-things-private]") !== null`);
-			await browser.evaluate(`document.querySelector("[data-things-private]").click()`);
-			await browser.wait(`document.querySelector("[data-things-confirm-go]") !== null`);
-			await browser.click("[data-things-confirm-go]");
-			const mark = `document.querySelector('[data-studio-rail] [data-coding-row="${shop}"]')?.closest('[class*="_rail_line"]').querySelector("[data-coding-access]")`;
-			await browser.wait(`${mark} != null`);
-			const line = (id: string) =>
-				browser.evaluate<{ top: number; bottom: number }>(
-					`(() => { const r = document.querySelector('[data-studio-rail] [data-coding-row="${id}"]').closest('[class*="_rail_line"]').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })()`,
-				);
-			const [one, next] = [await line(made.applies), await line(made.asks)].sort((a, b) => a.top - b.top);
-			assert.ok(one !== undefined && next !== undefined && next.top - one.bottom >= 4, "rows stand apart");
-			const middle = (at: string) =>
-				browser.evaluate<number>(
-					`(() => { const r = document.querySelector(${JSON.stringify(at)}).getBoundingClientRect(); return r.left + r.width / 2; })()`,
-				);
-			await browser.evaluate(`${mark}.setAttribute("data-mine", "")`);
-			await browser.evaluate(
-				`${mark}.closest('[class*="_rail_line"]').querySelector("[data-coding-more]").setAttribute("data-menu", "")`,
-			);
-			const column = await middle("[data-menu]");
-			const lock = await middle("[data-mine]");
-			assert.ok(Math.abs(lock - column) <= 1, `the lock stands in the menus' column: ${lock} by ${column}`);
-			assert.deepEqual(browser.errors, []);
-		} finally {
-			await page.close(context);
-		}
-	},
-);
+		const [one, next] = [await line(made.applies), await line(made.asks)].sort((a, b) => a.top - b.top);
+		assert.ok(one !== undefined && next !== undefined && next.top - one.bottom >= 4, "rows stand apart");
+		const gap = await browser.evaluate<number>(
+			`${mark}.getBoundingClientRect().left - document.querySelector('[data-studio-rail] [data-coding-row="${shop}"] [data-coding-row-name]').getBoundingClientRect().right`,
+		);
+		assert.ok(gap >= 4 && gap <= 10, `the lock stands ${gap} after the name once it is there`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
 
 it("lays Terminals out as a pane like the others, and tells one from another", { skip: BROWSER_SKIP }, async () => {
 	const { page } = await open(DESKTOP);

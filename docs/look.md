@@ -54,6 +54,7 @@ What he disliked, and what replaced it:
 | "Hold the project line to go straight into the convo. Tap goes to project home" | So it is, with a finger on a phone and with a mouse (a tablet's long press is Pi's own menu, with the way there in it): the row presses in a little, and opens before the finger lifts. The same in words in the row's menu |
 | "Archive should be an action, not a prompt." "I don't want to limit a pill to just a prompt, it can be a good next action as well" (a pill that sent "Archive this session") | What can simply be done is done by the press, with a sign of its own in place of the send arrow and one word. Words for the agent keep the arrow. Both in one row, the best first |
 | "The home screen, I think right now it's focused too much on coding" (the big mark, a headline and Coding's sessions) | What is there in all of Pi, by what it wants of him: a project as itself, a failed automation, a review due, a document. The message box is on top without the mark and the headline, which stand only where there is nothing to list |
+| "it leaves a big gap from the lock to the three dots icon" (a project's row pointed at, its creatures gone) | A lock says something of the name, so it stands right after it, and a long name is cut before it. Only what is at the row's end gives way to the dots, whose room is kept: nothing else moves |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values
