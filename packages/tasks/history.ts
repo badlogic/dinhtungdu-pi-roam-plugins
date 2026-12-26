@@ -17,7 +17,6 @@ import {
 	viewer,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { toV8 } from "./proof.ts";
@@ -29,7 +28,7 @@ import {
 	Settings,
 	SettingsChange,
 	TASK,
-	type Task,
+	Task,
 	TaskState,
 	Title,
 	Trust,
@@ -72,10 +71,7 @@ const SettingsChangeV4 = obj({
 
 const NewTaskV1 = obj({ title: Title, brief: Brief, after: opt(After) });
 
-const { points: _points, proof: _proof, ...TASK_V9 } = TASK;
-const TaskV9 = obj(TASK_V9);
-
-const TaskV8 = obj({ ...TASK_V9, pictures: arr(obj({ machine: str(), path: str(), before: str() })) });
+const TaskV8 = obj({ ...TASK, pictures: arr(obj({ machine: str(), path: str(), before: str() })) });
 
 const TaskV5 = obj({
 	id: int(),
@@ -278,10 +274,7 @@ const TasksKindV8 = TasksKindV7.evolve((e) =>
 );
 
 /** Version 9: pictures with their size, and videos. */
-const TasksKindV9 = TasksKindV8.evolve((e) => e.state("tasks", arr(TaskV9)));
-
-/** Version 10: what the conversation starts with, as the person chose it with their first words. */
-export const TasksKindV10 = TasksKindV9.evolve((e) => e.args("talk", obj({ model: opt(ModelChoice) })));
+export const TasksKindV9 = TasksKindV8.evolve((e) => e.state("tasks", arr(Task)));
 
 /** What a page of before knows: a number at once, which nothing goes by any more. */
 const AT_ONCE_WAS = 3;
@@ -291,11 +284,7 @@ const withoutAtOnce = <T extends { readonly atOnce?: number | undefined }>({ atO
 /** Nothing was chosen for the conversation then. */
 const TALK_AS_IT_IS = { talk: { args: (given: object) => given } };
 const AS_IT_IS = { set: { args: withoutAtOnce }, ...TALK_AS_IT_IS };
-const taskV9 = ({ points: _points, proof: _proof, ...task }: Task) => task;
-const taskV8 = ({ pictures, points: _points, proof: _proof, ...task }: Task) => ({
-	...task,
-	pictures: pictures.map(toV8),
-});
+const taskV8 = ({ pictures, ...task }: Task) => ({ ...task, pictures: pictures.map(toV8) });
 const taskV5 = ({
 	wait: _wait,
 	trouble: _trouble,
@@ -304,8 +293,6 @@ const taskV5 = ({
 	model: _model,
 	pictures: _pictures,
 	landed: _landed,
-	points: _points,
-	proof: _proof,
 	...task
 }: Task) => task;
 const taskV3 = (task: Task) => {
@@ -341,6 +328,5 @@ export const earlier = {
 	},
 	7: { state: { tasks: (tasks: readonly Task[]) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
 	8: { state: { tasks: (tasks: readonly Task[]) => tasks.map(taskV8) }, methods: TALK_AS_IT_IS },
-	9: { state: { tasks: (tasks: readonly Task[]) => tasks.map(taskV9) }, methods: TALK_AS_IT_IS },
-	10: { state: { tasks: (tasks: readonly Task[]) => tasks.map(taskV9) } },
+	9: { methods: TALK_AS_IT_IS },
 } as const;

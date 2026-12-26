@@ -10,12 +10,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
-import { checksOf } from "./checks.ts";
 import { AWAY, type Desk } from "./desk.ts";
 import { machineLine } from "./load.ts";
 import type { Machines } from "./machine.ts";
 import { sessionIn } from "./places.ts";
-import { proofSays } from "./points.ts";
 import { dollars, long, pieceSays, type Sign, usualOf } from "./report.ts";
 import { made, touched, uncommitted } from "./repository.ts";
 import { taskOf, workedOn } from "./rules.ts";
@@ -31,7 +29,7 @@ type Server = Ctx<PiRoamPrincipal>;
 const DONE_READ = 10;
 
 export function readingOf(
-	{ now, asServer, runtime, things, worktrees, keep, isLive, seeing, spot }: Desk,
+	{ now, asServer, things, worktrees, keep, isLive, seeing, spot }: Desk,
 	{
 		machines,
 		leftIn,
@@ -219,10 +217,7 @@ export function readingOf(
 			at: how?.at ?? task?.at ?? 0,
 			...work,
 			uncommitted: there ? await uncommitted(at, ctx).catch(() => []) : [],
-			checks: live ? await asServer((server) => checksOf(session, runtime.value, server).catch(() => ""), ctx) : "",
 			cost: cents(how?.cost ?? task?.cost ?? 0),
-			points: task?.points ?? [],
-			proof: task === undefined ? "" : proofSays(task),
 			pictures: task?.pictures ?? [],
 		};
 	};

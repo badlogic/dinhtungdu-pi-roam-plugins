@@ -2,7 +2,7 @@
 
 For the session that checks every screen and interaction. How the app should look is in [`look.md`](look.md); this is how to see
 all of it. The first full walk was on 24 December 2026: 897 steps on a desktop and 944 on a phone, 90 and 98 screens and states.
-**It is older than the phone's bar at the foot, the project's home, and the plugins Automations, Checks, Tour, Titles, Visuals and
+**It is older than the phone's bar at the foot, the project's home, and the plugins Automations, Tour, Titles, Visuals and
 Next.** Those had only their own tests since. Begin with them.
 
 ## Get it up
@@ -39,7 +39,7 @@ What is in the rig: three projects, one folded; a session that waits for him, on
 table, quote, steps), one with a card, one with suggested replies and a web address as its name, one with a very long name, pinned, one
 never written in, one in the Archive; a document, a board, a changed file in git, a Tutor topic. **Not in it, add them:** a project's
 home with pieces in every state (`packages/tasks/test/browser.test.ts` makes them), a pull request (`packages/worktrees/test/hub.ts`),
-checks that fail, a tour, an automation that failed, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
+a tour, an automation that failed, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
 of every kind, a model that fails, and 45 turns with steps.
 
 ## The screens
@@ -57,8 +57,8 @@ wide and at 1304, scrolled to its end, with Studio and once without.
       pieces proposed, waiting, working, with a question, in review, stopped, done; the sheet of each; the gear's settings; "Show all"
 - [ ] **A session:** nothing said, working, a long answer, a question, failed, a card, a sent picture, a drawn answer, suggested
       replies, quiet lines ("Archived 2 sessions · Undo"); the steps opened; text selected (its small menu)
-- [ ] **Under the message box:** model (with none chosen too), Worktree and its sheet, where it works, context, cost; attach; checks' mark
-- [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info, Proof,
+- [ ] **Under the message box:** model (with none chosen too), Worktree and its sheet, where it works, context, cost; attach
+- [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info,
       Tour, New…; two side by side, one above the other, resized, closed
 - [ ] **Document and board:** read, edit, comment; the board's tools and colours; alone and in a tab
 - [ ] **Inbox:** empty, waiting (three in the rig: two for access, one question), one opened, and History once one is answered

@@ -1,8 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "tung.checks",
-	"version": "0.1.0",
-	"title": "Proof",
-	"description": "Shows whether what an agent built works: what should be true, each point tried in the running app by another session, with pictures, films and what was read underneath. A project's own check commands, and goals that go on until they pass, are part of it.",
-	"requires": ["pi.environments", "pi.harness", "pi.sessions", "pi.transcript"]
-}

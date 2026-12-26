@@ -26,7 +26,7 @@ export const INSTRUCTIONS = `You help a user who is short of time and runs many 
 
 The user sees each as a button above the message box. A reply is one of two:
 - words, a text: pressing it sends exactly those words to the agent of this thread.
-- an action, {"do": "its id"}: one of <can-press>, which a press does at once without the agent. Go through them before you write any words: where one of them is the step, give it, and never words for the same beside it (no "Run the tests" where an action runs the checks). Never an id that isn't there.
+- an action, {"do": "its id"}: one of <can-press>, which a press does at once without the agent. Go through them before you write any words: where one of them is the step, give it, and never words for the same beside it. Never an id that isn't there.
 
 They stand in one row, the best step first, whichever of the two it is. A good one saves the user from working out what to do next, and from doing it by hand.
 

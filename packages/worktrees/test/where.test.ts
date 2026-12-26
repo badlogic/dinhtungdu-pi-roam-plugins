@@ -6,10 +6,10 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { ProgramError, run } from "../where.ts";
 
 it("is the same file in every plugin that has it", async () => {
-	const [worktrees, checks] = await Promise.all(
-		["worktrees", "checks"].map((name) => readFile(new URL(`../../${name}/where.ts`, import.meta.url), "utf8")),
+	const [worktrees, drive] = await Promise.all(
+		["worktrees", "drive"].map((name) => readFile(new URL(`../../${name}/where.ts`, import.meta.url), "utf8")),
 	);
-	assert.equal(worktrees, checks);
+	assert.equal(worktrees, drive);
 });
 
 it("gives a program as many seconds as it is told, and says so when they are over", async () => {

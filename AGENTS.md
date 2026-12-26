@@ -5,6 +5,12 @@ How to go through every screen and interaction, with the tools for it: [`docs/wa
 What Pi has already, and how to build on it: [`docs/pi-core.md`](docs/pi-core.md). Read it before you build anything.
 Which plugin owns what, how each stands to Pi, and what they offer each other: [`docs/integration.md`](docs/integration.md).
 
+## Lean first
+
+Tung, 26 Dec 2026: bare minimum, keep things simple. Before a new plugin, panel, setting or record: would Pi's own parts, a skill, a line
+in AGENTS.md or one prompt at the right moment do? Then that. Something with little benefit isn't built, and what nobody uses is taken
+out; Git keeps it.
+
 ## One concern each
 
 One suite, but separate plugins, and deep ones: a small plain interface with much behind it.

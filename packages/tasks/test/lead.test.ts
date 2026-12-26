@@ -199,7 +199,6 @@ it("sees one piece's work closely: commits, files, cost, what its agent said, an
 	assert.equal(seen?.ok.pictures.length, 1);
 	assert.equal(seen?.ok.answer.length > 0, true);
 	assert.equal(typeof seen?.ok.cost, "number");
-	assert.equal(seen?.ok.checks, "", "checks aren't on here");
 	assert.ok(own?.ok, own?.no);
 });
 
@@ -359,17 +358,4 @@ it("reaches nothing of another project, and gives its own sessions' agents none 
 	const refused = await w.leave("Mine", ["wake", { minutes: 5, why: "x" }], ["undo", { task: 1 }], ["sessions", {}]);
 	await w.say(await shop.own("Mine"), "Go.");
 	for (const one of await refused()) assert.match(one.no ?? "", /only a project's own conversation/);
-});
-
-it("says how the project's checks stand where those are on", async () => {
-	const other = await world(["checks"]);
-	try {
-		const kiosk = await other.project("Kiosk");
-		await kiosk.lead(["start", { pieces: [{ title: "Pay", brief: "p" }] }]);
-		await kiosk.piece(1, "working");
-		const [seen] = await kiosk.lead(["look", { task: 1 }]);
-		assert.match(seen?.ok.checks, /none are set/);
-	} finally {
-		await other.close();
-	}
 });

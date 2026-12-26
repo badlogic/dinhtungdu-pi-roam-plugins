@@ -276,9 +276,9 @@ async function walk(name: string, studio: boolean, phone: boolean, signal: Abort
 		await shot("title");
 		if (studio) {
 			await page.open("/");
-			// There the project stands for it, and opens as a press in the sidebar does.
-			const row = `document.querySelector('[data-studio-home] a[href*="${project}"]:not([href*="${session}"])')`;
-			await browser.wait(`${row}?.querySelector("[data-studio-name]").textContent === "Bakery"`);
+			// There the project stands for it, once: its page is behind the row, or the answer nobody has read yet.
+			const names = `[...document.querySelectorAll("[data-studio-home] [data-studio-name]")].map((one) => one.textContent)`;
+			await browser.wait(`${names}.filter((one) => one === "Bakery").length === 1`);
 			assert.equal(await browser.evaluate(there(`[data-studio-card="${session}"]`)), false);
 			await shot("home");
 			await page.open(`/at/w/${session}?app=${CodingApp}`);

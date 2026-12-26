@@ -1,8 +1,7 @@
 // The pictures of what a piece changed on screen: which of them the chat shows, how long they are kept, and where they
-// may lie. Values in, values out; the worker takes them (`proof.worker.ts`), the page draws them (`pictures.tsx`).
+// may lie. Values in, values out; the worker makes them small (`proof.worker.ts`), the page draws them (`pictures.tsx`).
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Picture, Shown, Task } from "./shapes.ts";
-import { isOnShelf } from "./shots.ts";
 
 /** How long the files are kept (ms): long enough to look back, and nothing piles up. */
 export const KEPT_FOR = 28 * 24 * 60 * 60_000;
@@ -15,7 +14,13 @@ export const SIDE_BY_SIDE = 3;
 export const SHELF = "pieces";
 
 /** Whether `path` is a file of ours on `place`'s shelf: nothing else is taken from a session, or cleared away later. */
-export const isShelved = (path: string, place: WorkspaceId): boolean => isOnShelf(path, place, SHELF);
+export function isShelved(path: string, place: WorkspaceId): boolean {
+	const parts = path.split(/[/\\]/);
+	const name = parts.at(-1) ?? "";
+	return (
+		parts.at(-2) === SHELF && parts.at(-3) === place && !parts.includes("..") && /^[0-9a-f-]+\.[a-z0-9]+$/.test(name)
+	);
+}
 
 export const filesOf = ({ now, before, video }: Pick<Picture, "now" | "before" | "video">): string[] =>
 	[now.path, before?.path ?? "", video].filter((path) => path !== "");

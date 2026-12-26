@@ -10,7 +10,6 @@ One concern each. Something that belongs to another's concern is built there.
 | Plugin | Its concern | Not its concern |
 | --- | --- | --- |
 | Automations | Time: a prompt that runs at its times, and how each run went | How quiet a chat is; what a project should do next |
-| Checks (on screen: Proof) | Whether it is true that it works, for the files as they are: the points of a session's work, who proves them and their proofs, and the project's own checks | How an app is started and used; what a piece's points are |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
 | Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
 | Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
@@ -35,23 +34,19 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 
 | Owner | Offers | Used by |
 | --- | --- | --- |
-| Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Checks, Automations, Tour, Tutor, Visuals; Studio |
-| Notify | `Origins` to give to: what an answer to your words means for the person | Tasks, Checks |
+| Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Automations, Tour, Tutor, Visuals; Studio |
+| Notify | `Origins` to give to: what an answer to your words means for the person | Tasks |
 | Studio | `homeRows` to give to: rows for Home; marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Tutor give rows; they, Worktrees and Tour use the marks |
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |
 | Dictation | `BeginDictation`: a button that begins one with a quote | Selection |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
-| Drive | `find`, `start`, `use`, `record`, `stop`; its agent tools | Checks reads `record`; its prover has the tools |
-| Checks | `Checks`: `standing`, `run` | Tasks |
-| Checks | `Proof`: `say`, `points`, `prove`, `on`, `finished`, `settled`, `stop` | Tasks: a piece is done once it is proven |
-
+| Drive | `find`, `start`, `use`, `record`, `stop` | Nobody yet |
 **Who needs to know, owns the registry; who knows, gives to it.** So nobody asks whether another is there, and an update of one
 doesn't stop the other: while the owner is off, what was given lies unread.
 
 **The same file in several packages**, as a plugin's build takes nothing from beside it: `cheap.ts` and `turns.ts` (Replies, Titles,
-Next, Checks), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Checks, Drive), `doing.ts` (Tasks, Studio),
-`shots.ts`, `gallery.tsx` and `gallery.module.css` (Tasks, Checks). Change all, a test
+Next), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Drive), `doing.ts` (Tasks, Studio). Change all, a test
 compares them. A shared folder would need all plugins in one source, and so a change to every `package.json` and a restart.
 
 ## By package, worst first
@@ -83,7 +78,6 @@ compares them. A shared folder would need all plugins in one source, and so a ch
 | Visuals | **Doubled** Pi's storage on a device | Pi's own, for each person |
 | Selection | Quoting a file's chip lost its path | Whole path |
 | Tour | Read every change after each turn, seen or not | Only while it is seen |
-| Checks | Left empty entries behind; leaned on Elanor's class names | Neither |
 
 ## Left as it is, and why
 
@@ -104,12 +98,6 @@ Doubled or fought on purpose. Look here again when Pi changes.
   it. Ours check the project, who may, and what is left behind.
 - **Tasks' request card** takes the frame off Pi's own by style: Pi has no slot for one kind of request.
 - **Who turned Replies off** is in a table and not a mark of Pi's: marks are private to a person, and the server has to know.
-- **Tasks and Checks each keep pictures of their own**, on a shelf in Pi's uploads: a piece's before and after go with its finish, a point's
-  with its proof, and each has to work with the other off. Of a piece's proof Tasks keeps copies, as Checks' go with the session. How they are made small and drawn is one file in both.
-- **Checks begins a subagent itself** (`checks/bench.worker.ts`), as Pi lets only an agent's own tool do it: a conversation owned by a background
-  task, registered by the agent thing's `addAgent`, as Pi's tool does. Its cost is moved to the main conversation, whose figure Pi shows.
-- **Checks' commands are kept by repository and folder**, not in the project's Settings: they belong to the files, also for a session outside a
-  project. Whoever may configure one session there sets them for all, which matters once others work in the same Pi.
 - **Titles repeats Pi's rule for a first name**, to know which names are still Pi's. A test compares the two.
 - **Studio's Home knows whose a session is by its place's plugin**, not by what the place opens with: Tutor's older places don't say.
 - **A small model is chosen by price**, as Pi has no setting for one.
@@ -120,6 +108,11 @@ Doubled or fought on purpose. Look here again when Pi changes.
   empty environment and Node's permission flags, and are no command of a session.
 - **Web has the rule of whose session it is twice**, from Claude Agent's `whose.ts`: both use a sign-in that is one person's. A test compares them.
 - **Automations' tile and Tutor's both ask for Home's one place.** Pi shows the first. Without Studio, Tutor's isn't seen.
+
+## What was taken out
+
+- **Checks and Proof** (`packages/checks`, and points in Tasks), 26 December 2026: a panel and records for what one prompt does. To go back: 7157328,
+  the last commit that has all of it; it came with cf23894, e1c6d69, b520ffe and 7157328.
 
 ## What Pi would have to offer
 

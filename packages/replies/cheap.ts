@@ -3,8 +3,8 @@
 // session's settings name, so this one gets a `Models` of its own: the definition the server gives the session's worker,
 // the provider kind's request code, and each request authorized by the provider's thing as the session's agents (Use).
 //
-// The same file in packages/replies, packages/titles, packages/next, packages/checks: a plugin's build takes nothing from a folder beside
-// it. A test in the others holds them to the one in packages/replies, letter for letter.
+// The same file in packages/replies, packages/titles, packages/next: a plugin's build takes nothing from a folder beside
+// it. A test in the other two holds them to the one in packages/replies, letter for letter.
 import {
 	type Api,
 	type Context,

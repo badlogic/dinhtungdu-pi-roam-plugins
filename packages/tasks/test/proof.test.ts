@@ -10,8 +10,8 @@ import { promisify } from "node:util";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Picture, Task } from "../contract.ts";
 import { fromV8, isShelved, KEPT_FOR, packed, toShow, unpacked } from "../proof.ts";
+import { sizeOf } from "../proof.worker.ts";
 import { FRESH } from "../rules.ts";
-import { sizeOf } from "../shots.ts";
 import { fromV8 as readV8 } from "../stored.ts";
 import { type Any, type World, world } from "./world.ts";
 

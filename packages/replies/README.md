@@ -27,7 +27,6 @@ do here**, so a pill can do in one press what you would otherwise do by hand:
   | Next: Export | goes to your session that has waited longest: a question or a failure, else an answer you haven't seen | Pi |
   | Land and archive, Put on main | puts the session's commits on the main branch, and the first the session away | [Worktrees](../worktrees) |
   | Open #12 | opens its pull request on GitHub | [Worktrees](../worktrees) |
-  | Run checks | runs them and shows how they go | [Checks](../checks) |
   | Take a tour | opens the tour, for a change of five files and more | [Tour](../tour) |
   | Check in an hour | has the agent look again then, with Undo | [Automations](../automations) |
 - What no plugin does by itself stays words for the agent.

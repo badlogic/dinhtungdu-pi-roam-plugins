@@ -20,15 +20,13 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { TasksId } from "./contract.ts";
 import { tasksPlugin } from "./plugin.ts";
-import { Change, Kept, Later, NewTask, Picture, Point, SettingsChange, Shown, TaskState, Words } from "./shapes.ts";
+import { Change, Kept, Later, NewTask, Picture, SettingsChange, Shown, TaskState, Words } from "./shapes.ts";
 
 export const Finished = union([
 	obj({ kind: lit("landed"), commits: int() }),
 	/** Nothing to land, or landing is the person's here. */
 	obj({ kind: lit("kept") }),
 	obj({ kind: lit("conflict"), files: arr(str()) }),
-	/** It is tried in the running app first, once its turn has ended: then it lands, or hears what failed. */
-	obj({ kind: lit("tries") }),
 	/** Something was said to its session that it hasn't read: it isn't done. */
 	obj({ kind: lit("more") }),
 ]);
@@ -90,12 +88,7 @@ export const Seen = obj({
 	commits: arr(str()),
 	files: arr(str()),
 	uncommitted: arr(str()),
-	/** The project's checks (`tung.checks`) of its files as they are, `""` where that isn't on. */
-	checks: str(),
 	cost: num(),
-	/** What done means for it and how each was found in the running app, and that in words (`""`: nobody tried it). */
-	points: arr(Point),
-	proof: str(),
 	pictures: arr(Picture),
 });
 export type Seen = Static<typeof Seen>;
@@ -143,7 +136,7 @@ export const PICTURES_MAX = 4;
 
 /** What a session has to do with its project's work, for that session's own agents. */
 export const Work = tasksPlugin.remote("work", {
-	version: 12,
+	version: 13,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),

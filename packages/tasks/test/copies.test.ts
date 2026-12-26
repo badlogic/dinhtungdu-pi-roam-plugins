@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { it } from "node:test";
-import { Checks as TheirChecks, Proof as TheirProof } from "../../checks/contract.server.ts";
 import { Rules, Silences as TheirSilences } from "../../limits/contract.ts";
 import { Origins as TheirOrigins } from "../../notify/contract.worker.ts";
 import {
@@ -10,21 +9,17 @@ import {
 	OffAtFirst as TheirOff,
 } from "../../replies/contract.server.ts";
 import { Worktrees as Theirs } from "../../worktrees/contract.server.ts";
-import { Checks, Proof } from "../checks.ts";
 import { NewsEntry, WokeEntry } from "../entries.ts";
 import { LimitRules, Silences } from "../limits.ts";
 import { ORIGINS, Origins } from "../notify.ts";
 import { ArchiveHolds, OffAtFirst, SessionLines } from "../replies.ts";
 import { Worktrees } from "../worktrees.ts";
 
-it("declares the worktrees' and the checks' contracts as they do", () => {
+it("declares the worktrees' and the limits' contracts as they do", () => {
 	assert.equal(JSON.stringify(Worktrees), JSON.stringify(Theirs));
-	assert.equal(JSON.stringify(Checks), JSON.stringify(TheirChecks));
-	assert.equal(JSON.stringify(Proof), JSON.stringify(TheirProof));
-	assert.match(JSON.stringify(Proof), /"fingerprint":"[0-9a-f]+"/);
 	assert.equal(JSON.stringify(LimitRules), JSON.stringify(Rules));
 	assert.equal(JSON.stringify(Silences), JSON.stringify(TheirSilences));
-	assert.match(JSON.stringify(Checks), /"fingerprint":"[0-9a-f]+"/);
+	assert.match(JSON.stringify(Worktrees), /"fingerprint":"[0-9a-f]+"/);
 });
 
 it("tells Replies by the registries it declares", () => {

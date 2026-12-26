@@ -28,14 +28,8 @@
   press and swiped through, and a video that plays in its place. "Show me" brings the newest again, and the piece's sheet has them.
 - The conversation looks at pictures itself before it shows them, and sends back what is plainly wrong.
 
-- A piece that says it is done is tried in the running app by another agent before it is done and on the main branch, with Proof and Drive on.
-  What failed goes back to its session by itself; what can't be checked holds nothing up and is said.
-- What done means is said as a piece starts, as a few points; its sheet has each with how it was found, what was seen, a picture and a film,
-  and its card one sign.
-
 ### Changed
 
-- Where a piece is proven its session takes no pictures itself: the answer shows those of whoever tried it.
 - Heavy runs no longer wait for a lock inside a command: a piece without a turn hears so at once and does something else.
 - A piece's card says what a command is about that runs for a while, "Runs tests, 3 min", with Limits on.
 - With Limits on, a piece's commands end after 5 minutes, or after up to 15 where they ask for it.

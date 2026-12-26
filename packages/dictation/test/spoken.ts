@@ -1,7 +1,7 @@
 // Speaking a message as a person does, on a phone and a desktop: press, speak, press, and the words are in the message.
 // The connection goes and comes back, the phone takes the microphone and gives it back, the page is left and thrown away.
 // Skipped without PI_ROAM_BROWSER_TESTS=1, CHROMIUM_BIN and the README's set-up; DICTATION_SHOTS=<folder> keeps pictures,
-// DICTATION_BESIDE=studio,checks runs it with other plugins on.
+// DICTATION_BESIDE=studio,queue runs it with other plugins on.
 
 import assert from "node:assert/strict";
 import { readdir, rm, utimes } from "node:fs/promises";

@@ -56,35 +56,17 @@ answers you, nobody nags it meanwhile, and the conversation hears once it is don
 - "Use another model for this", "think harder about it".
 - "From now on …", kept for all work here.
 
-## Done means proven
-
-With [`tung.checks`](../checks) and [`tung.drive`](../drive) on, nobody takes a piece's word for it.
-
-- **What done means is said first.** The conversation writes a few points a person could check; without them they come from the brief. They
-  stand in the piece's sheet from the start.
-- **Then it is tried.** A piece that says it is done isn't yet: another agent uses the running app and tries each point. Its card says
-  **Being tried** meanwhile, and nothing is on the main branch before.
-- **What failed goes back** to its session by itself and is tried again once it is mended. You hear of it only if it can't be mended: then
-  the piece waits, with what is wrong, and isn't on main.
-- **What can't be checked holds nothing up**, and the answer says it in plain words with why. If trying it breaks, the piece ends as not
-  proven, and that is said too.
-- **One sign on the card**: a tick for all proven, a ring with a bar where something wasn't checked, an empty ring for not proven. The sheet
-  has each point with what was seen, its picture and the way there as a film.
-
-Words, tests and other changes nobody can see, press, run or call land at once. With one of the two plugins off, or **Prove finished work**
-off in the project's Settings, all of it goes by the piece's own word, as before.
-
 ## See the result
 
 When a piece changed something on screen, the answer about it comes with pictures: at most three side by side, **Before** and
-**After** where there are both. They are those of whoever tried it; where nothing is proven, its session takes them itself.
+**After** where there are both.
 
 - **Press one** and it is as large as the screen; swipe to the next.
 - **A video plays in its place** at a press, without a sound; press it again to see it large. It is 20 seconds at most.
 - **The conversation looks at them before you do.** What is plainly wrong goes back to its piece, and you aren't shown it.
 - The piece's sheet, behind its "…" on the project's page, has them too. Work nobody sees has none.
-- They are made on content that looks real, never from your own data or your running Pi. Where its session takes them it is told that, and
-  to take them at all; nothing makes it.
+- They are made on content that looks real, never from your own data or your running Pi. That, and that they are taken at all, its
+  session is told; nothing makes it.
 
 They are kept as Pi keeps what you attach to a message, in the conversation's folder of the machine's uploads: made small (a picture
 under half a megabyte, a video under 6 MB), never in the repository, and cleared away after four weeks. The chat then has no
@@ -159,8 +141,7 @@ that was deleted is no link any more, within a minute or so, and its sheet says 
 
 1. It begins once what it waits for is done, unless the conversation holds it back or the machine has too much to do.
 2. Its session gets what the conversation wrote for it, the rules kept for the project, and nothing else.
-3. It says it is done, is tried in the running app, and its commits go on the main branch. At a conflict nothing changes: the session is told
-   to sort it out, and what it changed for that is tried anew.
+3. It says it is done, and its commits go on the main branch. At a conflict nothing changes: the session is told to sort it out.
 4. The conversation hears of it, with everything that happened within a few seconds in one message, and tells you what matters.
 5. A session that ends its turn without a word is reminded once. After that it counts as stuck.
 6. Said more after it was done, it works again, and what comes of that is news again.
@@ -171,11 +152,7 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 ## Good to know
 
-- Without a proof nothing checks the work but the session itself and the repository's own git hooks. What it couldn't check is in its note.
-- One proof at a time on a machine: with several pieces done at once the others wait, a few minutes each, and three hours at most.
-- What was tried are the piece's files as it left them. What others put on the main branch meanwhile is joined to them as it lands, and that
-  isn't tried again. So the proof in its session may say that something changed since; the piece's sheet keeps how it was found.
-- Four pictures and films of a proof are kept at most, copied to the conversation's folder.
+- Nothing checks the work but the session itself and the repository's own git hooks. What it couldn't check is in its note.
 - What you or the conversation says to a piece that hasn't begun is kept and given to its session as it begins.
 - The plugin remembers the sessions it has seen, as Pi's list of the Archive answers people, and agents with a role of their own, but not
   the plugin. One put away before it first looked, or while it was off, is not in the conversation's list; your own Archive has it.
@@ -221,8 +198,7 @@ plugin tells them itself, by what each of them offers (`replies.ts`, `notify.ts`
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `contract.ts` is the project's work as others hold it, `shapes.ts` what it is made of, `history.ts` its versions of before, `work.ts` what a
 session asks of it, `entries.ts` what transcripts keep.
-`proving.ts` asks `tung.checks` for a piece's proof, `points.ts` decides what is kept and said of it, `proof-part.tsx` draws it.
-`worktrees.ts` and `checks.ts` are copies of what those plugins offer others, `replies.ts` tells `tung.replies` what this one knows of a
+`worktrees.ts` is a copy of what that plugin offers others, `replies.ts` tells `tung.replies` what this one knows of a
 session, `notify.ts` tells `tung.notify` whom an answer is for, and `on-pis-home.tsx` tells Studio's Home how each project stands (`at-home.ts`, `stands.ts`); a test holds them to each other. `quiet-line.tsx`, its
 style sheet and `hush.ts`, by which a turn ends without a word, are the same files in [`packages/automations`](../automations), held by
 a test too. What is quiet carries the marks in Studio's README.
@@ -231,12 +207,11 @@ only the person can answer, `shelf.ts` the pictures, `reading.ts` how it all sta
 it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
 The home is `home-screen.tsx`; `talk-box.tsx` lays the last words over Pi's own message field, `first-words.tsx` has the one before there is a
 conversation.
-Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts` and `shots.ts`, with Pi's image
-processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` and `gallery.tsx` draw them in Pi's own viewer, from the address
+Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
+processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
 A decision is Pi's request `tung.tasks.decision` (`request.ts`), raised by the session that asks (`worker.ts`) and followed by the server
 (`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere. Its answers are one row that wraps, on amber with a ground of ink
 at 8 to 12%, "Something else" as words at the end; answered, the question is cut before the answer is.
-`test/proven.test.ts` and `test/proven.browser.test.ts` have pieces proven by the real plugins (`test/voices.ts`).
 `TASKS_WEBKIT=<folder of playwright-core>` has `test/line.browser.test.ts` look in WebKit too.
 `TASKS_SHOTS=<folder>` keeps the browser test's screenshots, `TASKS_BESIDE=studio` runs it with other plugins on.

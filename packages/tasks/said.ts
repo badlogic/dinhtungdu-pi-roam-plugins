@@ -2,14 +2,12 @@
 import { agentTool, Workspace } from "@earendil-works/pi-roam/v1";
 import { TasksKind } from "./contract.ts";
 import { LEAD, openOf } from "./decisions.ts";
-import { outcomeOf, proofSays } from "./points.ts";
-import type { Decision, Point, Settings, Task, Trust } from "./shapes.ts";
+import type { Decision, Settings, Task, Trust } from "./shapes.ts";
 
 /** How a script calls the tools of the project's work: the verb follows. */
 const T = `tools.${agentTool(TasksKind.name, "")}`;
 const ASK_ELEVATION = `tools.${agentTool(Workspace.name, "ask-elevation")}`;
 const FINISH = `${T}finish({ note, pictures })`;
-const FINISHED = `${T}finish({ note })`;
 const NEED = `${T}need({ question, options, because, unanswered })`;
 const DECIDE = `${T}decide({ decision, answer })`;
 
@@ -19,19 +17,22 @@ export const whole = ({ brief, said }: Pick<Task, "brief" | "said">): string =>
 		? brief
 		: `${brief}\n\nSaid about it since, the last word counts:\n${said.map(({ by, text }) => `- ${by === "" ? "The project's conversation" : by}: ${text}`).join("\n")}`;
 
-/** `copy`: it works in a copy of the project of its own; `proves`: what it finishes is proven by another agent, by itself. */
-type How = { readonly copy: boolean; readonly settings: Settings; readonly proves: boolean };
-
-/** A piece's first message. */
-export const begun = (task: Pick<Task, "title" | "brief" | "said" | "points">, how: How): string => `${task.title}
+/** A piece's first message. `copy`: it works in a copy of the project of its own. */
+export const begun = (
+	task: Pick<Task, "title" | "brief" | "said">,
+	{ copy, settings }: { readonly copy: boolean; readonly settings: Settings },
+): string => `${task.title}
 
 ${whole(task)}
-${task.points.length === 0 ? "" : `\nIt is done when all of this is true:\n${task.points.map(({ text }) => `- ${text}`).join("\n")}\n`}
+
 ---
-${closing(how)}`;
+${closing({ copy, settings })}`;
 
 /** What is told to a session a person began, once it goes on as a piece of the project's work. */
-export const taken = (text: string, { copy, ...how }: How): string => `${text}
+export const taken = (
+	text: string,
+	{ copy, settings }: { readonly copy: boolean; readonly settings: Settings },
+): string => `${text}
 
 ---
 You go on with what you did here.${
@@ -39,17 +40,17 @@ You go on with what you did here.${
 		? ` From now on you work in a copy of the project of your own (look where you are). It has what was committed; what you left \
 uncommitted is still in the folder you worked in before, untouched: bring over what is yours, and leave there what isn't.`
 		: ""
-} ${closing({ copy, ...how })}`;
+} ${closing({ copy, settings })}`;
 
-const closing = ({ copy, settings, proves }: How): string =>
+const closing = ({ copy, settings }: { readonly copy: boolean; readonly settings: Settings }): string =>
 	`This is one piece of the project's work. You do it on your own: nobody is reading along, and other sessions do other \
 pieces at the same time. Do this one only.
 ${settings.rules.trim() === "" ? "" : `\nWhat holds for everything here:\n${settings.rules.trim()}\n`}
 - Finish it properly: check that it works, the way the project's own instructions say.
 - ${copy ? "Commit your work on this session's branch. Don't push it yourself." : "Commit your work if the folder is a repository."}
-- When it is done, call \`${proves ? FINISHED : FINISH}\` in a script. \`note\`: in one to three plain sentences, what is there now and \
-what you could not check.${proves || !copy || !settings.lands ? "" : " It also puts your commits on the main branch. If that hits a conflict, it tells you what to do."}
-- ${proves ? PROVEN : PROOF}${proves && copy && settings.lands ? " Then your commits go on the main branch by themselves." : ""}
+- When it is done, call \`${FINISH}\` in a script. \`note\`: in one to three plain sentences, what is there now and \
+what you could not check.${copy && settings.lands ? " It also puts your commits on the main branch. If that hits a conflict, it tells you what to do." : ""}
+- ${PROOF}
 - Only if you can't go on without a decision, call \`${NEED}\` with one clear question the person can answer without \
 having followed along, in one or two plain sentences, and the choices you see as short \`options\` to press: the one you \
 recommend first, and in \`because\` half a line why. \`unanswered\`, only where it matters: what happens if they don't answer. \
@@ -67,11 +68,6 @@ the same view without your work, if there was one, taken before you begin; \`vid
 20 seconds at most (frames made an mp4 with ffmpeg, if it is there; else leave it out). Take them from the project's browser test or \
 its app running on made-up content that looks real, never from the person's own data or their running Pi, and keep the files \
 outside the repository. Look at them first. Work nobody sees has none.`;
-
-/** Who did the work never says that it is true, nor shows it. */
-const PROVEN = `If anyone can see, press, run or call what you changed, another agent then tries it in the running app and takes the \
-pictures: take none, and leave the points of your work as they are. What isn't true comes back to you: mend its cause and end your turn, \
-and it is tried again.`;
 
 /** What of its pictures a session has to do again. */
 export const unusable = (wrong: readonly string[]): string =>
@@ -91,17 +87,6 @@ export const conflicted = (files: readonly string[]): string =>
 and rebase your branch onto the newest main branch (origin's, if there is one), keep what both sides meant to do, check \
 that it still works, commit, and call \`${FINISH}\` again.`;
 
-/** Why its work, proven by now, isn't on the main branch. */
-export const notLanded = (why: string): string =>
-	`It is proven, but couldn't be put on the main branch: ${why}\nSee to that, and call \`${FINISHED}\` again.`;
-
-/** Why a piece isn't done that said it was, for the person. */
-export const isUntrue = (points: readonly Point[]): string =>
-	points
-		.filter(({ standing }) => standing === "failed")
-		.map(({ text, note }) => `“${text}” isn't true${note === "" ? "." : `: ${note}`}`)
-		.join(" · ");
-
 /** What the agent of the project's conversation is told, with every request. */
 export const leading = (
 	project: string,
@@ -109,7 +94,6 @@ export const leading = (
 	tasks: readonly Task[],
 	{ on, works, why }: Trust,
 	decisions: readonly Decision[] = [],
-	proves = false,
 ): string =>
 	`This is the one ongoing conversation of the project "${project}". The person can do everything by this chat: they say what \
 they want, and you see that it gets done, by sessions of their own that do the work (pieces). Never send them to another session \
@@ -125,7 +109,7 @@ They judge by what they see: \`${T}show({ tasks })\` puts a piece's pictures ove
 \`const { pictures } = await ${T}look({ task }); for (const { now, before } of pictures) for (const one of [before, now]) if (one) \
 image(await tools.read({ path: one.path }))\`. What is plainly wrong on them (cut off, empty, overlapping, not what was asked) goes \
 back with \`tell\`, and you show and say nothing of it yet. Else show them as your last step, then your short answer, which doesn't \
-describe them. "Show me": \`${T}show({})\` brings the newest again.${proves ? `\n${GO_BY}` : ""}
+describe them. "Show me": \`${T}show({})\` brings the newest again.
 How you decide: act, and report afterwards. Ask only for what can't be undone, costs money, reaches people outside, restarts Pi, \
 or only they can know: by \`${NEED}\`, one call for each decision, never as a question in your answer. It stands in the chat as a \
 card with its answers and in their Inbox, so don't repeat it; end your turn, and the answer reaches you. ${asks ? "They also want to say yes to big work first: more than two pieces, or one that is large (`ask: true`), wait for their Start, or for you to begin them (`change`) once they said yes here." : "Work starts at once, big work too."}
@@ -135,7 +119,7 @@ For each message:
 here" (\`since\`) and "what did it cost"; \`${T}look({ task })\` shows one piece's work closely.
 - Work: \`${T}start({ pieces })\`, one per thing that can be done on its own. Never change the project's files yourself. A piece's \
 session knows nothing of this conversation: its \`brief\` says the goal, what counts as done and how to check it, what was decided, \
-the files that matter and what is not its job.${proves ? ` \`points\` says what is true once it is done, for a person to check by using it, never how it is built.` : ""}
+the files that matter and what is not its job.
 - About work already going or finished: \`${T}tell({ task, text })\` to its session, which knows it, rather than a new one. A correction \
 goes in now.
 - Words about an open decision (yours or a piece's, listed below): if they decide it, call \`${DECIDE}\`, which brings the answer to \
@@ -163,11 +147,6 @@ When they say something that should hold for all work here from now on, keep it:
 ${rules.trim() === "" ? "No rules are kept yet." : `Rules kept so far:\n${rules.trim()}`}
 
 ${waiting(decisions, tasks)}${standing(tasks)}`;
-
-/** A piece's word isn't taken for it. */
-const GO_BY = `What a finished piece changed was tried in the running app by another agent, whose pictures those are: go by what it found \
-(\`proof\` and \`points\` of \`look\`), not by the piece's note. What wasn't checked or proven you say in your answer, in plain words with why, \
-and never as if it were.`;
 
 /** The questions that are open, for the conversation to know which one is talked about. */
 export function waiting(decisions: readonly Decision[], tasks: readonly Task[]): string {
@@ -256,11 +235,8 @@ export const news = (
 	} = {},
 ): string =>
 	tasks
-		.map((task) => {
-			const { id, title, state, note, options, trouble, pictures } = task;
+		.map(({ id, title, state, note, options, trouble, pictures }) => {
 			const about = `- ${id}. "${title}"`;
-			if (state === "needs" && trouble === "failed" && outcomeOf(task) === "failed")
-				return `${about} says it is done, but isn't, and is not on the main branch: ${note}${said.has(id) ? `\n  Its session says: ${said.get(id)}` : ""}\n  It heard so, and its session couldn't mend it. Sort it out if you can: \`tell\` it how, or \`change\` its \`points\` if they ask for something nobody wants.`;
 			if (state === "needs" && trouble === "failed")
 				return `${about} was stopped by a failure: ${note}\n  Sort it out if you can: \`tell\` it to go on, begin it \`again\`, or give it another model with \`change\`.`;
 			if (state === "needs" && trouble === "asks")
@@ -284,8 +260,7 @@ export const news = (
 					: ` It has ${pictures.length === 1 ? "a picture" : `${pictures.length} pictures`}: look at ${pictures.length === 1 ? "it" : "them"}, then \`show({ tasks: [${id}] })\`, or send it back.`;
 			if (talked.has(id))
 				return `${about}: the person talked with it in its session, and it is ${state === "review" ? "ready" : "done"} again: ${note}`;
-			const proof = proofSays(task);
-			return `${about} is ${state === "review" ? "done, not on the main branch yet" : "done"}: ${note}${seen}${proof === "" ? "" : `\n  ${proof}`}`;
+			return `${about} is ${state === "review" ? "done, not on the main branch yet" : "done"}: ${note}${seen}`;
 		})
 		.join("\n")
 		.concat(`\n\nThe person doesn't see this. Say in one short answer what matters to them. ${JUDGE}`);

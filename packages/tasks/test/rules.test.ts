@@ -19,7 +19,7 @@ import {
 	without,
 	workedOn,
 } from "../rules.ts";
-import { fromV1, fromV3, fromV5, type Stored } from "../stored.ts";
+import { fromV1, fromV3, fromV5, fromV10, type Stored } from "../stored.ts";
 
 const list = (...after: number[][]): Task[] =>
 	added(
@@ -209,4 +209,22 @@ it("keeps a register of a project's sessions, and writes it only when a name or 
 	assert.equal(noted(known, [{ ...a!, at: 9 }]), known, "used again is no news");
 	assert.deepEqual(noted(known, [{ ...a!, name: "A" }]), [b, { ...a, name: "A" }]);
 	assert.equal(noted(known, []), known, "one that is gone, or in the Archive, is still known");
+});
+
+it("keeps the work of a list that had points, a proof and a piece being tried", () => {
+	const point = { text: "It counts", standing: "proven", note: "It says 2", picture: "" };
+	const [first, second, third] = list([], [], []);
+	const old = {
+		tasks: [
+			{ ...first!, state: "done", note: "It counts.", points: [point], proof: "over" },
+			{ ...second!, state: "working", note: "Said to be done", points: [point], proof: "trying" },
+			{ ...third!, points: [], proof: "" },
+		],
+		nudged: [],
+	} as unknown as Parameters<typeof fromV10>[0];
+	assert.deepEqual(fromV10(old).tasks, [
+		{ ...first!, state: "done", note: "It counts." },
+		{ ...second!, state: "working", note: "" },
+		third,
+	]);
 });

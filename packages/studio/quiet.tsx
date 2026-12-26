@@ -128,7 +128,7 @@ function Words({ of: sender, said: words }: { readonly of: Quiet; readonly said:
 					? t("quietStopped", sender.name)
 					: t("quietFrom", sender.name);
 		case "plugin":
-			// "Checks finished" of Checks says it already.
+			// Words that begin with its name say it already.
 			return words === "" || words.startsWith(sender.name) ? words || sender.name : `${sender.name}: ${words}`;
 	}
 }

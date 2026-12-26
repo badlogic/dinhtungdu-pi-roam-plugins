@@ -147,4 +147,4 @@ Vietnamese sometimes comes without commas and full stops.
 `npm run format`, `npm run check` and `npm test` here. The browser test speaks into Chromium's pretended microphone and needs
 macOS' `say` and the set-up above; without them it is skipped. `test/states.test.ts` pretends both, `test/sent.test.ts` and
 `test/server.test.ts` only the ears (`test/ears.ts`), behind Pi's real server. `DICTATION_SHOTS=<folder>` keeps pictures,
-`DICTATION_BESIDE=studio,checks` runs it with other plugins on.
+`DICTATION_BESIDE=studio,queue` runs it with other plugins on.

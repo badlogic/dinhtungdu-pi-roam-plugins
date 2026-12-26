@@ -50,9 +50,6 @@ export function pieceSays(
 				sign === undefined
 					? ""
 					: `; last sign of life ${long(now - sign.at)} ago${sign.what === "" ? "" : `: ${sign.what}`}${sign.files === undefined ? "" : `; ${sign.files}`}`;
-			// Its session is at nothing then, and rightly.
-			if (task.proof === "trying")
-				return `working for ${long(worked)}${against}; says it is done, and another agent tries it in the running app, or waits for its turn to`;
 			return `working for ${long(worked)}${against}${last}`;
 		}
 		case "waiting": {
@@ -99,7 +96,7 @@ export function worthALook(
 			return wait !== "" && now - at > HELD ? [{ task: id, why: `"${title}" is still held back` }] : [];
 		if (state !== "working") return [];
 		const silent = now - Math.max(at, signs.get(id)?.at ?? 0);
-		if (silent > SILENT && task.proof !== "trying") return [{ task: id, why: `"${title}" shows no sign of life` }];
+		if (silent > SILENT) return [{ task: id, why: `"${title}" shows no sign of life` }];
 		const far = Math.max(FAR_MIN, FAR * usual);
 		return workedOn(task, now) > far ? [{ task: id, why: `"${title}" takes far longer than usual` }] : [];
 	});

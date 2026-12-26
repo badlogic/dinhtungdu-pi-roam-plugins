@@ -267,7 +267,7 @@ export async function openThread({
 		you: { ...by, name: "You" },
 		Kim: { kind: "person", person: ids.person("kim"), name: "Kim" },
 		Polish: { kind: "agent", session: sessionOf(made.polish), name: "Pi UI polish and session fixes" },
-		Checks: { kind: "plugin", plugin: "tung.checks" as never, name: "Checks" },
+		Checks: { kind: "plugin", plugin: "acme.checks" as never, name: "Checks" },
 		Project: { kind: "plugin", plugin: "tung.tasks" as never, name: "Project" },
 		"Night watch": { kind: "plugin", plugin: "tung.automations" as never, name: "Night watch" },
 		reviewer: { kind: "subagent", conversation: "2" as ConversationKey, name: "reviewer", outcome: "answered" },

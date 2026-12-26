@@ -1,5 +1,5 @@
 // What a press on a pill does by itself, by Pi and by the plugins that offer theirs, on a repository: the changes, a file,
-// the checks, a tour, a look in an hour, the next session, and work landed and put away. On a phone with Studio and on a
+// a tour, a look in an hour, the next session, and work landed and put away. On a phone with Studio and on a
 // desktop without. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; REPLIES_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -34,7 +34,6 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { AutomationKind } from "../../automations/contract.ts";
-import { SessionChecks } from "../../checks/contract.ts";
 import { Worktrees } from "../../worktrees/contract.server.ts";
 import { TreeStore } from "../../worktrees/store.ts";
 
@@ -46,7 +45,7 @@ const says = (text: string) => `document.body.textContent.includes(${JSON.string
 const pill = (id: string) => `[data-tung-action="${id}"]`;
 const PILLS = `JSON.stringify([...document.querySelectorAll("[data-tung-replies] fieldset:not([data-waits]) :is(button, a)")].map((one) => one.textContent))`;
 const [CHANGES, FILE, NEXT] = ["tung.replies.changes", "tung.replies.file", "tung.replies.next"] as const;
-const [CHECKS, TOUR, LATER] = ["tung.checks.run", "tung.tour.open", "tung.automations.later"] as const;
+const [TOUR, LATER] = ["tung.tour.open", "tung.automations.later"] as const;
 const LAND = "tung.worktrees.land-away";
 
 async function world(phone: boolean, signal: AbortSignal) {
@@ -61,7 +60,7 @@ async function world(phone: boolean, signal: AbortSignal) {
 	await writeFile(join(root, "package.json"), '{ "name": "shop" }\n');
 	await git(root, "add", ".");
 	await git(root, "commit", "-qm", "The shop");
-	const plugins = ["../", "../../worktrees/", "../../checks/", "../../tour/", "../../automations/"].map(at);
+	const plugins = ["../", "../../worktrees/", "../../tour/", "../../automations/"].map(at);
 	const page = await openPage(
 		{
 			plugins: [...plugins, ...(phone ? [at("../../studio/")] : []), TEST_MODEL_PROVIDER],
@@ -189,72 +188,60 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 			}
 		});
 
-		it(
-			`runs the checks, looks again in an hour and goes to the next session, on ${where}`,
-			{ timeout },
-			async (t) => {
-				const w = await world(phone, t.signal);
-				const { browser, server, page } = w;
-				try {
-					const other = await w.session("Export", ["Which orders shall it hold?", "And from when on?"]);
-					// Read once, then answered with nobody there.
-					await w.tell(other, 1);
-					await w.open(other);
-					await browser.wait(says("Which orders"));
-					await pause(700);
-					await page.open(`/?app=${CodingApp}`);
-					await w.tell(other, 1);
-					const steps = [{ do: LATER }, { do: CHECKS }, { do: NEXT }, { do: CHANGES }];
-					const own = await w.session("Release", [
-						JSON.stringify({ open: ["the build"], close: null, replies: steps, key: null }),
-						"The build has started. It takes about forty minutes.",
-					]);
-					await (await server.client(page.as, context)).root(
-						async (ctx) =>
-							(await ctx.get(SessionChecks, { session: own })).use({ commands: ["test -f package.json"] }, ctx),
-						context,
-					);
-					await w.tell(own, 2);
-					await w.open(own);
-					// Nothing is changed there, so nothing is offered to see.
-					await w.shows("Check in an hour", "Run checks", "Next: Export");
-					await w.shot("row-waiting");
+		it(`looks again in an hour and goes to the next session, on ${where}`, { timeout }, async (t) => {
+			const w = await world(phone, t.signal);
+			const { browser, server, page } = w;
+			try {
+				const other = await w.session("Export", ["Which orders shall it hold?", "And from when on?"]);
+				// Read once, then answered with nobody there.
+				await w.tell(other, 1);
+				await w.open(other);
+				await browser.wait(says("Which orders"));
+				await pause(700);
+				await page.open(`/?app=${CodingApp}`);
+				await w.tell(other, 1);
+				const steps = [{ do: LATER }, { do: NEXT }, { do: CHANGES }];
+				const own = await w.session("Release", [
+					JSON.stringify({ open: ["the build"], close: null, replies: steps, key: null }),
+					"The build has started. It takes about forty minutes.",
+				]);
+				await w.tell(own, 2);
+				await w.open(own);
+				// Nothing is changed there, so nothing is offered to see.
+				await w.shows("Check in an hour", "Next: Export");
+				await w.shot("row-waiting");
 
-					await w.press(LATER);
-					await browser.wait(there("[data-tung-done-undo]"));
-					await w.shows("Run checks", "Next: Export");
-					assert.match(
-						await browser.evaluate(`document.querySelector("[data-tung-done]").textContent`),
-						/^Checks at \d\d:\d\d\s*Undo$/,
-					);
-					await w.shot("later");
-					const automations = () =>
-						server.host.root(async (ctx) => {
-							const list = await ctx.get(ThingsList, {
-								workspace: own as string as WorkspaceId,
-								kind: AutomationKind.name,
-								from: "",
-							});
-							return (await until(list.list, () => true, within("the automations", ctx))).rows.length;
-						}, context);
-					assert.equal(await automations(), 1);
-					await browser.click("[data-tung-done-undo]");
-					await browser.wait(`!${there("[data-tung-done]")}`);
-					assert.equal(await automations(), 0);
+				await w.press(LATER);
+				await browser.wait(there("[data-tung-done-undo]"));
+				await w.shows("Next: Export");
+				assert.match(
+					await browser.evaluate(`document.querySelector("[data-tung-done]").textContent`),
+					/^Checks at \d\d:\d\d\s*Undo$/,
+				);
+				await w.shot("later");
+				const automations = () =>
+					server.host.root(async (ctx) => {
+						const list = await ctx.get(ThingsList, {
+							workspace: own as string as WorkspaceId,
+							kind: AutomationKind.name,
+							from: "",
+						});
+						return (await until(list.list, () => true, within("the automations", ctx))).rows.length;
+					}, context);
+				assert.equal(await automations(), 1);
+				await browser.click("[data-tung-done-undo]");
+				await browser.wait(`!${there("[data-tung-done]")}`);
+				assert.equal(await automations(), 0);
 
-					await w.press(CHECKS);
-					await browser.wait(there('[data-tung-checks="passed"]'));
-					await w.open(own);
-					// What has passed isn't offered again.
-					await w.shows("Check in an hour", "Next: Export");
-					await w.press(NEXT);
-					await browser.wait(there(`[data-coding-session="${other}"]`));
-					w.well();
-				} finally {
-					await w.close();
-				}
-			},
-		);
+				await w.open(own);
+				await w.shows("Check in an hour", "Next: Export");
+				await w.press(NEXT);
+				await browser.wait(there(`[data-coding-session="${other}"]`));
+				w.well();
+			} finally {
+				await w.close();
+			}
+		});
 
 		it(`lands finished work and puts the session away, on ${where}`, { timeout }, async ({ signal }) => {
 			const w = await world(phone, signal);
