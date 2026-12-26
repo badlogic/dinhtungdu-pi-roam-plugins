@@ -116,6 +116,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   counted, and the time at the end of what is to come is a clock's. It shows once it is whole, and while a finger or the pointer is at it nothing
   changes places: that waits 1.2 s (`studio/home-still.ts`). On a phone signs, headings and times begin and end at the field's own edge,
   on a desktop at that of the words in it.
+- **Tung**, of the menu at selected words: "Reply with Dictation: having the dictation turned on right away, it will be quicker. Dictation is the
+  main way of input we have while working with the agent, so we need to prioritize that." Speaking comes first wherever a person answers.
+  On a phone that menu has five signs at most, 44 each, the first with its word; it stays clear of the phone's own menu and handles.
 - **Two buttons side by side** are a pair, 8 between them, on a phone too: **Tung**, of Stop and Send set 28 apart for a thumb, "Why is there
   so big space between the stop and the send button now?" Both are round, one in ink. Each has 44 to press all the same, by reaching further
   at its other side: the two meet in the middle. That is any coarse pointer, not only a narrow page: a turned phone is wide.

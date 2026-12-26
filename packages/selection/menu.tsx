@@ -23,7 +23,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { createPortal } from "react-dom";
 import { copy } from "./clipboard.ts";
 import { composerOf, leaveFor } from "./composers.ts";
-import { CopyIcon, CopyTextIcon } from "./icons.tsx";
+import { BeginDictation } from "./dictation.ts";
+import { CopyIcon, CopyTextIcon, MicIcon } from "./icons.tsx";
 import styles from "./menu.module.css";
 import { messages } from "./messages.ts";
 import { linesOf, type Selected, type Spot, selectedNow, spotFor, windowOf } from "./selected.ts";
@@ -42,7 +43,9 @@ export function SelectionMenu() {
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let pressing = false;
-		const look = () => setSelected(selectedNow());
+		/** Under a finger the menu stays, though its press took the selection: gone before the finger lifts, nothing is pressed. */
+		let held = false;
+		const look = () => held || setSelected(selectedNow());
 		const soon = (rests: number) => {
 			clearTimeout(timer);
 			timer = setTimeout(look, rests);
@@ -55,11 +58,16 @@ export function SelectionMenu() {
 			if (!pressing) soon(RESTS);
 		};
 		const onDown = (event: PointerEvent) => {
+			held = event.pointerType !== "mouse" && isInMenu(event.target);
 			if (event.pointerType !== "mouse" || event.button !== 0 || isInMenu(event.target)) return;
 			pressing = true;
 			clearTimeout(timer);
 		};
 		const onUp = () => {
+			if (held) {
+				held = false;
+				soon(RESTS_TOUCH);
+			}
 			if (!pressing) return;
 			pressing = false;
 			// A click on a selection takes it away only after this.
@@ -147,10 +155,29 @@ function Placed({ selected, close }: { readonly selected: Selected; readonly clo
 
 function Ways({ selected, close }: { readonly selected: Selected; readonly close: () => void }) {
 	const { t } = useMessages(messages);
-	const write = composerOf(selected.conversation);
+	const { session, conversation } = selected;
+	const write = composerOf(session, conversation);
 	const quote = `${quoted(selected.markdown)}\n\n`;
 	return (
 		<>
+			{session === undefined ? null : (
+				<BeginDictation conversation={conversation} session={session}>
+					{(begin) => (
+						<Way
+							label={t("dictate")}
+							name="dictate"
+							press={() => {
+								begin(quote);
+								close();
+								getSelection()?.removeAllRanges();
+							}}
+							short={t("dictateShort")}
+						>
+							<MicIcon />
+						</Way>
+					)}
+				</BeginDictation>
+			)}
 			{write === undefined ? null : (
 				<Way
 					label={t("quote")}
@@ -163,20 +190,23 @@ function Ways({ selected, close }: { readonly selected: Selected; readonly close
 					<ReplyIcon className={styles.forward} />
 				</Way>
 			)}
-			{selected.session === undefined ? null : <NewSession close={close} quote={quote} session={selected.session} />}
+			{session === undefined ? null : <NewSession close={close} quote={quote} session={session} />}
 			<CopyWay close={close} label={t("copy")} name="copy" run={() => copy(selected.markdown, selected)}>
 				<CopyIcon />
 			</CopyWay>
-			<CopyWay
-				close={close}
-				label={t("copyText")}
-				name="copy-text"
-				run={() => copy(selected.text, { parts: selected.textParts })}
-			>
-				<CopyTextIcon />
-			</CopyWay>
-			{selected.session === undefined || selected.entry === undefined ? null : (
-				<CopyLink close={close} selected={selected} session={selected.session} />
+			{/* A phone's own menu has a Copy too, and room for five of ours. */}
+			{isTouch() ? null : (
+				<CopyWay
+					close={close}
+					label={t("copyText")}
+					name="copy-text"
+					run={() => copy(selected.text, { parts: selected.textParts })}
+				>
+					<CopyTextIcon />
+				</CopyWay>
+			)}
+			{session === undefined || selected.entry === undefined ? null : (
+				<CopyLink close={close} selected={selected} session={session} />
 			)}
 		</>
 	);
@@ -272,11 +302,14 @@ function CopyWay({
 
 function Way({
 	label,
+	short,
 	name,
 	press,
 	children,
 }: {
 	readonly label: string;
+	/** Said beside its sign where there is no pointer to rest on it. */
+	readonly short?: string;
 	readonly name: string;
 	readonly press: () => void;
 	readonly children: ReactNode;
@@ -296,6 +329,7 @@ function Way({
 					}
 				>
 					{children}
+					{short === undefined ? null : <span className={styles.short}>{short}</span>}
 				</Tooltip.Trigger>
 				<Tooltip.Portal>
 					<Tooltip.Positioner>

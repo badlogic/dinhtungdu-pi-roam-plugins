@@ -8,6 +8,7 @@ import { CloseIcon, useHeld, useHost, useMessages } from "@earendil-works/pi-roa
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bar } from "./bar.tsx";
+import type { BeginProps } from "./begin.ts";
 import styles from "./dictate.module.css";
 import { type Around, useField } from "./field.ts";
 import { MicIcon } from "./icon.tsx";
@@ -19,6 +20,8 @@ import { Sent } from "./sent.tsx";
 import { clock } from "./wave.tsx";
 
 type Box = {
+	/** Listens, with `quote` in the message. */
+	readonly begin: (quote: string) => void;
 	/** Puts the words into the message, and sends that. */
 	readonly add: (text: string, sends: boolean) => void;
 	/** Has back what the server didn't take. */
@@ -29,6 +32,8 @@ type Box = {
 const kept = new Map<string, Recording>();
 /** The message boxes on the page: words that come once a person went elsewhere have none to go to. */
 const boxes = new Map<string, Box>();
+/** What waits there behind another that came after it. */
+const behind = new Map<string, Recording[]>();
 /** Those that came back and were seen to on this page. */
 const seen = new Set<string>();
 /** How many buttons on the page show a recording. */
@@ -46,7 +51,7 @@ const SPENT_MS = 700;
 /** Shorter than this nothing was said that anybody would want back. */
 const WORTH_S = 1;
 
-const placeOf = ({ workspace, session, conversation }: ComposerButtonProps["where"]) =>
+const placeOf = ({ workspace, session, conversation }: Partial<ComposerButtonProps["where"]>) =>
 	[session ?? workspace, conversation ?? ""].join("/");
 const forget = (recording: Recording) => {
 	if (kept.get(recording.place) === recording) kept.delete(recording.place);
@@ -55,6 +60,13 @@ const NONE = { kind: "over" } as const;
 const ITEMS = ["items"] as const;
 const ARCHIVED = ["archived"] as const;
 const noChange = () => () => {};
+
+/** `BeginDictation`, as Dictation draws it: where a message box has the microphone, and the browser can record. */
+export function Begin({ children, ...where }: BeginProps): ReactNode {
+	const place = placeOf(where);
+	if (!boxes.has(place) || navigator.mediaDevices === undefined || !("MediaRecorder" in window)) return null;
+	return children((quote) => boxes.get(place)?.begin(quote));
+}
 
 export function Dictate({ where, focus }: ComposerButtonProps) {
 	const place = placeOf(where);
@@ -94,6 +106,13 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 	useEffect(() => {
 		if (returned !== undefined) void bring();
 	}, [returned]);
+	const next = useEffectEvent(() => {
+		const before = behind.get(place)?.pop();
+		if (before !== undefined) take(before);
+	});
+	useEffect(() => {
+		if (free && returned === undefined) next();
+	}, [free, returned]);
 	const again = useEffectEvent(() => resend(host, place, field.put));
 	useEffect(() => void again(), []);
 	useEffect(() => {
@@ -121,16 +140,26 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 	}, [place]);
 	const put = useEffectEvent((text: string, sends: boolean) => {
 		if (text === "") setNothing(true);
-		else field.add(text);
+		else {
+			field.add(text);
+			show();
+		}
 		if (sends) field.send();
 		write();
 	});
 	const refused = useEffectEvent((recording: Recording, around: Around) => {
-		setRecording(recording);
+		take(recording);
 		field.put(around);
+	});
+	const begin = useEffectEvent((quote: string) => {
+		const on = recording !== undefined && ["asking", "recording", "writing"].includes(state.kind);
+		const to = on ? recording : start();
+		to.quotes = [...to.quotes, field.quote(quote)];
+		show();
 	});
 	useEffect(() => {
 		const box: Box = {
+			begin: (quote) => begin(quote),
 			add: (text, sends) => put(text, sends),
 			back: (recording, around) => refused(recording, around),
 		};
@@ -160,27 +189,42 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 	}, [nothing]);
 
 	const take = (next: Recording) => {
+		const now = kept.get(place);
+		if (now !== undefined && now !== next && now.read().kind === "left")
+			behind.set(place, [...(behind.get(place) ?? []), now]);
 		kept.set(place, next);
 		setRecording(next);
+	};
+	/** What came last, where a long message scrolls: only a cursor in it would do that by itself. */
+	const show = () => {
+		const written = root.current?.closest("[data-composer]")?.querySelector("[data-message]");
+		requestAnimationFrame(() => written?.scrollIntoView({ block: "end" }));
 	};
 	/** Back to the text; on a phone that would raise the keyboard, over what was just written. */
 	const write = () => {
 		if (!matchMedia("(pointer: coarse)").matches) focus();
 	};
 	const start = () => {
-		// What was discarded here, or went wrong, is over with the next.
-		recording?.drop();
+		const next = new Recording(place);
+		const before = recording?.read();
+		// Tried again it is for the same quote.
+		if (recording !== undefined && before?.kind === "failed") next.quotes = recording.quotes;
+		// What was discarded here, or went wrong, is over with the next; what waits, waits on.
+		if (before?.kind === "failed" && before.kept) recording?.keep();
+		else if (before?.kind !== "left") recording?.drop();
 		// Begun somewhere else in Pi: that one waits there.
 		void live?.leave();
-		const next = new Recording(place);
 		live = next;
 		setNothing(false);
 		take(next);
 		void next.start();
+		return next;
 	};
 	const discard = () => {
 		if (recording === undefined) return;
-		if (recording.seconds < WORTH_S) recording.drop();
+		// The last one first: two of the same words differ only in what stands around them.
+		recording.quotes = recording.quotes.toReversed().filter(field.unquote).toReversed();
+		if (recording.seconds < WORTH_S && recording.quotes.length === 0) recording.drop();
 		else {
 			void recording.discard();
 			setTimeout(() => {
@@ -190,6 +234,12 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 			}, UNDO_MS);
 		}
 		write();
+	};
+	const regret = () => {
+		if (recording === undefined) return;
+		recording.quotes = recording.quotes.map(field.quote);
+		if (recording.seconds < WORTH_S) recording.drop();
+		else recording.keep();
 	};
 	const use = async (sends = false) => {
 		if (recording === undefined) return;
@@ -216,8 +266,9 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 		const to = { session, conversation, whenBusy: "steer", to: chats ? "people" : "agent" } as const;
 		if (await sendIt(host, recording, to, around)) return;
 		recording.keep(recording.seconds < WORTH_S ? "heard" : "unsent");
-		kept.set(place, recording);
-		boxes.get(place)?.back(recording, around);
+		const box = boxes.get(place);
+		if (box === undefined) kept.set(place, recording);
+		else box.back(recording, around);
 	};
 	const shell = (inside: ReactNode) => (
 		<>
@@ -271,12 +322,7 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 			{state.kind === "discarded" ? (
 				<span className={styles.said}>
 					<output className={styles.before}>{t("discarded")}</output>
-					<Button
-						data-tung-dictation="undo"
-						density="compact"
-						hierarchy="tertiary"
-						onClick={() => recording?.keep()}
-					>
+					<Button data-tung-dictation="undo" density="compact" hierarchy="tertiary" onClick={regret}>
 						{t("undo")}
 					</Button>
 				</span>

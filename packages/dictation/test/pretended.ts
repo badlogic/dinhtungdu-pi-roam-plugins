@@ -58,6 +58,7 @@ const PRETEND = `(() => {
 	};
 	}
 	navigator.mediaDevices.getUserMedia = async () => {
+		now.pressed = navigator.userActivation.isActive;
 		if (now.microphone === "never") await new Promise(() => {});
 		if (now.microphone !== null) throw new DOMException("", now.microphone);
 		const sound = new AudioContext();

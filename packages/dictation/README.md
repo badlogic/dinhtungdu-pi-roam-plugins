@@ -107,6 +107,7 @@ A sentence is still lost where the rest is spoken so fast that nothing seems to 
 | `outbox.ts` | What is to be sent: kept beside its sound, in order, once, or back with why |
 | `dictate.tsx` | The button, and what waits in its place |
 | `bar.tsx`, `wave.tsx` | The recording's row, on one line on the smallest phone but for what went wrong |
+| `begin.ts` | What other plugins may begin one with |
 | `field.ts` | What stands in the message field, taken out and given back |
 | `sending.ts`, `sent.tsx` | What the page has sent and the server hasn't got whole yet; the lines over the field |
 
@@ -118,6 +119,21 @@ takes it once, however often it is tried.
 - **What you type and send meanwhile goes first.** Pi's Send waits for nobody, and the line under it shows what is still to come.
 - **What only the page can send, it does**, as in a box that starts a session: with a file still uploading, `/compact`, or in
   an archived subagent.
+
+## For other plugins
+
+`BeginDictation` (`begin.ts`), a component for the page: a button of yours that begins a dictation in the message box of a conversation,
+with a quote. It takes the `session`, the `conversation` and what draws the button, given `begin(quote)` to call in the press itself:
+
+```tsx
+<BeginDictation conversation={conversation} session={session}>
+	{(begin) => <Button onClick={() => begin("> What it is about\n\n")}>Reply</Button>}
+</BeginDictation>
+```
+
+The quote stands after all that is written, and what is said comes under it. Discard takes it out again, unless it was changed meanwhile,
+and Undo brings it back; a recording under way goes on and has it too; what waits from before waits on. It draws nothing where nobody can
+dictate: without this plugin, without a message box to write in, or without a microphone in the browser. Name it by a copy of that line.
 
 ## What it doesn't do
 

@@ -4,6 +4,9 @@ import { selectionPlugin } from "./plugin.ts";
 export const messages = selectionPlugin.messages({
 	en: {
 		menu: "Selected text",
+		dictate: "Reply with dictation",
+		/** All of that a phone has room for, beside its sign. */
+		dictateShort: "Reply",
 		quote: "Quote in message",
 		newSession: "Discuss in new session",
 		copy: "Copy",

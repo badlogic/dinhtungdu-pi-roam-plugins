@@ -84,6 +84,8 @@ export async function takeBack(id: string): Promise<Returned["order"]> {
 export class Recording {
 	readonly place: string;
 	readonly id: string;
+	/** What was put into the message for it, each as it went in: dropped with it, and brought back. */
+	quotes: readonly string[] = [];
 	readonly #listeners = new Set<() => void>();
 	readonly #waiting: Piece[] = [];
 	#state: State = { kind: "asking" };

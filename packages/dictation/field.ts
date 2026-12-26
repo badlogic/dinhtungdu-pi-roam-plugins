@@ -25,6 +25,10 @@ export type Field = {
 	readonly holds: () => boolean;
 	/** Puts what was said after all that is written, wherever the cursor was left: nobody sees where that is as they speak. */
 	readonly add: (text: string) => void;
+	/** Puts `text` after all that is written, on a line of its own; how it went in. */
+	readonly quote: (text: string) => string;
+	/** Takes out what `quote` put in; `false` where it was changed since. */
+	readonly unquote: (put: string) => boolean;
 	/** Empties it, as Send does. */
 	readonly take: () => Around;
 	/** Puts it back, over what was written since. */
@@ -49,6 +53,17 @@ export function useField(): Field {
 				);
 			},
 			add: (text) => void actions.insert(text, { at: "end", space: true }),
+			quote: (text) => {
+				const before = lengthOf(read());
+				actions.insert(text.replace(/^\n/, ""), { at: "end", startLine: true });
+				return flat(read()).slice(before);
+			},
+			unquote: (put) => {
+				const start = flat(read()).lastIndexOf(put);
+				if (put === "" || start < 0) return false;
+				write([], { start, end: start + put.length });
+				return true;
+			},
 			take: () => {
 				const words = `words${crypto.randomUUID()}`;
 				actions.insert(words, { at: "end", space: true });
@@ -67,8 +82,8 @@ export function useField(): Field {
 }
 
 /** A chip is as long as a letter. */
-const lengthOf = (written: Written) =>
-	written.reduce((sum, each) => sum + (typeof each === "string" ? each.length : 1), 0);
+const flat = (written: Written) => written.map((each) => (typeof each === "string" ? each : "\ufffc")).join("");
+const lengthOf = (written: Written) => flat(written).length;
 
 /** What `written` sends. A quote stands in a paragraph of its own. */
 export function partsOf(written: Written): SendPart[] {

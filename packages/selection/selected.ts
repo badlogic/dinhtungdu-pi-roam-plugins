@@ -78,8 +78,9 @@ type Box = { readonly left: number; readonly top: number; readonly right: number
 export type Spot = { readonly x: number; readonly y: number };
 
 const GAP = 8;
-/** A phone's own handles hang below the selection. */
+/** A phone's own handles hang below the selection, its own menu stands over it. */
 const HANDLES = 28;
+const PHONES_MENU = 60;
 const EDGE = 8;
 
 /**
@@ -96,18 +97,33 @@ export function spotFor(
 	const [first, last] = [shown[0], shown.at(-1)];
 	if (first === undefined || last === undefined) return undefined;
 	const lowest = within.bottom - EDGE - size.height;
-	const above = first.top - GAP - size.height;
+	const above = first.top - (touch ? PHONES_MENU : GAP) - size.height;
 	const below = last.bottom + (touch ? HANDLES : GAP);
 	const fits = (y: number) => y >= within.top + EDGE && y <= lowest;
-	const y = (touch ? [below, above] : [above, below]).find(fits) ?? (touch ? lowest : within.top + EDGE);
-	const line = y === below ? last : first;
+	// A long one has neither: then on its words, but not on its end, where a finger takes the handle.
+	const amid = touch ? Math.min(lowest, last.top - GAP - size.height) : within.top + EDGE;
+	const y = (touch ? [below, above] : [above, below]).find(fits) ?? Math.max(within.top + EDGE, amid);
+	const line = y === above ? first : last;
 	const x = Math.max(within.left + EDGE, Math.min(line.left, within.right - EDGE - size.width));
 	return { x, y };
 }
 
-/** The lines of what is selected, top to bottom. */
+/** The lines of what is selected, top to bottom, each from where it begins: bold words, or a word just written, have boxes of their own. */
 export function linesOf(range: Range): Box[] {
-	return [...range.getClientRects()].filter((box) => box.width >= 1 && box.height >= 1).sort((a, b) => a.top - b.top);
+	const boxes = [...range.getClientRects()].filter((box) => box.width >= 1 && box.height >= 1);
+	const lines: Box[] = [];
+	for (const { left, top, right, bottom } of boxes.sort((a, b) => a.top - b.top)) {
+		const line = lines.at(-1);
+		if (line === undefined || (top + bottom) / 2 > line.bottom) lines.push({ left, top, right, bottom });
+		else
+			lines[lines.length - 1] = {
+				left: Math.min(left, line.left),
+				top: line.top,
+				right: Math.max(right, line.right),
+				bottom: Math.max(bottom, line.bottom),
+			};
+	}
+	return lines;
 }
 
 /** The part of the window `transcript` shows in: down to the message box over it. */

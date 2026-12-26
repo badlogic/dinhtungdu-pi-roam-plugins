@@ -15,7 +15,7 @@ changelog and tests.
 | [`tung.notify`](packages/notify) | Your phone tells you when something needs you or is done, with Pi closed too: Web Push from Pi's own server, no account with anyone |
 | [`tung.queue`](packages/queue) | Hold Send to have a message wait until Pi is done; what waits stands over the message field, to change, move, send now or take back |
 | [`tung.replies`](packages/replies) | Suggested replies above the message box after each answer; a press sends one |
-| [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: quote it, discuss it in a new session, copy it, link to it |
+| [`tung.selection`](packages/selection) | A menu at the text selected in a conversation: reply to it by voice, quote it, discuss it in a new session, copy it, link to it |
 | [`tung.studio`](packages/studio) | A simpler way around Pi and a calmer look: the apps on every page, a Home of what needs you, a creature for every session |
 | [`tung.tasks`](packages/tasks) | A project run from one ongoing conversation: it splits work off to sessions of their own, looks after them by itself, has what they finish proven, and shows what waits on you |
 | [`tung.titles`](packages/titles) | Short session titles, written by a cheap model after the first answer and checked after the second |

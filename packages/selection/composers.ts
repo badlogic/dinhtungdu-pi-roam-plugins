@@ -1,7 +1,7 @@
 // The way from the menu into the message boxes on the page: each composer has a part of ours in it, which draws nothing.
 // A session's composer takes quotes while it is there; a new session's takes the one left for its place.
 import { Composer } from "@earendil-works/elanor-react";
-import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { ComposerButtonProps, ComposerSegment } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect } from "react";
@@ -10,11 +10,13 @@ type Value = readonly ComposerSegment[];
 /** Writes a value into a composer on a line of its own, and puts the caret after it. */
 type Write = (value: Value) => boolean;
 
-const composers = new Map<ConversationKey, Write>();
+/** A conversation's key is its own only in its session, and a page may show two. */
+const composers = new Map<string, Write>();
+const keyOf = (session: SessionId | undefined, conversation: ConversationKey) => `${session ?? ""}/${conversation}`;
 
 /** The writer of `conversation`'s composer; none where the person may not write. */
-export function composerOf(conversation: ConversationKey): Write | undefined {
-	return composers.get(conversation);
+export function composerOf(session: SessionId | undefined, conversation: ConversationKey): Write | undefined {
+	return composers.get(keyOf(session, conversation));
 }
 
 /** What the next new session's composer at `place` starts with. A start screen that never comes leaves nothing behind. */
@@ -35,9 +37,10 @@ export function ComposerHand({ where }: ComposerButtonProps): null {
 			return true;
 		};
 		if (conversation !== undefined) {
-			composers.set(conversation, write);
+			const key = keyOf(session, conversation);
+			composers.set(key, write);
 			return () => {
-				if (composers.get(conversation) === write) composers.delete(conversation);
+				if (composers.get(key) === write) composers.delete(key);
 			};
 		}
 		if (session !== undefined) return;

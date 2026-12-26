@@ -30,10 +30,27 @@
 	border-radius: 999px;
 }
 
+.short {
+	display: none;
+}
+
 @media (pointer: coarse) {
 	.menu button {
 		min-inline-size: 44px;
-		min-block-size: 40px;
+		min-block-size: 44px;
+	}
+
+	.menu button:has(.short) {
+		inline-size: auto;
+		gap: 6px;
+		padding-inline: 10px 12px;
+		color: var(--semantic-color-text-primary);
+		font: var(--semantic-typography-ui-secondary);
+		font-weight: 500;
+	}
+
+	.short {
+		display: inline;
 	}
 }
 
