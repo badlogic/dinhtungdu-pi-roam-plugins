@@ -1,12 +1,21 @@
 // The proof inside a conversation: what an agent proposed, with its buttons, and what Pi said to it for a goal in few
 // words.
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
-import type { EntryRendererProps, ItemCall, Label, ToolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { ChevronRightIcon, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import {
+	type EntryRendererProps,
+	type ItemCall,
+	type Label,
+	type ToolCard,
+	useSessionSide,
+} from "@earendil-works/pi-roam/v1/web/transcript";
 import styles from "./checks.module.css";
-import { type Said, SessionChecks } from "./contract.ts";
+import { type Said, SessionChecks, type Tried } from "./contract.ts";
+import { ChecksPane } from "./mark.tsx";
 import { messages } from "./messages.ts";
+import { useRest } from "./proof.tsx";
 import { Proposal } from "./setup.tsx";
+import { Sign } from "./standing.tsx";
 
 type Verb = `card${"Proposed" | "Proposing" | "Ran" | "Running" | "Said" | "Saying" | "Proved" | "Proving"}`;
 const label = (verb: Verb): Label => ({
@@ -69,5 +78,34 @@ export function SaidHere({ entry }: EntryRendererProps<Said>) {
 				t("saidAgain", round, of)
 			)}
 		</div>
+	);
+}
+
+/** How the points stood once another agent had tried them: one line, a press for all of it. */
+export function TriedHere({ entry }: EntryRendererProps<Tried>) {
+	const { t } = useMessages(messages);
+	const rest = useRest();
+	const side = useSessionSide();
+	const { all, proven, failed, unchecked, then } = entry.data;
+	const more = rest({ all, proven, failed, unchecked, stale: 0, untried: 0 });
+	const words =
+		then === "again"
+			? t("wentAgain", failed, all)
+			: then === "over"
+				? t("wentOver", failed, all)
+				: [t("head", proven, all), more].filter((part) => part !== "").join(", ");
+	const sign = then !== "done" ? "failed" : proven === all ? "proven" : "unchecked";
+	return (
+		<button
+			className={styles.went}
+			data-tung-tried-line={then}
+			disabled={side === undefined}
+			onClick={() => side?.open(ChecksPane)}
+			type="button"
+		>
+			<Sign of={sign} />
+			<span>{words}</span>
+			<ChevronRightIcon />
+		</button>
 	);
 }

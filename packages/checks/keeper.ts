@@ -24,6 +24,7 @@ import {
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
+import { Base, Change } from "./change.ts";
 import { Commands, Outcome, Result, Standing } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
@@ -74,6 +75,11 @@ export const Keeper = checksPlugin.local("keeper", {
 		standing: method(obj({}), Standing),
 		/** The files as they are now, and where. */
 		files: method(obj({}), obj({ machine: str<MachineId>(), repository: str(), tree: str() })),
+		/** How they stand before something is done with them. */
+		base: method(obj({}), Base),
+		/** What was done with them since `base`, in this checkout. */
+		changed: method(obj({ base: nullable(Base) }), Change),
+		patch: method(Change, obj({ text: str() })),
 		/** The files of a commit, named the same way; `""`: there is no such commit. */
 		filesAt: method(obj({ commit: str() }), obj({ tree: str() })),
 		/** Something to follow the files for has come or gone. */
@@ -193,10 +199,16 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				return;
 			}
 			again = false;
-			looking = look(BACKGROUND_CONTEXT).finally(() => {
-				looking = undefined;
-				if (again) lookNow();
-			});
+			looking = look(BACKGROUND_CONTEXT)
+				// Only once this object has ended, and nobody asks any more.
+				.catch((error: unknown) => {
+					if ((error as { readonly code?: unknown }).code !== "released")
+						reportError("checks: looking at the files", error);
+				})
+				.finally(() => {
+					looking = undefined;
+					if (again) lookNow();
+				});
 		};
 		let settling: ReturnType<typeof setTimeout> | undefined;
 		const soon = () => {
@@ -320,6 +332,18 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const found = await inWords(find(ctx));
 				const { machine, repository } = found;
 				return { machine, repository, tree: await inWords(found.git.fingerprint(found.top, ctx)) };
+			},
+			base: async (_args, ctx) => {
+				const found = await inWords(find(ctx));
+				return inWords(found.git.base(found.top, ctx));
+			},
+			changed: async ({ base }, ctx) => {
+				const found = await inWords(find(ctx));
+				return inWords(found.git.changed(found.top, base, ctx));
+			},
+			patch: async (change, ctx) => {
+				const found = await inWords(find(ctx));
+				return { text: await inWords(found.git.patch(found.top, change, ctx)) };
 			},
 			filesAt: async ({ commit }, ctx) => {
 				const found = await inWords(find(ctx));

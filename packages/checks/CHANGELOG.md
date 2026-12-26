@@ -2,6 +2,11 @@
 
 ### Added
 
+- Finished work is proven by itself, in every project: another agent of the same session uses the app, tries to make each point fail, and puts down what it saw by the app's own record. What failed goes back to the agent that did it, three times at most. One proof at a time on a machine; it goes on after a restart of Pi.
+- Points nobody said are drawn from what was asked for, by a cheap model that also says whether the work is done and anyone could notice the change.
+- "Prove it again", "Stop" and "Watch" in the panel, one line in the chat for how it went, and a switch in a place's Settings, on from the start.
+- A mended fault is proven only once the same steps failed on the commit from before.
+- Other plugins ask for a proof without a session of their own, and read whether one goes on.
 - The panel is called Proof. What should be true when the work is done stands at its top as points, each with how it was tried: the steps, their pictures and films, what was read underneath, and for a mended fault the same steps from before.
 - "Proven" is worked out from the steps. A proof is taken only from another session than the one that did the work, asked for it, on files it didn't change; it is out of date once they change and counts again when they are back. "Not checked" has its reason and never counts as proven.
 - Agents say points and put down proofs with two tools; other plugins say points, read how they stand and ask for them to be proven.

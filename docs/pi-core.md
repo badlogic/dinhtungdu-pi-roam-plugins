@@ -77,7 +77,8 @@ Pi's four preferences: `pi.transcript.detail`, `pi.chrome.theme`, `pi.chrome.lan
   `HarnessPlugins` with `defineExtension({ sections, hooks, tasks })`, its text the same from turn to turn, or the cache is lost.
 - **Tools** come from a thing in a place (`thingHarness`, `switchedTools`), so they can be switched off there. Name a tool in a text by
   `agentTool(…)`, never by hand. **Ends a run without an answer:** `afterTools` with `terminate`.
-- **Other sessions' agents:** `pi__agent_to_agent__messages`. **Subagents:** other conversations of one session.
+- **Other sessions' agents:** `pi__agent_to_agent__messages`. **Subagents:** other conversations of one session. **Pi has none:** a way for a
+  plugin to begin one; Checks does (`bench.worker.ts`).
 - **Models:** `SessionModels` lists what a session may use, with prices. **Pi has none:** a small model for small jobs, or one call to
   a model for a plugin. Ours is `cheap.ts`, the same file wherever it is needed.
 

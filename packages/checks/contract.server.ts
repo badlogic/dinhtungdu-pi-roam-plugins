@@ -1,6 +1,6 @@
 // What other plugins' server code asks of a session's proof and its commands. It checks no caller: whose session it is and who asks are
 // the calling plugin's to know.
-import { arr, method, obj, SessionId } from "@earendil-works/pi-roam/v1";
+import { arr, bool, method, obj, opt, SessionId } from "@earendil-works/pi-roam/v1";
 import { Outcome, PointBrief, Points, Standing } from "./contract.ts";
 import { checksPlugin } from "./plugin.ts";
 
@@ -27,13 +27,18 @@ export const Proof = checksPlugin.local("proof", {
 		 * of a point stays with it while its words do. Refused for one that leaves out a point that failed.
 		 */
 		say: method(obj({ session: SessionId, points: Points })),
-		/** The points, and how each stands for the files as they are this moment. */
-		points: method(ofSession, obj({ points: arr(PointBrief) })),
 		/**
-		 * Asks for them to be proven, by the session `by`: one begun for that, which had no part in the work. From here on its
+		 * The points, and how each stands for the files as they are this moment. `trying`: they are being tried, or wait for
+		 * their turn.
+		 */
+		points: method(ofSession, obj({ points: arr(PointBrief), trying: bool() })),
+		/**
+		 * Asks for them to be proven now, by an agent begun for that. It happens by itself when the session's agent says its
+		 * work is done, so this is for once more, or where the project's switch is off. What failed goes back to that agent.
+		 * With `by`, another session proves them instead: one begun for that, which had no part in the work. From here on its
 		 * agent reads them and puts down how each went, on the files as they are when it first reads them. Refused for the
 		 * session itself, and for one with points of its own.
 		 */
-		prove: method(obj({ session: SessionId, by: SessionId })),
+		prove: method(obj({ session: SessionId, by: opt(SessionId) })),
 	},
 });

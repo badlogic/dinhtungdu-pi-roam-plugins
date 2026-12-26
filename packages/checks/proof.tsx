@@ -1,16 +1,27 @@
-// The points at the top of the pane: one line how they stand, then each as a row that opens to its last try, step by step,
-// with what there is to look at and what was read underneath.
+// The points at the top of the pane: one line how they stand and what can be done, then each as a row that opens to its last
+// try, step by step, with what there is to look at and what was read underneath.
+import { Button } from "@earendil-works/elanor-react";
 import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
-import { ExpandMoreIcon, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import {
+	ErrorLine,
+	ExpandMoreIcon,
+	useAction,
+	useLinks,
+	useMessages,
+	useMessageText,
+} from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { useOpenConversation } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useMemo, useState } from "react";
 import styles from "./checks.module.css";
-import type { Point, Seen, Step, Tally, Try } from "./contract.ts";
+import type { Now, Point, Seen, Step, Tally, Try } from "./contract.ts";
 import { Output } from "./excerpt.tsx";
 import { Gallery, type Shot, type Words } from "./gallery.tsx";
 import { messages } from "./messages.ts";
 import { verdictOf, wholeOf } from "./points.ts";
+import type { Checks } from "./setup.tsx";
 import { Sign } from "./standing.tsx";
 
 /** What there is besides the proven, the worst first: "1 failed, 2 out of date". The rest wasn't tried yet. */
@@ -22,28 +33,111 @@ export function useRest(): (tally: Tally) => string {
 			.join(", ");
 }
 
+type Part = { readonly checks: Checks; readonly now: Now };
+
+/** What can be done about the points: have them tried, or stop that. The one button of the pane's head. */
+function useProving({ checks, now: { trying, able } }: Part, word: "prove" | "proveAgain") {
+	const { t } = useMessages(messages);
+	const proving = useAction(checks);
+	const leaving = useAction(checks);
+	const button =
+		trying === null ? (
+			!able ? null : (
+				<Button
+					className={styles.press}
+					data-tung-prove=""
+					hierarchy="secondary"
+					onClick={() => void proving.run((ctx) => checks.prove({}, ctx))}
+					pending={proving.pending}
+				>
+					{t(word)}
+				</Button>
+			)
+		) : (
+			<Button
+				className={styles.press}
+				data-tung-prove-stop=""
+				hierarchy="secondary"
+				onClick={() => void leaving.run((ctx) => checks.leave({}, ctx))}
+				pending={leaving.pending}
+			>
+				{t("stop")}
+			</Button>
+		);
+	return { button, error: proving.error ?? leaving.error };
+}
+
+/** What goes on, with the way to look on, or why the last time came to nothing. */
+function Going({ now: { trying, trouble } }: Pick<Part, "now">) {
+	const { t } = useMessages(messages);
+	const inWords = useMessageText();
+	const open = useOpenConversation();
+	if (trying === null)
+		return trouble === null ? null : <p className={`${styles.hint} ${styles.under}`}>{inWords(trouble)}</p>;
+	return (
+		<p className={`${styles.hint} ${styles.under}`} data-tung-trying={trying.waits ? "waits" : "tries"}>
+			{t(trying.waits ? "inLine" : "trying")}
+			{trying.waits || open === undefined ? null : (
+				<>
+					{" "}
+					<button
+						className={styles.link}
+						data-tung-watch=""
+						onClick={() => open(trying.conversation as ConversationKey)}
+						type="button"
+					>
+						{t("watch")}
+					</button>
+				</>
+			)}
+		</p>
+	);
+}
+
+/** Nothing was said yet: what will stand here, and the press that finds out what should be true. */
+export function NoPoints(props: Part) {
+	const { t } = useMessages(messages);
+	const { button, error } = useProving(props, "prove");
+	return (
+		<section className={styles.part}>
+			<div className={styles.top}>
+				<p className={`${styles.nothing} ${styles.quietly}`}>{t("empty")}</p>
+				{button}
+			</div>
+			<Going now={props.now} />
+			<ErrorLine text={error} />
+		</section>
+	);
+}
+
 export function PointsPart({
 	session,
 	points,
-	tally,
-}: {
+	...props
+}: Part & {
 	readonly session: SessionId;
 	readonly points: readonly Point[];
-	readonly tally: Tally;
 }) {
 	const { t } = useMessages(messages);
+	const { tally, trying } = props.now;
 	const rest = useRest()(tally);
-	const whole = wholeOf("none", tally);
+	const whole = trying?.waits === false ? "running" : wholeOf("none", tally);
 	const first = points.find(({ standing }) => standing === "failed");
+	const { button, error } = useProving(props, tally.untried === tally.all ? "prove" : "proveAgain");
 	return (
 		<section className={styles.part}>
 			<div className={`${styles.top} ${styles.head}`}>
 				<Sign of={whole} />
-				<h3 className={styles.title} data-tung-proof={whole}>
-					{t("head", tally.proven, tally.all)}
-				</h3>
-				{rest === "" ? null : <span className={styles.rest}>{rest}</span>}
+				<div className={styles.stands}>
+					<h3 className={styles.title} data-tung-proof={whole}>
+						{t("head", tally.proven, tally.all)}
+					</h3>
+					{rest === "" ? null : <span className={styles.rest}>{rest}</span>}
+				</div>
+				{button}
 			</div>
+			<Going now={props.now} />
+			<ErrorLine text={error} />
 			<ul className={styles.results}>
 				{points.map((point) => (
 					// What it opens to at first is by how it stands: anew once that changes.
@@ -117,7 +211,6 @@ function Tried({
 	readonly last: Try;
 }) {
 	const { t } = useMessages(messages);
-	const links = useLinks();
 	const { steps, machine } = last;
 	const shots = useMemo(() => {
 		const of = { place: session as string as WorkspaceId, machine: machine as MachineId };
@@ -140,14 +233,7 @@ function Tried({
 		<div className={`${styles.under} ${styles.tried}`} data-tung-tried={id}>
 			<p className={styles.hint}>
 				{standing === "stale" ? <>{t(verdictOf(last) === "failed" ? "wasFailed" : "wasProven")} </> : null}
-				{t("by")}{" "}
-				<a
-					className={styles.link}
-					href={links.href({ kind: "workspace", workspace: last.by as string as WorkspaceId })}
-				>
-					{last.name}
-				</a>
-				, <TimeAgo at={last.at as never} />
+				{t("by")} <By last={last} />, <TimeAgo at={last.at as never} />
 			</p>
 			<Gallery name={`tung-proof-${id}`} shots={shots} words={words}>
 				{(there, draw) => (
@@ -160,6 +246,25 @@ function Tried({
 				)}
 			</Gallery>
 		</div>
+	);
+}
+
+/** Who tried it, and the way there: an agent beside this session's, or a session of its own. */
+function By({ last: { by, conversation, name } }: { readonly last: Try }) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	const open = useOpenConversation();
+	if (conversation === "")
+		return (
+			<a className={styles.link} href={links.href({ kind: "workspace", workspace: by as string as WorkspaceId })}>
+				{name}
+			</a>
+		);
+	if (open === undefined) return t("byAgent");
+	return (
+		<button className={styles.link} onClick={() => open(conversation as ConversationKey)} type="button">
+			{t("byAgent")}
+		</button>
 	);
 }
 

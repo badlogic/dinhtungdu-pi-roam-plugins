@@ -20,7 +20,7 @@ import { type Now, type Result, SessionChecks } from "./contract.ts";
 import { Output } from "./excerpt.tsx";
 import { GoalPart, Going } from "./goal.tsx";
 import { messages } from "./messages.ts";
-import { PointsPart } from "./proof.tsx";
+import { NoPoints, PointsPart } from "./proof.tsx";
 import { type Checks, Proposal, Setup } from "./setup.tsx";
 import { Sign } from "./standing.tsx";
 
@@ -31,7 +31,6 @@ export function ChecksScreen({ session }: SidePartProps<undefined>) {
 }
 
 function Shown({ session }: { readonly session: SessionId }) {
-	const { t } = useMessages(messages);
 	const inWords = useMessageText();
 	const hold = useHeld(SessionChecks, { session }, NOW);
 	const [editing, setEditing] = useState(false);
@@ -39,7 +38,7 @@ function Shown({ session }: { readonly session: SessionId }) {
 	if (hold.kind !== "ready") return null;
 	const { plain: checks } = hold.held;
 	const { now, points } = hold.held.data;
-	const { commands, proposed, problem, looked, goal, tally } = now;
+	const { commands, proposed, problem, looked, goal } = now;
 	if (!looked) return null;
 	if (problem !== null && commands.length === 0 && points.length === 0)
 		return (
@@ -52,9 +51,9 @@ function Shown({ session }: { readonly session: SessionId }) {
 		<div className={styles.pane} data-tung-checks-pane="">
 			{proposed === null ? null : <Proposal checks={checks} commands={commands} proposed={proposed} />}
 			{points.length > 0 ? (
-				<PointsPart points={points} session={session} tally={tally} />
-			) : proposed === null && commands.length === 0 ? (
-				<p className={`${styles.nothing} ${styles.quietly}`}>{t("empty")}</p>
+				<PointsPart checks={checks} now={now} points={points} session={session} />
+			) : proposed === null && problem === null ? (
+				<NoPoints checks={checks} now={now} />
 			) : null}
 			{going ? <Going checks={checks} goal={goal} /> : null}
 			{problem === null ? null : <ErrorLine text={inWords(problem)} />}

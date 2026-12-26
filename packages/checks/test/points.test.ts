@@ -31,6 +31,7 @@ const tried = (change: Partial<Kept> = {}): Kept => ({
 	tree: "aaa",
 	at: 1,
 	by: "p" as SessionId,
+	conversation: "",
 	name: "Prover",
 	machine: "m",
 	why: "",
@@ -60,7 +61,12 @@ describe("what a try shows", () => {
 		assert.match(flaw(both({ held: false }), "now"), /same as now/);
 		assert.match(flaw(both({ held: false }), undefined), /no such commit/);
 		assert.match(flaw(both({ held: false }), null), /which commit/);
-		assert.match(flaw([...both({ held: false }), step()], "old"), /each of them/);
+		assert.match(flaw([step(), ...both({ held: false })], "old"), /each up to the one/);
+		assert.equal(flaw([...both({ held: false }), step()], "old"), "", "where it failed nothing could follow");
+		const mended = (steps: Step[], why = "") => flawOf({ why, steps }, { tree: "now", before: null, mends: true });
+		assert.match(mended([step({ picture: LOOK })]), /first see it fail/);
+		assert.equal(mended([step({ held: false })]), "", "still wrong is a failure without it");
+		assert.equal(mended([], "It went well before too"), "");
 		assert.match(flaw([step()], null), /nothing to look at/);
 	});
 });

@@ -1,33 +1,53 @@
 # Proof
 
 Shows whether what an agent built is true: what should be so when the work is done, each point tried in the running app by another
-session than the one that built it, with pictures, films and what was read underneath. Its plugin name is `tung.checks`.
+agent than the one that built it, with pictures, films and what was read underneath. Its plugin name is `tung.checks`.
 
-- **Points first.** The agent says in a few plain sentences what will be true when it is done. They stand in the panel **Proof**
-  (**+** in a session, or the mark beside Send), under one line that says how it stands: "2 of 5 proven, 1 failed, 1 not checked".
+- **By itself, in every project.** When an agent says its work is done and the change is one somebody can see, press, run or call,
+  another agent uses the app and tries it. Over the message box stands **Proof** while it does; then one line in the chat says how it went,
+  "3 of 3 proven", and a press shows the way there. Nothing for a question, for words and tests, or while the work goes on.
+- **Points first.** What should be true, in a few plain sentences: said by the agent before it begins, or else drawn from what you asked
+  for, never from what the agent says it did. They stand in the panel **Proof** (**+** in a session, or the mark beside Send), under one
+  line that says how it stands: "2 of 5 proven, 1 failed, 1 not checked".
+- **What failed goes back** to the agent that did it, with the steps. Once it says it is mended it is tried again. After the third failure
+  in a row it stops, and the agent tells you what doesn't work.
 - **Press a point** for the way there, step by step: what was done, what was seen, a picture or a film (large at a press), and what
   was read underneath, such as the row in the database. For a mended fault each step stands beside the same step from before.
-- **Who did the work never proves it.** Pi takes a proof only from a session that was asked for it and has no points of its own. While
-  it proves it can't change a file: then nothing it saw counts.
-- **"Proven" is worked out from the steps**, never taken from an agent's word: one step that went wrong is a failure, and without
-  anything to look at there is no proof. **Not checked** says why, and never counts as proven.
+- **Who did the work never proves it.** The one that proves is a fresh agent beside the session's own. It gets the points, what was asked
+  for and the change, not what the other says of it. It can only read, use the app and put down what it saw: it has nothing to
+  change files with, and no shell.
+- **"Proven" is worked out from the steps**, never taken from an agent's word. What was done, the pictures and what was printed come from
+  [Drive](../drive)'s own record of the run. One step that went wrong is a failure, without anything to look at there is no proof, the
+  easy way alone is none, and a mended fault has to be seen failing on the commit from before. **Not checked** says why, and never counts
+  as proven.
 - **A proof is of exactly the files it was on**, committed or not. Change one and it is out of date; put it back and it counts again.
   A point that failed can't be taken off the list or worded anew until it is proven.
 - **One mark in the message box** says the whole of it, points and commands: a tick when all is proven and passed, "Failed" in red, a
   clock when something changed since, a ring while something wasn't tried. Nothing where there are neither.
 
-Not yet: **no agent proves by itself.** Points are said and shown, and a proof is taken from a session another plugin asks for one (see
-"For other plugins"). A person can't write points in the panel; they tell the agent.
+**Prove it again** in the panel has it done once more, **Stop** ends it, **Watch** shows the agent at it. A project's Settings have one switch,
+**Proof: Prove finished work**, on from the start; off, the button still works.
 
 Good to know:
 
+- It needs [`tung.drive`](../drive) and what that needs (Node, a Chromium, ffmpeg for films). Without it points are said and shown, and a
+  session another plugin asks can still prove them, but nothing is proven by itself and there is no button.
+- One proof at a time on a machine: another session's waits, and its panel says so. One takes a few minutes, 45 at most.
+- What it costs is in the session's own figure under the message box, for looking at the change (a cheap model of the same provider) and for
+  the proof (the session's own model).
+- With Drive's own switch off (Settings, Agent tools, **Use an app**) an agent can't use an app, and all it can say is "not checked".
+- What is a session's own change is what was committed or changed in its folder since it began, not what a pull or a rebase brought in. Two
+  sessions in one folder are told apart by nothing: give each a copy of its own ([Worktrees](../worktrees)).
+- A session put away in the middle of a proof is not proven. With a goal, the proof begins once the commands pass.
+- Files that change under a proof end it, and it begins anew, twice at most.
 - A session's points are its own, and go with it. Of each point the last four tries are kept, four weeks at most, with small pictures
   and films of 20 seconds. After that the point wasn't tried.
-- What looks like a password, a key or a cookie is left out of words and printed text. In pictures and films nothing is looked for: who
-  makes them sees to that.
-- A film needs `ffmpeg` on the machine, or has to be a small mp4 or webm.
-- What a point is worth is what its words are worth: read them.
+- What looks like a password, a key or a cookie is left out of words and printed text. In pictures and films nothing is looked for: the app
+  runs on made-up data.
+- What a point is worth is what its words are worth: read them. An agent that proves can overlook a fault, as a person does.
 - The files are those git doesn't ignore, so a proof needs a git repository. Not on Windows.
+
+Not yet: a person can't write points in the panel; they tell the agent.
 
 ## The project's commands
 
@@ -67,8 +87,9 @@ Not yet: running them by itself outside a goal, choosing among the commands, or 
 ## For agents
 
 `tung__checks__points({ points })` says what should be true, the whole list each time; without `points` it reads how they stand.
-`tung__checks__prove({ point, steps, before, unchecked })` is for the session that was asked to prove another's: how one point went. It is
-refused, in words, for any other, without anything to look at, and on files that changed since it first read the points.
+`tung__checks__prove({ point, run, steps: [{ n, saw, held, against }], before, unchecked })` is for whoever was asked to prove another's: how
+one point went, by the steps of a run of the app. It is refused, in words, for any other, without anything to look at, and on files that
+changed since it first read the points.
 
 `tung__checks__propose({ commands })` puts commands before the person; `tung__checks__run({})` runs those in force and answers how
 each went.
@@ -82,20 +103,26 @@ each went.
 
 - `say({ session, points })`: the whole list, in order. A point keeps its proof while its words stay the same.
 - `points({ session })`: each with how it stands for the files as they are now (`untried`, `proven`, `failed`, `unchecked`, `stale`) and
-  a `note`, what went wrong or why it wasn't checked.
-- `prove({ session, by })`: asks the session `by`, begun for that, to prove them. Its agent then reads them with `tung__checks__points` and
-  puts each down with `tung__checks__prove`; what to say to it is yours. To have it done again after a change, ask again.
+  a `note`, what went wrong or why it wasn't checked; `trying` while an agent is at them or they wait for their turn.
+- `prove({ session })`: has them proven now, by an agent begun for that. It happens by itself when the session's agent says it is done; this is
+  for once more, or where the switch is off. With `by` another session proves them, begun for that: its agent reads them with
+  `tung__checks__points` and puts each down with `tung__checks__prove`; what to say to it is yours. To have it done again after a change, ask again.
 
 `Checks`, the project's commands: `Checks.standing({ session })` says whether the files as they are now passed, `Checks.run({ session })` runs
 the commands to their end and answers each result.
 
 With [`tung.replies`](../replies) on, **Run checks** may stand over the message box while the files as they are have not passed.
+With [`tung.notify`](../notify) on, the phone tells you when something failed for the third time, not while it is being mended.
 
 ## Develop
 
 From the repository's top: `npm install --ignore-scripts`, then `npm run format`, `npm run check` and `npm test`.
 `points.ts` decides what a try shows and how points stand, `proofs.ts` keeps them and says who may prove, `evidence.worker.ts` takes the files
 an agent names. `rules.ts` decides about commands (also what of an output shows first), `tree.ts` is git and the shell, `keeper.ts` runs,
-`goals.ts` goes on. `shots.ts` (pictures and films made small), `gallery.tsx` and its styles are the same files as in `packages/tasks`. `CHECKS_SHOTS=<folder>` keeps the browser
+`goals.ts` goes on.
+
+`prover.ts` has finished work proven, by what `rounds.ts` keeps: `change.ts` decides what of a change is the session's and could be seen,
+`brief.ts` is all that is said to models, `bench.worker.ts` asks them on the session's worker, `drive.ts` is Drive's contract. The agent that
+proves is one of Pi's subagents. `CHECKS_REAL=1` runs `test/real.test.ts` with Claude itself, on your plan. `shots.ts` (pictures and films made small), `gallery.tsx` and its styles are the same files as in `packages/tasks`. `CHECKS_SHOTS=<folder>` keeps the browser
 test's screenshots, `CHECKS_LOOKS=<folder>` a picture of every state in four sizes and themes (two minutes and more),
 `CHECKS_BESIDE=studio` runs both with other plugins on.

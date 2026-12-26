@@ -97,7 +97,7 @@ it("has another session prove what the one that did the work said, by what there
 	assert.match((await prover.next()).next, /nothing to look at/i);
 	assert.match((await prover.next()).next, /empty\.txt: it is empty/);
 	assert.deepEqual(await standings(writer.session), ["untried", "untried"], "none of it counted");
-	assert.deepEqual(await prover.next(), { kept: true, standing: "proven", next: "" });
+	assert.deepEqual(await prover.next(), { kept: true, standing: "proven" });
 	assert.equal((await prover.next()).standing, "failed");
 	assert.match((await prover.next()).next, /say none/);
 	assert.deepEqual(await standings(writer.session), ["proven", "failed"]);

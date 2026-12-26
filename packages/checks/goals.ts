@@ -23,10 +23,10 @@ import { type Goal, type Said, SaidEntry } from "./contract.ts";
 import { isIdle, Keeper, projectOf, refused, saidOf } from "./keeper.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
+import { isAtWork, Prover } from "./prover.ts";
 import { afterFailure, failureOf } from "./rules.ts";
 import { aimed, failedAgain, kept } from "./said.ts";
 import { ChecksStore } from "./store.ts";
-import { agentOf } from "./where.ts";
 
 const By = nullable(obj({ person: PersonId, name: str() }));
 
@@ -43,14 +43,20 @@ export const Goals = checksPlugin.local("goals", {
 
 const TURN_ENDED = { failed: null, stopped: false } as const;
 
-/** Tells a session's goal that a turn ended, behind the caller's answer, held to the end of what follows from it. */
+/**
+ * Tells a session's goal that a turn ended, and then whoever has its work proven, which begins once no goal goes on.
+ * Behind the caller's answer, held to the end of what follows from it.
+ */
 export function turnEnded(
 	{ host }: Pick<ServerRuntime, "host">,
 	session: SessionId,
 	how: { readonly failed: string | null; readonly stopped: boolean } = TURN_ENDED,
 ): void {
 	void host
-		.root(async (ctx) => void (await (await ctx.get(Goals, { session })).ended(how, ctx)), BACKGROUND_CONTEXT)
+		.root(async (ctx) => {
+			await (await ctx.get(Goals, { session })).ended(how, ctx);
+			await (await ctx.get(Prover, { session })).ended(how, ctx);
+		}, BACKGROUND_CONTEXT)
 		.catch((error: unknown) => reportError("checks: after a turn", error));
 }
 
@@ -72,16 +78,7 @@ export function serveGoals(host: FacetHost<PiRoamPrincipal>): void {
 			return goal?.over === "" ? goal : undefined;
 		};
 		const put = (goal: Goal, ctx: Ctx<PiRoamPrincipal>) => store.putGoal({ session, goal }, ctx);
-		/** Whether its agent, or one it sent off and waits for, is at work: its turn isn't the last word then. */
-		const works = (ctx: Ctx<PiRoamPrincipal>) =>
-			runtime.value.host.root(async (server) => {
-				const { state } = await (await server.get(SessionControl, { session })).answer({}, server);
-				if (state === "working") return true;
-				const subagents = await (await agentOf(session, server)).subagents.watch(server);
-				const { rows } = subagents.value;
-				await subagents.stop();
-				return rows.some(({ run }) => run.kind === "busy");
-			}, ctx);
+		const works = (ctx: Ctx<PiRoamPrincipal>) => runtime.value.host.root((server) => isAtWork(session, server), ctx);
 		const say = (goal: Goal, kind: Said["kind"], text: string, ctx: Ctx<PiRoamPrincipal>) =>
 			runtime.value.host.root(async (server) => {
 				const said: Said = { kind, text: goal.text, round: goal.round, of: goal.rounds };

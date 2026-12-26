@@ -168,13 +168,14 @@
 	margin: 0;
 }
 
-.head {
+/* How they stand is its words, on a second line where there is no room; the button stays beside it. */
+.stands {
+	display: flex;
+	flex: 1;
 	flex-wrap: wrap;
-	row-gap: 0;
-}
-
-.top.head > .title {
-	flex: none;
+	column-gap: 8px;
+	align-items: baseline;
+	min-inline-size: 0;
 }
 
 .rest {
@@ -356,6 +357,15 @@
 	text-decoration: underline;
 	text-decoration-color: var(--semantic-color-border-secondary);
 	text-underline-offset: 2px;
+}
+
+button.link {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
 }
 
 .link:hover {
@@ -545,6 +555,67 @@
 
 .said {
 	overflow-wrap: anywhere;
+}
+
+/* How the points stood, as a line in the conversation: the whole of it is the press. What goes back to the agent is a message
+ * to it, which Pi draws in a bubble under a name: here it is the line alone. */
+:root:root [data-transcript-user]:has(> * > [data-transcript-drawn] .went) {
+	display: block;
+}
+
+:root:root [data-transcript-user] > :has(> [data-transcript-drawn] .went) {
+	max-inline-size: none;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	scale: none;
+}
+
+:root:root :has(> [data-transcript-drawn] .went) > :not([data-transcript-drawn]) {
+	display: none;
+}
+
+.went {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	max-inline-size: 100%;
+	min-block-size: 28px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+/* It answers a finger over 44px. */
+.went::after {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+.went > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.went:focus-visible {
+	border-radius: var(--semantic-dimension-radius-medium);
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) {
+	.went:enabled:hover {
+		color: var(--semantic-color-text-primary);
+	}
 }
 
 /* A finger's size: 44 to press, whatever it looks. */

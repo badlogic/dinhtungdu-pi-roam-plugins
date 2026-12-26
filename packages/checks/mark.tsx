@@ -25,7 +25,7 @@ function Mark({ session }: { readonly session: SessionId }) {
 	const hold = useHeld(SessionChecks, { session }, NOW);
 	const side = useSessionSide();
 	if (hold.kind !== "ready" || side === undefined) return null;
-	const { standing, whole, tally, looked, goal } = hold.held.data.now;
+	const { standing, whole, tally, looked, goal, trying } = hold.held.data.now;
 	if (whole === "none" || !looked) return null;
 	// While Pi is at it a failure is its business, not the person's.
 	const going = goal?.over === "" ? goal : undefined;
@@ -35,7 +35,10 @@ function Mark({ session }: { readonly session: SessionId }) {
 		rest(tally),
 		standing === "none" ? "" : t("markCommands", t(standing).toLowerCase()),
 	].filter((part) => part !== "");
-	const said = going === undefined ? t("mark", parts.join(", ")) : t("markGoing", going.round, going.rounds);
+	const said =
+		going !== undefined
+			? t("markGoing", going.round, going.rounds)
+			: t(trying?.waits === false ? "markTrying" : "mark", parts.join(", "));
 	return (
 		<Button
 			aria-label={said}

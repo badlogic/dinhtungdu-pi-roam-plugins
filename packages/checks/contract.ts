@@ -17,6 +17,7 @@ import {
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
+import { Run as DriveRun } from "./drive.ts";
 import { checksPlugin } from "./plugin.ts";
 
 export const COMMANDS_MAX = 12;
@@ -87,6 +88,8 @@ export const Try = obj({
 	tree: str(),
 	at: int(),
 	by: SessionId,
+	/** The agent of its own in that session that tried it, by its conversation (`""`: the session's own). */
+	conversation: str(),
 	/** The session's name then. */
 	name: str(),
 	/** Where its pictures are. */
@@ -139,6 +142,12 @@ export const Now = obj({
 	goal: nullable(Goal),
 	/** Why there can't be checks here: no repository, a machine out of reach, git's own words. */
 	problem: nullable(MessageSchema),
+	/** There is what an app is used with, so points can be tried. */
+	able: bool(),
+	/** An agent of its own tries the points now, or will once another session's are through. */
+	trying: nullable(obj({ waits: bool(), at: int(), conversation: str() })),
+	/** Why the last time came to nothing. */
+	trouble: nullable(MessageSchema),
 });
 export type Now = Static<typeof Now>;
 
@@ -163,6 +172,10 @@ export const SessionChecks = checksPlugin.remote("session", {
 		/** Stops the run under way, and the goal. */
 		stop: method(obj({})),
 		aim: method(obj({ text: GoalText, rounds: Rounds })),
+		/** Has the points proven now, also with the project's switch off; without any it finds out what they are. */
+		prove: method(obj({})),
+		/** Stops that. */
+		leave: method(obj({})),
 	},
 });
 
@@ -180,10 +193,19 @@ export const Given = obj({
 	why: str({ max: 1_000 }),
 	steps: arr(Step, { max: STEPS_MAX }),
 	before: str({ max: 200 }),
+	/** The run of the app its steps are from, as it was written down while the app was used (`""`: the agent's own files). */
+	run: str({ max: 200 }),
+	/** One of the steps was to make it fail, not only to see it work. */
+	hard: bool(),
 });
 export type Given = Static<typeof Given>;
 
-/** What the session's own agent asks, and what its worker tells. */
+/** How a run of a conversation ended: `failed`: why, when it did not answer; `stopped`: someone stopped it. */
+const Ended = { failed: nullable(str({ max: 2_000 })), stopped: bool() };
+/** Which of the session's conversations asks. */
+const Asker = { conversation: str() };
+
+/** What the session's agents ask, and what its worker tells. */
 export const AgentChecks = checksPlugin.remote("agent", {
 	version: 1,
 	params: { session: SessionId },
@@ -194,15 +216,24 @@ export const AgentChecks = checksPlugin.remote("agent", {
 		propose: method(obj({ commands: Commands }), union([obj({ kind: lit("proposed") }), obj({ kind: lit("same") })])),
 		run: method(obj({}), Outcome),
 		/** Says the session's points, all of them; `refused`: why not (`""`: they are said). */
-		say: method(obj({ points: Points }), obj({ refused: str(), points: arr(PointBrief) })),
+		say: method(obj({ ...Asker, points: Points }), obj({ refused: str(), points: arr(PointBrief) })),
 		/** The points it is to prove (`proves`), read as it begins; else its own. */
-		points: method(obj({}), obj({ proves: bool(), refused: str(), points: arr(PointBrief) })),
+		points: method(obj(Asker), obj({ proves: bool(), refused: str(), points: arr(PointBrief) })),
 		/** Whose uploads keep what it shows: the session it proves for. */
-		shelf: method(obj({}), obj({ refused: str(), place: str() })),
+		shelf: method(obj(Asker), obj({ refused: str(), place: str() })),
+		/** What was written down of the runs its steps are from: `run` on the files as they are, `before` on an earlier commit (`""`: none). */
+		driven: method(
+			obj({ ...Asker, run: str(), before: str() }),
+			obj({ refused: str(), run: nullable(DriveRun), before: nullable(DriveRun) }),
+		),
 		/** Puts down how a point went. `before`: the commit its steps' `before` was seen on (`""`: none). */
-		prove: method(Given, obj({ refused: str(), standing: PointStanding })),
-		/** A turn of the main conversation ended; `failed`: why, when it did not answer; `stopped`: someone stopped it. */
-		ended: method(obj({ failed: nullable(str({ max: 2_000 })), stopped: bool() })),
+		prove: method(obj({ ...Asker, given: Given }), obj({ refused: str(), standing: PointStanding })),
+		/** The main conversation begins to work: how the files stand now is what its work is held against. */
+		began: method(obj({})),
+		/** A turn of the main conversation ended. */
+		ended: method(obj(Ended)),
+		/** A turn of the agent that proves its points ended. */
+		tried: method(obj({ ...Asker, ...Ended })),
 	},
 });
 
@@ -214,3 +245,10 @@ export type Said = {
 	readonly of: number;
 };
 export const SaidEntry = checksPlugin.entry<Said>("said");
+
+/** How the points stood once they were tried, as a line in the conversation. `rounds`: how often they failed in a row. */
+export type Tried = Pick<Tally, "all" | "proven" | "failed" | "unchecked"> & {
+	/** What became of it: all is as it should be, or was sent back to be mended, or is left to the person. */
+	readonly then: "done" | "again" | "over";
+};
+export const TriedEntry = checksPlugin.entry<Tried>("tried");

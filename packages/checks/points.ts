@@ -38,8 +38,8 @@ export function pointNow({ id, text }: Said, tries: readonly Kept[], tree: strin
 	const verdict = verdictOf(last) ?? "untried";
 	// What couldn't be tried is no truer or falser for other files.
 	const standing = last.tree === tree || verdict === "unchecked" ? verdict : "stale";
-	const { at, by, name, machine, steps, why } = last;
-	return { id, text, standing, last: { tree: last.tree, at, by, name, machine, steps, why } };
+	const { at, by, conversation, name, machine, steps, why } = last;
+	return { id, text, standing, last: { tree: last.tree, at, by, conversation, name, machine, steps, why } };
 }
 
 export const pointsNow = (said: readonly Said[], tries: readonly Kept[], tree: string): Point[] =>
@@ -108,17 +108,35 @@ export function resaid(
 export function flawOf(
 	{ why, steps }: { readonly why: string; readonly steps: readonly Step[] },
 	/** The files it was on, and those of the commit from before (`undefined`: no such commit; `null`: none given). */
-	{ tree, before }: { readonly tree: string; readonly before: string | null | undefined },
+	{
+		tree,
+		before,
+		mends = false,
+	}: {
+		readonly tree: string;
+		readonly before: string | null | undefined;
+		/** The point says that a fault is mended: it is proven once it was seen to fail before. */
+		readonly mends?: boolean;
+	},
 ): string {
 	const pairs = steps.filter((step) => step.before !== null).length;
-	if (verdictOf({ why, steps }) === undefined)
+	const verdict = verdictOf({ why, steps });
+	if (verdict === undefined)
 		return "There is nothing to look at: give at least one step a picture, or the file with what was printed or read. If it can't be tried, say why with `unchecked`.";
 	if (before === undefined) return "There is no such commit as the one before the fix.";
-	if (before === null) return pairs === 0 ? "" : "Say which commit the steps before the fix were taken on.";
-	if (pairs === 0 || pairs < steps.length) return "Take the same steps before the fix as after it, each of them.";
+	if (before === null) {
+		if (pairs > 0) return "Say which commit the steps before the fix were taken on.";
+		return mends && verdict === "proven"
+			? "This point says that a fault is mended, so first see it fail: the same steps on the commit from before, given as `before`. If it went well there too, or can't be tried there, say so with `unchecked`."
+			: "";
+	}
+	// Where it failed before, nothing could follow.
+	const fault = steps.findIndex((step) => step.before?.held === false);
+	const paired = fault < 0 ? steps.length : fault + 1;
+	if (pairs === 0 || steps.slice(0, paired).some((step) => step.before === null))
+		return "Take the same steps before the fix as after it, each up to the one that went wrong there.";
 	if (before === tree) return "The files before the fix are the same as now.";
-	if (steps.every((step) => step.before?.held !== false))
-		return "Before the fix every step went well too, so these steps don't show what was wrong.";
+	if (fault < 0) return "Before the fix every step went well too, so these steps don't show what was wrong.";
 	return "";
 }
 

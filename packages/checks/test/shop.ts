@@ -14,7 +14,7 @@ import {
 	until,
 } from "@earendil-works/pi-roam/v1";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { ids, type PagePerson, type TestServer, testModelProvider, within } from "@earendil-works/pi-roam/v1/testing";
 
@@ -56,11 +56,18 @@ export function sessionIn(
 	folder: string,
 	script: Parameters<typeof testModelProvider>[1]["script"],
 	name = "Cart",
+	/** Another model provider that answers by a script, instead of Pi's. */
+	kind?: Parameters<typeof makeThing>[1],
 ): Promise<SessionId> {
 	return t.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});
 		const pi = await things.pi({}, ctx);
-		const provider = await testModelProvider(t, { workspace: pi, by: owner, script }, context);
+		const by = { kind: "person", person: owner.person } as const;
+		const provider =
+			kind === undefined
+				? await testModelProvider(t, { workspace: pi, by: owner, script }, context)
+				: (await makeThing(things, kind, { workspace: pi, name: "Voices", input: { script } as never, by }, ctx))
+						.thing;
 		const machines = await ctx.get(ThingsList, { workspace: pi, kind: ThisDevice.name, from: "" });
 		const { rows } = await until(machines.list, (now) => now.rows.length > 0, within("this device", ctx));
 		const location = { machine: rows[0]?.thing as string as MachineId, folder: folder as FolderPath };
@@ -72,7 +79,7 @@ export function sessionIn(
 				name,
 				input: {
 					location: { kind: "folder", location },
-					model: { provider, model: ids.model("faux-1"), thinking: "off" },
+					model: { provider: provider as never, model: ids.model("faux-1"), thinking: "off" },
 				},
 				by: { kind: "person", person: owner.person },
 			},
