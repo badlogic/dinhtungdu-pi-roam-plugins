@@ -56,6 +56,7 @@ What he disliked, and what replaced it:
 | "The home screen, I think right now it's focused too much on coding" (the big mark, a headline and Coding's sessions) | What is there in all of Pi, by what it wants of him: a project as itself, a failed automation, a review due, a document. The message box is on top without the mark and the headline, which stand only where there is nothing to list |
 | "it leaves a big gap from the lock to the three dots icon" (a project's row pointed at, its creatures gone) | A lock says something of the name, so it stands right after it, and a long name is cut before it. Only what is at the row's end gives way to the dots, whose room is kept: nothing else moves |
 | The fade, the arrow and the lock over "Drop files to attach" (he circled them) | What is laid over a whole pane covers all of it. A pane's content keeps its layers to itself (`isolation`), never a bigger number (`studio/ground.module.css`) |
+| The message box at Home's foot, over the bar (a prototype): with the bar "I don't think it's look good" | It stays on top, "more balanced". Two buttons there, a keyboard and a microphone, looked "kind of better": to be looked at again later, not built |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values
