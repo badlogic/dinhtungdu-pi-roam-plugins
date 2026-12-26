@@ -31,13 +31,13 @@
 	flex: none;
 }
 
-/* Round, its focus ring too: over what a look in use gives every button. */
-:root .bar.bar > .send.send,
-:root .bar.bar > .send.send::before {
+/* Round, their focus rings too, as a pair: over what a look in use gives every button. */
+:root .bar.bar > :is(.send, .stop),
+:root .bar.bar > :is(.send, .stop)::before {
 	border-radius: 50%;
 }
 
-/* As far from the clock as from Send. */
+/* Nearer to the clock than to Send. */
 .stop {
 	margin-inline-start: calc(-1 * var(--semantic-dimension-space-gap-small));
 }
@@ -94,6 +94,11 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* Its end is where the words of a button's would be. */
+.line > time:last-child {
+	margin-inline-end: 4px;
+}
+
 .line > button {
 	flex: none;
 	font: var(--semantic-typography-ui-secondary);
@@ -133,9 +138,13 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* Two lines are as high as the row. */
 .words {
 	flex: 1;
+}
+
+/* As much room under two lines or more as over them. */
+.wrong > .words {
+	padding-block: 4px;
 }
 
 .words > [data-error-line] {
@@ -200,16 +209,11 @@
 }
 
 /* A thumb's size, and a thumb's room to Send: a press beside the microphone must not send. Where another's mark stands
- * before it, nothing is taken from that. */
-@media (width < 48rem) {
+ * before it, nothing is taken from that. A turned phone and a tablet are a thumb's too, however wide. */
+@media (width < 48rem), (pointer: coarse) {
 	.mic,
 	.left {
 		margin-inline-end: 8px;
-	}
-
-	/* Pi gives it 36px there: the message box doesn't grow for it. */
-	.add {
-		margin-block: -2px;
 	}
 
 	.mic::after,
@@ -235,9 +239,13 @@
 		position: relative;
 	}
 
-	/* Two thumbs' room side by side: neither takes from the other. */
+	/* A thumb's room each and more between them than it misses by: the one can't be taken back unread. */
 	.stop {
-		margin-inline-end: 4px;
+		margin-inline-end: 12px;
+	}
+
+	.bar > :first-child {
+		margin-inline-end: -8px;
 	}
 
 	.left > :first-child::after {
@@ -253,6 +261,20 @@
 	}
 }
 
+@media (width < 48rem) {
+	/* Pi gives it 36px there: the message box doesn't grow for it. */
+	.add {
+		margin-block: -2px;
+	}
+}
+
+/* Words stand on one line: on the smallest phone the time gives way to them. */
+@media (width < 23rem) {
+	.words + .time {
+		display: none;
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	.words[data-busy],
 	.line > output[data-busy] {
@@ -262,6 +284,6 @@
 
 @keyframes writes {
 	to {
-		opacity: 0.45;
+		opacity: 0.6;
 	}
 }

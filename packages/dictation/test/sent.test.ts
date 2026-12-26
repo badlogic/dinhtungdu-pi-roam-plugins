@@ -51,7 +51,7 @@ for (const [device, viewport] of [
 			const stop = await browser.box(USE);
 			for (const side of ["x", "y", "width", "height"] as const)
 				assert.ok(Math.abs(send[side] - own[side]) < 1, `${side}: ${send[side]}, Send's ${own[side]}`);
-			assert.ok(send.x - stop.x - stop.width >= (device === "phone" ? 12 : 8), "room between the two");
+			assert.ok(send.x - stop.x - stop.width >= (device === "phone" ? 28 : 8), "room between the two");
 			assert.equal(stop.y + stop.height / 2, send.y + send.height / 2);
 			await shoot(`${device}-recording`);
 

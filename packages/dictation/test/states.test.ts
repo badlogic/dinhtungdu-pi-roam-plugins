@@ -25,7 +25,7 @@ const CUT = `(() => {
 	const box = document.querySelector("[data-composer-field]").getBoundingClientRect();
 	const text = document.querySelector("[data-message]").getBoundingClientRect();
 	const row = document.querySelector("[data-tung-dictating]");
-	const out = [row, ...row.querySelectorAll("*:not(svg, svg *)")].filter((each) => {
+	const out = [row, ...row.querySelectorAll("*:not(svg, svg *)")].filter((each) => each.getClientRects().length > 0).filter((each) => {
 		const { left, right, top, bottom } = each.getBoundingClientRect();
 		const { overflowX } = getComputedStyle(each);
 		return left < box.left || right > box.right || top < text.bottom - 1 || bottom > box.bottom || (overflowX !== "visible" && each.scrollWidth > each.clientWidth);
@@ -70,6 +70,41 @@ it("has room for a thumb, and leaves Send alone while something waits, on a phon
 		assert.deepEqual(await browser.evaluate(CUT), []);
 		assert.equal(await browser.evaluate(pressed(SEND, 0, 0)), true);
 		assert.equal(await browser.evaluate("window.pretended.dropped"), 0);
+	} finally {
+		await close();
+	}
+});
+
+it("gives a thumb its room on a turned phone, and stays one line on the smallest", options, async (t) => {
+	const { browser, close, pretend, until } = await open(PHONE, t.signal);
+	const LINES = `(() => { const said = document.createRange(); said.selectNodeContents(document.querySelector("[data-tung-dictating] output")); return new Set([...said.getClientRects()].map(({ top }) => top)).size; })()`;
+	const oneLine = async (what: string) => {
+		await browser.wait(says(what));
+		assert.equal(await browser.evaluate(LINES), 1, what);
+		assert.deepEqual(await browser.evaluate(CUT), [], what);
+	};
+	try {
+		await browser.size({ width: 844, height: 390, phone: true });
+		await browser.click(MIC);
+		await browser.wait(heard(1));
+		for (const end of [DISCARD, USE, SPOKEN])
+			for (const y of [-21, 21]) assert.equal(await browser.evaluate(pressed(end, 0, y)), true, `${end} ${y}`);
+		const [stop, send] = [await browser.box(USE), await browser.box(SPOKEN)];
+		assert.ok(send.x - stop.x - stop.width >= 28, "a press beside Stop doesn't send");
+		await browser.click(DISCARD);
+
+		await browser.size({ width: 320, height: 568, phone: true });
+		await pretend({ voice: 0 });
+		await browser.click(MIC);
+		await oneLine("Can't hear you yet");
+		await pretend({ microphone: "NotReadableError" });
+		await browser.evaluate(
+			`void window.pretended.streams.at(-1).getAudioTracks()[0].dispatchEvent(new Event("ended"))`,
+		);
+		await oneLine("Paused, mic in use");
+		await browser.click(USE);
+		await until("writing");
+		await oneLine("Writing it down…");
 	} finally {
 		await close();
 	}
@@ -141,7 +176,7 @@ it("says why it doesn't hear, before a person speaks for nothing", options, asyn
 		await browser.evaluate(
 			`void window.pretended.streams.at(-1).getAudioTracks()[0].dispatchEvent(new Event("ended"))`,
 		);
-		await browser.wait(says("Paused: the microphone is in use"));
+		await browser.wait(says("Paused, mic in use"));
 		await shoot("phone-paused");
 		assert.deepEqual(await browser.evaluate(CUT), []);
 		await pretend({ microphone: null });
@@ -168,6 +203,11 @@ it("keeps words that are written down while their person is elsewhere", options,
 		await until("left");
 		await browser.click(USE);
 		await browser.wait(`${words} === ${JSON.stringify(WRITTEN.text)}`);
+		// A very long one says its hours.
+		await pretend({ left: 11_557 });
+		await go(1);
+		await until("left");
+		await browser.wait(says("3:12:37"));
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await close();

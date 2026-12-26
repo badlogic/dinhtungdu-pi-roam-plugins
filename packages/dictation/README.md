@@ -90,7 +90,7 @@ Whisper was started for each recording, the others stay loaded; loading takes ab
 | `model.ts` | llama.cpp's server: started, found again, started anew where it broke |
 | `outbox.ts` | What is to be sent: kept beside its sound, in order, once, or back with why |
 | `dictate.tsx` | The button, and what waits in its place |
-| `bar.tsx`, `wave.tsx` | The recording's row |
+| `bar.tsx`, `wave.tsx` | The recording's row, on one line on the smallest phone but for what went wrong |
 | `field.ts` | What stands in the message field, taken out and given back |
 | `sending.ts`, `sent.tsx` | What the page has sent and the server hasn't got whole yet; the lines over the field |
 

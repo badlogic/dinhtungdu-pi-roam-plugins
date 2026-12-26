@@ -111,7 +111,13 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **A list across the apps (ours)**, Home (`studio/agenda.ts`): what needs him, what is at work, what comes up today, and five last things, at most
   three of a kind while there are others. One row for one thing: a project stands for its sessions, an automation for its run. A session is its creature,
   all else its icon, 18 in a tile as large, tinted amber where it waits on him. A group has its name only beside another, nothing is
-  counted, and the time at the end of what is to come is a clock's. It shows once it is whole, so nothing in it changes places.
+  counted, and the time at the end of what is to come is a clock's. It shows once it is whole, and while a finger or the pointer is at it nothing
+  changes places: that waits 1.2 s (`studio/home-still.ts`). On a phone signs, headings and times begin and end at the field's own edge,
+  on a desktop at that of the words in it.
+- **Two buttons side by side, one of which can't be taken back unread (ours)**, Stop and Send: both round, one in ink, and on anything a
+  thumb presses 28 between them and 44 to press each. That is any coarse pointer, not only a narrow page: a turned phone is wide.
+- **What a press unfolds in a chat (ours)** stays where it was pressed, or goes up to 40 under the list's edge where its text is longer than
+  the page (`studio/in-sight.ts`, the same file in three plugins).
 - **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
 - **Decision** (`tasks/decision.tsx`): the card of what only he can decide, after Conductor's. The question 500, one or two sentences;
   the recommended answer first, the one main button, "Recommended:" and half a line why beside it; the others secondary, "Something

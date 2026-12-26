@@ -10,3 +10,4 @@
 - Written down by Cohere Transcribe 2, in place of Whisper: fewer words wrong, most of all in Vietnamese and when you speak low, and there in a second or two. It needs llama.cpp and its model: see Set up in the README.
 - A sentence in another language isn't left out, and quiet speech is heard without the click each recording began with.
 - Send while you speak: one press, and what you said is written down and sent for you, also with the phone locked or the page closed. Stop beside it puts the words into the message, as before.
+- Stop is a round button beside Send, further from it under a thumb, also on a turned phone and a tablet. What the row says stays on one line on the smallest phone, and a long recording's time has its hours: "3:12:07".

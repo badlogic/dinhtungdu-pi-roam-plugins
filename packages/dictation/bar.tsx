@@ -69,7 +69,7 @@ export function Bar({
 						data-tung-dictation="use"
 						density="default"
 						disabled={kind !== "recording"}
-						hierarchy="tertiary"
+						hierarchy="secondary"
 						onClick={() => void use()}
 						title={t("stop")}
 					>

@@ -12,8 +12,12 @@ const EVERY_MS = 70;
 /** Nobody heard for so long from its beginning: the wrong microphone, or a muted one. Later a silence is a person's own. */
 const DEAF_S = 4;
 
-export const clock = (seconds: number) =>
-	`${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+/** "0:07", "12:07", and from an hour on "3:12:07". */
+export const clock = (seconds: number) => {
+	const two = (count: number) => String(Math.floor(count)).padStart(2, "0");
+	const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60)];
+	return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`;
+};
 
 export function Wave({ recording }: { readonly recording: Recording }) {
 	const { t } = useMessages(messages);

@@ -9,7 +9,8 @@ export const messages = dictationPlugin.messages({
 		send: "Send",
 		recording: "Listening",
 		asking: "Allow the microphone",
-		quiet: "Paused: the microphone is in use",
+		// One line of the row, also on the smallest phone.
+		quiet: "Paused, mic in use",
 		unheard: "Can't hear you yet",
 		left: "Recorded",
 		add: "Add",
