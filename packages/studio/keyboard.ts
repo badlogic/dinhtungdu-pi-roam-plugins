@@ -11,10 +11,16 @@ const KEYBOARD = 150;
 /** After the foot has made way (`--studio-quick`). */
 const SETTLED_MS = 220;
 const SAID_MS = 50;
+/** What an iPhone and an iPad lay over the end of what they say is seen: a bar of their own (up, down, a tick) over the
+ * keyboard, 36 of it, and some air. No page can take it away, nor ask for it. */
+const OS_BAR = 44;
+/** Told by what the engine has: only theirs has a finger's long press to style. */
+const hasBar = () => CSS.supports("-webkit-touch-callout", "none");
 
 /**
  * `over`: it lies over the page, which Safari on an iPhone pushes up as it is. `beside`: the page itself got shorter (Android), all at once. `left`: it was over the page. None of them: there is none, also where one
- * was asked for and did not come.
+ * was asked for and did not come. With `over` the root says too whether the phone has a bar over its keyboard
+ * (`data-studio-keyboard-bar`): what is written in stands above that.
  */
 type Keyboard = "over" | "beside" | "left";
 
@@ -48,6 +54,19 @@ export function KeyboardMark() {
 		let tallest = 0;
 		let now: Keyboard | undefined;
 		let settled: ReturnType<typeof setTimeout> | undefined;
+		/** Again until nothing changes any more: a keyboard, the page under it and that bar come one after another. */
+		let short = 0;
+		const settle = () => {
+			clearTimeout(settled);
+			settled = setTimeout(() => {
+				if (now !== "over") return;
+				const by = hidden(viewport);
+				if (by === short) return;
+				short = by;
+				if (by > 1) written()?.scrollIntoView({ block: "end" });
+				settle();
+			}, SETTLED_MS);
+		};
 		const measure = () => {
 			// In the screen's own measure, as a page zoomed in shows less of itself.
 			const wide = Math.round(viewport.width * viewport.scale);
@@ -63,8 +82,8 @@ export function KeyboardMark() {
 			else if (came && (now === "over" || now === "left")) next = "left";
 			came ||= height < tallest - KEYBOARD;
 			if (next === "over") {
-				clearTimeout(settled);
-				settled = setTimeout(() => now === "over" && keepInSight(viewport), SETTLED_MS);
+				short = 0;
+				settle();
 			}
 			if (next === now) return;
 			const was = now;
@@ -72,6 +91,7 @@ export function KeyboardMark() {
 			smoothly(() => {
 				if (next === undefined) delete root.dataset.studioKeyboard;
 				else root.dataset.studioKeyboard = next;
+				root.toggleAttribute("data-studio-keyboard-bar", next === "over" && hasBar());
 			});
 			if (was === "over" || was === "beside") comesUp(document.querySelector("[data-studio-dock]"));
 		};
@@ -86,20 +106,39 @@ export function KeyboardMark() {
 			else measure();
 		};
 		viewport.addEventListener("resize", resized);
+		viewport.addEventListener("scroll", resized);
+		// Another field, with the keyboard up already.
+		document.addEventListener("focusin", settle);
 		return () => {
+			viewport.removeEventListener("scroll", resized);
+			document.removeEventListener("focusin", settle);
 			viewport.removeEventListener("resize", resized);
 			clearTimeout(left);
 			clearTimeout(settled);
 			delete root.dataset.studioKeyboard;
+			root.removeAttribute("data-studio-keyboard-bar");
 			look = undefined;
 		};
 	}, []);
 	return null;
 }
 
-/** Safari pushes the page up only as far as the field needed where it stood; without the foot it stands lower. */
-function keepInSight(viewport: VisualViewport): void {
-	const foot = document.activeElement?.closest("[data-main-foot]");
-	if (!foot || foot.getBoundingClientRect().bottom <= viewport.offsetTop + viewport.height + 1) return;
-	foot.scrollIntoView({ block: "end" });
+/** What has to be seen of what is written in: with its buttons, and in a chat with the room under it. */
+const written = () => {
+	const at = document.activeElement;
+	return at?.matches("input, textarea, select, [contenteditable]")
+		? (at.closest("[data-main-foot]") ?? at.closest("[data-composer]") ?? at)
+		: undefined;
+};
+
+/**
+ * How much of that is out of sight, as Safari pushes the page up only as far as the words need. A chat's foot keeps clear of
+ * the phone's bar by itself (`places.module.css`). What is higher than all that is seen is left as it is.
+ */
+function hidden(viewport: VisualViewport): number {
+	const at = written();
+	if (at === undefined) return 0;
+	const { bottom, height } = at.getBoundingClientRect();
+	const over = hasBar() && !at.matches("[data-main-foot]") ? OS_BAR : 0;
+	return height > viewport.height - over ? 0 : Math.round(bottom + over - viewport.offsetTop - viewport.height);
 }

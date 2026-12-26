@@ -43,6 +43,13 @@
 	--safe-area-inset-bottom: 0px;
 }
 
+/* But for the bar an iPhone lays over its keyboard, which a sheet, Search and a page without a chat keep clear of as they do of
+ * the phone's edge. */
+:root[data-studio-keyboard-bar][data-studio-keyboard-bar]
+	:is(body > :not(:has(.dock)), [data-frame] > main:not(:has([data-main-foot]))) {
+	--safe-area-inset-bottom: 44px;
+}
+
 /* What Pi says at the window's foot, over the dock. */
 :root:not([data-studio-keyboard="over"], [data-studio-keyboard="beside"]):has(.dock)
 	[class*="_failure_notices_notices"] {

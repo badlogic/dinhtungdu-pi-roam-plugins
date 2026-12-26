@@ -304,6 +304,18 @@
 	--dock-room: var(--semantic-dimension-space-padding-small);
 }
 
+/* An iPhone's own bar lies over the end of what is seen there (`keyboard.ts`): the field, its buttons and what is under it
+ * stand above that, over Pi's own rule for a keyboard. With the field's own 6 it is 46: 36 are covered, a little air is no
+ * harm. */
+:root[data-studio-keyboard-bar][data-studio-keyboard-bar] [data-main-foot][data-main-foot][data-main-foot] {
+	padding-block-end: 40px;
+}
+
+/* What else is written in is brought above it, with as much room (`OS_BAR`). */
+:root[data-studio-keyboard-bar] :is(input, textarea, select, [contenteditable], [data-composer]) {
+	scroll-margin-block-end: 44px;
+}
+
 /* Nor over it who may see the conversation (`keyboard.ts`). Its room stays, so nothing that is read moves. */
 :root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"])
 	[data-main-foot]

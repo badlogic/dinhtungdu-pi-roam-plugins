@@ -220,7 +220,7 @@ function useRoom(foot: HTMLElement, chat: HTMLElement | undefined): () => void {
 	useLayoutEffect(() => {
 		room.takes();
 		const resized = new ResizeObserver(room.fits);
-		resized.observe(foot);
+		resized.observe(foot, { box: "border-box" });
 		return () => {
 			resized.disconnect();
 			room.leaves();
