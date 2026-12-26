@@ -33,6 +33,18 @@ export const LONG_PROMPT = Array.from(
 		`${at + 1}. Read what customers wrote since the last run, sort it by what it is about, and say for each how many wrote it and what they would like to happen, in their own words where these are short.`,
 ).join("\n");
 
+/** As on an iPhone, whose browser keeps no row of a list in place by itself. */
+export const asIphone = (browser: { call(method: string, params: object): Promise<unknown> }) =>
+	browser.call("Page.addScriptToEvaluateOnNewDocument", {
+		source: `const real = CSS.supports.bind(CSS);
+			CSS.supports = (...asked) => asked[0] !== "overflow-anchor" && real(...asked);
+			document.addEventListener("DOMContentLoaded", () => {
+				const style = document.createElement("style");
+				style.textContent = "* { overflow-anchor: none !important }";
+				document.head.append(style);
+			});`,
+	});
+
 /** `bare`: nobody made a project or a session yet. */
 export async function openShop({
 	viewport,

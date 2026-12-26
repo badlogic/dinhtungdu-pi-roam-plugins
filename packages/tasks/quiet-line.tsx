@@ -4,7 +4,8 @@
 // The same file in packages/automations, packages/tasks, and so is its style sheet: a plugin's build takes nothing from a
 // folder beside it, and a test in each holds them to each other.
 import { ExpandMoreIcon } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { bringInSight } from "./in-sight.ts";
 import styles from "./quiet-line.module.css";
 
 /** The lines unfolded: they stay so while the page is open, also once their conversation is left and back. */
@@ -38,12 +39,18 @@ export function QuietLine({
 }) {
 	const id = useId();
 	const [open, setOpen] = useState(known !== undefined && unfolded.has(known));
+	const line = useRef<HTMLDivElement>(null);
+	const pressed = useRef(false);
+	useLayoutEffect(() => {
+		if (open && pressed.current && line.current !== null) bringInSight(line.current);
+	}, [open]);
 	const press = () => {
+		pressed.current = true;
 		if (known !== undefined) unfolded[open ? "delete" : "add"](known);
 		setOpen(!open);
 	};
 	return (
-		<div className={styles.line} data-quiet-line={stays ? "stays" : ""} {...mark}>
+		<div className={styles.line} data-quiet-line={stays ? "stays" : ""} ref={line} {...mark}>
 			<div className={styles.head}>
 				<button
 					aria-controls={open ? id : undefined}

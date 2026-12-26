@@ -16,7 +16,7 @@ import { type AutomationId, AutomationKind } from "../contract.ts";
 import { automationsPlugin } from "../plugin.ts";
 import { Store } from "../store.ts";
 import { faults } from "./faults.ts";
-import { openShop, STILL, STUDIO, there } from "./shop.ts";
+import { asIphone, openShop, STILL, STUDIO, there } from "./shop.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "100";
 
@@ -62,17 +62,8 @@ async function open(t: TestContext, viewport: Viewport, studio: boolean, script:
 	// A test that ran out of time still waits in its page: closed, it ends, and the process with it.
 	t.signal.addEventListener("abort", () => void close());
 	const { browser, server } = page;
-	// As on an iPhone, whose browser keeps no row in place by itself: Pi's list does it another way there.
-	if (viewport.phone && studio)
-		await browser.call("Page.addScriptToEvaluateOnNewDocument", {
-			source: `const real = CSS.supports.bind(CSS);
-				CSS.supports = (...asked) => asked[0] !== "overflow-anchor" && real(...asked);
-				document.addEventListener("DOMContentLoaded", () => {
-					const style = document.createElement("style");
-					style.textContent = "* { overflow-anchor: none !important }";
-					document.head.append(style);
-				});`,
-		});
+	// Pi's list does it another way there.
+	if (viewport.phone && studio) await asIphone(browser);
 	const by = { kind: "person", person: page.as.person } as const;
 	const thing = await server.host.root(async (ctx) => {
 		const input = {

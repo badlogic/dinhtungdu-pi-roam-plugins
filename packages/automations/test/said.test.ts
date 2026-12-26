@@ -15,7 +15,7 @@ import { automationsPlugin } from "../plugin.ts";
 import { Store } from "../store.ts";
 import { MINUTE } from "../when.ts";
 import { faults } from "./faults.ts";
-import { LONG_PROMPT, openShop, STILL, STUDIO, there } from "./shop.ts";
+import { asIphone, LONG_PROMPT, openShop, STILL, STUDIO, there } from "./shop.ts";
 
 process.env.AUTOMATIONS_LOOK_MS = "300";
 
@@ -39,6 +39,7 @@ const walk = (viewport: Viewport, studio: boolean) => {
 		};
 		// A test that ran out of time still waits in its page: closed, it ends, and the process with it.
 		t.signal.addEventListener("abort", () => void close());
+		if (viewport.phone && studio) await asIphone(browser);
 		/** In both lights. */
 		const look = async (what: string) => {
 			await browser.wait(STILL);
@@ -135,6 +136,12 @@ const walk = (viewport: Viewport, studio: boolean) => {
 			// A press shows all it was told, a second one puts it away.
 			await browser.click(`[data-automation-said="late"] button`);
 			await browser.wait(there(`[data-automation-said="late"] button[aria-expanded="true"]`));
+			// What was pressed is still under the eye, though its text is longer than the page.
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			const stands = await browser.evaluate<number>(
+				`document.querySelector('[data-automation-said="late"]').getBoundingClientRect().top - document.querySelector("[data-transcript-scroller]").getBoundingClientRect().top`,
+			);
+			assert.ok(stands >= 30 && stands < 300, `the line pressed stands at ${stands}`);
 			const told = await browser.evaluate<string>(
 				`document.querySelector('[data-automation-said="late"]').textContent`,
 			);

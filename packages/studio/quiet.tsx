@@ -26,6 +26,7 @@ import { type SenderLineProps, useOpenConversation } from "@earendil-works/pi-ro
 import { type MouseEvent as Press, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DetailLevel, showsAll } from "./detail.ts";
 import { plain } from "./doing.ts";
+import { bringInSight } from "./in-sight.ts";
 import { messages } from "./messages.ts";
 import styles from "./quiet.module.css";
 import { leaveRows, onRuns, runsShown, setQuiet, threadOf, watchRows } from "./quiet-rows.ts";
@@ -58,6 +59,7 @@ function QuietLine({ sender }: { readonly sender: Quiet }) {
 	const button = useRef<HTMLButtonElement>(null);
 	const [around, setAround] = useState<Around>();
 	const [open, setOpen] = useState(false);
+	const pressed = useRef(false);
 	useLayoutEffect(() => {
 		const at = line.current;
 		if (at === null) return;
@@ -83,10 +85,12 @@ function QuietLine({ sender }: { readonly sender: Quiet }) {
 		if (around !== undefined && line.current !== null) watchRows(line.current);
 	}, [around]);
 	useLayoutEffect(() => {
-		if (open && line.current !== null) bringInSight(line.current);
+		const row = open && pressed.current ? line.current?.closest<HTMLElement>("[data-scroll-anchor]") : undefined;
+		if (row) bringInSight(row);
 	}, [open]);
 	if (drawn) return <Named mark={line} sender={sender} />;
 	const press = ({ currentTarget }: Press) => {
+		pressed.current = true;
 		// By what it says and not by turning it: a jump to the message may press it twice before it is drawn anew.
 		const now = currentTarget.getAttribute("aria-expanded") !== "true";
 		if (around?.key !== undefined) unfolded[now ? "add" : "delete"](around.key);
@@ -127,30 +131,6 @@ function Words({ of: sender, said: words }: { readonly of: Quiet; readonly said:
 			// "Checks finished" of Checks says it already.
 			return words === "" || words.startsWith(sender.name) ? words || sender.name : `${sender.name}: ${words}`;
 	}
-}
-
-/** How far under the list's upper edge the line of a long text stands, clear of where rows fade out. */
-const HEAD = 40;
-
-/**
- * Brings the text just unfolded in sight: all of it where there is room, else from its line on. At its end a
- * conversation goes along with what grows there, which would push the line of a long text out of sight: a few pixels
- * up, and it stays, as when a person scrolls up.
- */
-function bringInSight(line: HTMLElement): void {
-	const list = line.closest<HTMLElement>("[data-transcript-scroller]");
-	const row = line.closest<HTMLElement>("[data-scroll-anchor]");
-	if (list === null || row === null) return;
-	const [seen, whole] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
-	const under = whole.bottom - seen.bottom;
-	const room = whole.top - seen.top - HEAD;
-	if (under <= 0 || room <= 0) return;
-	const to = list.scrollTop + Math.min(under, room);
-	list.scrollTop -= 3;
-	// Pi hears of that first, in the same frame.
-	requestAnimationFrame(() => {
-		list.scrollTop = to;
-	});
 }
 
 /** The way to who sent it: the other session, or a subagent's view. */

@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- A run's line stays in sight when it is unfolded: a long prompt no longer pushes it off the page.
 - A quiet run that failed keeps its line in the chat when its automation is deleted, or has had twenty more that failed.
 - Of two automations due together in one session, one that failed is no longer told as done, nor one that is done as failed.
 - What went wrong is said in Pi's words for it, not by a code.
