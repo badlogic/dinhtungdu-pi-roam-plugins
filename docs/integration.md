@@ -10,6 +10,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Plugin | Its concern | Not its concern |
 | --- | --- | --- |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
+| Coordinator | One conversation that hands work to threads, and their list. Mario Zechner's, copied: its README says from which commit | What a session is; worktrees |
 | Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send |
 | Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
 | Limits | That whatever an agent waits for has an end | How long a job should take |

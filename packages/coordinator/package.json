@@ -1,0 +1,32 @@
+{
+	"name": "tung-coordinator",
+	"version": "0.2.0",
+	"private": true,
+	"description": "One conversation that coordinates your work: it splits it into threads, each a session of its own, and everyone there sees which threads work, wait for them or are done.",
+	"keywords": [
+		"pi-roam-plugin"
+	],
+	"license": "MIT",
+	"author": "Mario Zechner <badlogicgames@gmail.com>",
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.12.0",
+		"@biomejs/biome": "2.3.5",
+		"@types/node": "22.19.19",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	}
+}

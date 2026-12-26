@@ -1,0 +1,93 @@
+// The overview's groups (`groupThreads`): the threads by what they need from the reader, each thread in one. Pure: the
+// sessions as the workspace's children list them to the reader, the Coordinator's notes and the requests they may answer.
+
+import { type EpochMs, NO_TIME, type SessionId } from "@earendil-works/pi-roam/v1";
+import type { RowStatus, SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
+import type { ThreadNote } from "./contract.ts";
+
+/** The groups, in the order they show. */
+export const GROUPS = ["waiting", "working", "unread", "idle", "resolved"] as const;
+
+/** A group of threads (see `groupThreads`). */
+export type Group = (typeof GROUPS)[number];
+
+/** A session right below the workspace, as the reader sees its row. */
+export type ThreadRow = {
+	readonly session: SessionId;
+	readonly name: string;
+	readonly private: boolean;
+	readonly touchedAt: EpochMs;
+	readonly status: RowStatus;
+};
+
+/** A thread as the overview shows it: its row, its mark, its line and the requests waiting for the reader in it. */
+export type Thread<R = unknown> = ThreadRow & {
+	readonly mark: SessionStatus;
+	readonly line: string;
+	readonly resolved: boolean;
+	/** It waits for an answer, the reader's or someone else's. */
+	readonly asking: boolean;
+	readonly requests: readonly R[];
+};
+
+/** A thread nothing happened in for this long is out of the way, as a resolved one is. */
+export const QUIET_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * `rows` by group, each group the last active first: waiting for the reader (an open request they may answer, or it
+ * failed), working, new to them, idle, and resolved (marked so, or idle for a week). An open request comes before all
+ * else, work before being resolved (someone gave it more), and being resolved before a failure or news: the
+ * coordinator told what came of it in the chat, and its row keeps the mark of an answer not read.
+ */
+export function groupThreads<R>(
+	rows: readonly ThreadRow[],
+	facts: {
+		readonly notes: ReadonlyMap<SessionId, ThreadNote>;
+		readonly requests: ReadonlyMap<SessionId, readonly R[]>;
+		readonly markOf: (row: RowStatus) => SessionStatus;
+		/** The reader's read mark on a row; `undefined`: never opened. */
+		readonly readAt: (row: RowStatus) => number | undefined;
+		readonly now: number;
+	},
+): ReadonlyMap<Group, readonly Thread<R>[]> {
+	const groups = new Map<Group, Thread<R>[]>(GROUPS.map((group) => [group, []]));
+	for (const row of rows) {
+		const note = facts.notes.get(row.session);
+		const mark = isNew(row.status, facts.readAt) ? "unread" : facts.markOf(row.status);
+		const resumed = note?.asking === true && mark === "working";
+		const thread: Thread<R> = {
+			...row,
+			mark,
+			// At work again after a question: the line still says that it asked, until its next one.
+			line: resumed ? "" : (note?.line ?? ""),
+			resolved: note?.resolved ?? false,
+			asking: note?.asking === true && !resumed,
+			requests: facts.requests.get(row.session) ?? NONE,
+		};
+		groups.get(groupOf(thread, facts.now))!.push(thread);
+	}
+	for (const threads of groups.values()) threads.sort((a, b) => b.touchedAt - a.touchedAt);
+	return groups;
+}
+
+const NONE: readonly never[] = [];
+
+/** The group of `thread` at `now`. */
+function groupOf(thread: Thread, now: number): Group {
+	if (thread.requests.length > 0) return "waiting";
+	if (thread.mark === "working") return "working";
+	if (thread.resolved) return "resolved";
+	if (thread.mark === "failed") return "waiting";
+	if (now - thread.touchedAt > QUIET_MS) return "resolved";
+	return thread.mark === "unread" ? "unread" : "idle";
+}
+
+/**
+ * Whether `row` has an answer in a thread the reader never opened: a session row without a read mark is never unread by
+ * itself, but a thread the coordinator started for them is news once it answered.
+ */
+function isNew(row: RowStatus, readAt: (row: RowStatus) => number | undefined): boolean {
+	if (row.attention !== "none" || readAt(row) !== undefined) return false;
+	const answered = row.summary?.answeredAt;
+	return typeof answered === "number" && answered > NO_TIME;
+}

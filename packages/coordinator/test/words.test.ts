@@ -1,0 +1,115 @@
+// The words the server puts together: a thread's line from its answer, a brief with the person's own words, a report.
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { ThingId } from "@earendil-works/pi-roam/v1";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { LINE_MAX } from "../contract.ts";
+import { briefText, cut, keepEnds, lineOf, reportText, saidText, settledLine, wroteLine } from "../words.ts";
+
+describe("a thread's line", () => {
+	it("is the first line with words, without Markdown's marks", () => {
+		assert.equal(lineOf("\n---\n## The **note** is in `tea/`\n\nMore."), "The note is in tea/");
+		assert.equal(lineOf("- [green-tea.md](tea/green-tea.md) written"), "green-tea.md written");
+		assert.equal(lineOf("2. snake_case_name stays"), "snake_case_name stays");
+		assert.equal(lineOf("---\n\n"), "");
+	});
+
+	it("takes the next line along after one that only announces it", () => {
+		assert.equal(lineOf("The line is:\n\n> Moon over tea\n\nMore."), "The line is: Moon over tea");
+		assert.equal(lineOf("Done:"), "Done:");
+	});
+
+	it("is cut at its bound, never inside a character", () => {
+		assert.equal(lineOf("a".repeat(500)).length, LINE_MAX);
+		assert.equal(cut("ab😀cd", 4), "ab…");
+	});
+});
+
+it("quotes the person's words before the task, which has the last word", () => {
+	assert.match(
+		briefText("Write it.", "Do not restrict it\nto green"),
+		/^A person wrote:\n\n> Do not restrict it\n> to green\n\n[^\n]*nothing more:\n\nWrite it\.$/,
+	);
+	assert.equal(briefText("Write it.", "  "), "Write it.");
+});
+
+describe("a report", () => {
+	const TEA = { thread: "s1", name: "Tea" };
+
+	it("names the thread and how its run ended", () => {
+		assert.equal(
+			reportText({ ...TEA, outcome: "answered", text: " Done. ", said: "", made: [] }),
+			'Thread "Tea" (s1) finished a run.\n\nDone.',
+		);
+		assert.equal(
+			reportText({ ...TEA, outcome: "failed", text: "", said: "", made: [] }),
+			'Thread "Tea" (s1) failed.',
+		);
+	});
+
+	it("names what people can open from it", () => {
+		const made = [{ thing: "d1" as ThingId, kind: DocumentKind.name, name: "Green tea" }];
+		assert.match(
+			reportText({ ...TEA, outcome: "answered", text: "Done.", said: "", made }),
+			/Done\.\n\n[^\n]*Green tea\.$/,
+		);
+	});
+
+	it("ends with what people said there, a line each", () => {
+		const question = { text: "Which language?", cut: false };
+		const said = saidText("", [
+			wroteLine({ name: "Ann", text: "In blue", entry: 3, left: 0 }),
+			settledLine({ entry: 5, names: ["Badlogic"], question, status: "resolved", answer: "Italian" }),
+		]);
+		assert.match(
+			reportText({ ...TEA, outcome: "answered", text: "Done.", said, made: [] }),
+			/recorded it[^\n]*\n- \[3\] Ann wrote: In blue\n- \[5\] Badlogic answered the thread's question "Which language\?": Italian$/,
+		);
+	});
+});
+
+describe("what people said", () => {
+	it("says to read the thread first where the question isn't known whole", () => {
+		const settled = { entry: 5, names: [], status: "resolved", answer: "Yes" } as const;
+		assert.match(
+			settledLine({ ...settled, question: undefined }),
+			/^- \[5\] A person answered .*before you act on this: read the thread\): Yes$/,
+		);
+		assert.match(
+			settledLine({ ...settled, question: { text: "May I del", cut: true } }),
+			/"May I del…" \(not known whole here/,
+		);
+	});
+
+	it("tells a declined and an unanswered question apart from an answer", () => {
+		const question = { text: "Delete it?", cut: false };
+		assert.match(
+			settledLine({ entry: 5, names: ["Ann"], question, status: "declined", answer: undefined }),
+			/^- \[5\] Ann declined/,
+		);
+		assert.match(
+			settledLine({ entry: 5, names: [], question, status: "expired", answer: undefined }),
+			/^- \[5\] Nobody answered/,
+		);
+	});
+
+	it("keeps the start and the end of a message too long to repeat, and says how to read it whole", () => {
+		const { text, left } = keepEnds(`${"a".repeat(60)}${"b".repeat(60)}`, 40);
+		assert.equal(left, 80);
+		assert.match(text, /^a{20}\n\[… 80 characters left out …\]\nb{20}$/);
+		assert.match(wroteLine({ name: "Ann", text, entry: 7, left }), /read it whole: \S+__message with `entry: 7`/);
+	});
+
+	it("names where to read the oldest of it when it is too much to repeat", () => {
+		const line = (entry: number, text: string) => wroteLine({ name: "Ann", text, entry, left: 0 });
+		let said = saidText("", [line(7, "Do not publish")]);
+		for (let entry = 10; entry < 80; entry += 1) said = saidText(said, [line(entry, "tea ".repeat(500))]);
+		assert.ok(said.length < 101_000);
+		assert.match(
+			said,
+			/^- \(Left out here, the oldest: \S+__read with `after: 6` before you act on this\.\)\n- \[\d+\] Ann/,
+		);
+		assert.match(said, /\n- \[79\] Ann wrote/);
+	});
+});

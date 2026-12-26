@@ -1,0 +1,115 @@
+// The overview's groups: each thread in the one that says what it needs from the reader, the last active first.
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { epochOf, sessionOf } from "@earendil-works/pi-roam/v1";
+import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
+import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
+import { groupThreads, QUIET_MS, type ThreadRow } from "../groups.ts";
+
+const NOW = 100 * QUIET_MS;
+
+/** A thread `name`, read up to its last answer unless `over` says otherwise. */
+function row(name: string, over: Partial<ThreadRow["status"]> & { readonly age?: number } = {}): ThreadRow {
+	const { age = 1_000, ...status } = over;
+	return {
+		session: sessionOf(ids.workspace(name)),
+		name,
+		private: false,
+		touchedAt: epochOf(NOW - age),
+		status: { attention: "none", summary: { answeredAt: 5 }, marks: { [ReadAt.name]: 5 }, ...status },
+	};
+}
+
+/** The names in each group that has any, `resolved` and `asking` naming the threads marked so or with a request. */
+function grouped(rows: readonly ThreadRow[], { resolved = [] as string[], asking = [] as string[] } = {}) {
+	const of = (names: readonly string[]) =>
+		rows.filter(({ name }) => names.includes(name)).map(({ session }) => session);
+	const notes = of(resolved).map(
+		(session) => [session, { session, line: "", resolved: true, asking: false }] as const,
+	);
+	const groups = groupThreads(rows, {
+		notes: new Map(notes),
+		requests: new Map(of(asking).map((session) => [session, ["a request"]])),
+		markOf,
+		// The marks are an open map: this one is a number.
+		readAt: (status) => status.marks[ReadAt.name] as number | undefined,
+		now: NOW,
+	});
+	return Object.fromEntries(
+		[...groups].flatMap(([group, threads]) =>
+			threads.length === 0 ? [] : [[group, threads.map(({ name }) => name)]],
+		),
+	);
+}
+
+describe("the overview's groups", () => {
+	it("puts each thread where it says what it needs", () => {
+		const rows = [
+			row("asks", { attention: "working" }),
+			row("failed", { attention: "failed" }),
+			row("works", { attention: "working" }),
+			row("news", { marks: { [ReadAt.name]: 1 } }),
+			row("idle"),
+			row("done"),
+			row("old", { age: QUIET_MS + 1 }),
+		];
+		assert.deepEqual(grouped(rows, { resolved: ["done"], asking: ["asks"] }), {
+			waiting: ["asks", "failed"],
+			working: ["works"],
+			unread: ["news"],
+			idle: ["idle"],
+			resolved: ["done", "old"],
+		});
+	});
+
+	it("counts an answer in a thread never opened as news, a thread without an answer not", () => {
+		assert.deepEqual(
+			grouped([row("answered", { marks: {} }), row("empty", { marks: {}, summary: { answeredAt: 0 } })]),
+			{
+				unread: ["answered"],
+				idle: ["empty"],
+			},
+		);
+	});
+
+	it("brings a resolved thread back while it asks or works, not for news or a failure", () => {
+		const names = ["asks", "works", "news", "failed"];
+		const rows = [
+			row("asks"),
+			row("works", { attention: "working" }),
+			row("news", { marks: {} }),
+			row("failed", { attention: "failed" }),
+		];
+		assert.deepEqual(grouped(rows, { resolved: names, asking: ["asks"] }), {
+			waiting: ["asks"],
+			working: ["works"],
+			resolved: ["news", "failed"],
+		});
+	});
+
+	it("says of a thread at work again after its question neither that it waits nor what it asked", () => {
+		const threads = [row("resumed", { attention: "working" }), row("waits")];
+		const groups = groupThreads(threads, {
+			notes: new Map(
+				threads.map(({ session }) => [session, { session, line: "I asked", resolved: false, asking: true }]),
+			),
+			requests: new Map(),
+			markOf,
+			readAt: () => 5,
+			now: NOW,
+		});
+		const said = [...groups.values()].flat().map(({ name, asking, line }) => [name, asking, line]);
+		assert.deepEqual(said, [
+			["resumed", false, ""],
+			["waits", true, "I asked"],
+		]);
+	});
+
+	it("shows the last active first", () => {
+		assert.deepEqual(grouped([row("first", { age: 30 }), row("last", { age: 10 }), row("middle", { age: 20 })]), {
+			idle: ["last", "middle", "first"],
+		});
+	});
+});

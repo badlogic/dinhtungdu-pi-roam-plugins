@@ -1,0 +1,426 @@
+// The plugin end to end: a real Pi Roam server with this plugin and faux models. A workspace comes with its coordinator's
+// session; the coordinator starts threads that anybody in it uses and nobody owns, their reports
+// come back to it, and what people write in a thread themselves stays there. The limit holds, only the coordinator's
+// session coordinates, a Private session is nobody's business, and each role does what it may. One server per case.
+
+import assert from "node:assert/strict";
+import { rm } from "node:fs/promises";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import {
+	type Ctx,
+	BACKGROUND_CONTEXT as context,
+	idOf,
+	type PiRoamPrincipal,
+	Request,
+	type SessionId,
+	ShareList,
+	type ThingId,
+	ThingsList,
+	until,
+	Workspace,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
+import { callAnswer, person, TEST_MODEL_PROVIDER, testServer, within } from "@earendil-works/pi-roam/v1/testing";
+import { type CoordinatorId, CoordinatorKind, CoordinatorToolsKind } from "../contract.ts";
+import {
+	as,
+	coordinating,
+	coordinatorAnswering,
+	listedFor,
+	makePlace,
+	modelAnswering,
+	newSession,
+	notesOf,
+	pluginCopy,
+	questionsFor,
+	saidIn,
+	say,
+	script,
+	sessionsIn,
+	startOn,
+	steering,
+	TOOLS,
+	type World,
+	worldOf,
+} from "./world.ts";
+
+let world: World;
+let plugin: string;
+
+beforeEach(async () => {
+	plugin = await pluginCopy();
+	world = await worldOf(await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context));
+});
+
+afterEach(async () => {
+	const { errors } = world.t;
+	await world.t.close(context);
+	await rm(plugin, { recursive: true, force: true });
+	assert.deepEqual(errors, []);
+});
+
+/** The Coordinator as an agent with Coordinate holds it. */
+type AgentCoordinator = Awaited<ReturnType<typeof asAgent>>;
+
+/** The Coordinator `thing` with Coordinate, held in session `session` as its agents. */
+async function asAgent(session: SessionId, thing: CoordinatorId, ctx: Ctx<PiRoamPrincipal>) {
+	return withTicks(await ctx.get(CoordinatorKind.contract, { workspace: session, thing }), "coordinate")!;
+}
+
+/** A script starting a thread `title` on `model`. */
+function starting(title: string, model: ModelChoice, more = ""): string {
+	return script(
+		`return await ${TOOLS}start({ title: ${JSON.stringify(title)}, brief: 'Write the note.', ` +
+			`words: 'Do not restrict it to green tea!', model: ${JSON.stringify(model)} });${more}`,
+	);
+}
+
+describe("a coordinated workspace", () => {
+	it("starts a shared thread with the brief and the person's words, and hears its report", async () => {
+		const threads = await modelAnswering(world, ["## The note is written\n\nIt is in **tea.md**."]);
+		const tea = await coordinatorAnswering(world, [starting("Green tea", threads), "Started.", "It is done."], {
+			goal: "Good tea",
+		});
+		await say(world, tea.session, "Write a note about tea. Do not restrict it to green tea!");
+		const heard = await saidIn(world, tea.session, (text) => text.includes("It is done."), "the last answer");
+		assert.match(heard, /Thread "Green tea" \([^)]+\) finished a run\.\n\n## The note is written/);
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "viewer" }, context);
+		const sessions = await sessionsIn(world, ann, tea.place, (names) => names.length === 2, "both sessions");
+		const thread = sessions.get("Green tea")!;
+		const brief = await saidIn(world, thread, () => true, "the thread");
+		assert.match(
+			brief,
+			/A person wrote:\n\n> Do not restrict it to green tea!\n\n[^\n]*nothing more:\n\nWrite the note\./,
+		);
+		assert.deepEqual(await notesOf(world, ann, tea, ([note]) => (note?.line ?? "") !== "", "the line"), [
+			{ session: thread, line: "The note is written", resolved: false, asking: false },
+		]);
+		// Made by the plugin: nobody has a role of their own there but the session's agents, who always have.
+		const rows = await as(world, world.owner, async (ctx) => {
+			// `""`: the workspace itself, no thing in it.
+			const share = await ctx.get(ShareList, { workspace: thread, thing: "" as ThingId });
+			return (await until(share.list, () => true, within("who has access", ctx))).rows;
+		});
+		assert.deepEqual(
+			rows.filter(({ rowHere }) => rowHere).map(({ party }) => party.kind),
+			["agent"],
+		);
+	});
+
+	it("keeps what people write in a thread there, and hears of a question answered", async () => {
+		const tea = await coordinatorAnswering(world, ["Noted."]);
+		const own = await newSession(world, tea.place, "My own", {
+			model: await modelAnswering(world, [
+				"Hello yourself.",
+				script(
+					"return await tools.pi__things__workspace__ask({ question: 'Which one?', choices: ['Light', 'Strong'] });",
+				),
+				"I asked you which one.",
+				"Light it is.",
+			]),
+		});
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "participant" }, context);
+		await say(world, own, "Hello");
+		await notesOf(world, world.owner, tea, ([note]) => note?.line === "Hello yourself.", "the direct answer's line");
+		await say(world, own, "Write the note");
+		await notesOf(
+			world,
+			world.owner,
+			tea,
+			([note]) => note?.line === "I asked you which one.",
+			"the question's line",
+		);
+		const [question] = await questionsFor(world, ann);
+		assert.equal(question?.conversation?.session, own);
+		assert.notEqual(question?.conversation?.entry, undefined);
+		await as(world, ann, async (ctx) => {
+			const ref = withTicks(await ctx.get(Request, { request: question!.request }), "respond")!;
+			await ref.answer({ answer: { text: "Light" } }, ctx);
+		});
+		const heard = await saidIn(world, tea.session, (text) => text.includes("Noted."), "the report");
+		assert.match(heard, /Thread "My own" .*finished a run\.\n\nLight it is\./);
+		// What people said there comes along as the app recorded it; the two quiet runs made no report of their own.
+		assert.match(
+			heard,
+			new RegExp(
+				`- \\[\\d+\\] ${world.owner.name} wrote: Hello\\n- \\[\\d+\\] ${world.owner.name} wrote: Write the note\\n`,
+			),
+		);
+		assert.match(heard, /- \[\d+\] Ann answered the thread's question "Which one\? \[Light \/ Strong\]": Light/);
+		assert.equal(heard.split("finished a run").length, 2, heard);
+		assert.doesNotMatch(heard, /Hello yourself/);
+	});
+
+	it("hears of work done after a person answered a question in words, its card left open", async () => {
+		const ask =
+			"return await tools.pi__things__workspace__ask({ question: 'Oak or birch?', choices: ['Oak', 'Birch'] });";
+		const threads = await modelAnswering(world, [script(ask), "I asked which tree.", "Birch it is."]);
+		const tea = await coordinatorAnswering(world, [starting("Plant a tree", threads), "Started.", "Noted."]);
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "participant" }, context);
+		await say(world, tea.session, "Plant a tree");
+		await notesOf(world, ann, tea, ([note]) => note?.asking === true, "the thread asking");
+		const sessions = await sessionsIn(world, ann, tea.place, (names) => names.length === 2, "the thread");
+		await say(world, sessions.get("Plant a tree")!, "Take the birch, please", ann);
+		const heard = await saidIn(world, tea.session, (text) => text.includes("Noted."), "the report");
+		assert.match(heard, /finished a run\.\n\nBirch it is\.[\s\S]*- \[\d+\] Ann wrote: Take the birch, please/);
+		assert.equal(heard.split("finished a run").length, 2, heard);
+	});
+
+	it("makes no second report of a question the thread took back, and leaves the thread resolved", async () => {
+		const ask =
+			"return await tools.pi__things__workspace__ask({ question: 'Oak or birch?', choices: ['Oak', 'Birch'] });";
+		const withdraw =
+			"const { requests, rows } = await tools.pi__things__workspace__requests({}); " +
+			"return await tools.pi__things__workspace__withdraw({ request: (requests ?? rows)[0].request });";
+		const threads = await modelAnswering(world, [
+			script(ask),
+			"I asked.",
+			script(withdraw),
+			"Birch it is.",
+			"All said.",
+		]);
+		const tea = await coordinatorAnswering(world, [
+			starting("Plant a tree", threads),
+			"Started.",
+			"Noted.",
+			"Again?",
+		]);
+		await say(world, tea.session, "Plant a tree");
+		await notesOf(world, world.owner, tea, ([note]) => note?.asking === true, "the thread asking");
+		const sessions = await sessionsIn(world, world.owner, tea.place, (names) => names.length === 2, "the thread");
+		const thread = sessions.get("Plant a tree")!;
+		await say(world, thread, "Take the birch, please");
+		const said = await saidIn(
+			world,
+			thread,
+			(text) => /assistant: (Birch it is|All said)\.$/.test(text),
+			"its answer",
+		);
+		assert.match(said, /withdraw/);
+		await saidIn(world, tea.session, (text) => text.includes("Noted."), "the report");
+		await coordinating(world, world.owner, tea, (ref, ctx) =>
+			withTicks(ref, "mark")!.setResolved({ thread, resolved: true }, ctx),
+		);
+		await saidIn(world, thread, (text) => /Question status update[\s\S]*assistant:/.test(text), "the notice taken");
+		await notesOf(world, world.owner, tea, ([note]) => note?.asking === false, "no question left");
+		// Another thread's report comes after anything this one could still have said.
+		const model = await modelAnswering(world, ["Hello."]);
+		await say(world, await newSession(world, tea.place, "Later", { model }), "Hello");
+		const notes = await notesOf(world, world.owner, tea, (all) => all.some(({ line }) => line === "Hello."), "later");
+		assert.equal(notes.find(({ session }) => session === thread)?.resolved, true);
+		const heard = await saidIn(world, tea.session, () => true, "the coordinator's conversation");
+		assert.equal(heard.split("finished a run").length, 2, heard);
+	});
+
+	it("holds the limit, also for two starts at once, and starts the next one when a report makes room", async () => {
+		const slow = await modelAnswering(world, [callAnswer("bash", { command: "sleep 5" }), "Slept."]);
+		const both =
+			`const starts = ['One', 'Two'].map((title) => ${TOOLS}start({ title, brief: 'Do it', model: ${JSON.stringify(slow)} }));\n` +
+			"const done = await Promise.allSettled(starts);\n" +
+			"return done.map((one) => one.status === 'fulfilled' ? 'started' : one.reason.message).join(' | ');";
+		const tea = await coordinatorAnswering(world, [script(both), "One runs.", starting("Two", slow), "Two runs."]);
+		await coordinating(world, world.owner, tea, (ref, ctx) =>
+			withTicks(ref, "configure")!.setLimit({ limit: 1 }, ctx),
+		);
+		await say(world, tea.session, "Do both");
+		const first = await saidIn(world, tea.session, (text) => text.includes("One runs."), "the first start");
+		assert.match(first, /started \| [^|]*as many threads work here as the workspace allows at once, 1 /);
+		await saidIn(world, tea.session, (text) => text.includes("Two runs."), "the second start");
+		const sessions = await sessionsIn(world, world.owner, tea.place, (names) => names.length === 3, "both threads");
+		assert.deepEqual([...sessions.keys()].sort(), ["Coordinator", "One", "Two"]);
+	});
+
+	it("lets only the coordinator's session coordinate, and no thread resolve another", async () => {
+		const tea = await coordinatorAnswering(world, ["Hi."]);
+		const other = await newSession(world, tea.place, "Other");
+		const held = async <T>(
+			session: SessionId,
+			fn: (ref: AgentCoordinator, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
+		) =>
+			(await world.t.client({ kind: "worker", session }, context)).root(
+				async (ctx) => fn(await asAgent(session, tea.coordinator, ctx), ctx),
+				context,
+			);
+		await assert.rejects(
+			held(other, (ref, ctx) => ref.start({ title: "Mine", brief: "Do it" }, ctx)),
+			/only the workspace's coordinator/,
+		);
+		await assert.rejects(
+			held(other, (ref, ctx) => ref.setResolved({ thread: other, resolved: true }, ctx)),
+			/only the workspace's coordinator/,
+		);
+		await held(tea.session, (ref, ctx) => ref.setResolved({ thread: other, resolved: true }, ctx));
+		const look = await held(tea.session, (ref, ctx) => ref.look({}, ctx));
+		assert.deepEqual(
+			look.threads.map(({ name, resolved, startedBy, state }) => [name, resolved, startedBy, state]),
+			[["Other", true, "person", "idle"]],
+		);
+	});
+
+	it("keeps a Private session to those who see it: not listed, its line shown to nobody else", async () => {
+		const tea = await coordinatorAnswering(world, [script(`return await ${TOOLS}look({});`), "Nothing there."]);
+		const model = await modelAnswering(world, ["Open words.", "Secret words."]);
+		const mine = await newSession(world, tea.place, "Mine", { model });
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "editor" }, context);
+		await say(world, mine, "Hello");
+		await notesOf(world, ann, tea, ([note]) => note?.line === "Open words.", "the line while shared");
+		await as(world, world.owner, async (ctx) => {
+			const place = withTicks(await ctx.get(Workspace, { workspace: mine }), "share")!;
+			await place.setPrivate({ private: true }, ctx);
+		});
+		await notesOf(world, ann, tea, (notes) => notes.length === 0, "nothing of it for Ann");
+		await say(world, mine, "Go on");
+		await saidIn(world, mine, (text) => text.includes("Secret words."), "its answer");
+		await say(world, tea.session, "How is everything?");
+		const said = await saidIn(world, tea.session, (text) => text.includes("Nothing there."), "the look");
+		assert.match(said, /"threads":\[\]/);
+		assert.doesNotMatch(said, /Mine|words\./);
+		// Reached for by its id, it is said to be Private, so nobody takes it for gone.
+		await assert.rejects(
+			(await world.t.client({ kind: "worker", session: tea.session }, context)).root(
+				async (ctx) =>
+					(await asAgent(tea.session, tea.coordinator, ctx)).tell({ thread: mine, message: "Go on" }, ctx),
+				context,
+			),
+			/made thread [^ ]+ Private/,
+		);
+	});
+
+	it("gives each role its own: a Viewer reads, a Participant resolves, an Editor configures", async () => {
+		const tea = await coordinatorAnswering(world, ["Hi."], { goal: "Good tea" });
+		const thread = await newSession(world, tea.place, "Green tea");
+		const may = async (role: "viewer" | "participant" | "editor") => {
+			const who = await person(world.t, { name: role, in: [tea.place], role }, context);
+			return coordinating(world, who, tea, async (ref, ctx) => {
+				assert.equal(withTicks(ref, "read")!.goal.value, "Good tea");
+				const mark = withTicks(ref, "mark");
+				await mark?.setResolved({ thread, resolved: true }, ctx);
+				const configure = withTicks(ref, "configure");
+				await configure?.setGoal({ goal: "Good tea" }, ctx);
+				return [mark !== undefined, configure !== undefined, withTicks(ref, "coordinate") !== undefined];
+			});
+		};
+		assert.deepEqual(await may("viewer"), [false, false, false]);
+		assert.deepEqual(await may("participant"), [true, false, false]);
+		assert.deepEqual(await may("editor"), [true, true, false]);
+		await notesOf(world, world.owner, tea, ([note]) => note?.resolved === true, "resolved");
+		await assert.rejects(
+			coordinating(world, world.owner, tea, (ref, ctx) =>
+				withTicks(ref, "mark")!.setResolved({ thread: tea.session, resolved: true }, ctx),
+			),
+			/no thread of this workspace/,
+		);
+	});
+
+	it("makes its session anew when that is deleted for good, and forgets a deleted thread", async () => {
+		const tea = await coordinatorAnswering(world, ["Hi."]);
+		const thread = await newSession(world, tea.place, "Green tea");
+		await coordinating(world, world.owner, tea, (ref, ctx) =>
+			withTicks(ref, "mark")!.setResolved({ thread, resolved: true }, ctx),
+		);
+		await as(world, world.owner, async (ctx) => {
+			const place = withTicks(await ctx.get(Workspace, { workspace: tea.place }), "move")!;
+			await place.removeWorkspace({ workspace: thread }, ctx);
+			await place.removeWorkspace({ workspace: tea.session }, ctx);
+		});
+		const next = await coordinating(world, world.owner, tea, (ref, ctx) =>
+			until(
+				withTicks(ref, "read")!.session,
+				(session) => session !== null && session !== tea.session,
+				within("a new session", ctx),
+			),
+		);
+		await say(world, next!, "Hello");
+		await saidIn(world, next!, (text) => text.includes("Hi."), "its answer");
+		// The whole workspace goes without leaving anything behind.
+		await as(world, world.owner, async (ctx) => {
+			const pi = withTicks(await ctx.get(Workspace, { workspace: world.pi }), "move")!;
+			await pi.removeWorkspace({ workspace: tea.place }, ctx);
+		});
+		assert.deepEqual(await listedFor(world, world.owner), []);
+	});
+
+	it("is found by whoever sees it, also in a project they can't open; a guest of one thread sees that alone", async () => {
+		const project = await makePlace(world, world.pi, Project.name, "Kitchen", { folder: world.t.home });
+		const tea = await coordinatorAnswering(world, ["Hi."], { in: project });
+		const thread = await newSession(world, tea.place, "Green tea");
+		await newSession(world, tea.place, "Black tea");
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "participant" }, context);
+		const leo = await person(world.t, { name: "Leo", in: [thread], role: "participant" }, context);
+		assert.deepEqual(await listedFor(world, world.owner), ["Root/Kitchen/Tea"]);
+		assert.deepEqual(await listedFor(world, ann), ["Root/Kitchen/Tea"]);
+		assert.deepEqual(await listedFor(world, leo), []);
+		const seen = await sessionsIn(world, leo, tea.place, (names) => names.length > 0, "Leo's one");
+		assert.deepEqual([...seen.keys()], ["Green tea"]);
+		// Through the thread he holds the Coordinator, with no note on any other session.
+		await as(world, leo, async (ctx) => {
+			const at = { workspace: thread, thing: tea.coordinator };
+			const { threads } = withTicks(await ctx.get(CoordinatorKind.contract, at), "read")!;
+			assert.deepEqual((await until(threads, () => true, within("no notes", ctx))).rows, []);
+		});
+	});
+
+	it("is made by an agent asked to, where it may make places", async () => {
+		const make = `return await tools.tung__coordinator__workspace__make({ workspace: ${JSON.stringify(world.pi)}, name: 'Tea', goal: 'Good tea' });`;
+		await startOn(world, await modelAnswering(world, [script(make), "Made."]));
+		const session = await newSession(world, world.pi, "Setup");
+		await as(world, world.owner, async (ctx) => {
+			const pi = withTicks(await ctx.get(Workspace, { workspace: world.pi }), "share")!;
+			await pi.setRole({ party: { kind: "agent", session }, role: "editor" }, ctx);
+		});
+		await say(world, session, "Set up a coordinator for tea");
+		await saidIn(world, session, (text) => text.includes("Made."), "the answer");
+		assert.deepEqual(await listedFor(world, world.owner), ["Root/Tea"]);
+	});
+
+	it("is not made by agents where the tool for it is switched off", async () => {
+		const typed = "return typeof tools.tung__coordinator__workspace__make;";
+		await startOn(world, await modelAnswering(world, [script(typed), "Before.", script(typed), "After."]));
+		const session = await newSession(world, world.pi, "Setup");
+		await say(world, session, "Is there a tool?");
+		assert.match(await saidIn(world, session, (text) => text.includes("Before."), "the tool"), /\nfunction\n/);
+		await as(world, world.owner, async (ctx) => {
+			const things = await ctx.get(ThingsList, {
+				workspace: world.pi,
+				kind: CoordinatorToolsKind.name,
+				from: "here",
+			});
+			const [row] = (await until(things.list, ({ rows }) => rows.length > 0, within("the switches", ctx))).rows;
+			const thing = idOf(CoordinatorToolsKind, row!)!;
+			const set = withTicks(await ctx.get(CoordinatorToolsKind.contract, { workspace: world.pi, thing }), "edit")!;
+			await set.switchTool({ tool: "make", on: false }, ctx);
+		});
+		await say(world, session, "And now?");
+		assert.match(await saidIn(world, session, (text) => text.includes("After."), "no tool"), /make does not exist/);
+	});
+
+	it("lets a person write into a thread at work, stop it and change its model; a stop is nobody's report", async () => {
+		const slow = callAnswer("bash", { command: "sleep 3" });
+		const threads = await modelAnswering(world, [slow, "Steered.", callAnswer("bash", { command: "sleep 60" })]);
+		const tea = await coordinatorAnswering(world, [starting("Green tea", threads), "Started.", "Heard."]);
+		const ann = await person(world.t, { name: "Ann", in: [tea.place], role: "editor" }, context);
+		await say(world, tea.session, "Write the note");
+		const sessions = await sessionsIn(world, ann, tea.place, (names) => names.length === 2, "the thread");
+		const thread = sessions.get("Green tea")!;
+		await saidIn(world, thread, (text) => text.includes("sleep 3"), "the thread at work");
+		await say(world, thread, "Make it black tea", ann, "steer");
+		const steered = await saidIn(world, thread, (text) => text.includes("Steered."), "its answer");
+		assert.ok(steered.indexOf("Make it black tea") < steered.indexOf("Steered."), steered);
+		// Work of the coordinator's all the same: it hears of it.
+		await saidIn(world, tea.session, (text) => text.includes("Heard."), "the report");
+		await say(world, thread, "Now wait", ann);
+		await saidIn(world, thread, (text) => text.includes("sleep 60"), "the thread at work again");
+		await steering(world, ann, thread, async ({ feed, agent }, ctx) => {
+			await withTicks(feed, "stop")!.abort(ctx);
+			const other = await modelAnswering(world, ["x", "x", "x", "On another model."]);
+			await withTicks(agent, "configure")!.setModel({ conversation: ROOT_MAIN, model: other }, ctx);
+		});
+		await say(world, thread, "Go on", ann);
+		await saidIn(world, thread, (text) => text.includes("On another model."), "the other model's answer");
+		const heard = await saidIn(world, tea.session, () => true, "the coordinator's conversation");
+		assert.equal(heard.split('Thread "Green tea"').length, 2, heard);
+	});
+});
