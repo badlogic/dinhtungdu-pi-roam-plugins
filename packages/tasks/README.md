@@ -190,7 +190,8 @@ rules every session reads. Say "from now on …" in the conversation and Pi keep
 
 ## For other plugins
 
-Nothing is offered: no store, entry or attribute here is for others. What they need to know of a project's sessions and words this
+One thing is offered: a piece is done, and landed, by its agent's call of `tung__tasks__list__finish`, which a plugin may hold up by Pi's hook
+before a tool ([Prove](../prove) does). No store, entry or attribute here is for others. What they need to know of a project's sessions and words this
 plugin tells them itself, by what each of them offers (`replies.ts`, `notify.ts`, `at-home.ts`, Studio's marks).
 
 ## Develop

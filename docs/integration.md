@@ -16,6 +16,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Limits | That whatever an agent waits for has an end | What a piece is worth waiting for: whoever knows says so |
 | Next | The one thing to press next | What a button does |
 | Notify | What reaches the phone, and when | What another's words mean: whoever writes them says so |
+| Prove | That a fresh agent tries what was changed before it counts as done: one prompt | How an app is used; whether it was done well |
 | Queue | What waits to be sent, and changing it | How it looks beyond its own lines |
 | Replies | The best next step for the person: words to say, or something a press does | What a session is: whoever knows says so |
 | Selection | What is done with words selected in a chat | |
@@ -41,7 +42,9 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | Dictation | `BeginDictation`: a button that begins one with a quote | Selection |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
-| Drive | `find`, `start`, `use`, `record`, `stop` | Nobody yet |
+| Drive | `find`, `start`, `use`, `record`, `stop`; its agent tools | Nobody yet; Prove's prompt names the tools |
+| Tasks | the name of its agents' `finish`, for a hook before it | Prove |
+
 **Who needs to know, owns the registry; who knows, gives to it.** So nobody asks whether another is there, and an update of one
 doesn't stop the other: while the owner is off, what was given lies unread.
 
