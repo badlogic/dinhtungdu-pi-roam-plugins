@@ -81,9 +81,15 @@ beforeEach(() => {
 });
 afterEach(() => page.close(context));
 
-it("lists the topics with their stage, and Begin starts studying", async () => {
+it("lists the topics as rows to press, with no button of their own", async () => {
 	await open(`/w/${pi}/${space}?view=${TopicsView}`);
-	await page.screen.findByText("Physics");
+	await page.screen.findByRole("link", { name: "Physics" });
+	assert.ok(page.screen.queryByRole("button", { name: "Begin" }) === null);
+	assert.deepEqual(page.errors, []);
+});
+
+it("starts studying with Begin on a topic's page", async () => {
+	await open(`/w/${pi}/${space}/t/${topic}?view=${TopicView}`);
 	await page.user.click(await page.screen.findByRole("button", { name: "Begin" }));
 	await waitFor(() => assert.equal(studied, 1));
 	assert.deepEqual(page.errors, []);

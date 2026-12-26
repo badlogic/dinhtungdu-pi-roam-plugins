@@ -3,6 +3,7 @@ import { Button, Heading, Input, Text, TextArea } from "@earendil-works/elanor-r
 import { compareNames, mayMake, type ThingListRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
+	ChevronRightIcon,
 	ErrorLine,
 	RowList,
 	SheetFrame,
@@ -22,7 +23,6 @@ import { type TopicId, TopicKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Ring } from "./ring.tsx";
 import { dueSkills, progressOf, stageOf } from "./rules.ts";
-import { StudyButton } from "./study-button.tsx";
 import styles from "./tutor.module.css";
 
 const MAKES = ["makes"] as const;
@@ -58,7 +58,7 @@ export function TopicsScreen({ workspace }: Pick<WorkspaceViewProps, "workspace"
 	);
 }
 
-/** One topic: the row opens its page, the button at its end goes straight on with it. */
+/** One topic: all of the row opens its page, which has Begin or Continue. */
 function TopicRow({ row, workspace }: { readonly row: ThingListRow; readonly workspace: WorkspaceId }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
@@ -73,7 +73,6 @@ function TopicRow({ row, workspace }: { readonly row: ThingListRow; readonly wor
 		);
 	if (hold.kind !== "ready") return <li className={styles.row}>{row.name}</li>;
 	const { topic } = hold.held.data;
-	const { learn } = hold.held.can;
 	const due = dueSkills(topic, Date.now()).length;
 	const stage = stageOf(topic);
 	return (
@@ -91,17 +90,7 @@ function TopicRow({ row, workspace }: { readonly row: ThingListRow; readonly wor
 					</span>
 				)}
 			</div>
-			{learn !== undefined && (
-				<div className={styles.act}>
-					<StudyButton
-						fresh={stage === "new"}
-						learn={learn}
-						quiet
-						topic={row.thing as TopicId}
-						workspace={workspace}
-					/>
-				</div>
-			)}
+			<ChevronRightIcon className={styles.go} />
 		</li>
 	);
 }

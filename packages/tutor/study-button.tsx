@@ -12,14 +12,11 @@ type Learn = NonNullable<Held<typeof TopicKind.contract, readonly []>["can"]["le
 export function StudyButton({
 	learn,
 	fresh,
-	quiet = false,
 	workspace,
 	topic,
 }: {
 	readonly learn: Learn;
 	readonly fresh: boolean;
-	/** One of several on a page, where none is the main button. */
-	readonly quiet?: boolean;
 	readonly workspace: WorkspaceId;
 	readonly topic: TopicId;
 }) {
@@ -34,7 +31,7 @@ export function StudyButton({
 	};
 	return (
 		<>
-			<Button hierarchy={quiet ? "secondary" : "primary"} onClick={open} pending={action.pending}>
+			<Button hierarchy="primary" onClick={open} pending={action.pending}>
 				{t(fresh ? "begin" : "study")}
 			</Button>
 			<ErrorLine text={action.error} />

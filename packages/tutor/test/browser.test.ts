@@ -154,7 +154,11 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 		await browser.wait(`document.querySelector("[data-tutor-topic] svg") !== null`);
 		await browser.wait(`document.body.textContent.includes("Learning · 21%")`);
 		await shot("topics");
-		await browser.click("[data-tutor-topic] a");
+		// Anywhere on the row is the press, its end too.
+		const row = await browser.box("[data-tutor-topic]");
+		const at = { x: row.x + row.width - 20, y: row.y + row.height / 2, button: "left", clickCount: 1 };
+		for (const type of ["mousePressed", "mouseReleased"])
+			await browser.call("Input.dispatchMouseEvent", { type, ...at });
 		await browser.wait(`document.querySelector("[data-tutor-skill]") !== null`);
 		await shot("topic");
 		await browser.size(PHONE);
@@ -175,6 +179,7 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 			await shot(viewport === PHONE ? "home-phone" : "home");
 		}
 		await browser.click(TILE);
+		await browser.click("[data-tutor-topic]");
 		await browser.wait(press("Continue"));
 		await browser.wait(asked);
 		await browser.wait(press("Skills"));
@@ -271,6 +276,7 @@ it("is reached and used among our other plugins", { skip: BROWSER_SKIP }, async 
 		// Back where it was left, the lesson; from its bar to the topics, and into it again (no skills were planned: Begin).
 		await browser.wait(asked);
 		await browser.click("[data-tutor-bar] a");
+		await browser.click("[data-tutor-topic]");
 		await browser.wait(press("Begin"));
 		await browser.wait(asked);
 		await browser.wait(`document.querySelector('[data-studio-chat="rest"]') !== null`);

@@ -63,7 +63,7 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* The whole row is the press; its button stands over it. */
+/* The whole row is the press. */
 .name::after {
 	content: "";
 	position: absolute;
@@ -86,10 +86,11 @@
 	background: var(--semantic-color-background-fill-ghost-neutral-active);
 }
 
-.act {
-	position: relative;
-	z-index: 1;
+.go[class] {
 	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
 }
 
 .sign {
