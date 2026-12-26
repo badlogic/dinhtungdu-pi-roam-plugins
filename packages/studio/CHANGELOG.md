@@ -35,6 +35,7 @@
 
 ### Changed
 
+- The signs in menus and in rows that do something are grey, as every row's; what deletes stays red.
 - New's menu offers whatever any plugin has Pi offer there, and is a sheet on a phone.
 - A phone's tabs go by keys and are read out as tabs, the one shown is brought in sight, and three and more can be closed together. Things that can't be loaded say so.
 - What Pi says too is said in Pi's words, in the person's language.

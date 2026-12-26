@@ -34,6 +34,10 @@ async function walk(
 	}
 }
 
+/** The colours of the signs in `within`, each once, but of what deletes. */
+const signs = (within: string) =>
+	`[...new Set([...document.querySelectorAll(${JSON.stringify(`${within} [data-studio-act]:not([data-studio-act="pi.coding.remove"]) svg`)})].map((sign) => getComputedStyle(sign).color))]`;
+
 const shoot = async ({ browser }: OpenedPage, name: string) => {
 	const folder = process.env.STUDIO_SHOTS;
 	if (folder === undefined) return;
@@ -139,8 +143,11 @@ for (const viewport of [PHONE, DESKTOP]) {
 				await press(page, viewport, act("more"));
 				const few = await browser.evaluate<string[]>(acts(ROW));
 				assert.deepEqual(few, ["Archive", "Rename", "Pin", "More"]);
+				const grey = await browser.evaluate<string[]>(signs(ROW));
+				assert.equal(grey.length, 1);
 				await browser.click(act("more"));
 				await browser.wait(there("[data-studio-more-acts]"));
+				assert.deepEqual(await browser.evaluate(signs("[data-studio-more-acts]")), grey);
 				await shoot(page, "phone-more");
 				const rest = await browser.evaluate<string[]>(acts("[data-studio-more-acts]"));
 				assert.deepEqual([...few.slice(0, -1), ...rest].toSorted(), offered.toSorted());

@@ -236,10 +236,12 @@
 /* A row that does something says so by its sign and its words: blue is where a link leads. */
 :root ul[class*="_rows_list"] [class*="_rows_row"][data-tone="action"] {
 	color: var(--studio-ink);
+}
 
-	& [class*="_rows_icon"] {
-		color: var(--semantic-color-icon-secondary);
-	}
+/* Its sign is grey, as every row's, and a menu's too. One with a colour of its own, what deletes or is on, keeps it. */
+:root ul[class*="_rows_list"] [class*="_rows_row"]:is([data-tone="action"], [data-tone="plain"]) [class*="_rows_icon"],
+:root [class*="menu-module_item"] [class*="menu-module_icon"] {
+	color: var(--semantic-color-icon-secondary);
 }
 
 /* What a setting is set to stands whole; the line that explains it goes round it. */
