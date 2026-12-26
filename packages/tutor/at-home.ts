@@ -8,11 +8,10 @@ export type HomeRow = {
 	readonly id: string;
 	readonly name: string;
 	readonly line?: string;
-	readonly when: "needs" | "now" | "next" | "last";
+	readonly when: "next" | "last";
 	readonly at: number;
 	readonly Icon: ComponentType;
 	readonly href: string;
-	readonly session?: string;
 };
 export type HomeSource = ComponentType<{ readonly onRows: (rows: readonly HomeRow[]) => void }>;
 export const homeRows = (whose: string, source: HomeSource): ReturnType<typeof componentOf> =>

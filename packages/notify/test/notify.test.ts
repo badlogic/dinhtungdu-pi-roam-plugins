@@ -120,11 +120,11 @@ describe("a phone hears", { concurrency: 3 }, () => {
 		await ready();
 		// The person has been in it.
 		await mark(session, ReadAt.name, 1);
-		await pi.tell(session, "tung.automations");
+		await pi.tell(session, "acme.reports");
 		await pause(QUIET);
 		assert.deepEqual(pi.cameOn(phone), []);
 		await pi.withoutModels();
-		await pi.tell(session, "tung.automations");
+		await pi.tell(session, "acme.reports");
 		await until("the failure is told", () => pi.cameOn(phone).length > 0);
 		assert.equal(pi.cameOn(phone)[0]?.note?.body, "It stopped and can't go on by itself.");
 	});

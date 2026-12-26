@@ -2,7 +2,6 @@
 // words under the name and its times in one column. And the words on a red button, in light and dark. PAGES_SHOTS keeps
 // pictures. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN.
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
@@ -28,7 +27,6 @@ const ROW = "[data-coding-inbox-row]";
 
 const PAGES = [
 	["Inbox", INBOX],
-	["Automations", "/?app=tung.automations.app"],
 	["Tutor", `/?app=${TUTOR}`],
 	["Plugins", "/?app=pi.chrome.plugins"],
 ] as const;
@@ -43,8 +41,7 @@ const WORDS = `(element) => {
 
 /** A Pi whose agent has two questions open, one of them with a long name of its own. */
 async function asked(viewport: Viewport) {
-	const automations = fileURLToPath(new URL("../../automations/", import.meta.url));
-	const { page, say } = await open(viewport, [automations]);
+	const { page, say } = await open(viewport);
 	const { browser, server } = page;
 	const session = await server.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});

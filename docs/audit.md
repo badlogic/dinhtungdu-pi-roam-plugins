@@ -11,7 +11,7 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 | What | Bad | Where | Rule | Mark |
 | --- | --- | --- | --- | --- |
-| A page's name had four looks: Automations and Tutor wrote it large at four different edges, Inbox and Plugins small beside a picture in a box, each at another height | 2 | Inbox, Plugins, Automations, Tutor | One name, one place | fixed: `studio/parts.module.css`, `automations`, `tutor`; held by `studio/test/pages.test.ts` |
+| A page's name had four looks: Tutor wrote it large at different edges, Inbox and Plugins small beside a picture in a box, each at another height | 2 | Inbox, Plugins, Tutor | One name, one place | fixed: `studio/parts.module.css`, `tutor`; held by `studio/test/pages.test.ts` |
 | Four widths of a page's column on a desktop, so the name jumps from app to app | 2 | the same | the same | fixed: 640 of words everywhere |
 | The words on a red button are dark in the dark scheme | 1 | every red button, an answer's too | Contrast | fixed once in `studio/parts.module.css`, held by the same test |
 | "Decline", "Cancel" beside a solid button, and "Undo" and "Close" by themselves, are blue, as a link; on a desktop the first are larger than the button | 2 | requests, sheets, dialogs | Blue is links, focus and what is on | fixed: ink, and beside a button its height and type |
@@ -39,7 +39,6 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | New session | 2 | fine |
 | Next's arrow | 2 | fine; it was seen over a page that isn't available any more, where it points at nothing much (3, left) |
 | Worktrees with pull requests, its 31 states | 3 | fine; the amber words darker |
-| Automations: none, some, the form, the sheet, one that failed | 3 | fixed, see below |
 | Tutor: topics, New topic, a topic, a lesson | 3 | fixed, see below |
 | Checks and Tour as they stand beside a chat | 3 | fine |
 | Settings of Global, a project and a session; People, Groups, links, Add access, New here, Private | 3 | fixed, see below |
@@ -88,7 +87,7 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 **Not reached in part 1:** a real iPhone, Firefox, larger text, a second person, a bad connection, and Home with nothing in it at all, which is Pi's own.
 
-**In the tests:** every wait for something to be gone in Replies, Queue, Tour and Automations let through at once
+**In the tests:** every wait for something to be gone in Replies, Queue and Tour let through at once
 (`!document… !== null`). Fixed; all of them pass now that they wait, so none hid a flaw.
 
 **Sheets, menus and Search:** pressed, opened and closed by finger, Escape and Back, in light and dark, at 420 and 1304: fine but for what is above.
@@ -191,8 +190,6 @@ field leaves with the focus, and the next takes the focus only once it is drawn 
 | The way back is blue over a line across the page; in Settings it is grey | 2 | fixed |
 | A topic's name is smaller than any other page's | 2 | fixed |
 | Lines between skills and between answers; nothing says that an answer unfolds | 3 | fixed: no lines, a chevron |
-
-**Automations:** a field's name stood left of its words (3, fixed).
 
 **Inbox, seen since:** a project's name beside a long session's was cut to "· st…" (2, fixed: whole or not at all).
 

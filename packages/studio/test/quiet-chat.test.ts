@@ -65,7 +65,7 @@ const walk = (viewport: Viewport) =>
 				// One line each, without a bubble; the words of several in a row aren't there, only how many they are.
 				const before = await seen();
 				assert.match(before, /Message from Pi UI polish and session fixes/);
-				for (const words of [LONG, "Checks finished", "reviewer finished", "Is the shop up?"])
+				for (const words of [LONG, "Checks finished", "reviewer finished"])
 					assert.ok(!before.includes(words), words);
 				assert.deepEqual(
 					await browser.evaluate(

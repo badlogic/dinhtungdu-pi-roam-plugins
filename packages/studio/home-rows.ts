@@ -8,21 +8,16 @@ export type HomeRow = {
 	/** Its own among its source's. */
 	readonly id: string;
 	readonly name: string;
-	/** One quiet line under the name: what it asks, what it is at, what is to be done. None where its session says it. */
+	/** One quiet line under the name: what is to be done. */
 	readonly line?: string;
-	/**
-	 * `needs`: it goes on only once the person did something; `now`: it is at work; `next`: it comes up today; `last`: none
-	 * of these, and it stands among what was last touched.
-	 */
-	readonly when: "needs" | "now" | "next" | "last";
-	/** Since when it is so, or for `next` when it comes (epoch ms); one that is past is simply to be done. */
+	/** `next`: it comes up today; `last`: it stands among what was last touched. */
+	readonly when: "next" | "last";
+	/** When it was last touched, or for `next` when it comes (epoch ms); one that is past is simply to be done. */
 	readonly at: number;
 	/** Its app's icon, or its kind's. */
 	readonly Icon: ComponentType;
 	/** Where a press goes: an address, as `useLinks().href` gives it. */
 	readonly href: string;
-	/** The session it is about. That has no row of its own beside it, and what it asks or does shows on this one. */
-	readonly session?: string;
 };
 
 /**

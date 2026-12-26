@@ -3,7 +3,7 @@
 import type { Mood } from "./creature.tsx";
 import type { HomeRow } from "./home-rows.ts";
 
-export type Group = HomeRow["when"];
+export type Group = "needs" | "now" | "next" | "last";
 export const GROUPS: readonly Group[] = ["needs", "now", "next", "last"];
 
 /** A session, as Home knows it. */
@@ -21,8 +21,8 @@ export type Entry = {
 	readonly at: number;
 	readonly name: string;
 	readonly line: string | undefined;
-	/** The session that waits on the person, where the entry's own way doesn't lead to it: a press goes there. */
-	readonly waits: string | undefined;
+	/** It has a question for the person. */
+	readonly waits: boolean;
 	/** The session to say what it is at, where nothing else does. */
 	readonly says: string | undefined;
 	readonly of:
@@ -46,11 +46,21 @@ export function agenda({
 	readonly things: readonly Made[];
 	readonly given: readonly Given[];
 }): Readonly<Record<Group, readonly Entry[]>> {
-	const known = new Map(sessions.map((session) => [session.id, session]));
-	const stoodFor = new Set(given.flatMap(({ row }) => (row.session === undefined ? [] : [row.session])));
 	const entries: Entry[] = [
-		...given.map(({ source, row }) => ofGiven(source, row, known, asking)),
-		...sessions.flatMap((session) => (stoodFor.has(session.id) ? [] : [ofSession(session, asking)])),
+		...given.map(
+			({ source, row }): Entry => ({
+				key: `${source}/${row.id}`,
+				kind: source,
+				group: row.when,
+				at: row.at,
+				name: row.name,
+				line: row.line,
+				waits: false,
+				says: undefined,
+				of: { is: "given", row },
+			}),
+		),
+		...sessions.map((session) => ofSession(session, asking)),
 		...things.map(
 			(thing): Entry => ({
 				key: thing.id,
@@ -59,7 +69,7 @@ export function agenda({
 				at: thing.at,
 				name: thing.name,
 				line: undefined,
-				waits: undefined,
+				waits: false,
 				says: undefined,
 				of: { is: "thing", thing },
 			}),
@@ -81,44 +91,9 @@ function ofSession(session: Sat, asking: ReadonlyMap<string, string>): Entry {
 		at: session.at,
 		name: session.name,
 		line: question,
-		waits: question === undefined ? undefined : session.id,
+		waits: question !== undefined,
 		says: question === undefined && group !== "last" ? session.id : undefined,
 		of: { is: "session", session },
-	};
-}
-
-function ofGiven(
-	source: string,
-	row: HomeRow,
-	known: ReadonlyMap<string, Sat>,
-	asking: ReadonlyMap<string, string>,
-): Entry {
-	const own = row.session === undefined ? undefined : known.get(row.session);
-	const entry = { key: `${source}/${row.id}`, kind: source, name: row.name, of: { is: "given", row } } as const;
-	const at = Math.max(row.at, own?.at ?? 0);
-	// What it needs itself it says best, and what comes later is no session's news. Else what waits in its session counts for
-	// more than what it says.
-	if (row.when === "needs" || row.when === "next")
-		return {
-			...entry,
-			group: row.when,
-			at: row.when === "next" ? row.at : at,
-			line: row.line,
-			waits: undefined,
-			says: undefined,
-		};
-	const asks = row.session === undefined ? undefined : asking.get(row.session);
-	if (asks !== undefined) return { ...entry, group: "needs", at, line: asks, waits: row.session, says: undefined };
-	const its = own === undefined ? "last" : GROUP_OF[own.mood];
-	if (its === "needs") return { ...entry, group: "needs", at, line: undefined, waits: own?.id, says: own?.id };
-	const works = row.when === "now" || its === "now";
-	return {
-		...entry,
-		group: works ? "now" : "last",
-		at,
-		line: row.line,
-		waits: undefined,
-		says: works && row.line === undefined ? own?.id : undefined,
 	};
 }
 

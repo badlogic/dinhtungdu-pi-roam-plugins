@@ -1,6 +1,5 @@
 // A conversation as long as a real one, for the calm chat's tests and pictures: what a person wrote, and between it
-// messages of other sessions, a plugin's news, a subagent's report, one that failed, an automation's run, drawn answers
-// and a question.
+// messages of other sessions, plugins' news, a subagent's report, one that failed, drawn answers and a question.
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, sessionOf } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
@@ -17,7 +16,6 @@ import {
 	testModelProvider,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { SaidEntry } from "../../automations/contract.ts";
 import { DetailLevel } from "../detail.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -26,7 +24,6 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export type Step = {
 	readonly by: "you" | "Polish" | "Checks" | "reviewer" | "failed" | "Night watch" | "Kim";
 	readonly text: string;
-	readonly entry?: { readonly kind: string; readonly data: object };
 	readonly answers?: readonly string[];
 	readonly meanwhile?: readonly Omit<Step, "answers" | "meanwhile">[];
 };
@@ -61,21 +58,6 @@ export const BUSY = [
 	{
 		by: "Polish",
 		text: "I begin with the search page now. The list there jumps as pictures come in; I hold their room.",
-	},
-	// A quiet run that found nothing: not seen, and no gap between those around it.
-	{
-		by: "Night watch",
-		text: "Is the shop up?",
-		entry: {
-			kind: SaidEntry.kind,
-			data: {
-				prompt: "Is the shop up?",
-				due: 1,
-				late: false,
-				name: "Is the shop up?",
-				quiet: { thing: "01a2ab7a-06a4-7088-997c-4d5b86a27c37", id: "nothing" },
-			},
-		},
 	},
 	{ by: "Checks", text: "Checks finished: 214 passed, none failed, for the files as they are." },
 	{ by: "reviewer", text: REPORT },
@@ -112,15 +94,6 @@ export const THREAD: readonly Step[] = [
 	{
 		by: "Night watch",
 		text: "Look after the threads. Say only what the person has to know.",
-		entry: {
-			kind: SaidEntry.kind,
-			data: {
-				prompt: "Look after the threads. Say only what the person has to know.",
-				due: 1,
-				late: false,
-				name: "Night watch",
-			},
-		},
 		answers: ["Two sessions finished over night. Both are on main."],
 	},
 	{
@@ -184,7 +157,7 @@ export async function openThread({
 	viewport,
 	signal,
 	steps = THREAD,
-	beside = ["worktrees", "automations", "visuals"],
+	beside = ["worktrees", "visuals"],
 }: {
 	readonly viewport: Viewport;
 	readonly signal?: AbortSignal;
@@ -245,7 +218,7 @@ export async function openThread({
 		Kim: { kind: "person", person: ids.person("kim"), name: "Kim" },
 		Polish: { kind: "agent", session: sessionOf(made.polish), name: "Pi UI polish and session fixes" },
 		Checks: { kind: "plugin", plugin: "acme.checks" as never, name: "Checks" },
-		"Night watch": { kind: "plugin", plugin: "tung.automations" as never, name: "Night watch" },
+		"Night watch": { kind: "plugin", plugin: "acme.watch" as never, name: "Night watch" },
 		reviewer: { kind: "subagent", conversation: "2" as ConversationKey, name: "reviewer", outcome: "answered" },
 		failed: { kind: "subagent", conversation: "3" as ConversationKey, name: "tester", outcome: "failed" },
 	};
@@ -260,7 +233,6 @@ export async function openThread({
 					author: authors[step.by],
 					requestId: `said-${count}`,
 					whenBusy,
-					...(step.entry === undefined ? {} : { entry: step.entry as { kind: string; data: never } }),
 				},
 				ctx,
 			);

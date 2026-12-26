@@ -127,6 +127,6 @@ Pi's four preferences: `pi.transcript.detail`, `pi.chrome.theme`, `pi.chrome.lan
   side declares it again. Is the owner off, a call waits, and what was given to its registry lies there unread: so let the one that
   needs something own the registry, and the others give to it.
 - **Work that outlives a call:** `runtime.host.root(…, BACKGROUND_CONTEXT)`, and something has to hold its object. `self.job` for work that
-  survives a restart. **Pi has none:** an alarm or a schedule (ours: Automations). A timer is one of your own, its time stored and
+  survives a restart. **Pi has none:** an alarm or a schedule. A timer is one of your own, its time stored and
   caught up with at the start.
 - **HTTP:** `plugin(…).route`, contributed to `Http`.

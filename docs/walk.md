@@ -2,7 +2,7 @@
 
 For the session that checks every screen and interaction. How the app should look is in [`look.md`](look.md); this is how to see
 all of it. The first full walk was on 24 December 2026: 897 steps on a desktop and 944 on a phone, 90 and 98 screens and states.
-**It is older than the phone's bar at the foot and the plugins Automations, Tour, Titles, Visuals and
+**It is older than the phone's bar at the foot and the plugins Tour, Titles, Visuals and
 Next.** Those had only their own tests since. Begin with them.
 
 ## Get it up
@@ -39,7 +39,7 @@ What is in the rig: three projects, one folded; a session that waits for him, on
 table, quote, steps), one with a card, one with suggested replies and a web address as its name, one with a very long name, pinned, one
 never written in, one in the Archive; a document, a board, a changed file in git, a Tutor topic. **Not in it, add them:** a project's
 home with nothing in it, a pull request (`packages/worktrees/test/hub.ts`),
-a tour, an automation that failed, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
+a tour, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
 of every kind, a model that fails, and 45 turns with steps.
 
 ## The screens
@@ -67,7 +67,6 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Account:** Profile, Preferences (theme, language, detail, start app), Keyboard shortcuts, Sign in another device, Sign-ins
 - [ ] **Search** with nothing, with hits, with none; the "…" of a hit
 - [ ] **Tutor:** topics, New topic, a topic before and after its first questions, a lesson
-- [ ] **Automations:** none, some, the form for each kind of time, the "…" sheet, one that failed
 - [ ] **Next:** its arrow in a session and on Home; it should point at what is there, and go when that is pressed
 
 ## The interactions

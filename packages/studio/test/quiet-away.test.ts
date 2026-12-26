@@ -8,8 +8,8 @@ import { BROWSER_SKIP, DESKTOP, PHONE, type Viewport } from "@earendil-works/pi-
 import { openThread, THREAD } from "./thread.ts";
 
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** The rows that take no room; one with something that always stays in sight is marked too, and stands. */
-const AWAY = '[data-studio-no-room]:not(:has([data-transcript-answer="final"], [data-quiet-keeps=""]))';
+/** The rows that take no room. */
+const AWAY = "[data-studio-no-room]";
 /** What is there to read, also of rows out of sight, and nothing that takes no room. */
 const SEEN = `(() => {
 	const texts = document.createTreeWalker(document.querySelector("[data-transcript]") ?? document.head, NodeFilter.SHOW_TEXT);
@@ -122,15 +122,10 @@ const walk = (viewport: Viewport) => {
 			await browser.wait(`${SEEN}.includes("Not checked: a cart with more than forty rows")`);
 			assert.ok(!(await seen()).includes("Checks finished"));
 
-			// Raised in Pi, the level brings them all back as lines, at once, but one that is quiet at every level.
+			// Raised in Pi, the level brings them all back as lines, at once.
 			await thread.detail(3);
 			await browser.wait(`${SEEN}.includes("updates") || ${SEEN}.includes("Checks finished")`);
-			assert.equal(
-				await browser.evaluate(
-					`document.querySelector('[data-studio-no-room]:not(:has([data-quiet-turn="always"]))')`,
-				),
-				null,
-			);
+			assert.equal(await browser.evaluate(`document.querySelector(${JSON.stringify(AWAY)})`), null);
 			await thread.detail(1);
 			await browser.wait(`!${SEEN}.includes("Checks finished") && !${SEEN}.includes("updates")`);
 			assert.deepEqual(browser.errors, []);

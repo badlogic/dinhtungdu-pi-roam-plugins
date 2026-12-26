@@ -60,7 +60,7 @@
 - A turned phone keeps the session's name in the bar, an answer keeps its room from its first word, and nothing says any more that a conversation starts where it starts.
 - A board fills its page on a phone, and in a narrow window a changed plugin is its sign alone.
 - A message written or sent in the first half second of a conversation just begun arrives: the field on its way there took the press for itself.
-- Home is for everything, not only coding: projects, automations, topics, documents and boards beside the sessions, by what needs you, what is at work and what comes up today. The mark and the headline are gone where there is something to go on with.
+- Home is for everything, not only coding: projects, topics, documents and boards beside the sessions, by what needs you, what is at work and what comes up today. The mark and the headline are gone where there is something to go on with.
 - In the sidebar a place's lock stands right after its name, and only what is at a row's end gives way to the dots: no hole beside them, and nothing moves under the pointer.
 - Pi's area for files dragged over a conversation covers all of it: the arrow to its end, the fade and the row over the message field stay under it.
 - Home's signs, headings and times stand on one edge with the message box, and every row is as high as the next. The list comes whole also on a busy machine, and stays where it is while you point at it or scroll: what changes takes its place a moment later, and a press on a row that has just come under your finger opens nothing you didn't mean.

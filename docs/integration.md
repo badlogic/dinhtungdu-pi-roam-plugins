@@ -9,7 +9,6 @@ One concern each. Something that belongs to another's concern is built there.
 
 | Plugin | Its concern | Not its concern |
 | --- | --- | --- |
-| Automations | Time: a prompt that runs at its times, and how each run went | How quiet a chat is; what a project should do next |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
 | Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
 | Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
@@ -34,8 +33,8 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 
 | Owner | Offers | Used by |
 | --- | --- | --- |
-| Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Worktrees, Automations, Tour, Tutor, Visuals; Studio |
-| Studio | `homeRows` to give to: rows for Home; marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `data-studio-rests` and `data-studio-chat` for the row at a chat's foot | Automations, Tutor give rows; they, Worktrees and Tour use the marks; Dictation, Replies, Queue, Limits and Notify stand in the row |
+| Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Worktrees, Tour, Tutor, Visuals; Studio |
+| Studio | `homeRows` to give to: rows for Home; `data-studio-ends`, `data-studio-rests` and `data-studio-chat` for the row at a chat's foot | Tutor gives rows; it, Worktrees and Tour use `data-studio-ends`; Dictation, Replies, Queue, Limits and Notify stand in the row |
 | Dictation | `BeginDictation`: a button that begins one with a quote | Selection |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Drive | `find`, `start`, `use`, `record`, `stop`; its agent tools | Nobody yet; Prove's prompt names the tools |
@@ -44,7 +43,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 doesn't stop the other: while the owner is off, what was given lies unread.
 
 **The same file in several packages**, as a plugin's build takes nothing from beside it: `cheap.ts` and `turns.ts` (Replies, Titles,
-Next), `where.ts` (Worktrees, Drive), `in-sight.ts` (Automations, Studio), `done.tsx` (Replies, Studio). Change all, a test
+Next), `where.ts` (Worktrees, Drive), `done.tsx` (Replies, Studio). Change all, a test
 compares them. A shared folder would need all plugins in one source, and so a change to every `package.json` and a restart.
 
 ## By package, worst first
@@ -53,7 +52,6 @@ compares them. A shared folder would need all plugins in one source, and so a ch
 
 | Package | What was found | What it is now |
 | --- | --- | --- |
-| Automations, Studio | **Doubled:** both hid rows of the same chat, each by its own reading of Pi's rows | Studio alone. The other marks what it draws |
 | Replies | **Reached** into Worktrees' contract, and read Visuals' language by itself | Owns three registries; names nobody |
 | Replies, Visuals | An answer's own next steps could show nowhere | They leave the answer only where Replies shows them, or where the person turned replies off |
 | Studio | Held the queue, which is no look | A plugin of its own, Queue |
@@ -62,8 +60,6 @@ compares them. A shared folder would need all plugins in one source, and so a ch
 | Worktrees | **Doubled** Pi's place for a project's settings by tables of its own | A thing in the project's Settings; the switch under the field is the short way to it |
 | Worktrees, Studio | Both laid out the row under the message field | Studio does |
 | Worktrees | A copy could be cleared away under a working agent; its sheet spoke to a subagent | Neither |
-| Automations | A failed quiet run was hidden once its automation was deleted; one run's answer could pass for another's | Each run is known by its own message, and a failure writes its line into the chat |
-| Automations | Pi's Settings of an automation said nothing of its plan | The same form there |
 | Titles, Next, Replies | **Doubled:** finding a cheap model, three times | One file |
 | Next | Asked and paid again for the same answer; could point at Allow or Delete in a request | Three times at most; never into a request |
 | Tutor | **Reached:** hid Replies by its attribute, while a model was still paid for; its note keeper spoke as the person, so the phone rang | Says that replies are off at first there; the keeper speaks as Tutor |
@@ -101,6 +97,8 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Tasks** (`packages/tasks`), 26 December 2026: one conversation for a whole project, which split its work off to sessions. A project has
   several, and Mario Zechner's Coordinator does it better, with several people in mind. A project is Pi's own again. To go back: 6ef7d3d.
   With it went what only it used: Worktrees' `begin` and `land`, Limits' rules, Notify's `Origins`, Studio's `SessionFace`.
+- **Automations** (`packages/automations`), 26 December 2026: prompts that run at their times. Nobody made one. To go back: 5d7bc93. With it
+  went what only it used: Studio's marks for a quiet turn, and what a row of Home said of a session.
 - **Checks and Proof** (`packages/checks`), 26 December 2026: a panel and records for what one prompt does. To go back: 7157328,
   the last commit that has all of it; it came with cf23894, e1c6d69, b520ffe and 7157328.
 

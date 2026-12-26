@@ -1,50 +1,28 @@
-// Which rows of a chat take no room and which quiet lines are one: the rules alone, and what they lean on in Pi. How it
-// looks on a page is in quiet-chat.test.ts and quiet-away.test.ts, and in the tests of the automations.
+// Which quiet lines of a chat take no room and which are one: the rules alone, and what they lean on in Pi. How it looks on
+// a page is in quiet-chat.test.ts and quiet-away.test.ts.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { it } from "node:test";
 import { DetailLevel } from "../detail.ts";
-import { FULL, WORK } from "../quiet-rows.ts";
-import { calmOf, leftOf, type RowSeen, runsOf } from "../quiet-rules.ts";
+import { awayOf, type RowSeen, runsOf } from "../quiet-rules.ts";
 
 const LETTERS: Readonly<Record<string, Omit<RowSeen, "key">>> = {
-	/** A quiet line, and one that is read. */
-	L: { part: "message", line: true },
-	O: { part: "message", line: true, open: true },
-	/** A person's message; the agent's work, visited, a picture in it; its answer; a failure; a request of Pi's. */
-	p: { part: "message" },
-	w: { part: "work" },
-	v: { part: "work", visited: true },
-	i: { part: "work", keeps: true },
-	a: { part: "work", keeps: true },
-	f: { part: "other" },
-	r: { part: "other" },
-	/** The message of a turn that is quiet, one with a question in it, one with a way to what was before. */
-	T: { part: "message", quiet: true, line: true },
-	Q: { part: "message", quiet: true, line: true, keeps: true },
-	A: { part: "message", quiet: true, line: true, leads: true },
-	/** A line that stays in sight, of a plugin's own. */
-	F: { part: "other", line: true, keeps: true },
+	/** A quiet line, one that is read, one somebody came to by a link. */
+	L: { line: true },
+	O: { line: true, open: true },
+	V: { line: true, visited: true },
 	/** Nothing to see. */
-	n: { part: "none" },
+	n: { empty: true },
 };
 /** Rows by a letter each; any other letter is something else that is there. */
 const rows = (letters: string): RowSeen[] =>
-	[...letters].map((letter, at) => ({ key: String(at), ...(LETTERS[letter] ?? { part: "other" }) }));
-const runs = (letters: string, ...shown: string[]) => {
-	const seen = rows(letters);
-	return runsOf(seen, calmOf(seen, { quiet: false, begins: false }), new Set(shown)).map((run) => [
-		run.from,
-		run.to,
-		run.count,
-		run.shown,
-	]);
-};
+	[...letters].map((letter, at) => ({ key: String(at), ...LETTERS[letter] }));
+const runs = (letters: string, ...shown: string[]) =>
+	runsOf(rows(letters), new Set(shown)).map((run) => [run.from, run.to, run.count, run.shown]);
 /** The rows as they are to see: those that take no room are dots. */
 const seen = (letters: string, { quiet = true, begins = false } = {}) => {
-	const all = rows(letters);
-	const { away } = calmOf(all, { quiet, begins });
-	return [...letters].map((letter, at) => (away.has(at) && !all[at]?.keeps ? "." : letter)).join("");
+	const away = awayOf(rows(letters), { quiet, begins });
+	return [...letters].map((letter, at) => (away.has(at) ? "." : letter)).join("");
 };
 
 it("makes one line of two and more in a row, and of no single one", () => {
@@ -74,63 +52,16 @@ it("keeps a run unfolded as more come to it, also with one read in it", () => {
 	assert.deepEqual(runs("LOL", "2"), [[0, 2, 3, true]]);
 });
 
-it("takes the room of quiet lines but of none where nothing else is there", () => {
+it("takes the room of quiet lines, and of none where nothing else is there", () => {
 	assert.equal(seen("LxLOx"), ".x..x");
 	assert.equal(seen("nLL"), "nLL");
 	assert.equal(seen("LxLOx", { quiet: false }), "LxLOx");
 });
 
-it("leaves what a session was begun with at its top", () => {
-	assert.equal(seen("nLwaL", { begins: true }), "nLwa.");
-	assert.equal(seen("nLwaL"), "n.wa.");
-	assert.equal(seen("nTwaLa", { begins: true }), "n..a.a", "a quiet turn's message is none of that");
-});
-
-it("takes the room of a quiet turn up to the next message, but for what always stays", () => {
-	assert.equal(seen("pwaTwwapwa"), "pwa...apwa");
-	assert.equal(seen("paTwiwrfpw"), "pa..i.rfpw");
-	assert.equal(seen("paTwTwpa"), "pa....pa");
-	assert.equal(seen("paQwpa"), "paQ.pa", "a question in the message itself");
-});
-
-it("takes that of a quiet turn also where quiet lines have theirs", () => {
-	for (const quiet of [true, false]) {
-		assert.equal(seen("pwaAwwpwa", { quiet }), "pwa...pwa");
-		assert.equal(seen("paAwfFpa", { quiet }), "pa..fFpa", "a failure stays, and what a plugin says of it");
-	}
-});
-
-it("shows a turn as it was where one of its rows is visited, and no other", () => {
-	assert.equal(seen("paTwvwTwpa"), "paTwvw..pa");
-	assert.equal(seen("paAvAwpa", { quiet: false }), "paAv..pa");
-});
-
-it("takes the end of a turn whose message isn't drawn for a quiet one's, unless it brought something", () => {
-	assert.equal(seen("nwwTwpa"), "n....pa");
-	assert.equal(seen("nwaTwpa"), "nwa..pa");
-	assert.equal(seen("nwvTwpa"), "nwv..pa");
-	assert.equal(seen("nwwpwa"), "nwwpwa");
-	assert.equal(seen("nwwLwa"), "nww.wa");
-});
-
-it("leaves something to see where the list draws no more", () => {
-	const left = (letters: string, { begins = false, stuck = true, were = false } = {}) => {
-		const all = rows(letters);
-		return leftOf(all, calmOf(all, { quiet: true, begins }), { begins, stuck, were });
-	};
-	assert.deepEqual(left("nwAwAw"), { earlier: 2, lines: [] }, "the way to what was said before");
-	assert.deepEqual(left("nwAwa"), { earlier: 2, lines: [] });
-	assert.deepEqual(left("nwAwAw", { begins: true }), { lines: [2, 4] }, "there is nothing before");
-	assert.deepEqual(left("nwTwTw"), { lines: [2, 4] });
-	assert.deepEqual(left("nwTwTwa"), { lines: [] });
-	assert.deepEqual(left("nwTwTwa", { were: true }), { lines: [2, 4] }, "once so it stays");
-	assert.deepEqual(left("nwTwTw", { stuck: false }), { lines: [] });
-});
-
-it("makes one line of quiet ones around a turn that isn't seen, and none with a question", () => {
-	assert.deepEqual(runs("LAwLx"), [[0, 3, 2, false]]);
-	assert.deepEqual(runs("LQL"), []);
-	assert.deepEqual(runs("LFL"), []);
+it("leaves what a session was begun with at its top, and what somebody came to", () => {
+	assert.equal(seen("nLxxL", { begins: true }), "nLxx.");
+	assert.equal(seen("nLxxL"), "n.xx.");
+	assert.equal(seen("xLVLx"), "x.V.x");
 });
 
 const pis = (path: string) =>
@@ -138,20 +69,6 @@ const pis = (path: string) =>
 		new URL(`../../../node_modules/@earendil-works/pi-roam/plugins/transcript/${path}`, import.meta.url),
 		"utf8",
 	);
-
-it("knows every row of Pi's by its key, and how many its list draws", async () => {
-	const source = await pis("rows.ts");
-	const keys = new Set([...source.matchAll(/`([a-z]+):\$\{/g)].map(([, key]) => `${key}:1`));
-	for (const [, prefix] of source.matchAll(/afterKey\("([a-z]+)"/g)) keys.add(`${prefix}:1`);
-	for (const [, prefix] of source.matchAll(/#results\(\s*`([a-z]+):/g)) keys.add(`${prefix}:1`);
-	const work = [...keys].filter((key) => WORK.test(key)).sort();
-	assert.deepEqual(work, ["a:1", "act:1", "c:1", "cmp:1", "m:1", "n:1", "r:1", "rn:1", "s:1", "th:1"]);
-	// What is left is a message, somebody else's, a gap, a stop or a failure, and always stays; the rest name no row.
-	const others = [...keys].filter((key) => !WORK.test(key)).sort();
-	assert.deepEqual(others, ["e:1", "entry:1", "fail:1", "gap:1", "q:1", "rf:1", "run:1", "stop:1", "t:1", "w:1"]);
-	const most = /const TRIM_PAST = (\d+);/.exec(await pis("list/plain-list.tsx"))?.[1];
-	assert.ok(Number(most) > FULL && Number(most) - FULL <= 10, `${most}`);
-});
 
 it("reads the Detail level as Pi's transcript declares it", async () => {
 	const declared = /preference<Detail>\("detail", (\{[\s\S]*?\})\);/

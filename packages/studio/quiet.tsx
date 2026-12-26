@@ -196,17 +196,7 @@ export function QuietRuns() {
 		document.documentElement.toggleAttribute("data-studio-quiet", quiet);
 		return () => document.documentElement.removeAttribute("data-studio-quiet");
 	}, [quiet]);
-	useEffect(() => {
-		// What a plugin marks beside any message says by this that it is there (`quiet.module.css`).
-		const came = ({ animationName, target }: AnimationEvent) => {
-			if (animationName.endsWith("studio-quiet-here") && target instanceof Element) watchRows(target);
-		};
-		document.addEventListener("animationstart", came);
-		return () => {
-			document.removeEventListener("animationstart", came);
-			leaveRows();
-		};
-	}, []);
+	useEffect(() => leaveRows, []);
 	return runs.map(({ key, place, count, time, shown, press }) =>
 		createPortal(
 			<button

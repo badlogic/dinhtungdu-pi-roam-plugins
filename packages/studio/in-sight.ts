@@ -1,5 +1,4 @@
-// What a press unfolds in a conversation stays in sight, on every browser. The same file in packages/automations,
-// packages/studio.
+// What a press unfolds in a conversation stays in sight, on every browser.
 
 /** How far under the list's upper edge the line of a long text stands, clear of where rows fade out. */
 const HEAD = 40;

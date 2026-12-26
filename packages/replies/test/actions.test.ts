@@ -16,7 +16,6 @@ import {
 	sessionOf,
 	ThingsList,
 	until,
-	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
@@ -33,7 +32,6 @@ import {
 	testModelProvider,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { AutomationKind } from "../../automations/contract.ts";
 import { Keeper } from "../../worktrees/keeper.ts";
 import { TreeStore } from "../../worktrees/store.ts";
 
@@ -45,7 +43,7 @@ const says = (text: string) => `document.body.textContent.includes(${JSON.string
 const pill = (id: string) => `[data-tung-action="${id}"]`;
 const PILLS = `JSON.stringify([...document.querySelectorAll("[data-tung-replies] fieldset:not([data-waits]) :is(button, a)")].map((one) => one.textContent))`;
 const [CHANGES, FILE, NEXT] = ["tung.replies.changes", "tung.replies.file", "tung.replies.next"] as const;
-const [TOUR, LATER] = ["tung.tour.open", "tung.automations.later"] as const;
+const TOUR = "tung.tour.open";
 const LAND = "tung.worktrees.land-away";
 
 async function world(phone: boolean, signal: AbortSignal) {
@@ -60,7 +58,7 @@ async function world(phone: boolean, signal: AbortSignal) {
 	await writeFile(join(root, "package.json"), '{ "name": "shop" }\n');
 	await git(root, "add", ".");
 	await git(root, "commit", "-qm", "The shop");
-	const plugins = ["../", "../../worktrees/", "../../tour/", "../../automations/"].map(at);
+	const plugins = ["../", "../../worktrees/", "../../tour/"].map(at);
 	const page = await openPage(
 		{
 			plugins: [...plugins, ...(phone ? [at("../../studio/")] : []), TEST_MODEL_PROVIDER],
@@ -188,9 +186,9 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 			}
 		});
 
-		it(`looks again in an hour and goes to the next session, on ${where}`, { timeout }, async (t) => {
+		it(`goes to the next session that waits, on ${where}`, { timeout }, async (t) => {
 			const w = await world(phone, t.signal);
-			const { browser, server, page } = w;
+			const { browser, page } = w;
 			try {
 				const other = await w.session("Export", ["Which orders shall it hold?", "And from when on?"]);
 				// Read once, then answered with nobody there.
@@ -200,7 +198,7 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 				await pause(700);
 				await page.open(`/?app=${CodingApp}`);
 				await w.tell(other, 1);
-				const steps = [{ do: LATER }, { do: NEXT }, { do: CHANGES }];
+				const steps = [{ do: NEXT }, { do: CHANGES }];
 				const own = await w.session("Release", [
 					JSON.stringify({ open: ["the build"], close: null, replies: steps, key: null }),
 					"The build has started. It takes about forty minutes.",
@@ -208,33 +206,9 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 				await w.tell(own, 2);
 				await w.open(own);
 				// Nothing is changed there, so nothing is offered to see.
-				await w.shows("Check in an hour", "Next: Export");
+				await w.shows("Next: Export");
 				await w.shot("row-waiting");
 
-				await w.press(LATER);
-				await browser.wait(there("[data-tung-done-undo]"));
-				await w.shows("Next: Export");
-				assert.match(
-					await browser.evaluate(`document.querySelector("[data-tung-done]").textContent`),
-					/^Checks at \d\d:\d\d\s*Undo$/,
-				);
-				await w.shot("later");
-				const automations = () =>
-					server.host.root(async (ctx) => {
-						const list = await ctx.get(ThingsList, {
-							workspace: own as string as WorkspaceId,
-							kind: AutomationKind.name,
-							from: "",
-						});
-						return (await until(list.list, () => true, within("the automations", ctx))).rows.length;
-					}, context);
-				assert.equal(await automations(), 1);
-				await browser.click("[data-tung-done-undo]");
-				await browser.wait(`!${there("[data-tung-done]")}`);
-				assert.equal(await automations(), 0);
-
-				await w.open(own);
-				await w.shows("Check in an hour", "Next: Export");
 				await w.press(NEXT);
 				await browser.wait(there(`[data-coding-session="${other}"]`));
 				w.well();

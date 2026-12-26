@@ -31,12 +31,7 @@ export function Row({ entry, known, says }: { readonly entry: Entry; readonly kn
 	return (
 		<a className={styles.row} data-studio-card={of.is === "session" ? of.session.id : entry.key} href={href}>
 			{of.is === "session" ? (
-				<CreatureTile
-					id={of.session.id}
-					mood={entry.waits === undefined ? of.session.mood : "wants"}
-					size={24}
-					stand="card"
-				/>
+				<CreatureTile id={of.session.id} mood={entry.waits ? "wants" : of.session.mood} size={24} stand="card" />
 			) : (
 				<Sign Icon={of.is === "given" ? of.row.Icon : kindIcon(row?.kind as SelectionRow["kind"])} group={group} />
 			)}
@@ -62,17 +57,19 @@ export function Row({ entry, known, says }: { readonly entry: Entry; readonly kn
 	);
 }
 
-/** Where a press goes: to what waits, else to what it is of. */
-function useHref({ waits, of }: Entry, { session, thing, appOf }: Known): string {
+/** Where a press goes: to what it is of. */
+function useHref({ of }: Entry, { session, thing, appOf }: Known): string {
 	const links = useLinks();
 	const inApp = (row: Pick<SessionRow, "parent"> | undefined): Destination => {
 		const app = row === undefined ? undefined : appOf(row);
 		return app === undefined ? IN_CODING : { kind: "app", app };
 	};
-	const id = waits ?? (of.is === "session" ? of.session.id : undefined);
-	if (id !== undefined) return links.href({ kind: "workspace", workspace: id as WorkspaceId }, inApp(session(id)));
+	if (of.is === "session") {
+		const { id } = of.session;
+		return links.href({ kind: "workspace", workspace: id as WorkspaceId }, inApp(session(id)));
+	}
 	if (of.is === "given") return of.row.href;
-	const row = of.is === "thing" ? thing(of.thing.id) : undefined;
+	const row = thing(of.thing.id);
 	return row === undefined ? "" : links.href({ kind: "thing", workspace: row.parent, thing: row.row }, inApp(row));
 }
 

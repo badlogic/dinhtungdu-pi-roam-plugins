@@ -1,9 +1,9 @@
 // The rows of a conversation on the page, kept as calm as `quiet-rules.ts` says: what each holds is read from the marks
-// on it, Pi's own and those a plugin put on what it drew (README, "For other plugins"), and which take no room, and
-// which quiet lines are one, is put on them for `quiet.module.css`. Pi draws a conversation as a flat list of rows and
-// lets a plugin draw only its own, so this is the one place that looks at all of them. Settled before the page is
-// painted: nothing comes or goes. Where Pi's rows look otherwise some day, nothing is hidden.
-import { calmOf, leftOf, type RowSeen, type Run, runsOf } from "./quiet-rules.ts";
+// on it, Pi's own and those of our quiet lines, and which take no room, and which are one, is put on them for
+// `quiet.module.css`. Pi draws a conversation as a flat list of rows and lets a plugin draw only its own, so this is the
+// one place that looks at all of them. Settled before the page is painted: nothing comes or goes. Where Pi's rows look
+// otherwise some day, nothing is hidden.
+import { awayOf, type RowSeen, type Run, runsOf } from "./quiet-rules.ts";
 
 /** What stands for a run over its first row. */
 export type Shown = {
@@ -16,16 +16,7 @@ export type Shown = {
 };
 
 const LINE = "[data-quiet-line]";
-const MESSAGE = "[data-transcript-user]";
-/** What always stays in sight; `quiet.module.css` leaves a row with it alone, as it may come late. */
-const KEEPS = '[data-transcript-answer="final"], [data-quiet-keeps=""]';
-/** The rows of an agent's work, by how their keys begin: steps, thoughts, calls, what they made, a compaction, words. */
-export const WORK = /^(act|th|s|c|n|r|rn|cmp|m|a):/;
-/** Pi's list draws no more by itself past a hundred rows, also with a screen left to fill. */
-export const FULL = 90;
 const AWAY = "data-studio-no-room";
-/** On the message whose way to what was said before is all there is to see of so many. */
-const EARLIER = "data-studio-earlier";
 const TUCKED = "data-studio-tucked";
 const IN_RUN = "data-studio-in-run";
 const PLACE = "data-studio-run";
@@ -36,8 +27,6 @@ type Watch = {
 	readonly name: string;
 	readonly stop: () => void;
 	runs: readonly Shown[];
-	/** The lines of quiet turns are shown, as nothing else was there to see. */
-	alone: boolean;
 };
 const watches = new Map<HTMLElement, Watch>();
 /** The lines of the runs unfolded, by conversation and entry, as long as the page is open. */
@@ -90,13 +79,13 @@ export function watchRows(line: Element): void {
 	marks.observe(rows, {
 		attributes: true,
 		subtree: true,
-		attributeFilter: ["aria-expanded", "data-reveal-entry", "data-quiet-line", "data-quiet-turn", "data-quiet-keeps"],
+		attributeFilter: ["aria-expanded", "data-reveal-entry", "data-quiet-line"],
 	});
 	const stop = () => {
 		comings.disconnect();
 		marks.disconnect();
 	};
-	const watch: Watch = { rows, name: threadOf(rows), stop, runs: [], alone: false };
+	const watch: Watch = { rows, name: threadOf(rows), stop, runs: [] };
 	watches.set(rows, watch);
 	settle(watch);
 }
@@ -111,20 +100,13 @@ export function leaveRows(): void {
 /** What `row` holds, but for its key. */
 function seenIn(row: HTMLElement): Omit<RowSeen, "key"> {
 	// Nothing is drawn in it, it is the list's own edge, or its room is taken already, as a style does of what waits.
-	if (![...row.children].some((child) => !child.hasAttribute(PLACE))) return { part: "none" };
-	if (row.querySelector("[data-transcript-edge]") !== null) return { part: "none" };
-	const key = row.dataset.rowKey ?? "";
-	const visited = row.dataset.revealEntry !== undefined;
-	if (!row.hasAttribute(AWAY) && getComputedStyle(row).contentVisibility === "hidden") return { part: "none" };
-	const isMessage = row.querySelector(MESSAGE) !== null;
+	if (![...row.children].some((child) => !child.hasAttribute(PLACE))) return { empty: true };
+	if (row.querySelector("[data-transcript-edge]") !== null) return { empty: true };
+	if (!row.hasAttribute(AWAY) && getComputedStyle(row).contentVisibility === "hidden") return { empty: true };
 	return {
-		part: isMessage ? "message" : WORK.test(key) ? "work" : "other",
-		quiet: isMessage && row.querySelector('[data-quiet-turn="always"]') !== null,
 		line: row.querySelector(LINE) !== null,
-		keeps: row.querySelector(KEEPS) !== null,
-		visited,
+		visited: row.dataset.revealEntry !== undefined,
 		open: row.querySelector(`${LINE} [aria-expanded="true"]`) !== null,
-		leads: isMessage && row.querySelector("[data-quiet-earlier]") !== null,
 	};
 }
 
@@ -150,20 +132,9 @@ function settle(watch: Watch): void {
 	}
 	const seen = elements.map((row): RowSeen => ({ key: idOf(row), ...seenIn(row) }));
 	const begins = rows.querySelector('[data-transcript-edge="start"]') !== null;
-	const calm = calmOf(seen, { quiet, begins });
-	const take = (away: ReadonlySet<number>) => {
-		for (const [at, row] of elements.entries()) row.toggleAttribute(AWAY, away.has(at));
-	};
-	take(calm.away);
-	for (const row of elements) row.removeAttribute(EARLIER);
-	// Measured as it is with those away.
-	const stuck = elements.length > FULL && rows.clientHeight < (rows.parentElement?.clientHeight ?? 0);
-	const { earlier, lines: left } = leftOf(seen, calm, { begins, stuck, were: watch.alone });
-	watch.alone = left.length > 0;
-	if (earlier !== undefined) elements[earlier]?.setAttribute(EARLIER, "");
-	if (earlier !== undefined || left.length > 0)
-		take(new Set([...calm.away].filter((at) => at !== earlier && !left.includes(at))));
-	const runs = quiet ? [] : runsOf(seen, calm, unfolded);
+	const away = awayOf(seen, { quiet, begins });
+	for (const [at, row] of elements.entries()) row.toggleAttribute(AWAY, away.has(at));
+	const runs = quiet ? [] : runsOf(seen, unfolded);
 	const inRun = new Map<HTMLElement, Run>();
 	for (const run of runs) for (const row of elements.slice(run.from, run.to + 1)) inRun.set(row, run);
 	for (const row of elements) {
@@ -172,7 +143,7 @@ function settle(watch: Watch): void {
 	}
 	const next = runs.map((run): Shown => {
 		const members = elements.slice(run.from, run.to + 1);
-		const lines = members.filter((_, at) => calm.lines.has(run.from + at));
+		const lines = members.filter((_, at) => seen[run.from + at]?.line);
 		const first = members[0] as HTMLElement;
 		const time = members
 			.findLast((row) => row.querySelector("time")?.textContent)

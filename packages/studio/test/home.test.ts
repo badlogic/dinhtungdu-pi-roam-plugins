@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { AutomationsApp } from "../../automations/contract.ts";
 import { TutorApp } from "../../tutor/contract.ts";
 import { type HomeWorld, homeWorld, much } from "./home-world.ts";
 import { card, sized } from "./pi.ts";
@@ -49,13 +48,12 @@ for (const viewport of [DESKTOP, PHONE])
 				const made = await much(world);
 				await page.open("/");
 				await browser.wait(has("needs", "Book the dentist"));
-				await browser.wait(has("needs", "Weekly report"));
 				await browser.wait(has("now", "Order form on the phone"));
 				await browser.wait(has("next", "Rust ownership"));
 				const all = await listed(world);
-				assert.deepEqual([...(all.needs ?? [])].sort(), ["Book the dentist", "Weekly report"]);
+				assert.deepEqual(all.needs, ["Book the dentist"]);
 				assert.deepEqual([...(all.now ?? [])].sort(), ["Find a cheaper phone plan", "Order form on the phone"]);
-				assert.deepEqual(all.next, ["Rust ownership", "Evening summary"]);
+				assert.deepEqual(all.next, ["Rust ownership"]);
 				assert.deepEqual([...(all.last ?? [])].sort().slice(0, 2), ["Compare standing desks", "Kitchen layout"]);
 				assert.equal(all.last?.length, 5);
 				assert.deepEqual(await browser.evaluate(HEADINGS), ["Needs you", "Working", "Next", "Earlier"]);
@@ -103,7 +101,6 @@ for (const viewport of [DESKTOP, PHONE])
 				};
 				await opens("Order form on the phone", CodingApp, made.baking);
 				await opens("Book the dentist", CodingApp, made.asks);
-				await opens("Weekly report", AutomationsApp, made.failed);
 				await opens("Rust ownership", TutorApp, made.due);
 				await opens("Kitchen layout", CodingApp, made.board);
 				assert.deepEqual(browser.errors, []);

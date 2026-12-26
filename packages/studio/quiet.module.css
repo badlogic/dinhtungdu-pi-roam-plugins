@@ -185,35 +185,12 @@
 }
 
 /* What isn't the person's takes no room. No height rather than no row: the list finds the reader's place by where its rows
- * stand. An answer stands in it whatever is quiet around it, and what a plugin marked to: here, as it may come late. */
-:root:root:root [data-row-key][data-studio-no-room]:not(:has([data-transcript-answer="final"], [data-quiet-keeps=""])) {
+ * stand. */
+:root:root:root [data-row-key][data-studio-no-room] {
 	block-size: 0;
 	padding-block: 0;
 	overflow: clip;
 	content-visibility: hidden;
-}
-
-/* Beside what stays in a message, its quiet line is as quiet as any. */
-:root[data-studio-quiet]
-	[data-row-key]:not([data-reveal-entry]):has([data-quiet-keeps=""])
-	[data-quiet-line]:not([data-quiet-keeps]) {
-	display: none;
-}
-
-/* Where so many quiet turns are all there is, the way to what was said before stands in their place, and Pi's own words for
- * it, which can't be pressed, don't. */
-:root:root [data-studio-earlier] [data-quiet-line] {
-	display: none;
-}
-
-:root:root [data-studio-earlier] [data-quiet-earlier] {
-	display: block;
-	inline-size: fit-content;
-	margin-inline: auto;
-}
-
-[data-row-key="edge"]:has(~ [data-studio-earlier]) {
-	visibility: hidden;
 }
 
 /* On a phone a chat goes up and down alone: whatever in it is wider than the screen scrolls in itself, and can't make the
@@ -227,17 +204,6 @@
 	:root [data-transcript-scroller] > * {
 		position: relative;
 		overflow-x: clip;
-	}
-}
-
-/* Says that something quiet is there, whoever drew it; it moves nothing. */
-:root :is([data-quiet-line], [data-quiet-turn]) {
-	animation: studio-quiet-here 1ms;
-}
-
-@keyframes studio-quiet-here {
-	from {
-		outline-offset: 0;
 	}
 }
 

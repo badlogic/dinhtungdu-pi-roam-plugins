@@ -119,7 +119,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 - **A sheet** is Pi's `RowSheet`: name and state, what there is to know, **one** full-width button for the next step, rows with
   icons for the rest, what deletes last and red. The button stays in sight however long the text.
 - **List:** no sheet opens another over it. The first closes, and once it has gone (`onClose`) the next opens, a question too
-  (`automations/row.tsx`). Pi's `RowSheet` and `ConfirmSheet` are steps of the page's history by themselves; a `SheetFrame` is
+  (`worktrees/goes.tsx`). Pi's `RowSheet` and `ConfirmSheet` are steps of the page's history by themselves; a `SheetFrame` is
   one only by `useSheet`, else Back leaves the page under it.
 - **A form** is Pi's rows (`SwitchRow`, `ValueRow`), one short line under a label at most. Save shows once something changed.
 - **Done** (**ours**): where a press leaves nothing to see, a word and **Undo** in the page's bar for seven seconds; on a
@@ -138,7 +138,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 - **Tung:** how much shows is Pi's own **Detail level** and nothing beside it: quiet at 1 and 2, all of it at 3 and 4. Studio
   alone decides; a plugin only marks what it draws (Studio's README, "For other plugins").
 - **A quiet line** is one row: icon 16, words, action at the end, all grey, a long name cut with "…", 28 high and 36 to the next.
-  **Tung** circled one that stood in three. A press unfolds it, several in a row are one, "4 updates" (`automations/quiet-line.tsx`).
+  **Tung** circled one that stood in three. A press unfolds it, several in a row are one, "4 updates" (`studio/quiet.tsx`).
 - **What needs him**, a question, an approval or a failure, always shows. A decision is a card in amber: the question 500, a
   sentence or two, the recommended answer first as the main button with half a line why, the others beside it. Answered, it is a
   quiet line. It is one of Pi's requests, never a list of your own.
@@ -191,7 +191,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 **List:** a large redesign begins with two or three really different drafts, as pictures, and Tung's choice. Only then is it
 built.
 
-Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/automations/test/browser.test.ts` takes
+Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/notify/test/browser.test.ts` takes
 them: a folder by a variable of its own, and other plugins beside it by a second (`<NAME>_SHOTS`, `<NAME>_BESIDE=studio`). For what he
 is shown, a phone's view at twice the pixels, and a film where something moves: Drive's `use` and `record`. **He judges from
 pictures:** look at every one yourself first, at full size.

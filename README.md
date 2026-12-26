@@ -5,7 +5,6 @@ changelog and tests.
 
 | Plugin | What it does |
 | --- | --- |
-| [`tung.automations`](packages/automations) | Prompts that run by themselves, once or on a schedule, in a session that keeps its context or in a new one each time |
 | [`tung.claude-agent`](packages/claude-agent) | Claude as a model provider through Anthropic's Claude Agent SDK: the Claude Code on this machine answers with its own sign-in, Pi carries out the tools. For the owner's own sessions |
 | [`tung.dictation`](packages/dictation) | A microphone beside Send: speak the message, on a locked phone too where the phone allows it; written down on the machine Pi runs on |
 | [`tung.drive`](packages/drive) | An agent starts the project's own app apart from everything else, uses it as a person does, and keeps a picture of each step and a film |

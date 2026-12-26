@@ -124,13 +124,11 @@ it has, `[]` for nothing, again at each change. A row says its name, one quiet l
 
 | `when` | Is |
 | --- | --- |
-| `needs` | It goes on only once the person did something |
-| `now` | It is at work |
 | `next` | It comes up today; with an `at` to come its time shows |
-| `last` | None of these: it stands among what was last touched, and shows while it is among the newest |
+| `last` | It stands among what was last touched, and shows while it is among the newest |
 
-`session` is the session a row is about: it has no row of its own, what it asks shows on this one, and a press then goes there. Leave the line out where the session says it better. Home alone decides order, look and how many fit. Name it by a
-copy of that file; while Studio is off, nobody reads it.
+Home alone decides order, look and how many fit. Name it by a copy
+of that file; while Studio is off, nobody reads it.
 
 **The row at a chat's foot, on a phone.** There the message box of a conversation is a small pill at rest: the keyboard, and what is
 for talking. `data-studio-chat` on what holds the chat and its message box says how the box is: `rest`,
@@ -152,20 +150,7 @@ to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's o
 **A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are on Home only while they ask
 the person something, and never the one that needs them in the bar. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
-**How calm a chat is, is Studio's to say.** A plugin that draws in a chat says by a mark on its own element, from its first
-drawing on, how quiet that is, and does nothing else for it: it looks at no other row and needs no setting. "At a quiet level"
-is Pi's Detail level at Answers only or Standard.
-
-| Mark | On | What it does |
-| --- | --- | --- |
-| `data-quiet-line=""` | A line that is news and nothing more, in a row that holds nothing else, unfolded by a button with `aria-expanded` | Its row takes no room at a quiet level, and joins the others in a row at a high one |
-| `data-quiet-turn="always"` | Anything a plugin draws in a message to the agent (an input with an entry of its own) | At every level the message takes no room, nor what the agent does about it, up to the next message |
-| `data-quiet-keeps=""` | Something drawn in such a message, or among that work, that the person has to see: work begun, pictures, a question | It is there all the same. A quiet line beside it in the same message still goes |
-| `data-quiet-earlier=""` | A link, `hidden`, in a quiet turn's message, to what was said before it | Shown where the list, which draws about a hundred rows, has nothing but such turns. Without one, their lines show then |
-
-These always stay in a quiet turn, too: what people wrote, final answers, failures, Pi's own request cards, any other entry that
-is no message, and all of a turn somebody came to by a link or a search. What carries no mark stays as its plugin draws it. With
-Studio off the marks do nothing: draw a message so that it looks right as a line of its own, over the steps Pi draws.
+**How calm a chat is, is Studio's to say.** What a plugin draws in a message stays as it draws it.
 
 ## Changing it
 

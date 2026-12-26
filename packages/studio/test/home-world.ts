@@ -1,5 +1,4 @@
-// A Pi with something of every app in it, for Home: a project at work, a failed automation and one
-// that runs today, a topic with reviews due, sessions of every state, a document and a board.
+// A Pi with something of every app in it, for Home: a project at work, a topic with reviews due, sessions of every state, a document and a board.
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,8 +25,6 @@ import {
 	testModelProvider,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { AutomationKind } from "../../automations/contract.ts";
-import { Store } from "../../automations/store.ts";
 import { type TopicId, TopicKind, TutorSpace } from "../../tutor/contract.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -39,7 +36,7 @@ type Server = Ctx<PiRoamPrincipal>;
 export async function homeWorld({
 	viewport,
 	scheme = "light",
-	beside = ["tutor", "automations", "worktrees"],
+	beside = ["tutor", "worktrees"],
 	studio = true,
 }: {
 	readonly viewport: Viewport;
@@ -101,25 +98,6 @@ export async function homeWorld({
 				.workspace;
 		});
 	};
-	const automation = async (name: string, workspace: WorkspaceId, failed: boolean) =>
-		asServer(async (ctx) => {
-			const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-			const input = { prompt: "Look.", when: { kind: "daily", time: "23:59" }, zone } as const;
-			const { thing } = await makeThing(
-				await ctx.get(Things, {}),
-				AutomationKind,
-				{ workspace, name, input, by },
-				ctx,
-			);
-			if (!failed) return thing;
-			const store = await ctx.get(Store, {});
-			const row = (await store.rows.one.page({ thing }, 1, ctx)).items[0];
-			if (row === undefined) throw new Error("no automation");
-			const why = "New sessions there have no model. Set one in the project's settings.";
-			const last = { at: Date.now() - 2 * HOUR, late: false, session: null, how: "failed", why } as const;
-			await store.put({ ...row, now: { ...row.now, last } }, ctx);
-			return thing;
-		});
 	/** A topic whose answers were given `ago`: three days later its reviews are due. */
 	const topic = async (name: string, ago: number, space: WorkspaceId) =>
 		asServer(async (ctx) => {
@@ -180,7 +158,7 @@ export async function homeWorld({
 			).thing;
 		});
 	return {
-		...{ page, browser, server, pi, model, session, touched, say, project, automation, topic, space, thing },
+		...{ page, browser, server, pi, model, session, touched, say, project, topic, space, thing },
 		shot: async (name: string) => {
 			if (process.env.HOME_SHOTS === undefined) return;
 			await new Promise((resolve) => setTimeout(resolve, 900));
@@ -196,7 +174,7 @@ export type HomeWorld = Awaited<ReturnType<typeof homeWorld>>;
 
 /** Something of everything. */
 export async function much(world: HomeWorld) {
-	const { model, session, say, project, automation, topic, space, thing, pi } = world;
+	const { model, session, say, project, topic, space, thing, pi } = world;
 	const fine = await model("Fine", ["Fine."]);
 	const long = await model("Long", [callAnswer("bash", { command: "echo Comparing prices; sleep 600" }), "Done."]);
 	const wonders = await model("Wonders", [
@@ -208,10 +186,6 @@ export async function much(world: HomeWorld) {
 	const bakery = await project("bakery", long);
 	const shop = await project("storefront", fine);
 	const baking = await session("Order form on the phone", 0, long, bakery);
-	const failed = await automation("Weekly report", shop, true);
-	const evening = await automation("Evening summary", pi, false).catch(() =>
-		automation("Evening summary", shop, false),
-	);
 	const tutor = await space();
 	const [due, going] = [
 		await topic("Rust ownership", 3 * 24 * HOUR, tutor),
@@ -237,5 +211,5 @@ export async function much(world: HomeWorld) {
 	await say(baking, "Make the order form fit a phone.");
 	await say(works, "Which plan is cheapest for me?");
 	await say(asks, "Find me a time at the dentist.");
-	return { bakery, shop, baking, failed, evening, tutor, due, going, old, notes, board, works, asks };
+	return { bakery, shop, baking, tutor, due, going, old, notes, board, works, asks };
 }
