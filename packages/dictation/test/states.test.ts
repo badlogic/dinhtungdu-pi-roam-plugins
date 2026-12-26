@@ -90,7 +90,10 @@ it("gives a thumb its room on a turned phone, and stays one line on the smallest
 		for (const end of [DISCARD, USE, SPOKEN])
 			for (const y of [-21, 21]) assert.equal(await browser.evaluate(pressed(end, 0, y)), true, `${end} ${y}`);
 		const [stop, send] = [await browser.box(USE), await browser.box(SPOKEN)];
-		assert.ok(send.x - stop.x - stop.width >= 28, "a press beside Stop doesn't send");
+		assert.equal(send.x - stop.x - stop.width, 8, "a pair");
+		// All 44 of each are its own: the two meet in the middle.
+		for (const x of [-23, 19]) assert.equal(await browser.evaluate(pressed(USE, x, 0)), true, `Stop, ${x}`);
+		for (const x of [-19, 23]) assert.equal(await browser.evaluate(pressed(SPOKEN, x, 0)), true, `Send, ${x}`);
 		await browser.click(DISCARD);
 
 		await browser.size({ width: 320, height: 568, phone: true });

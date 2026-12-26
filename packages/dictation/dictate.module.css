@@ -37,9 +37,9 @@
 	border-radius: 50%;
 }
 
-/* Nearer to the clock than to Send. */
+/* A pair with Send, and as near to the clock: the rest of the row is the wave's. */
 .stop {
-	margin-inline-start: calc(-1 * var(--semantic-dimension-space-gap-small));
+	margin-inline: calc(-1 * var(--semantic-dimension-space-gap-small));
 }
 
 /* A second tap on Send finds nothing under it: Pi has Stop there while an agent works. */
@@ -239,9 +239,13 @@
 		position: relative;
 	}
 
-	/* A thumb's room each and more between them than it misses by: the one can't be taken back unread. */
-	.stop {
-		margin-inline-end: 12px;
+	/* A thumb's room each: what a pair has between them they halve, and have more at their other sides. */
+	.bar > .stop::after {
+		inset-inline: -8px -4px;
+	}
+
+	.bar > .send::after {
+		inset-inline: -4px -8px;
 	}
 
 	.bar > :first-child {

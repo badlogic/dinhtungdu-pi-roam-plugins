@@ -51,7 +51,9 @@ for (const [device, viewport] of [
 			const stop = await browser.box(USE);
 			for (const side of ["x", "y", "width", "height"] as const)
 				assert.ok(Math.abs(send[side] - own[side]) < 1, `${side}: ${send[side]}, Send's ${own[side]}`);
-			assert.ok(send.x - stop.x - stop.width >= (device === "phone" ? 28 : 8), "room between the two");
+			const time = await browser.box("[data-tung-dictating=recording] > span");
+			assert.equal(send.x - stop.x - stop.width, 8, "a pair");
+			assert.equal(stop.x - time.x - time.width, 8, "as near to the clock");
 			assert.equal(stop.y + stop.height / 2, send.y + send.height / 2);
 			await shoot(`${device}-recording`);
 
