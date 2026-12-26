@@ -8,10 +8,21 @@ import { Composer, IconButton } from "@earendil-works/elanor-react";
 import { createPortal, KeyboardIcon, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import type { AttacherProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import styles from "./chat-foot.module.css";
+import { expectKeyboard } from "./keyboard.ts";
 import { LineShown } from "./line-shown.ts";
 import { messages } from "./messages.ts";
+import { atItsEnd, listOf, smoothly } from "./smooth.ts";
 
 /** Under a thumb: a narrow window with a mouse has room for a keyboard of its own, and stays Pi's. */
 const PHONE = "(width < 48rem) and (pointer: coarse)";
@@ -25,7 +36,7 @@ const watchPhone = (changed: () => void) => {
 	query.addEventListener("change", changed);
 	return () => query.removeEventListener("change", changed);
 };
-export const isPhone = () => matchMedia(PHONE).matches;
+const isPhone = () => matchMedia(PHONE).matches;
 
 /** In every message box, as a part that attaches nothing: Pi gives a plugin no other place inside one that takes no room. */
 export function ChatFoot({ report }: AttacherProps) {
@@ -60,42 +71,41 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 	const state = open ? "open" : empty ? "rest" : "draft";
 
 	useLayoutEffect(() => {
-		if (chat === undefined) return;
-		chat.dataset.studioChat = state;
-		return () => chat.removeAttribute("data-studio-chat");
-	}, [chat, state]);
+		foot.dataset.studioChat = state;
+		return () => foot.removeAttribute("data-studio-chat");
+	}, [foot, state]);
 	useLayoutEffect(() => {
-		chat?.toggleAttribute("data-studio-line", wanted || leant);
-		return () => chat?.removeAttribute("data-studio-line");
-	}, [chat, wanted, leant]);
-	// At rest it lies over the chat, whose last words end above it: Pi's list keeps that much room at its end.
-	useLayoutEffect(() => {
-		if (chat === undefined || open) return;
-		const measure = () => chat.style.setProperty("--transcript-dock-overlap", `${foot.offsetHeight}px`);
-		measure();
-		const resized = new ResizeObserver(measure);
-		resized.observe(foot);
-		return () => {
-			resized.disconnect();
-			chat.style.removeProperty("--transcript-dock-overlap");
-		};
-	}, [chat, foot, open]);
+		foot.toggleAttribute("data-studio-line", wanted || leant);
+		return () => foot.removeAttribute("data-studio-line");
+	}, [foot, wanted, leant]);
+	const fit = useRoom(foot, chat);
 
-	const begin = useEffectEvent(() => {
-		if (open) return;
+	/** `keyboard`: the phone's comes with it. */
+	const begin = useEffectEvent((keyboard = false) => {
+		// By the page and not by what is drawn next: an iPhone brings its keyboard only for what has the focus by the press's
+		// own end, so all of this is there before that.
+		if (foot.dataset.studioChat === "open") return;
 		enter();
-		// Not only once it is drawn: an iPhone brings its keyboard only for what has the focus by the press's own end.
-		if (chat !== undefined) chat.dataset.studioChat = "open";
+		smoothly(() => {
+			foot.dataset.studioChat = "open";
+			if (keyboard) expectKeyboard(true);
+			fit();
+		}, foot);
 		setOpen(true);
 	});
 	const close = useEffectEvent(() => {
+		smoothly(() => {
+			foot.dataset.studioChat = empty ? "rest" : "draft";
+			expectKeyboard(false);
+			fit();
+		}, foot);
 		setOpen(false);
 		textOf(foot)?.blur();
 	});
 	/** Not as something opens over it, which its end would take along: it is in the page's history before that. */
 	const leave = useEffectEvent(() => open && !isUnder(foot) && close());
 	const write = () => {
-		begin();
+		begin(true);
 		const field = textOf(foot);
 		field?.focus({ preventScroll: true });
 		if (field === null || field === undefined) return;
@@ -123,7 +133,7 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 	useEffect(() => {
 		const listening = new AbortController();
 		const { signal } = listening;
-		foot.addEventListener("focusin", ({ target }) => target === textOf(foot) && begin(), { signal });
+		foot.addEventListener("focusin", ({ target }) => target === textOf(foot) && begin(true), { signal });
 		foot.addEventListener(
 			"focusout",
 			() => setTimeout(() => document.hasFocus() && !foot.contains(document.activeElement) && left()),
@@ -144,7 +154,10 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 			"click",
 			(event) => {
 				const at = outside(event);
-				if (at && at.closest("button, a, [role='button'], input, textarea") === null) leave();
+				if (!at || at.closest("button, a, [role='button'], input, textarea") !== null) return;
+				// It leaves the box, and does nothing else.
+				if (foot.dataset.studioChat === "open") event.stopPropagation();
+				leave();
 			},
 			{ signal },
 		);
@@ -167,12 +180,11 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 		);
 		// The keyboard put down (`keyboard.ts`), which may leave the focus where it is.
 		const root = document.documentElement;
-		const isUp = () => ["over", "beside"].includes(root.dataset.studioKeyboard ?? "");
-		let up = isUp();
+		let was = root.dataset.studioKeyboard;
 		const keyboard = new MutationObserver(() => {
-			const was = up;
-			up = isUp();
-			if (was && !up) leave();
+			const now = root.dataset.studioKeyboard;
+			if (now === "left" || (was === "beside" && now === undefined)) leave();
+			was = now;
 		});
 		keyboard.observe(root, { attributes: true, attributeFilter: ["data-studio-keyboard"] });
 		signal.addEventListener("abort", () => keyboard.disconnect());
@@ -198,6 +210,60 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 }
 
 const textOf = (foot: HTMLElement) => foot.querySelector<HTMLElement>("[data-message]");
+
+/**
+ * Has the foot lie over the chat, which keeps that much room at its list's end; the open box, which is higher, takes the
+ * rest from the list's own height. Answers what looks at it again at once.
+ */
+function useRoom(foot: HTMLElement, chat: HTMLElement | undefined): () => void {
+	const room = useMemo(() => roomFor(foot, chat), [foot, chat]);
+	useLayoutEffect(() => {
+		room.takes();
+		const resized = new ResizeObserver(room.fits);
+		resized.observe(foot);
+		return () => {
+			resized.disconnect();
+			room.leaves();
+		};
+	}, [foot, room]);
+	return room.fits;
+}
+
+function roomFor(foot: HTMLElement, chat: HTMLElement | undefined) {
+	const host = foot.parentElement?.parentElement;
+	let small = 0;
+	const fit = () => {
+		// What Coding has over the box stands out of it.
+		const line = foot.querySelector<HTMLElement>(":scope > :has(> [data-coding-here])");
+		const over = Math.min(0, line?.offsetTop ?? 0);
+		const high = foot.offsetHeight - over;
+		const open = foot.dataset.studioChat === "open";
+		// Not as the box opens: all rows of a list are drawn anew by such a word.
+		if (!open && small !== high) {
+			small = high;
+			chat?.style.setProperty("--transcript-dock-overlap", `${high}px`);
+		}
+		listOf(foot)?.style.setProperty("margin-block-end", open ? `${Math.max(0, high - small)}px` : "0px");
+	};
+	return {
+		takes: () =>
+			atItsEnd(foot, () => {
+				// The room at the list's end first: higher without it, the list would be short of its end for a moment, which Pi takes
+				// for a person who scrolled away.
+				fit();
+				chat?.style.setProperty("position", "relative");
+				host?.classList.add(styles.over ?? "");
+			}),
+		fits: () => atItsEnd(foot, fit),
+		leaves: () => {
+			host?.classList.remove(styles.over ?? "");
+			chat?.style.removeProperty("position");
+			chat?.style.removeProperty("--transcript-dock-overlap");
+			listOf(foot)?.style.removeProperty("margin-block-end");
+			small = 0;
+		},
+	};
+}
 
 /** Whether a menu of the box, or a sheet, is over it. Pi keeps a phone's sidebar on the page as one too, out at its side. */
 const isUnder = (foot: HTMLElement) =>

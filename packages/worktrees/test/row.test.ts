@@ -116,14 +116,17 @@ for (const beside of [[], ["studio"]]) {
 			};
 			try {
 				if (studio) {
-					// Studio has the row on a phone only for whoever turns it on, behind the session's name.
-					const off = '[data-studio-act="tung.studio.line-on"]';
-					await browser.click("button[data-studio-title]");
-					for (const at of ['[data-studio-act="more"]', off]) {
-						await browser.wait(there(at));
-						await browser.evaluate(`document.querySelector('${at}').click()`);
-					}
-					await browser.wait(`!${there(off)}`);
+					// Studio has the row on a phone only for whoever turns it on, in Preferences.
+					const at = "[data-studio-line-shown]";
+					const chat = await browser.evaluate<string>("location.pathname + location.search");
+					await browser.evaluate(`location.assign("/?modal=pi.chrome.me/preferences")`);
+					await browser.wait(there(at));
+					// Once it has come in, with what is set.
+					await new Promise((next) => setTimeout(next, 1_000));
+					await browser.click(at);
+					await browser.wait(`document.querySelector("${at}").ariaChecked === "true"`);
+					await browser.evaluate(`location.assign(${JSON.stringify(chat)})`);
+					await browser.wait(`${there("[data-studio-chat]")} && ${there(CHIP)}`);
 					// The same under the small box as in the open one: the mark is its sign.
 					await browser.size({ width: 390, height: 844, phone: true });
 					const small = await browser.evaluate<Row>(look("Claude Opus 5.6", "med", "clever-tulip"));
@@ -131,7 +134,8 @@ for (const beside of [[], ["studio"]]) {
 					assert.ok(small.row.bottom - small.row.top <= 44 && small.model.shown > 48, JSON.stringify(small));
 					await shot("small");
 					await browser.click("[data-studio-write]");
-					await browser.wait(there('[data-studio-chat="open"]'));
+					// No keyboard comes here: the bar at the page's foot is back then.
+					await new Promise((next) => setTimeout(next, 1_500));
 					const open = await browser.evaluate<Row>(look("Claude Opus 5.6", "med", "clever-tulip"));
 					const across = ({ parts }: Row) => Object.values(parts).map(({ left, right }) => [left, right]);
 					assert.deepEqual(across(small), across(open), "the same with the box closed as open");
@@ -164,6 +168,11 @@ for (const beside of [[], ["studio"]]) {
 				// Where there is room for it the name shows, cut before anything else gives way.
 				for (const width of [600, 760, 1280]) {
 					await browser.size({ width, height: 844, phone: false });
+					// With a mouse the message box is Pi's own, which a page finds out as it loads.
+					await browser.reload();
+					await browser.wait(
+						`${there(CHIP)} && ${there('[data-figure="cost"]')} && !${there("[data-studio-chat]")}`,
+					);
 					const short = await browser.evaluate<Row>(look("Claude Opus 5.6", "medium", "clever-tulip"));
 					holds(short, `${width}`);
 					assert.ok(short.name.shown > 0 && short.name.shown >= short.name.whole, `${width}: the whole name`);

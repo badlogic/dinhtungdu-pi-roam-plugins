@@ -4,6 +4,7 @@
 // (`plugins/transcript/keyboard.ts`): by what is seen of the page, not by which field has the focus, as a keyboard can be
 // put down and leave the focus, and an outer one never comes up.
 import { useEffect } from "react";
+import { comesUp, smoothly } from "./smooth.ts";
 
 /** More than a browser's own bar coming and going, less than any keyboard. */
 const KEYBOARD = 150;
@@ -12,10 +13,28 @@ const SETTLED_MS = 220;
 const SAID_MS = 50;
 
 /**
- * `over`: it lies over the page, which Safari on an iPhone pushes up as it is; what makes way there glides, as the field
- * goes down by as much. `beside`: the page itself got shorter (Android), all at once. `left`: it was over the page.
+ * `over`: it lies over the page, which Safari on an iPhone pushes up as it is. `beside`: the page itself got shorter (Android), all at once. `left`: it was over the page. None of them: there is none, also where one
+ * was asked for and did not come.
  */
 type Keyboard = "over" | "beside" | "left";
+
+/** A keyboard asked for comes within this, or there is none (an outer one). */
+const COMES_MS = 1_000;
+let expected = 0;
+let leaves = 0;
+/** One was there since the last was asked for. */
+let came = false;
+let look: (() => void) | undefined;
+
+/** One comes now, or goes: what makes way does so at once, as Safari pushes the page up by where the field is then. */
+export function expectKeyboard(comes: boolean): void {
+	const until = performance.now() + COMES_MS;
+	expected = comes ? until : 0;
+	if (comes) came = false;
+	leaves = comes ? 0 : until;
+	look?.();
+	setTimeout(() => look?.(), COMES_MS + 20);
+}
 
 export function KeyboardMark() {
 	useEffect(() => {
@@ -37,15 +56,26 @@ export function KeyboardMark() {
 			width = wide;
 			tallest = Math.max(tallest, height, innerHeight);
 			let next: Keyboard | undefined;
-			if (touch.matches && height < tallest - KEYBOARD) next = innerHeight < tallest - KEYBOARD ? "beside" : "over";
-			else if (now === "over" || now === "left") next = "left";
+			const leaving = performance.now() < leaves;
+			if (touch.matches && !leaving && height < tallest - KEYBOARD)
+				next = innerHeight < tallest - KEYBOARD ? "beside" : "over";
+			else if (touch.matches && performance.now() < expected) next = "over";
+			else if (came && (now === "over" || now === "left")) next = "left";
+			came ||= height < tallest - KEYBOARD;
+			if (next === "over") {
+				clearTimeout(settled);
+				settled = setTimeout(() => now === "over" && keepInSight(viewport), SETTLED_MS);
+			}
 			if (next === now) return;
+			const was = now;
 			now = next;
-			if (now === undefined) delete root.dataset.studioKeyboard;
-			else root.dataset.studioKeyboard = now;
-			clearTimeout(settled);
-			if (now === "over") settled = setTimeout(() => keepInSight(viewport), SETTLED_MS);
+			smoothly(() => {
+				if (next === undefined) delete root.dataset.studioKeyboard;
+				else root.dataset.studioKeyboard = next;
+			});
+			if (was === "over" || was === "beside") comesUp(document.querySelector("[data-studio-dock]"));
 		};
+		look = measure;
 		measure();
 		// Safari looks at a `:has()` again only when the style around it changes, which the mark does: gone from over the
 		// page, Pi's composer has to have said so on itself first, or its foot stays as it was.
@@ -61,6 +91,7 @@ export function KeyboardMark() {
 			clearTimeout(left);
 			clearTimeout(settled);
 			delete root.dataset.studioKeyboard;
+			look = undefined;
 		};
 	}, []);
 	return null;

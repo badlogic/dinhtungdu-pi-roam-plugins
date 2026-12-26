@@ -13,17 +13,10 @@
 	user-select: none;
 }
 
-/* While a phone's keyboard is up (`keyboard.ts`) it makes way for what is written. Where the keyboard lies over the page
- * it goes down behind it, and the field follows without a jump; where the page itself is shorter, all moves at once. */
+/* While a phone's keyboard is up (`keyboard.ts`) it makes way for what is written. At once, as
+ * the page is laid out again by it: what is to be seen of that moves by itself (`smooth.ts`). */
 :root[data-studio-keyboard="beside"] .dock {
 	display: none;
-}
-
-:root:is([data-studio-keyboard="over"], [data-studio-keyboard="left"]) .dock {
-	overflow: clip;
-	transition:
-		block-size var(--studio-quick),
-		visibility var(--studio-quick);
 }
 
 :root[data-studio-keyboard="over"] .dock {
@@ -43,9 +36,10 @@
 	pointer-events: none;
 }
 
-/* The dock keeps the phone's own edge clear, so the page over it needn't; the keyboard does it for all of the page. */
+/* The dock keeps the phone's own edge clear, so the page over it needn't; the keyboard does it for all else, as a
+ * sheet. Not for the page as a whole: each row of a chat would be drawn anew as the keyboard comes. */
 :root [data-frame]:has(> .dock) > main,
-:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) body {
+:root:is([data-studio-keyboard="over"], [data-studio-keyboard="beside"]) body > :not(:has(.dock)) {
 	--safe-area-inset-bottom: 0px;
 }
 

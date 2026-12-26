@@ -93,15 +93,19 @@ export async function write({ browser }: OpenedPage) {
 	await browser.click((await browser.evaluate(small)) ? "[data-studio-write]" : FIELD);
 }
 
-/** Has the line under the message box back on a phone, by the switch behind the session's name and More. */
-export async function showLine({ browser }: OpenedPage) {
-	const off = '[data-studio-act="tung.studio.line-on"]';
-	await browser.click("button[data-studio-title]");
-	for (const at of ['[data-studio-act="more"]', off]) {
-		await browser.wait(`document.querySelector(${JSON.stringify(at)}) !== null`);
-		await browser.evaluate(`document.querySelector(${JSON.stringify(at)}).click()`);
-	}
-	await browser.wait(`document.querySelector(${JSON.stringify(off)}) === null`);
+/** Has the line under the message box on a phone or not, by its switch in Preferences, and goes back to the chat. */
+export async function showLine({ browser, open }: Pick<OpenedPage, "browser" | "open">, shown = true) {
+	const at = "[data-studio-line-shown]";
+	const chat = await browser.evaluate<string>("location.pathname + location.search");
+	await open("/?modal=pi.chrome.me/preferences");
+	await browser.wait(`document.querySelector("${at}")?.ariaChecked === "${!shown}"`);
+	// The page of preferences comes in, and what is set is there a moment later: pressed once both are.
+	await new Promise((next) => setTimeout(next, 1_000));
+	await browser.click(at);
+	await browser.wait(`document.querySelector("${at}").ariaChecked === "${shown}"`);
+	if (process.env.STUDIO_SHOTS !== undefined) await browser.screenshot(`${process.env.STUDIO_SHOTS}/preferences.png`);
+	await open(chat);
+	await browser.wait(`document.querySelector("[data-studio-chat]") !== null`);
 }
 
 export const appNow = (page: OpenedPage) =>
