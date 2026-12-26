@@ -15,6 +15,11 @@ Lean and quick: this is one person's software, so don't be too careful. Work wit
 phone and a desktop, land it, mend what he reports. Polish is the last step of the same work. Care only for what can't be undone: his
 data, other people, money. His Pi is 1.12.0; nothing older has to work.
 
+## The board
+
+Tung keeps track of his plugins on the board "Our Pi setup" in this project (board 01a2b4c2-484f-743e-b6d1-ad8196e402a9): green keep, orange decide, blue being built,
+gray taken out. Whoever adds a plugin, takes one out or changes what it is for changes its card there too, if his session may.
+
 ## A worktree for each session
 
 Work in a git worktree of your own under `/Users/tung/workspace/.worktrees/pi-roam-plugins`, never in the project's own folder: his
