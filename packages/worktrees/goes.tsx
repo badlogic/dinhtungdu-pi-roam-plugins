@@ -60,17 +60,15 @@ export function Ways({
 			Icon: ArrowUpwardIcon,
 			value: "main",
 			name: base === undefined ? t("toMain") : t("push", base),
-			description: t("toMainHint"),
 		},
-		{ way: true, Icon: CallSplitIcon, value: "pull", name: t("toPull"), description: t("toPullHint") },
+		{ way: true, Icon: CallSplitIcon, value: "pull", name: t("toPull") },
 	];
 	return (
 		<RowList>
-			{ways.map(({ way, Icon, value, name, description }) => (
+			{ways.map(({ way, Icon, value, name }) => (
 				<ChoiceRow
 					current={way === pulls}
 					data={{ "data-pick-option": value }}
-					description={description}
 					disabled={pending || onChoose === undefined}
 					end={way === pulls ? <CheckIcon /> : undefined}
 					Icon={Icon}

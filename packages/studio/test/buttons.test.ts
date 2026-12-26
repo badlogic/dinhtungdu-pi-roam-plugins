@@ -141,8 +141,8 @@ it("keeps a button large that ends a sheet from edge to edge, on a phone", { ski
 	try {
 		await page.open(`/?app=${TUTOR}`);
 		await press("New topic");
-		await browser.wait(mark("Start"));
-		assert.equal((await browser.box('[data-mine="Start"]')).height, 44);
+		await browser.wait(mark("Create topic"));
+		assert.equal((await browser.box('[data-mine="Create topic"]')).height, 44);
 
 		// Pi's own: a thing is made with a button across the sheet's foot.
 		const shop = `[...document.querySelectorAll("[data-coding-row]")].find((row) => row.textContent.includes("shop"))`;

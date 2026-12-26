@@ -139,6 +139,27 @@ export function reaches(folder: string): string[] {
 	return [...new Set(found)];
 }
 
-/** Declares the test, for the package whose `test` folder is `here`. */
-export const staysApart = (here: string) =>
+/** The spacing of `docs/look.md`, and a hairline. */
+const SPACES = new Set([0, 1, 2, 4, 6, 8, 12, 16, 24, 32]);
+
+/** The paddings, margins and gaps in `folder` that are off that scale, without a comment beside or right over them. */
+export function strays(folder: string): string[] {
+	return filesIn(folder, /\.css$/).flatMap((path) => {
+		const lines = text(path).split("\n");
+		return lines.flatMap((line, at) => {
+			const says = /^\s*(?:(?:padding|margin)[\w-]*|(?:row-|column-)?gap):([^;]*)/.exec(line)?.[1];
+			if (says === undefined || line.includes("/*") || lines[at - 1]?.trimEnd().endsWith("*/")) return [];
+			// What a measure falls back to is its owner's.
+			const sizes = says.replace(/(var\([\w-]+),[^()]*\)/g, "$1)").matchAll(/(?<![\w.])(\d*\.?\d+)(px|rem)\b/g);
+			return [...sizes].some(([, size, unit]) => !SPACES.has(Number(size) * (unit === "rem" ? 16 : 1)))
+				? [`${relative(folder, path)}:${at + 1} ${line.trim()}`]
+				: [];
+		});
+	});
+}
+
+/** Declares the tests, for the package whose `test` folder is `here`. */
+export function staysApart(here: string): void {
 	it("uses of our other plugins only what they offer", () => assert.deepEqual(reaches(dirname(here)), []));
+	it("keeps its spacing to the scale, or says why not", () => assert.deepEqual(strays(dirname(here)), []));
+}

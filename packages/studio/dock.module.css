@@ -53,6 +53,7 @@
 /* What Pi says at the window's foot, over the dock. */
 :root:not([data-studio-keyboard="over"], [data-studio-keyboard="beside"]):has(.dock)
 	[class*="_failure_notices_notices"] {
+	/* As high as the dock. */
 	padding-block-end: 46px;
 }
 

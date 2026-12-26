@@ -34,7 +34,7 @@
 
 /* The parts of a drawing stand further apart than what is inside them. */
 .drawing > div > div > [class~="openui-card"] {
-	gap: 20px;
+	gap: 16px;
 }
 
 /* A button as wide as its card has its words in the middle. */
@@ -51,7 +51,7 @@
 .sent {
 	border: 1px solid color-mix(in srgb, var(--semantic-color-text-primary) 10%, transparent);
 	border-radius: 14px;
-	padding: 6px 8px 6px 14px;
+	padding: 6px 8px 6px 12px;
 }
 
 .sent header {

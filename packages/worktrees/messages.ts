@@ -14,7 +14,7 @@ export const messages = worktreesPlugin.messages({
 		hiddenLine:
 			"Disabled here: new sessions work in the project's folder, and finished work goes straight to the main branch.",
 		starts: "New sessions start in a copy",
-		startsHint: "A copy of the project of their own, dependencies included, so they never edit the same files.",
+		startsHint: "So they never edit the same files.",
 		// The switch on the start screen.
 		startOn: "New sessions here start in a copy of their own. Press to work in the project's folder.",
 		startOff: "New sessions here work in the project's folder. Press to give each a copy of its own.",
@@ -23,7 +23,7 @@ export const messages = worktreesPlugin.messages({
 		failed: "No worktree",
 		moveTitle: "Work in a copy",
 		moveText:
-			"This session gets a copy of the project of its own, dependencies included, so it never edits the files another session is editing. What isn't committed in the project's folder stays there.",
+			"This session then never edits the files another one is editing. What isn't committed in the project's folder stays there.",
 		moveAct: "Move to a copy",
 		problem: (why: string) => `This session was to start in a worktree, but it works in the project's folder: ${why}`,
 		// The sheet.
@@ -44,8 +44,8 @@ export const messages = worktreesPlugin.messages({
 		landedHere: (n: number, base: string) => `${commits(n)} on ${base}, on this machine.`,
 		landedApart: (n: number, base: string) =>
 			`${commits(n)} on ${base}, pushed. The project's folder doesn't have them yet: something there is in the way. Pull there when it's free.`,
-		pillLandAway: "Land and archive",
-		pillLand: "Put on main",
+		pillLandAway: "Push and archive",
+		pillLand: "Push to main",
 		pillLanded: (base: string) => `On ${base}`,
 		pillLandedAway: (base: string) => `On ${base} and archived`,
 		pillPull: (n: number) => (n === 0 ? "Open pull request" : `Open #${n}`),
@@ -57,9 +57,7 @@ export const messages = worktreesPlugin.messages({
 		goesMain: (base: string) => `To ${base}`,
 		toMain: "Push to the main branch",
 		goesPull: "Pull request",
-		toMainHint: "Right away, without a review",
 		toPull: "Open a pull request",
-		toPullHint: "Reviewed and merged on GitHub",
 		goesOther: "Change where work goes",
 		// The pull request: its name, and in a few words how it stands.
 		asking: "Asking GitHub…",

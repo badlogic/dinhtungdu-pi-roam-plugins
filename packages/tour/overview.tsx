@@ -3,7 +3,7 @@ import { Button } from "@earendil-works/elanor-react";
 import { CheckIcon, ChevronRightIcon, ErrorLine, RefreshIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { Problem, Step } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { type Press, Size, Why } from "./offer.tsx";
+import { Cut, type Press, Why } from "./offer.tsx";
 import type { Change } from "./read.ts";
 import styles from "./tour.module.css";
 
@@ -51,7 +51,7 @@ export function Overview({
 	return (
 		<div className={styles.pane} data-tung-tour="overview">
 			<div className={styles.scroll}>
-				<Size change={change} />
+				<Cut change={change} />
 				{stale === 0 ? null : (
 					<div className={styles.stale} data-tung-tour-stale={stale}>
 						<span>{t("since", stale)}</span>
@@ -96,17 +96,14 @@ function Glance({
 	readonly onOpen: () => void;
 }) {
 	const { t } = useMessages(messages);
-	const { title, text, files, rest } = step;
+	const { title, text, rest } = step;
 	return (
 		<button className={styles.glance} data-tung-tour-step={number} onClick={onOpen} type="button">
 			<span className={styles.number} data-seen={seen || undefined}>
 				{seen ? <CheckIcon aria-label={t("seen")} /> : number}
 			</span>
 			<strong>{rest ? t("rest") : title}</strong>
-			<small>
-				{t("files", files.length)}
-				<ChevronRightIcon />
-			</small>
+			<ChevronRightIcon />
 			<span className={styles.about}>{rest ? t("restText") : text}</span>
 		</button>
 	);

@@ -16,7 +16,6 @@ export const messages = tourPlugin.messages({
 		cut: "More changed than Pi lists here: this is only a part of it.",
 		offer: "See this change in a few steps, in the order that is easiest to follow.",
 		make: "Make the tour",
-		asks: "Asks this session's model once.",
 		making: "Making the tour…",
 		makingText: "You can leave: it will be here when you come back.",
 		again: "Make it again",
@@ -24,7 +23,7 @@ export const messages = tourPlugin.messages({
 		// The overview.
 		overview: "All steps",
 		start: "Start",
-		goOn: (n: number) => `Go on with step ${n}`,
+		goOn: (n: number) => `Continue with step ${n}`,
 		startAgain: "Start again",
 		seen: "Looked at",
 		files,

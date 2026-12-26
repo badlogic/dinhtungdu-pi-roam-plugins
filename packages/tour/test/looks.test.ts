@@ -88,7 +88,7 @@ describe("looks", { concurrency: 2 }, () => {
 				const file = '[data-tung-tour-file="src/cart.ts"]';
 				await browser.wait(there(`${file} [data-kind=add]`));
 				await browser.evaluate(
-					`(() => { const lines = document.querySelector('${file} [data-tung-tour-lines]'); lines.lastElementChild.lastElementChild.scrollIntoView({ block: "center" }); })()`,
+					`(() => { const lines = document.querySelector('${file} [data-tung-tour-lines]'); lines.lastElementChild.lastElementChild.scrollIntoView({ block: "start" }); })()`,
 				);
 				await shot("6-files");
 				const [head, top] = [await browser.box(`${file} > button`), await browser.box(`${PANE} header`)];
@@ -131,7 +131,10 @@ describe("looks", { concurrency: 2 }, () => {
 				await shot("12-step-2");
 				await browser.click("[data-tung-tour-overview]");
 				await browser.wait(shows("overview"));
-				assert.equal(await browser.evaluate(`document.querySelector("${next}").textContent`), "Go on with step 3");
+				assert.equal(
+					await browser.evaluate(`document.querySelector("${next}").textContent`),
+					"Continue with step 3",
+				);
 				await shot("13-seen");
 
 				await appendFile(join(folder, "src/cart.ts"), "// more\n");

@@ -3,11 +3,12 @@
 ### Added
 
 - Stop all is in ink, beside words that only say.
+- Less on a project's home: once something is going on, its name, the message field and the work, without Pi's mark and question over it. What waits on you stands under one heading, a piece at work has one sign that it is, one that is done says when, and the settings have a line each.
 - A project's home with one ongoing conversation, and under it the work it has going.
 - Work split off to sessions of their own, several at once, each in its own copy of the project, landed on main when done.
 - Big work can wait for a yes, questions come with answers to press, and everything can be stopped and gone on with.
 - The home as Pi's start screen, and every session in it as Home shows one, those a person began among them; what waits on the person in amber.
-- How long each piece took, and has taken so far; proposals say what they are about, and are started from a button always in sight.
+- How long a piece has been at work; proposals say what they are about, and are started from a button always in sight.
 - The sidebar has no row for a project's conversation: while it is open, the project's row looks as any other open row, folded too, with Pi's own sidebar and with Studio's. A pinned one stays under Pinned.
 - Hold a project's row in the sidebar to go straight into its conversation; a tap opens its page. Its menu has Open conversation too.
 - A project's conversation has its project's name, so the title over it, Home and the Inbox say which project it is. It follows when the project is renamed; a name you gave it stays.

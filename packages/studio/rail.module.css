@@ -4,7 +4,7 @@
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 	padding-inline: var(--rail-inset, 0px);
 	padding-block-end: 16px;
 	isolation: isolate;
@@ -301,7 +301,7 @@
 .body {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
 }
 
 .section {
@@ -329,7 +329,7 @@
 /* Who is awake in a folded place: small, side by side. */
 .inside {
 	display: inline-flex;
-	gap: 3px;
+	gap: 2px;
 	vertical-align: middle;
 }
 

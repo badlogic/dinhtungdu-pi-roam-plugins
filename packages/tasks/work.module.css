@@ -9,7 +9,7 @@
 .home {
 	flex: 1 0 auto;
 	box-sizing: border-box;
-	padding-block-end: 56px;
+	padding-block-end: 32px;
 }
 
 /* No room around it but the column's own, as Pi has it for its start screen. */
@@ -55,7 +55,8 @@
 	}
 
 	.home[data-begun] .start {
-		margin-block-start: clamp(0px, 7vh, 88px);
+		/* A share of the window, as Home's. */
+		margin-block-start: clamp(0px, 7vh, 72px);
 	}
 }
 
@@ -67,6 +68,11 @@
 	text-align: center;
 }
 
+/* With something going on it is no start screen: the field is one line of the page, and over it stands whose it is. */
+.home[data-begun] .head {
+	align-items: stretch;
+}
+
 .where {
 	display: inline-flex;
 	align-items: center;
@@ -74,6 +80,10 @@
 	min-block-size: 32px;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+}
+
+.home[data-begun] .where {
+	justify-content: space-between;
 }
 
 .where > strong {
@@ -196,12 +206,13 @@
 
 /* Under them the field begins as it does under its own edge elsewhere. */
 .box [data-composer-field] {
+	/* The last words' line is 44 high. */
 	padding-block-start: calc(44px + var(--semantic-dimension-space-padding-small));
 }
 
 /* What goes on. */
 .group {
-	margin-block-start: 20px;
+	margin-block-start: 24px;
 	/* As wide as the box: its cards' edges on the field's. */
 	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
 }
@@ -270,6 +281,7 @@
 	gap: 12px;
 	min-block-size: 52px;
 	box-sizing: border-box;
+	/* Two lines and this are 52 high. */
 	padding: 9px var(--tung-row-inset);
 	border-radius: var(--semantic-dimension-radius-medium);
 	transition: background-color 160ms ease;
@@ -394,6 +406,7 @@
 
 	/* A session of the person's own has no more than its press: its time stands in the others' column. */
 	.when:last-child {
+		/* As wide as the others' dots. */
 		margin-inline-end: 26px;
 	}
 }
@@ -405,6 +418,7 @@
 	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tung-needs) 22%, transparent);
 }
 
+.decisions + .rows,
 .rows > .asks + *,
 .rows + .rows:has(> .asks) {
 	margin-block-start: 8px;
@@ -440,6 +454,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+	/* Past the face and its gap. */
 	padding: 2px var(--tung-row-inset) 12px calc(var(--tung-row-inset) + 45px);
 }
 
@@ -499,7 +514,7 @@
 .sheet {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 	min-inline-size: 0;
 }
 
@@ -512,11 +527,6 @@
 /* What is said over a field begins where the words in it do, as over a list. */
 .field > span {
 	padding-inline: 12px;
-}
-
-.hint {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
 }
 
 .next[class] {
@@ -548,7 +558,7 @@
 .sheet .brief {
 	display: block;
 	max-block-size: 40dvh;
-	padding-block-end: 20px;
+	padding-block-end: 24px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	mask-image: linear-gradient(to top, transparent, #000 24px);
@@ -854,11 +864,11 @@
 .card {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	box-sizing: border-box;
 	inline-size: 100%;
 	min-block-size: 40px;
-	padding: 6px 12px 6px 10px;
+	padding: 6px 12px 6px 8px;
 	border: 0;
 	border-radius: var(--semantic-dimension-radius-medium);
 	background: none;
@@ -915,7 +925,7 @@
 
 /* When it looked after the work by itself, for who wonders. */
 .looksBefore {
-	margin-block-start: 28px;
+	margin-block-start: 24px;
 	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
 	padding-inline: var(--tung-row-inset);
 	color: var(--semantic-color-text-secondary);
@@ -936,19 +946,9 @@
 	overflow-wrap: anywhere;
 }
 
-.looks {
-	margin-inline-start: auto;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
-	font-variant-numeric: tabular-nums;
-}
-
-.looks + button {
-	margin-inline-start: 8px;
-}
-
 /* What its session asks for by itself, in Pi's own card. */
 .request {
+	/* Past the face and its gap. */
 	padding: 0 var(--tung-row-inset) 12px calc(var(--tung-row-inset) + 45px);
 }
 
@@ -986,6 +986,11 @@
 @media (width < 48rem) {
 	.home {
 		--tung-row-inset: 8px;
+	}
+
+	/* The bar over it has the name. */
+	.home[data-begun] .where > strong {
+		visibility: hidden;
 	}
 
 	.row {

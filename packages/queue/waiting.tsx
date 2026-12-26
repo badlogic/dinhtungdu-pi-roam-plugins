@@ -425,7 +425,6 @@ function Lines({ lines, editing, busy, onDrop, ...does }: Does) {
 								<More
 									busy={busy}
 									onNow={does.onNow && (() => does.onNow?.(id))}
-									onTakeBack={() => does.onTakeBack(line)}
 									onUp={at === 0 ? undefined : () => onDrop(id, at - 1)}
 									words={words}
 								/>
@@ -452,19 +451,17 @@ const Grip = () => (
 	</svg>
 );
 
-/** What else can be done with one: a menu on a desktop, a sheet on a phone. */
+/** What can be done with one besides taking it back, which has its cross: a menu on a desktop, a sheet on a phone. */
 function More({
 	words,
 	busy,
 	onUp,
 	onNow,
-	onTakeBack,
 }: {
 	readonly words: string;
 	readonly busy: boolean;
 	readonly onUp: (() => void) | undefined;
 	readonly onNow: (() => void) | undefined;
-	readonly onTakeBack: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const narrow = useNarrowViewport();
@@ -473,10 +470,8 @@ function More({
 	const rows = [
 		{ name: "now", label: t("sendNow"), Icon: ArrowUpwardIcon, does: onNow },
 		{ name: "up", label: t("moveUp"), Icon: ExpandLessIcon, does: onUp },
-		{ name: "back", label: t("takeBack"), Icon: CloseIcon, does: onTakeBack },
 	].flatMap(({ does, ...row }) => (does === undefined ? [] : [{ ...row, does }]));
-	// Taking it back has its cross.
-	if (rows.length === 1) return null;
+	if (rows.length === 0) return null;
 	const button = (
 		<IconButton
 			aria-label={t("moreOf")}
@@ -495,7 +490,7 @@ function More({
 					<RowSheet
 						data={{ "data-queue-waiting-sheet": "" }}
 						Icon={SubdirectoryArrowRightIcon}
-						line={t("waits")}
+						line={null}
 						onClose={() => setOpen(false)}
 						title={words}
 					>

@@ -9,7 +9,8 @@
 /* As tall as what is in it, so its foot's room is there at the end of a long list too. */
 .home {
 	flex: 1 0 auto;
-	padding-block: clamp(24px, 11vh, 120px) 64px;
+	/* A share of the window over it. */
+	padding-block: clamp(24px, 11vh, 120px) 32px;
 }
 
 .home [data-coding-start-composer] h2 {
@@ -19,7 +20,8 @@
 /* With something to go on with, the field is one line of the page and no screen of its own: Pi's mark is in the bar, the
  * question is in the field, and where it works stands small over it, in line with its words. */
 .home[data-studio-listed] {
-	padding-block-start: clamp(20px, 7vh, 72px);
+	/* A share of the window. */
+	padding-block-start: clamp(24px, 7vh, 72px);
 }
 
 .home[data-studio-listed] [data-coding-start-composer] svg:has(+ h2) {
@@ -55,7 +57,7 @@
 }
 
 .group {
-	margin-block-start: 28px;
+	margin-block-start: 24px;
 }
 
 .group:first-child {
@@ -102,10 +104,6 @@
 .row:focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: -2px;
-}
-
-.row:active {
-	scale: 0.992;
 }
 
 /* As large as a creature's tile, so that all names begin in one line. */
@@ -163,7 +161,7 @@
 
 .meta {
 	display: flex;
-	gap: 14px;
+	gap: 12px;
 	color: var(--semantic-color-text-secondary);
 	font: 400 var(--studio-text) / 18px var(--semantic-font-family-ui);
 	white-space: nowrap;

@@ -2,6 +2,7 @@
 
 ### Added
 
+- A new topic's page is its name and Begin: its ring and skills come with the first questions. How many skills there are and when the note is written are said no more.
 - Topics with skills, levels worked out from graded answers, spaced review, study sessions and the Tutor app.
 - Lessons are held in the Tutor app, with the skill map beside the chat.
 - Topics are kept in your own notes, in the background: what you showed you understand, in your words, and an open

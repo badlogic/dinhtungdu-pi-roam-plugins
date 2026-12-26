@@ -47,12 +47,12 @@ function OnHome({ onRows }: { readonly onRows: (rows: readonly HomeRow[]) => voi
 					: t("manyQuestions", stands.count)
 				: stands.what === "piece"
 					? stands.count === 1
-						? t("pieceNeeds", stands.words)
-						: t("piecesNeed", stands.count)
+						? stands.words
+						: t("manyPieces", stands.count)
 					: stands.what === "work"
 						? stands.count === 1
 							? stands.words
-							: t("piecesWork", stands.count)
+							: t("manyPieces", stands.count)
 						: undefined;
 		return [
 			{

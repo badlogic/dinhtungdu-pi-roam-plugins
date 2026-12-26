@@ -5,7 +5,7 @@ import styles from "./claude.module.css";
 import type { ClaudeCode } from "./contract.ts";
 import { messages } from "./messages.ts";
 
-/** In one line, with a dot: green, or amber where it waits on the person. */
+/** In one line, with an amber dot where it waits on the person. */
 export function Standing({ claude }: { readonly claude: ClaudeCode }) {
 	const { t } = useMessages(messages);
 	const said =
@@ -18,7 +18,7 @@ export function Standing({ claude }: { readonly claude: ClaudeCode }) {
 					: t("plan", claude.plan);
 	return (
 		<Text data-claude-standing={claude.kind}>
-			<span className={styles.dot} data-ok={claude.kind === "signedIn" ? "" : undefined} />
+			{claude.kind === "signedIn" ? null : <span className={styles.dot} />}
 			{said}
 		</Text>
 	);

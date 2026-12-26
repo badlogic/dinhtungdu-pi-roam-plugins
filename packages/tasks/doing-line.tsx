@@ -2,7 +2,6 @@
 import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useMemo } from "react";
 import { type Doing, doingOf } from "./doing.ts";
 import { messages } from "./messages.ts";
@@ -28,10 +27,5 @@ export function DoingLine({ session, working }: { readonly session: WorkspaceId;
 	const hold = useHeld(AgentConversation, { session: sessionOf(session), conversation: ROOT_MAIN }, VIEW);
 	const view = hold.kind === "ready" ? hold.held.data.view : null;
 	const now = useMemo(() => doingOf(view), [view]);
-	return (
-		<>
-			{working ? <WorkingMark working /> : null}
-			<span className={styles.said}>{working || now !== undefined ? words(now) : ""}</span>
-		</>
-	);
+	return <span className={styles.said}>{working || now !== undefined ? words(now) : ""}</span>;
 }

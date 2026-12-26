@@ -18,6 +18,7 @@ import {
 	useSheet,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
+import { type ReactNode, useState } from "react";
 import styles from "./automations.module.css";
 import { ChangeSheet } from "./form.tsx";
 import { PauseIcon, PlayIcon } from "./icon.tsx";
@@ -29,24 +30,29 @@ import { sessionIn, standing } from "./states.ts";
 
 const INFO = ["info"] as const;
 
-export function About({
-	thing,
-	name,
-	place,
-	held,
-	onDone,
-}: {
+type One = {
 	readonly thing: string;
 	readonly name: string;
 	readonly place: WorkspaceId;
 	readonly held: HeldAutomation;
+};
+/** What is asked about one in a sheet of its own. */
+export type Asks = "change" | "remove";
+
+export function About({
+	thing,
+	place,
+	held,
+	ask,
+	onDone,
+}: One & {
+	readonly ask: (what: Asks) => void;
 	/** Once something was done about it: its sheet closes. */
 	readonly onDone?: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const moments = useMoments();
 	const links = useLinks();
-	const sheet = useSheet();
 	const state = held.data.now;
 	const { steer } = held.can;
 	const action = useAction(steer);
@@ -125,7 +131,7 @@ export function About({
 							data={{ "data-automation-change": "" }}
 							Icon={EditIcon}
 							label={t("edit")}
-							onChoose={() => sheet.open("change")}
+							onChoose={() => ask("change")}
 							plain
 						/>
 						{stands === "paused" ? (
@@ -153,34 +159,47 @@ export function About({
 							disabled={action.pending}
 							Icon={DeleteIcon}
 							label={t("remove")}
-							onChoose={() => sheet.open("remove")}
+							onChoose={() => ask("remove")}
 						/>
 					</>
 				)}
 			</RowList>
-			{steer !== undefined && sheet.isOpen("change") ? (
-				<ChangeSheet
-					name={name}
-					onClose={() => sheet.close()}
-					onSaved={() => (onDone === undefined ? sheet.close() : onDone())}
-					place={place}
-					state={state}
-					steer={steer}
-					thing={thing}
-				/>
-			) : null}
-			{steer !== undefined && sheet.isOpen("remove") ? (
-				<ConfirmSheet
-					act={t("remove")}
-					data={{ "data-automation-confirm": "" }}
-					onClose={() => sheet.close()}
-					onConfirm={async (ctx) => {
-						await steer.remove({}, ctx);
-					}}
-					text={t("removeWhy")}
-					title={t("removeAsk", name)}
-				/>
-			) : null}
 		</div>
 	);
+}
+
+/** The sheets of what is asked, and what opens one: once another has gone, never over it. */
+export function useAsked({ thing, name, place, held }: One): {
+	readonly ask: (what: Asks) => void;
+	readonly asked: ReactNode;
+} {
+	const { t } = useMessages(messages);
+	const sheet = useSheet();
+	const [removes, setRemoves] = useState(false);
+	const ask = (what: Asks) => (what === "change" ? sheet.open(what) : setRemoves(true));
+	const { steer } = held.can;
+	if (steer === undefined) return { ask, asked: null };
+	const change = sheet.isOpen("change") ? (
+		<ChangeSheet
+			name={name}
+			onClose={() => sheet.close()}
+			place={place}
+			state={held.data.now}
+			steer={steer}
+			thing={thing}
+		/>
+	) : null;
+	const remove = removes ? (
+		<ConfirmSheet
+			act={t("remove")}
+			data={{ "data-automation-confirm": "" }}
+			onClose={() => setRemoves(false)}
+			onConfirm={async (ctx) => {
+				await steer.remove({}, ctx);
+			}}
+			text={t("removeWhy")}
+			title={t("removeAsk", name)}
+		/>
+	) : null;
+	return { ask, asked: change ?? remove };
 }

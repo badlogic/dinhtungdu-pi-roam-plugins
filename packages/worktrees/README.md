@@ -97,7 +97,7 @@ none.
 has that this branch doesn't. It checks no caller. Copy the file's contract and hold the two to each other in a test, as
 `packages/tasks/worktrees.ts` does. Nothing else in here is for others: no attribute, no table, no file.
 
-With [`tung.replies`](../replies) on, a finished session has **Land and archive** over its message box, and one with a pull request **Open #12**.
+With [`tung.replies`](../replies) on, a finished session has **Push and archive** over its message box, and one with a pull request **Open #12**.
 
 ## Develop
 

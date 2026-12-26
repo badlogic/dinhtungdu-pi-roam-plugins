@@ -28,7 +28,7 @@ import {
 	useMessages,
 	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import { type ComponentType, type ReactNode, useState } from "react";
+import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import type { LandAnswer, Look, Now, Worktree } from "./contract.ts";
 import { type Goes, GoesRow, GoesSheet } from "./goes.tsx";
 import { messages } from "./messages.ts";
@@ -143,7 +143,9 @@ export function TreeSheet({
 	const send = feed.kind === "ready" ? feed.held.can.send : undefined;
 	const [said, setSaid] = useState("");
 	const [conflict, setConflict] = useState<Conflict>();
-	const [leaving, setLeaving] = useState(false);
+	const [step, setStep] = useState<"tree" | "goes" | "leave">("tree");
+	/** What its sheet asked for: it opens once that has gone, never over it. */
+	const asks = useRef<"goes" | "leave">(undefined);
 	const { base } = now;
 	const pulls = look?.pulls === true;
 	const hub = usePull(tree, pulls);
@@ -151,7 +153,6 @@ export function TreeSheet({
 	const nameOf = useStepName(pull, base);
 	const lacks = hub.seen?.lacks ?? "";
 	const chosen = useSettings(look?.place ?? session);
-	const [choosing, setChoosing] = useState(false);
 	/** Where work goes, for whoever may choose it: in the session's place, once that is known. */
 	const goes: Goes | undefined =
 		look === undefined || look.place === null || !(look.shared || pulls) || chosen?.change === undefined
@@ -292,7 +293,7 @@ export function TreeSheet({
 			);
 		if (lacks === "notGitHub")
 			return goes === undefined ? null : (
-				<Next data={{ "data-tung-worktree-elsewhere": "" }} onPress={() => setChoosing(true)} pending={pending}>
+				<Next data={{ "data-tung-worktree-elsewhere": "" }} onPress={() => open("goes", close)} pending={pending}>
 					{t("goesOther")}
 				</Next>
 			);
@@ -326,12 +327,35 @@ export function TreeSheet({
 			);
 		return null;
 	};
+	const open = (what: "goes" | "leave", close: () => void) => {
+		asks.current = what;
+		close();
+	};
+	if (step === "goes" && goes !== undefined)
+		return <GoesSheet again={again} base={base} goes={goes} onClose={() => setStep("tree")} />;
+	if (step === "leave")
+		return (
+			<ConfirmSheet
+				act={t("leave")}
+				data={{ "data-tung-worktree-sheet": "leave" }}
+				onClose={onClose}
+				onConfirm={async (ctx) => {
+					await tree.leave({}, ctx);
+				}}
+				text={lost === undefined ? t("leaveClean") : t("leaveLoses", lost)}
+				title={t("leaveTitle")}
+			/>
+		);
 	return (
 		<RowSheet
 			data={{ "data-tung-worktree-sheet": "tree" }}
 			Icon={CallSplitIcon}
 			line={t("copyOf", base)}
-			onClose={onClose}
+			onClose={() => {
+				if (asks.current === undefined) return onClose();
+				setStep(asks.current);
+				asks.current = undefined;
+			}}
 			title={now.name}
 		>
 			{({ close }) => (
@@ -379,7 +403,7 @@ export function TreeSheet({
 							/>
 						) : null}
 						{goes === undefined ? null : (
-							<GoesRow base={base} onOpen={() => setChoosing(true)} pulls={goes.settings.pulls} />
+							<GoesRow base={base} onOpen={() => open("goes", close)} pulls={goes.settings.pulls} />
 						)}
 						<ActionRow
 							danger
@@ -387,25 +411,9 @@ export function TreeSheet({
 							disabled={action.pending || look === undefined}
 							Icon={DeleteIcon}
 							label={t("leave")}
-							onChoose={() => setLeaving(true)}
+							onChoose={() => open("leave", close)}
 						/>
 					</RowList>
-					{goes !== undefined && choosing ? (
-						<GoesSheet again={again} base={base} goes={goes} onClose={() => setChoosing(false)} />
-					) : null}
-					{leaving ? (
-						<ConfirmSheet
-							act={t("leave")}
-							data={{ "data-tung-worktree-sheet": "leave" }}
-							onClose={() => setLeaving(false)}
-							onConfirm={async (ctx) => {
-								await tree.leave({}, ctx);
-								close();
-							}}
-							text={lost === undefined ? t("leaveClean") : t("leaveLoses", lost)}
-							title={t("leaveTitle")}
-						/>
-					) : null}
 				</div>
 			)}
 		</RowSheet>

@@ -1,7 +1,7 @@
 // Before there is a tour: what one would be of, the press that has it made, and the same place while it is being made,
 // so that nothing moves in between.
 import { Button } from "@earendil-works/elanor-react";
-import { ErrorLine, RowNote, StepsIcon, useMessages, WarningIcon } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, RowNote, useMessages, WarningIcon } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import type { Problem } from "./contract.ts";
 import { Counts } from "./counts.tsx";
@@ -34,6 +34,7 @@ export function Offer({
 		<Empty state={making ? "making" : "none"}>
 			<p>{t(may || making ? "offer" : "noTour")}</p>
 			<Size change={change} />
+			<Cut change={change} />
 			{making ? null : (
 				<>
 					<Why problem={problem} />
@@ -51,7 +52,7 @@ export function Offer({
 						{t(making ? "making" : "make")}
 					</Button>
 					<p aria-live="polite" className={styles.hint}>
-						{t(making ? "makingText" : "asks")}
+						{making ? t("makingText") : ""}
 					</p>
 				</>
 			) : null}
@@ -63,31 +64,29 @@ export function Offer({
 export function Empty({ state, children }: { readonly state: string; readonly children: ReactNode }) {
 	return (
 		<div className={styles.pane} data-tung-tour={state}>
-			<div className={styles.empty}>
-				<span aria-hidden="true" className={styles.mark}>
-					<StepsIcon />
-				</span>
-				{children}
-			</div>
+			<div className={styles.empty}>{children}</div>
 		</div>
 	);
 }
 
 /** How much there is to look at. */
-export function Size({ change }: { readonly change: Change }) {
+function Size({ change }: { readonly change: Change }) {
 	const { t } = useMessages(messages);
-	const { entries, base, cut } = change;
+	const { entries, base } = change;
 	const sum = (of: (entry: Change["entries"][number]) => number) => entries.reduce((all, entry) => all + of(entry), 0);
 	const count = sum((entry) => entry.count);
 	return (
-		<>
-			<p className={styles.size} data-tung-tour-size={count}>
-				{base === "" ? t("changed", count) : t("against", count, base)}
-				<Counts additions={sum((entry) => entry.additions)} deletions={sum((entry) => entry.deletions)} />
-			</p>
-			{cut ? <RowNote>{t("cut")}</RowNote> : null}
-		</>
+		<p className={styles.size} data-tung-tour-size={count}>
+			{base === "" ? t("changed", count) : t("against", count, base)}
+			<Counts additions={sum((entry) => entry.additions)} deletions={sum((entry) => entry.deletions)} />
+		</p>
 	);
+}
+
+/** That Pi knows only a part of it. */
+export function Cut({ change }: { readonly change: Change }) {
+	const { t } = useMessages(messages);
+	return change.cut ? <RowNote>{t("cut")}</RowNote> : null;
 }
 
 /** Why none came of the last try. */

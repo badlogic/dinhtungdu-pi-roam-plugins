@@ -100,10 +100,12 @@ function SkillMap({ workspace, thing }: { readonly workspace: WorkspaceId; reado
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (hold.kind !== "ready") return null;
 	const { topic } = hold.held.data;
-	return (
+	return topic.skills.length === 0 ? (
+		<Text>{t("noSkills")}</Text>
+	) : (
 		<>
 			<Ring topic={topic} />
-			{topic.skills.length === 0 ? <Text>{t("noSkills")}</Text> : <SkillList topic={topic} />}
+			<SkillList topic={topic} />
 		</>
 	);
 }

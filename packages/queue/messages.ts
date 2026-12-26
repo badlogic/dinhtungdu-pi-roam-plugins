@@ -8,7 +8,6 @@ export const messages = queuePlugin.messages({
 		holdToQueue: "Hold to queue: it waits until Pi is done.",
 		// What waits, over the message field.
 		waiting: "Waiting until Pi is done",
-		waits: "Waits until Pi is done",
 		changeIt: "Change it",
 		cancel: "Cancel",
 		close: "Close",

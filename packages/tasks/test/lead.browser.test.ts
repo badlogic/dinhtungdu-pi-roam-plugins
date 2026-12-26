@@ -262,8 +262,9 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 
 					// The project's page says what waits and why, and when it looks again.
 					await page.open(`/at/w/${shop.workspace}?app=${CodingApp}`);
-					await browser.wait(there("[data-tung-home] [data-tung-next-look]"));
+					await browser.wait(there("[data-tung-home] [data-tung-looks]"));
 					await browser.click("[data-tung-looks] summary");
+					await browser.wait(there("[data-tung-next-look]"));
 					await browser.wait(says("Look at the parcels"));
 					await browser.wait(says(wait));
 					await shot("home");

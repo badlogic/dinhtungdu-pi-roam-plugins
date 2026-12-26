@@ -10,7 +10,7 @@
 .title {
 	display: flex;
 	align-items: center;
-	gap: 9px;
+	gap: 8px;
 	min-inline-size: 0;
 	/* Back over the room kept around it (`title.tsx`), to stand over the pane's own start. */
 	margin: 0 0 0 -8px;

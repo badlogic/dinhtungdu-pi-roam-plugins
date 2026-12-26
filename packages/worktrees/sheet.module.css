@@ -2,7 +2,7 @@
 .body {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 	--tung-waits: light-dark(#965608, #f5b95f);
 	min-inline-size: 0;
 }

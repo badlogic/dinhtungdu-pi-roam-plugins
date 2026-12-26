@@ -73,7 +73,7 @@
 	min-inline-size: 0;
 	margin: 0;
 	padding-block: 0;
-	padding-inline: 9px 11px;
+	padding-inline: 8px 12px;
 	color: inherit;
 	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
 	letter-spacing: -0.006em;
@@ -145,7 +145,7 @@
 	}
 
 	.tab:not([data-active]) > .press:not(:last-child) {
-		padding-inline-end: 11px;
+		padding-inline-end: 12px;
 	}
 
 	.tab:not([data-active]):is(:hover, :focus-within) > .close {

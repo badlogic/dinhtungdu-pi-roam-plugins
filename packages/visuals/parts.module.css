@@ -321,7 +321,7 @@
 }
 
 :root:root [class~="openui-chart-tooltip"] {
-	padding: 8px 10px;
+	padding: 8px;
 }
 
 :root [class~="openui-chart-tooltip-content"] {
@@ -553,6 +553,7 @@
 }
 
 :root [class~="openui-foldable-section-content"] {
+	/* Under the words of its head, past the chevron. */
 	padding-inline-start: 28px;
 }
 

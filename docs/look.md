@@ -91,7 +91,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 | Gaps | 8 between panes, 6–8 between buttons, 24 before a new group (20 and 28 still stand in places) | the same, 16 at both sides of every view |
 
 - **Spacing:** every padding, gap and margin is 2, 4, 6, 8, 12, 16, 24 or 32, by Elanor's `--semantic-dimension-space-…` where it
-  has one. Any other number has its reason in a comment beside it, or goes: 10 and 14 are the usual strays. Tung sent [the
+  has one. Any other number has its reason in a comment beside or right over it, or `test/apart.ts` fails; 1 is a hairline's. Tung sent [the
   idea](https://x.com/code_bucks_98/status/2136065138960822563). **Ours** is the 6: Elanor has it as its small padding and a
   control's gap. A reason is a height that has to come out, as the 9 of a row 52 high.
 - **Colour** means something: **amber** waits on the person, **blue** is links, focus and what is on, **red** deletes or failed.
@@ -106,6 +106,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 
 - **List:** the summary first; a long list ends with "Show more". Of long output what went wrong comes first, about 12 lines, then
   "Show all" on the page itself, with no window of its own to scroll (**ours**).
+- **Ours:** a creature that walks says that work goes on: no second sign of it in its row.
 - **List:** one skeleton, shaped as the page will be, or nothing until it is whole; never "empty" while it loads.
 - **Nothing jumps.** **List:** nothing gets bolder by being chosen, as that moves the line. **Ours:** what is still being made has
   its room from the first moment, and a list holds still while a finger or the pointer is at it.
@@ -116,8 +117,9 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
   where it was pressed, under a chevron that turns down (**ours**).
 - **A sheet** is Pi's `RowSheet`: name and state, what there is to know, **one** full-width button for the next step, rows with
   icons for the rest, what deletes last and red. The button stays in sight however long the text.
-- **List:** no sheet opens another over it. Pi's `ConfirmSheet` does lie over an open one, and Worktrees and Automations still
-  have it so. In new work the first closes, then the question opens, as in Pi's row menu on a phone (`studio/acts.tsx`).
+- **List:** no sheet opens another over it. The first closes, and once it has gone (`onClose`) the next opens, a question too
+  (`automations/row.tsx`). Pi's `RowSheet` and `ConfirmSheet` are steps of the page's history by themselves; a `SheetFrame` is
+  one only by `useSheet`, else Back leaves the page under it.
 - **A form** is Pi's rows (`SwitchRow`, `ValueRow`), one short line under a label at most. Save shows once something changed.
 - **Done** (**ours**): where a press leaves nothing to see, a word and **Undo** in the page's bar for seven seconds; on a
   phone the name gives way meanwhile, so that it covers no words (`replies/done.tsx`).

@@ -14,10 +14,11 @@ Makes a project's home the place you work from: one ongoing conversation, and un
 - **Pi decides what your words need.** A question is answered in the conversation. Work gets a session of its own, in its own
   copy of the project (`tung.worktrees`), several at once. You see each as a live card, in the conversation and on the home.
 - **Work starts at once.** *Ask before big work*, in the project's settings, has more than two pieces wait for your **Start**.
-- **What waits on you comes first** on the home. A decision comes as a card with its answers to press.
+- **What waits on you comes first** on the home. Once something is going on there, the page is the message field and that list: Pi's mark
+  and its question are for a project with nothing in it yet. A decision comes as a card with its answers to press.
 - **On [Studio](../studio)'s Home** the project is one row by its own name, not its sessions: its question, what waits for you, or what is
   at work. A press opens the project.
-- **Stop** and **Go on** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
+- **Stop** and **Continue** work on one piece or on all of them. A piece's own session is a session like any other: open it and talk to it.
 
 Sessions you begin with **New session** do no piece of this work, until the conversation goes on with one for you. That one works
 in a copy of the project of its own from then on, as a new piece does. What you left uncommitted stays where it was, and its
@@ -26,7 +27,7 @@ session is told so.
 ## The chat is quiet
 
 A project's conversation holds what you wrote, Pi's short answers, and one card for each piece of work: its name, a word for how it is,
-how long. The card changes in place, and a press opens its session. A question stands there with its answers while it is open. What
+and while it is at work how long. The card changes in place, and a press opens its session. A question stands there with its answers while it is open. What
 changed on screen comes as pictures with the answer about it.
 
 - **What Pi is told, you don't see**: news of the pieces, its own wake-ups, and the steps it takes about them have no line and no gap,
@@ -83,7 +84,7 @@ up to four answers to press, the recommended one first with half a line why. Whe
 - **Ask about it first** ("what does the second mean?"): it is explained, and the card stays open.
 - **Change** stands on the line until something was built on the answer: a file its session changed, or work the conversation began.
   After that, say in the chat what should be different.
-- **Several** are a card each, the oldest first. The project's page says "2 decisions". Scrolled away, **To the decision** under the
+- **Several** are a card each, the oldest first. They stand first on the project's page. Scrolled away, **To the decision** under the
   message field leads back.
 - **It is one of Pi's own requests**, so it waits in the Inbox too, counts there, and can be answered there; with
   [`tung.notify`](../notify) your phone hears of it as of any other. Declined there, Pi takes what it would recommend.
@@ -96,8 +97,8 @@ a piece can't be changed, as nothing tells whether it was built on.
 - **What runs when** is its to decide, with no number to set: by which pieces would touch the same files, and by what the machine
   carries at that moment. While the machine has had far too much to do for minutes, nothing more begins by itself, and goes on one by
   one once that eases. A piece that waits says why: "Your Mac is busy", "After Replies".
-- **It wakes itself** when the next thing should have happened, with no page open and after a restart too. The project's page says when
-  it looks again. The chat shows nothing
+- **It wakes itself** when the next thing should have happened, with no page open and after a restart too. The bottom of the project's page says
+  when it looks again. The chat shows nothing
   of it but what it has to tell you. Where it set none and a piece shows no sign
   of life for 20 minutes, or takes far longer than usual, it is woken all the same, twice an hour at most.
 - **A failure** comes with why, and it sorts out what it can.

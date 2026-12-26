@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Less to read: the list says how a run went only where it failed or was the last, the form when it runs next, and an empty page one line. Change and Delete open once the first sheet has gone, never over it.
 - That the chat shows nothing of a quiet run is Studio's to do now. Without Studio it is one quiet line, as any run, over the steps Pi draws, and still ends without a word.
 - In a session a run is one quiet line, its automation's name and the time, and "late" where it was. A press unfolds the prompt. Runs already there show the same way, and with Studio they take no room but at a high Detail level of Pi's. It stays unfolded while the page is open.
 - The list is one quiet row each: its name, when it runs next and how the last run went. A press opens the run's session, "…" has the rest.

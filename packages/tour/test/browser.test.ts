@@ -108,7 +108,7 @@ for (const [where, viewport, colorScheme] of [
 			await browser.wait(shows("overview"));
 			assert.equal(
 				await browser.evaluate(`document.querySelector("[data-tung-tour-next]").textContent`),
-				"Go on with step 4",
+				"Continue with step 4",
 			);
 			await browser.click('[data-tung-tour-step="3"]');
 			await browser.wait(

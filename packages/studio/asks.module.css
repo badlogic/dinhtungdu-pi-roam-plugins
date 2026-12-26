@@ -12,7 +12,7 @@
 	--semantic-color-background-fill-secondary-hover: light-dark(rgb(22 22 20 / 0.12), rgb(255 255 255 / 0.17));
 	--semantic-color-background-fill-secondary-active: light-dark(rgb(22 22 20 / 0.16), rgb(255 255 255 / 0.22));
 	gap: 12px;
-	padding: 14px;
+	padding: 12px;
 	border: 0;
 	border-radius: var(--studio-pane-radius);
 	background: color-mix(in oklab, var(--studio-needs) 11%, transparent);

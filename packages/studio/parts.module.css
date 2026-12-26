@@ -20,7 +20,7 @@
 :root
 	[class*="button-module_root"]:is([data-hierarchy="primary"], [data-hierarchy="secondary"]):not([data-icon-button]) {
 	min-block-size: 32px;
-	padding-inline: 13px;
+	padding-inline: 12px;
 	box-shadow: none;
 	font: 500 var(--studio-text) / 20px var(--semantic-font-family-ui);
 	transition:
@@ -88,7 +88,7 @@
 }
 
 :root [class*="menu-module_popup"] {
-	padding: 5px;
+	padding: 4px;
 	min-inline-size: 11rem;
 }
 
@@ -204,7 +204,7 @@
 	color: var(--semantic-color-text-secondary);
 	font: 500 var(--studio-text) / 18px var(--semantic-font-family-ui);
 	min-block-size: 28px;
-	padding-inline: 11px;
+	padding-inline: 12px;
 }
 
 :root [data-account]:hover {
@@ -273,7 +273,7 @@
 	--button-fill: var(--studio-raised);
 	--button-fill-hover: light-dark(#eaeae7, #2c2c31);
 	min-block-size: 28px;
-	padding-inline: 11px;
+	padding-inline: 12px;
 	border-radius: var(--studio-corner);
 	box-shadow: var(--studio-lift);
 	font-size: var(--studio-text);
@@ -597,15 +597,6 @@
 	}
 }
 
-/* A board's colours. */
-:root [class*="_board_swatch"] {
-	transition: scale var(--studio-quick);
-}
-
-:root [class*="_board_swatch"]:hover {
-	scale: 1.12;
-}
-
 /* What an answer offers is quiet, and still seen. */
 :root [data-transcript-answer-foot] [data-icon-button]:not(:hover, :focus-visible, :active) {
 	opacity: 0.75;
@@ -653,7 +644,7 @@
 }
 
 :root [data-things-share-actions] > h3 {
-	margin-block-end: -20px;
+	margin-block-end: -24px;
 }
 
 /* Beside a link to give away all stands in the middle, the ways to a name for this Pi too. */

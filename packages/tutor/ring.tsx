@@ -14,7 +14,7 @@ const GAP = 0.6;
 export function Ring({ topic, small = false }: { readonly topic: Topic; readonly small?: boolean }) {
 	const { t } = useMessages(messages);
 	const percent = progressOf(topic);
-	// Before the skills are planned, one empty sector stands for them.
+	// In a row before the skills are planned, one empty sector stands for them.
 	const levels = topic.skills.length === 0 ? [0] : topic.skills.map((skill) => skill.level);
 	const names = topic.skills.map((skill) => skill.name);
 	return (

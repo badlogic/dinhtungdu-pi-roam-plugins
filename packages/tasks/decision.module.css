@@ -9,7 +9,7 @@
 	display: grid;
 	gap: 12px;
 	min-inline-size: 0;
-	padding: 14px;
+	padding: 12px;
 	border-radius: var(--semantic-dimension-radius-large);
 	background: color-mix(in oklab, var(--tung-needs) 11%, transparent);
 	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tung-needs) 22%, transparent);
@@ -63,7 +63,7 @@
 	flex: 1 0 100%;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 6px 10px;
+	gap: 6px 8px;
 	min-inline-size: 0;
 }
 
@@ -194,7 +194,7 @@
 /* In the Inbox. */
 .form {
 	display: grid;
-	gap: 14px;
+	gap: 12px;
 }
 
 .own {
@@ -218,6 +218,7 @@
 .back {
 	--tung-needs: light-dark(#965608, #f5b95f);
 	position: relative;
+	/* Its arrow stands in the room before the words. */
 	padding: 4px 8px 4px 28px;
 	border: 0;
 	border-radius: var(--semantic-dimension-radius-small);

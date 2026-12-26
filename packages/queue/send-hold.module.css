@@ -31,7 +31,7 @@
 	position: absolute;
 	inset-inline-end: -4px;
 	inset-block-end: calc(100% + var(--lift));
-	padding: 5px 10px;
+	padding: 6px 12px;
 	border-radius: var(--semantic-dimension-radius-medium);
 	background: var(--semantic-color-background-fill-inverse);
 	color: var(--semantic-color-text-on-primary-fill);

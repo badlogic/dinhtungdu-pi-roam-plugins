@@ -43,7 +43,7 @@ menu old Archive
 order open "/?app=tung.tutor.app" >/dev/null; sleep 1
 run "[...document.querySelectorAll('button')].find((b) => /New topic/.test(b.textContent))?.click()"
 order type '["input[aria-label=\"What do you want to learn?\"]","System programming"]' >/dev/null; sleep .3
-run "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Start')?.click()"; sleep 1
+run "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Create topic')?.click()"; sleep 1
 order eval "location.pathname + location.search" >"$WALK/topic.txt"
 order eval "JSON.stringify(Object.entries(localStorage).filter(([key]) => !/left-at/.test(key)))" >"$WALK/storage.json"
 echo "errors: $(order errors "")"

@@ -25,7 +25,7 @@ New sessions need a default model (Settings).
 With the Markup app on the machine, every topic you study is also a note in your notes folder. There is
 nothing to press: two minutes after your last answer, a keeper of its own, in a background session, brings the note up to
 date. The note holds each settled experiment: its code, what it really printed, and what you said about it, word for
-word. One open experiment stands at its end. The lesson's chat never mentions it; the topic's page says how the note stands in one line.
+word. One open experiment stands at its end. The lesson's chat never mentions it; the topic's page names it, and says when it couldn't be updated.
 
 Write your answer under that question, on any device. Once the note was left alone for 90 seconds, the keeper grades the
 answer and goes on in the note, and your next lesson knows of it. What you edit in the note stays as you wrote it.

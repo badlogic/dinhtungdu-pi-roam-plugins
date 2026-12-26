@@ -5,7 +5,6 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, ROOT_MAIN, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { type Destination, useHeld, useKindIcon, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentType, useMemo } from "react";
 import type { Entry } from "./agenda.ts";
 import type { SessionRow } from "./awake.ts";
@@ -46,9 +45,9 @@ export function Row({ entry, known, says }: { readonly entry: Entry; readonly kn
 					{name}
 				</span>
 				{line !== undefined && line !== "" ? (
-					<Line working={group === "now"}>{line}</Line>
+					<Line>{line}</Line>
 				) : says && about !== undefined ? (
-					<At row={about} working={group === "now"} />
+					<At failed={of.is === "session" && of.session.mood === "failed"} row={about} working={group === "now"} />
 				) : null}
 			</span>
 			<span className={styles.meta}>
@@ -95,10 +94,9 @@ function Clock({ at }: { readonly at: number }) {
 	);
 }
 
-function Line({ working, children }: { readonly working: boolean; readonly children: string }) {
+function Line({ children }: { readonly children: string }) {
 	return (
 		<span className={styles.line}>
-			{working ? <WorkingMark working /> : null}
 			<span className={styles.said} key={children}>
 				{children}
 			</span>
@@ -109,14 +107,22 @@ function Line({ working, children }: { readonly working: boolean; readonly child
 const VIEW = ["view"] as const;
 
 /** What it is doing, or the words it waits on. */
-function At({ row, working }: { readonly row: SessionRow; readonly working: boolean }) {
+function At({
+	row,
+	working,
+	failed,
+}: {
+	readonly row: SessionRow;
+	readonly working: boolean;
+	readonly failed: boolean;
+}) {
 	const { t } = useMessages(messages);
 	const conversation = ((row.summary as SessionSummary | null)?.main ?? ROOT_MAIN) as ConversationKey;
 	const hold = useHeld(AgentConversation, { session: sessionOf(row.row), conversation }, VIEW);
 	const view = hold.kind === "ready" ? hold.held.data.view : null;
 	const doing = useMemo(() => doingOf(view), [view]);
 	const say = (now: Doing | undefined): string => {
-		if (now === undefined) return working ? t("thinking") : "";
+		if (now === undefined) return working ? t("thinking") : failed ? t("failed") : "";
 		switch (now.kind) {
 			case "said":
 				return now.text;
@@ -126,5 +132,5 @@ function At({ row, working }: { readonly row: SessionRow; readonly working: bool
 				return t(now.verb, now.what);
 		}
 	};
-	return <Line working={working}>{say(doing)}</Line>;
+	return <Line>{say(doing)}</Line>;
 }

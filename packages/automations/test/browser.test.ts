@@ -96,7 +96,7 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			await shot("home");
 			await browser.click(APP);
 			await browser.wait(there("[data-automations]"));
-			await browser.wait(says("Nothing runs by itself yet"));
+			await browser.wait(says("What Pi does by itself stands here"));
 			await shot("empty");
 			await browser.click("[data-automation-new]");
 			await browser.wait(there('[data-automation-form="new"]'));
@@ -155,7 +155,6 @@ const walk = (name: string, viewport: Viewport, colorScheme: "light" | "dark") =
 			}, context);
 			await browser.wait(`document.querySelectorAll("[data-automation]").length === 3`);
 			await browser.wait(`document.querySelectorAll('[data-automation-last="done"]').length === 2`);
-			await browser.wait(says("done late"));
 			await browser.wait(there('[data-automation-stands="paused"][data-automation-last="failed"]'));
 			// Its times are Tokyo's; when it runs next is told on the reader's own clock.
 			const said = await browser.evaluate<string>(
@@ -280,7 +279,7 @@ const inSession = () =>
 			await browser.click("[data-things-make-go]");
 			// It opens beside the conversation, with all there is to do about it.
 			await browser.wait(there("[data-automation-page]"));
-			await browser.wait(says("Every day at 09:00 · in Dark mode · quiet"));
+			await browser.wait(says("Every day at 09:00 · in Dark mode · only says what is new"));
 			await shot("in-session");
 			await browser.wait(STILL);
 			await browser.click('[data-automation-main="runNow"]');

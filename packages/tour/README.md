@@ -6,7 +6,7 @@ Explains a large change as a few steps, in the order in which it is easiest to f
   place). With Studio on a phone, press the session's name instead of **+**.
 - **Make the tour** asks the session's own model once, with the changed files and their patches. Nothing is asked before
   you press it. You can leave meanwhile.
-- **The steps**: an overview, then one at a time with **Back** and **Next**; a line over it shows how many are left. Each
+- **The steps**: an overview, then one at a time with **Back** and **Next**. Each
   says in a sentence or two what changes there and why, and shows its files with their changed lines. A long line goes on
   under itself: nothing scrolls sideways. The overview ticks the steps you looked at and goes on with the next.
 - **Comment** on a step goes to the agent as your message, with the step's files. Enter sends it, on a phone the arrow.

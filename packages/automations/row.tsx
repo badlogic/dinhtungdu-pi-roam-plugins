@@ -5,8 +5,8 @@ import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { type Held, MoreHorizIcon, RowSheet, useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useState } from "react";
-import { About } from "./about.tsx";
+import { useRef, useState } from "react";
+import { About, type Asks, useAsked } from "./about.tsx";
 import styles from "./automations.module.css";
 import type { AutomationKind } from "./contract.ts";
 import { ClockIcon } from "./icon.tsx";
@@ -35,11 +35,16 @@ export function Row({
 	const moments = useMoments();
 	const next = useNext();
 	const links = useLinks();
-	const [more, setMore] = useState(false);
+	const [open, setOpen] = useState(false);
+	/** What its sheet asked for: it opens once that has gone, never over it. */
+	const asks = useRef<Asks>(undefined);
+	const { ask, asked } = useAsked({ held, name, place, thing });
 	const state = held.data.now;
 	const { running, last } = state;
 	const stands = standing(state);
 	const session = sessionIn(state);
+	// That the last run went well is said only where no other comes.
+	const ended = running === null && last !== null && (last.how !== "done" || stands === "over") ? last : undefined;
 	const says = stands === "over" && last !== null ? "" : next(state, now);
 	const words = (
 		<>
@@ -48,11 +53,11 @@ export function Row({
 				{running === null ? null : <WorkingMark working />}
 				<span className={styles.said}>
 					<span data-automation-next="">{says}</span>
-					{running !== null || last === null ? null : (
+					{ended === undefined ? null : (
 						<>
 							{says === "" ? "" : " · "}
-							<span className={last.how === "failed" ? styles.failed : undefined}>
-								{t(last.how, moments.ago(last.at, now), last.late)}
+							<span className={ended.how === "failed" ? styles.failed : undefined}>
+								{t(ended.how, moments.ago(ended.at, now))}
 							</span>
 						</>
 					)}
@@ -68,7 +73,7 @@ export function Row({
 			data-automation-stands={stands}
 		>
 			{session === null ? (
-				<button className={styles.words} data-automation-open="" onClick={() => setMore(true)} type="button">
+				<button className={styles.words} data-automation-open="" onClick={() => setOpen(true)} type="button">
 					{words}
 				</button>
 			) : (
@@ -88,22 +93,39 @@ export function Row({
 					className={styles.more}
 					data-automation-more=""
 					hierarchy="tertiary"
-					onClick={() => setMore(true)}
+					onClick={() => setOpen(true)}
 				>
 					<MoreHorizIcon />
 				</IconButton>
 			</span>
-			{more ? (
+			{open ? (
 				<RowSheet
 					data={{ "data-automation-sheet": thing }}
 					Icon={ClockIcon}
 					line={next(state, now)}
-					onClose={() => setMore(false)}
+					onClose={() => {
+						setOpen(false);
+						if (asks.current !== undefined) ask(asks.current);
+						asks.current = undefined;
+					}}
 					title={name}
 				>
-					{({ close }) => <About held={held} name={name} onDone={close} place={place} thing={thing} />}
+					{({ close }) => (
+						<About
+							ask={(what) => {
+								asks.current = what;
+								close();
+							}}
+							held={held}
+							name={name}
+							onDone={close}
+							place={place}
+							thing={thing}
+						/>
+					)}
 				</RowSheet>
 			) : null}
+			{asked}
 		</li>
 	);
 }

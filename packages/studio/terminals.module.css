@@ -10,7 +10,7 @@
 }
 
 :root [data-terminals-pane]:not([data-narrow]) [class*="_pane_main"] {
-	padding: 10px 12px 8px;
+	padding: 8px 12px;
 }
 
 :root [data-terminals-splitter] {
@@ -101,7 +101,7 @@
 
 /* Where it runs: a line of the pane's own, wall to wall. */
 :root [data-terminals-pane] [class*="_pane_footer"] {
-	padding: 6px 16px 7px;
+	padding: 6px 16px;
 	border-block-start-color: var(--studio-hair);
 }
 

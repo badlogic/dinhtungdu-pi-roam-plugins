@@ -85,8 +85,8 @@ it(
 			await browser.wait(press("Set up Tutor"));
 			await browser.wait(press("New topic"));
 			await browser.type('input[aria-label="What do you want to learn?"]', "System design");
-			await browser.wait(press("Start"));
-			await browser.wait(says("The tutor splits the topic"));
+			await browser.wait(press("Create topic"));
+			await browser.wait(says("Begin"));
 			const [, space, topic] =
 				/\/w\/(?:[^/]+\/)*([^/?]+)\/t\/([^/?]+)/.exec(await browser.evaluate<string>("location.pathname")) ?? [];
 			const workspace = space as WorkspaceId;

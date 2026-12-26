@@ -16,16 +16,10 @@ export function NoteLine({
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction(learn);
-	if (state === "none") return null;
+	if (state !== "failed" && name === "") return null;
 	return (
 		<span className={styles.quiet} data-tutor-note={state}>
-			{state === "failed"
-				? t("noteFailed")
-				: state === "writing"
-					? t("noteWriting")
-					: name === ""
-						? t("noteDue")
-						: t("kept", name)}
+			{state === "failed" ? t("noteFailed") : t("kept", name)}
 			{state === "failed" && learn !== undefined && (
 				<Button
 					className={styles.again}

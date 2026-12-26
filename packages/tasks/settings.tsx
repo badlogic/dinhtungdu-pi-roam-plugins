@@ -121,7 +121,6 @@ function WorkForm({ run, entrust, settings }: Work) {
 			</RowList>
 			<div className={styles.field}>
 				<span>{t("rules")}</span>
-				<span className={styles.hint}>{t("rulesHint")}</span>
 				<TextArea
 					aria-label={t("rules")}
 					data-tung-work-rules=""

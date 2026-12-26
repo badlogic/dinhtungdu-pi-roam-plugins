@@ -76,12 +76,6 @@ export function StepView({
 				<span aria-live="polite" className={styles.quiet}>
 					{t("of", number, count)}
 				</span>
-				<span aria-hidden="true" className={styles.progress} data-tung-tour-progress="">
-					{Array.from({ length: count }, (_, at) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: they are the steps' numbers.
-						<span data-at={at + 1 === number ? "here" : at + 1 < number ? "before" : "after"} key={at} />
-					))}
-				</span>
 			</header>
 			{/* Each step begins at its top; the buttons under it stay, and with them the keyboard's focus. */}
 			<div className={styles.scroll} key={number}>

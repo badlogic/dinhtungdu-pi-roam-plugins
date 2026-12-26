@@ -151,7 +151,7 @@
 	align-items: start;
 	box-sizing: border-box;
 	inline-size: 100%;
-	padding: 10px 8px;
+	padding: 8px;
 	border: none;
 	border-radius: var(--semantic-dimension-radius-medium);
 	background: none;
@@ -183,13 +183,11 @@
 	overflow-wrap: anywhere;
 }
 
-.glance > small {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	block-size: 24px;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
+.glance > svg {
+	inline-size: 16px;
+	block-size: 16px;
+	margin-block-start: 4px;
+	color: var(--semantic-color-icon-secondary);
 }
 
 /* What it is about, not all of it: that is what the step is for. */
@@ -229,29 +227,6 @@
 
 .top > .quiet {
 	font-variant-numeric: tabular-nums;
-}
-
-.progress {
-	display: flex;
-	grid-column: 1 / -1;
-	gap: 3px;
-	margin-block-start: 4px;
-}
-
-.progress > span {
-	flex: 1;
-	block-size: 3px;
-	border-radius: 999px;
-	background: var(--semantic-color-background-fill-secondary-active);
-	transition: background-color 160ms ease;
-}
-
-.progress > [data-at="before"] {
-	background: var(--semantic-color-icon-secondary);
-}
-
-.progress > [data-at="here"] {
-	background: var(--semantic-color-text-primary);
 }
 
 .title {
@@ -294,7 +269,7 @@
 	gap: 8px;
 	box-sizing: border-box;
 	inline-size: 100%;
-	padding: 10px 12px;
+	padding: 8px 12px;
 	border: none;
 	background: var(--semantic-color-background-canvas);
 	color: inherit;
@@ -357,7 +332,7 @@ button.fileHead {
 }
 
 .fileNote {
-	padding: 0 12px 10px;
+	padding: 0 12px 8px;
 }
 
 /* The lines: a long one goes on under itself, a little further in, so all of it is read without moving the page. */
@@ -427,7 +402,7 @@ button.fileHead {
 	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: 8px;
-	padding: 10px var(--edge);
+	padding: 8px var(--edge);
 	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 }
 
@@ -436,7 +411,7 @@ button.fileHead {
 }
 
 .foot > button[class]:not(.beside, .plain) {
-	padding-inline: 14px;
+	padding-inline: 12px;
 }
 
 .next[class] {
@@ -459,25 +434,20 @@ button.fileHead {
 	min-inline-size: 0;
 	min-block-size: 32px;
 	max-block-size: min(12rem, 30dvh);
+	/* One line of it is 32 high. */
 	padding-block: 5px;
 	field-sizing: content;
 	resize: none;
 }
 
-/* Icons: 16, and grey, so that words lead. */
-.mark > svg {
-	inline-size: 24px;
-	block-size: 24px;
-	color: var(--semantic-color-icon-secondary);
-}
-
 .why span:has(> svg) {
 	align-self: flex-start;
+	/* The sign's middle on the first line's. */
 	margin-block-start: 3px;
 }
 
-.number > svg,
-.glance > small > svg {
+/* Icons: 16, and grey, so that words lead. */
+.number > svg {
 	inline-size: 16px;
 	block-size: 16px;
 }
@@ -485,10 +455,6 @@ button.fileHead {
 .chevron > svg {
 	inline-size: 16px;
 	block-size: 16px;
-}
-
-.glance > small > svg {
-	color: var(--semantic-color-icon-secondary);
 }
 
 .pane .plain[class] svg {
@@ -542,10 +508,6 @@ button.fileHead {
 		min-block-size: 44px;
 	}
 
-	.progress {
-		margin-block-start: 0;
-	}
-
 	.stale > button[class] {
 		position: relative;
 		min-block-size: 36px;
@@ -571,7 +533,7 @@ button.fileHead {
 	}
 
 	.fileHead {
-		padding: 14px var(--edge);
+		padding: 12px var(--edge);
 	}
 
 	.fileNote {
@@ -598,18 +560,13 @@ button.fileHead {
 
 	/* Its cross stands where the words over it begin. */
 	.beside[class]:first-of-type {
-		margin-inline-start: -10px;
+		margin-inline-start: -12px;
 	}
 
 	.foot > .field[class] {
 		min-block-size: 44px;
+		/* One line of it is 44 high. */
 		padding-block: 9px;
 		font-size: 16px;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.progress > span {
-		transition: none;
 	}
 }

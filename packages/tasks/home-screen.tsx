@@ -35,7 +35,6 @@ const WORK_READ = ["tasks", "settings", "conversation", "outlook", "decisions"] 
 
 /** The groups under the box, what the person has to do something about first. */
 const GROUPS: readonly TaskState[] = ["needs", "proposed", "review", "working", "waiting", "stopped", "done"];
-const LOOKED_AT: readonly TaskState[] = ["working", "waiting"];
 /** How many of those done show at first. */
 const FEW = 5;
 
@@ -74,6 +73,7 @@ function Work({
 	/** Whether the piece's question stands over the rest as a decision. */
 	const asks = ({ id, state, trouble }: Task) =>
 		state === "needs" && trouble === "" && decisions.some(({ task }) => task === id);
+	const waits = decisions.length > 0;
 	const groups = GROUPS.map((state) => {
 		const pieces = tasks.filter((task) => task.state === state && !asks(task));
 		return {
@@ -81,10 +81,8 @@ function Work({
 			pieces: state === "waiting" || state === "proposed" ? pieces : pieces.sort((a, b) => b.at - a.at),
 			others: others.filter((other) => other.state === state),
 		};
-	}).filter(({ pieces, others }) => pieces.length + others.length > 0);
-	/** Where the next look is said: beside what is going on, once. */
-	const looks = outlook.next === 0 ? undefined : groups.find(({ state }) => LOOKED_AT.includes(state))?.state;
-	const begun = conversation !== null || groups.length > 0 || decisions.length > 0;
+	}).filter(({ state, pieces, others }) => pieces.length + others.length > 0 || (state === "needs" && waits));
+	const begun = conversation !== null || groups.length > 0;
 	const first = run === undefined ? null : <FirstWords composer={composer} run={run} workspace={workspace} />;
 	const every = (does: "start" | "stop") => void action.run((ctx) => run?.[does]({ task: null }, ctx));
 	return (
@@ -100,11 +98,19 @@ function Work({
 				<TranscriptColumn>
 					<div className={styles.start} data-coding-start-composer={workspace}>
 						<div className={styles.head}>
-							<PiMark size={52} />
-							{run === undefined ? null : <Heading level={2}>{t("ask")}</Heading>}
+							{begun ? null : (
+								<>
+									<PiMark size={52} />
+									{run === undefined ? null : <Heading level={2}>{t("ask")}</Heading>}
+								</>
+							)}
 							<span className={styles.where}>
-								{t("workOn")}
-								<FolderIcon />
+								{begun ? null : (
+									<>
+										{t("workOn")}
+										<FolderIcon />
+									</>
+								)}
 								<strong>{name}</strong>
 								{run === undefined ? null : (
 									<IconButton
@@ -128,27 +134,10 @@ function Work({
 						)}
 					</div>
 					<ErrorLine text={action.error} />
-					{decisions.length === 0 ? null : (
-						<section className={styles.group} data-tung-decisions={decisions.length}>
-							<div className={styles.groupHead}>
-								<h2 className={styles.heading}>{t("decisions", decisions.length)}</h2>
-							</div>
-							<div className={styles.decisions}>
-								{decisions.map(({ id }) => (
-									<DecisionCard by id={id} key={id} list={list} where={workspace} />
-								))}
-							</div>
-						</section>
-					)}
 					{groups.map(({ state, pieces, others }) => (
 						<section className={styles.group} data-tung-group={state} key={state}>
 							<div className={styles.groupHead}>
 								<h2 className={styles.heading}>{t(state)}</h2>
-								{state !== looks ? null : (
-									<span className={styles.looks} data-tung-next-look="">
-										{t("next", t("clock", outlook.next))}
-									</span>
-								)}
 								{state !== "working" || run === undefined || pieces.length < 2 ? null : (
 									<Button
 										data-tung-group-act={state}
@@ -161,6 +150,13 @@ function Work({
 									</Button>
 								)}
 							</div>
+							{state !== "needs" || !waits ? null : (
+								<div className={styles.decisions} data-tung-decisions={decisions.length}>
+									{decisions.map(({ id }) => (
+										<DecisionCard by id={id} key={id} list={list} where={workspace} />
+									))}
+								</div>
+							)}
 							{state === "proposed" ? (
 								<Proposed
 									all={tasks}
@@ -191,13 +187,16 @@ function Work({
 							) : null}
 						</section>
 					))}
-					{outlook.looks.length === 0 ? null : (
+					{outlook.looks.length === 0 && outlook.next === 0 ? null : (
 						<details className={styles.looksBefore} data-tung-looks="">
 							<summary>
 								{t("looks")}
 								<ChevronRightIcon className={styles.turn} />
 							</summary>
 							<ul>
+								{outlook.next === 0 ? null : (
+									<li data-tung-next-look="">{t("next", t("clock", outlook.next))}</li>
+								)}
 								{outlook.looks.toReversed().map(({ at, why }) => (
 									<li key={at}>{t("clockWhy", t("clock", at), why)}</li>
 								))}

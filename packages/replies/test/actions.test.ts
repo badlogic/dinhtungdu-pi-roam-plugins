@@ -264,7 +264,7 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 				await w.git(copy, "add", ".");
 				await w.git(copy, "commit", "-qm", "Fix the drawer");
 				await w.tell(own, 1);
-				await w.shows("Land and archive");
+				await w.shows("Push and archive");
 				await w.shot("land");
 				const before = await w.answersOf(own);
 				await w.press(LAND);

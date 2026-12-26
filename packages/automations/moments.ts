@@ -35,8 +35,6 @@ export type Moments = {
 	readonly zoneOf: (zone: string) => string;
 	/** `2h ago`. */
 	readonly ago: (moment: number, now: number) => string;
-	/** What a form makes, said back: `Weekdays at 09:00, first tomorrow`. */
-	readonly plan: (when: When, zone: string, first: number) => string;
 };
 
 /** The reader's own time zone: a run's time is told on their clocks, whatever its times keep to. */
@@ -90,20 +88,7 @@ export function useMoments(): Moments {
 						: ([Math.floor(minutes / 1_440), "day"] as const);
 			return new Intl.RelativeTimeFormat(locale, { style: "narrow" }).format(-count, unit);
 		};
-		const plan = (one: When, zone: string, first: number) => {
-			if (one.kind === "every") return t("planned", when(one), at(zone, first));
-			const zoned = zoneOf(zone);
-			if (one.kind === "once") return t("once", at(zone, first)) + zoned;
-			const [date, now] = [dayIn(zone, first), Date.now()];
-			const on =
-				date === dayIn(zone, now)
-					? t("firstToday")
-					: date === dayIn(zone, tomorrow(zone, now))
-						? t("firstTomorrow")
-						: t("firstOn", day(date));
-			return t("planned", when(one) + zoned, on);
-		};
-		return { at, brief, when, zoneOf, ago, plan };
+		return { at, brief, when, zoneOf, ago };
 	}, [t, locale]);
 }
 

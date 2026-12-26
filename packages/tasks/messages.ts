@@ -6,10 +6,8 @@ const pieces = (n: number) => (n === 1 ? "1 piece of work" : `${n} pieces of wor
 export const messages = tasksPlugin.messages({
 	en: {
 		// On Studio's Home.
-		manyQuestions: (count: number) => `${count} questions for you`,
-		pieceNeeds: (title: string) => `Waits for you: ${title}`,
-		piecesNeed: (count: number) => `${count} pieces wait for you`,
-		piecesWork: (count: number) => `${count} pieces at work`,
+		manyQuestions: (count: number) => `${count} questions`,
+		manyPieces: (count: number) => `${count} pieces`,
 		work: "Project's work",
 		tickRead: "See the project's work",
 		tickRun: "Start and steer the project's work",
@@ -23,8 +21,8 @@ export const messages = tasksPlugin.messages({
 		nothingSaid: "Nothing said yet",
 		thinking: "Working on it…",
 		noBox: "You can see this project's work. Only people who can edit the project write here.",
-		settings: "How work is done here",
-		proposed: "Shall I start?",
+		settings: "Work settings",
+		proposed: "Proposed",
 		needs: "Needs you",
 		review: "Ready to push",
 		working: "Working",
@@ -38,11 +36,10 @@ export const messages = tasksPlugin.messages({
 		notNow: "Not now",
 		stop: "Stop",
 		stopAll: "Stop all",
-		goOn: "Go on",
+		goOn: "Continue",
 		push: "Push to main",
 		answer: "Answer",
 		answerPlaceholder: "Your answer",
-		otherAnswer: "Other…",
 		options: (title: string) => `More about ${title}`,
 		waitsFor: (titles: string) => `After ${titles}`,
 		soon: "Begins in a moment",
@@ -70,12 +67,10 @@ export const messages = tasksPlugin.messages({
 		told: "What it was told",
 		project: "Conversation:",
 		markDone: "Mark as done",
-		again: "Begin again",
-		remove: "Take it away",
-		landConflict: "Someone changed the same lines. Its session sorts it out.",
+		again: "Start again",
+		remove: "Remove",
 		// A decision.
 		decision: "Decision",
-		decisions: (n: number) => (n === 1 ? "1 decision" : `${n} decisions`),
 		recommended: "Recommended:",
 		somethingElse: "Something else",
 		inWords: "Answer in the chat",
@@ -93,14 +88,12 @@ export const messages = tasksPlugin.messages({
 		asksHint: "More than two pieces at once, or something large waits for your Start.",
 		lands: "Push finished work to main",
 		landsHint: "Off: finished work waits here until you push it.",
-		rules: "What holds for all work here",
-		rulesHint: "Every session reads this. Pi adds to it when you say so in the conversation.",
+		rules: "Rules for all work here",
 		save: "Save",
 		archives: "Archive finished sessions",
-		archivesHint: "Ten minutes after, once nothing is left in them. A word to one brings it back.",
+		archivesHint: "Ten minutes after, once nothing is left in them.",
 		manages: "Trust the conversation",
-		managesHint:
-			"It archives, renames, reads, writes to and stops this project's sessions without asking. It never deletes or shares.",
+		managesHint: "It archives, renames, writes to and stops sessions without asking. It never deletes or shares.",
 		managesRests: (names: string) =>
 			`Rests while someone who isn't Admin of this project can write in the conversation: ${names}.`,
 		managesNotYours: "An Admin of this project decides this.",
@@ -136,7 +129,6 @@ export const messages = tasksPlugin.messages({
 			if (seconds < 60) return `${Math.max(1, seconds)}s`;
 			return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 		},
-		took: (long: string) => `took ${long}`,
 		cardStarted: (n: number) => `Split off ${pieces(n)}`,
 		cardStarting: (n: number) => `Splitting off ${pieces(n)}`,
 		// Refusals.

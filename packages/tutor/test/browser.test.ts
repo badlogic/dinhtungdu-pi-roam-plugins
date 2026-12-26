@@ -68,8 +68,8 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 		await browser.wait(`document.querySelector('input[aria-label="What do you want to learn?"]') !== null`);
 		await browser.type('input[aria-label="What do you want to learn?"]', "Quantum physics");
 		await shot("new-topic");
-		await browser.wait(press("Start"));
-		await browser.wait(`document.body.textContent.includes("The tutor splits the topic")`);
+		await browser.wait(press("Create topic"));
+		await browser.wait(`[...document.querySelectorAll("button")].some((one) => one.textContent === "Begin")`);
 		const [, space, topic] =
 			/\/w\/(?:[^/]+\/)*([^/?]+)\/t\/([^/?]+)/.exec(await browser.evaluate<string>("location.pathname")) ?? [];
 		assert.ok(space !== undefined && topic !== undefined, "the topic's own page");
@@ -152,7 +152,7 @@ it("is opened from Home, set up, and holds a lesson", { skip: BROWSER_SKIP }, as
 		// Back to the topics, the topic's page, Continue.
 		await browser.click("[data-tutor-bar] a");
 		await browser.wait(`document.querySelector("[data-tutor-topic] svg") !== null`);
-		await browser.wait(`document.body.textContent.includes("6 skills")`);
+		await browser.wait(`document.body.textContent.includes("Learning · 21%")`);
 		await shot("topics");
 		await browser.click("[data-tutor-topic] a");
 		await browser.wait(`document.querySelector("[data-tutor-skill]") !== null`);
@@ -248,8 +248,8 @@ it("is reached and used among our other plugins", { skip: BROWSER_SKIP }, async 
 		await browser.wait(press("Set up Tutor"));
 		await browser.wait(press("New topic"));
 		await browser.type('input[aria-label="What do you want to learn?"]', "My shell");
-		await browser.wait(press("Start"));
-		await browser.wait(`document.body.textContent.includes("The tutor splits the topic")`);
+		await browser.wait(press("Create topic"));
+		await browser.wait(`[...document.querySelectorAll("button")].some((one) => one.textContent === "Begin")`);
 		const workspace = /\/w\/(?:[^/]+\/)*([^/?]+)\/t\//.exec(await browser.evaluate<string>("location.pathname"))?.[1];
 		await server.host.root(async (ctx) => {
 			const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;

@@ -128,8 +128,6 @@ it("says how the note stands in a line, with something to press only when it fai
 	await open(`/w/${pi}/${space}/t/${topic}?view=${TopicView}`);
 	await page.screen.findByText("Curiosity");
 	assert.ok(document.querySelector("[data-tutor-note]") === null, "nothing without a note");
-	noteState.set("due");
-	await page.screen.findByText("Your note updates when you pause.");
 	noteName.set("Physics");
 	noteState.set("kept");
 	await page.screen.findByText("In your notes: Physics");

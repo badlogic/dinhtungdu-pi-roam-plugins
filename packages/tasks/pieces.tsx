@@ -108,6 +108,7 @@ export function Pieces({
 	/** The machine that is too busy for those that wait, `""`: none is. */
 	readonly busy?: string;
 }) {
+	if (pieces.length === 0) return null;
 	return (
 		<ul className={styles.rows}>
 			{pieces.map((piece) => (
@@ -169,7 +170,7 @@ export function Compact({
 						<span className={styles.cardName}>{title}</span>
 						<LongRunOf session={state === "working" ? session : null}>
 							<span className={styles.cardState}>{t(trouble === "failed" ? "isStuck" : SHORT[state])}</span>
-							{state === "working" || state === "done" ? <Worked piece={piece} short /> : null}
+							{state === "working" ? <Worked piece={piece} /> : null}
 						</LongRunOf>
 					</>
 				);
@@ -321,7 +322,7 @@ function Piece({
 					</>
 				}
 				time={
-					state === "working" || state === "done" ? (
+					state === "working" ? (
 						<Worked piece={piece} />
 					) : state === "proposed" || state === "waiting" ? null : (
 						<TimeAgo at={at as EpochMs} className={styles.when} />
@@ -457,7 +458,7 @@ function Answer({ piece, run, action }: { readonly piece: Task; readonly run: Ru
 				</form>
 			) : (
 				<Button className={styles.quiet} hierarchy="tertiary" onClick={() => setOwn(true)}>
-					{t("otherAnswer")}
+					{t("somethingElse")}
 				</Button>
 			)}
 		</div>

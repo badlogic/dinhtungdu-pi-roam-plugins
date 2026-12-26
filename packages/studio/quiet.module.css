@@ -29,7 +29,7 @@
 :root:root :has(> [data-studio-said="open"]) > [id]:not([data-studio-said]) {
 	max-block-size: none;
 	margin-block: 4px;
-	padding: 10px 12px;
+	padding: 8px 12px;
 	border-radius: var(--semantic-dimension-radius-medium);
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	color: var(--semantic-color-text-primary);

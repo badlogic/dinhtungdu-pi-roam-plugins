@@ -4,15 +4,14 @@ Prompts that run by themselves: a report every morning, a check every hour, a re
 
 - **Open Automations** among Pi's apps and press **New**, or say it in any session: "every weekday at nine, look
   through the errors and tell me what is new". **+ New** in a session or a project makes one there too.
-- **When:** daily, weekly on the days you choose, hourly (any time from 5 minutes up), or once. The form says it back over its
-  button: "Weekdays at 09:00, first tomorrow". Times are your time zone's and stay the
-  same over daylight saving.
+- **When:** daily, weekly on the days you choose, hourly (any time from 5 minutes up), or once. The form says over its button
+  when it runs next. Times are your time zone's and stay the same over daylight saving.
 - **Where:** in a project, every run gets a new session. In a session, that one gets the prompt each time and keeps what was said.
-- **The list** says when each runs next, on your own clock, and how its last run went. A press opens that run's session. All else
+- **The list** says when each runs next, on your own clock, and that its last run failed. A press opens that run's session. All else
   is behind **…**: **Run now** runs it once besides its times, **Pause** holds it, **Change**, **Delete**.
 - **Its name** is its first words. Change gives it another.
 - **In the chat** a run is one quiet line, "Look after the threads · 13:45". A press unfolds what it was told.
-- **Quiet**, for checks in a session that mostly find nothing: a run that brings nothing new ends without a word, and the session
+- **Only say what is new**, for checks in a session that mostly find nothing: a run that brings nothing new ends without a word, and the session
   stays as read as it was. With [Studio](../studio) on, the chat shows nothing at all of it, not while it goes on and not after:
   with news its answer alone is there, and one that failed is one line, which stays when the automation is deleted. The runs with
   nothing new are under **…** in the list, "Nothing new today at 13:58": a press opens the chat at one. Without Studio such a run
@@ -24,7 +23,7 @@ Prompts that run by themselves: a report every morning, a check every hour, a re
 ## Good to know
 
 - Pi has to be running. What came due while Pi or this computer was off runs once when it is back, however often it was
-  missed, and says it is **late**: in the list, in its session and to the agent.
+  missed, and says it is **late**: under **…**, in its session and to the agent.
 - One never runs twice at once. When its time comes while it still runs, it waits for the end and runs once.
 - Each has 24 runs a day at most, unless you allow more or fewer (Hourly shows it). Run now counts. What is over the limit waits for the next day.
 - What a paused one misses is not made up for.

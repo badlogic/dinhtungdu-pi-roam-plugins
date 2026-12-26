@@ -41,9 +41,7 @@ export function TopicsScreen({ workspace }: Pick<WorkspaceViewProps, "workspace"
 				</Heading>
 				{place.kind === "ready" && mayMake(place.held.data.makes, TopicKind) && <NewTopic workspace={workspace} />}
 			</header>
-			{topics.kind === "loading" ? (
-				<Text>{t("loading")}</Text>
-			) : topics.kind === "failed" ? (
+			{topics.kind === "loading" ? null : topics.kind === "failed" ? (
 				<ErrorLine text={topics.error} />
 			) : topics.kind === "unavailable" ? (
 				<Text>{t("unavailable")}</Text>
@@ -85,11 +83,13 @@ function TopicRow({ row, workspace }: { readonly row: ThingListRow; readonly wor
 				<a className={styles.name} href={href}>
 					{row.name}
 				</a>
-				<span className={styles.quiet}>
-					{t(`stage_${stage}`)}
-					{topic.skills.length > 0 && ` · ${progressOf(topic)}%`}
-					{due > 0 ? ` · ${t("due", due)}` : topic.skills.length > 0 && ` · ${t("skills", topic.skills.length)}`}
-				</span>
+				{stage === "new" ? null : (
+					<span className={styles.quiet}>
+						{t(`stage_${stage}`)}
+						{topic.skills.length > 0 && ` · ${progressOf(topic)}%`}
+						{due > 0 && ` · ${t("due", due)}`}
+					</span>
+				)}
 			</div>
 			{learn !== undefined && (
 				<div className={styles.act}>

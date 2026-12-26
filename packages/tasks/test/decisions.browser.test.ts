@@ -183,10 +183,9 @@ describe("a decision in the chat", { concurrency: 2 }, () => {
 					await browser.wait(`document.activeElement?.closest("[data-message]") !== null`);
 					await w.eventually("which one is meant", async () => (await all())[0]?.else === true);
 
-					// The project's page says how many there are, once, with the same cards.
+					// The project's page has the same cards, once.
 					await page.open(`/at/w/${shop.workspace}?app=${CodingApp}`);
 					await browser.wait(there('[data-tung-decisions="2"]'));
-					await browser.wait(says("2 decisions"));
 					assert.deepEqual(
 						await browser.evaluate(
 							`[...document.querySelectorAll("[data-tung-home] [data-tung-decision]")].map((one) => one.dataset.tungDecision)`,
@@ -194,7 +193,11 @@ describe("a decision in the chat", { concurrency: 2 }, () => {
 						["1", "2"],
 						"the oldest first",
 					);
-					assert.equal(await browser.evaluate(there('[data-tung-group="needs"]')), false, "said once");
+					assert.equal(
+						await browser.evaluate(there('[data-tung-group="needs"] [data-tung-piece]')),
+						false,
+						"said once",
+					);
 					await shot("home");
 					if (viewport === PHONE) {
 						await browser.size({ ...PHONE, width: 420 });

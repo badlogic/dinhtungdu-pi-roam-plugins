@@ -15,7 +15,7 @@
 	inline-size: 100%;
 	max-inline-size: 44rem;
 	margin-inline: auto;
-	padding: 32px 20px 56px;
+	padding: 32px 16px;
 }
 
 /* Its words stand over the rows' words. */
@@ -36,7 +36,7 @@
 }
 
 .empty > button {
-	margin-block-start: 14px;
+	margin-block-start: 12px;
 }
 
 .quiet {
@@ -193,7 +193,7 @@
 	.more[class] {
 		inline-size: 44px;
 		block-size: 44px;
-		margin-inline-end: -10px;
+		margin-inline-end: -12px;
 	}
 }
 
@@ -207,7 +207,7 @@
 .about {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 	min-inline-size: 0;
 }
 
@@ -272,7 +272,7 @@
 /* However long: it scrolls in a room of its own, so what can be done stays in sight under it. */
 .about > .prompt {
 	max-block-size: 22dvh;
-	padding: 10px 12px;
+	padding: 8px 12px;
 	border-radius: var(--semantic-dimension-radius-medium);
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	overflow-y: auto;
@@ -294,7 +294,7 @@
 	inline-size: 100%;
 	max-inline-size: 40rem;
 	margin-inline: auto;
-	padding-block: 20px 40px;
+	padding-block: 24px 32px;
 }
 
 /* Its rows end where its button does, also where a plugin lets the lists of a page stand out at the sides. */
@@ -326,7 +326,7 @@
 .form {
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 16px;
 	min-inline-size: 0;
 	/* Room for the ring of the field at its top: what scrolls around it would cut it. */
 	padding-block-start: var(--semantic-dimension-border-width-focus-halo);
@@ -467,7 +467,7 @@
 @media (width < 48rem) {
 	.page {
 		--tung-row-inset: 8px;
-		padding: 16px 8px 40px;
+		padding: 16px 8px 32px;
 	}
 
 	.row {

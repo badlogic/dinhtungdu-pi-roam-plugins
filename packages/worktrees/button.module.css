@@ -5,6 +5,7 @@
 	align-items: baseline;
 	max-inline-size: 11rem;
 	min-block-size: 0;
+	/* 28 high, as its neighbours. */
 	padding-block: 5px;
 	padding-inline: 6px 8px;
 	border-radius: var(--semantic-dimension-radius-small);

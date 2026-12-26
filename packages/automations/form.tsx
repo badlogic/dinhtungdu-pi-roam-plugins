@@ -149,7 +149,6 @@ export function ChangeSheet({
 	state,
 	steer,
 	onClose,
-	onSaved,
 }: {
 	readonly thing: string;
 	readonly name: string;
@@ -157,7 +156,6 @@ export function ChangeSheet({
 	readonly state: State;
 	readonly steer: Steer;
 	readonly onClose: () => void;
-	readonly onSaved: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const where = useWorkspace(place, NONE);
@@ -175,7 +173,7 @@ export function ChangeSheet({
 						: undefined
 				}
 				inSession={inSession}
-				onSaved={onSaved}
+				onSaved={onClose}
 				state={state}
 				steer={steer}
 			>

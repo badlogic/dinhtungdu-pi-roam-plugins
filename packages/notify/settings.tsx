@@ -50,7 +50,7 @@ export function NotifyRows({ label }: PreferenceControlProps) {
 				<SwitchRow
 					checked={on}
 					data={{ "data-notify-device": "" }}
-					description={t(can === "no" ? "deviceNone" : isBlocked() ? "deviceDenied" : "deviceHint")}
+					description={can === "no" ? t("deviceNone") : isBlocked() ? t("deviceDenied") : undefined}
 					disabled={can === "no" || held === undefined || turning.pending || (isBlocked() && !on)}
 					label={label}
 					onChange={turn}
@@ -64,21 +64,18 @@ export function NotifyRows({ label }: PreferenceControlProps) {
 			<SwitchRow
 				checked={choices.done}
 				data={{ "data-notify-done": "" }}
-				description={t("doneHint")}
 				label={t("done")}
 				onChange={(done) => set({ done })}
 			/>
 			<SwitchRow
 				checked={choices.words}
 				data={{ "data-notify-words": "" }}
-				description={t("wordsHint")}
 				label={t("words")}
 				onChange={(words) => set({ words })}
 			/>
 			<SwitchRow
 				checked={quiet.on}
 				data={{ "data-notify-quiet": "" }}
-				description={t("quietHint")}
 				label={t("quiet")}
 				onChange={(is) => set({ quiet: { ...quiet, on: is } })}
 			/>

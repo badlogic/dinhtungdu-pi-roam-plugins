@@ -57,13 +57,11 @@ export function draftOf(state: State | undefined, now: number): Draft {
 
 type Missing = "needPrompt" | "needTime" | "needDays" | "needEvery" | "needLimit" | "past";
 
-type Planned = { readonly when: When; readonly zone: string; readonly first: number };
-
-/** What the fields say, or what they lack; its times too, where only the words are missing. */
+/** What the fields say, or what they lack; when it runs too, where only the words are missing. */
 export function read(
 	draft: Draft,
 	now: number,
-): { readonly input: Make; readonly first: number } | { readonly missing: Missing; readonly plan?: Planned } {
+): { readonly input: Make; readonly first: number } | { readonly missing: Missing; readonly first?: number } {
 	const { zone } = draft;
 	const prompt = draft.prompt.trim();
 	// Only what runs many times a day shows its limit: nothing is wrong with a field no one sees.
@@ -73,7 +71,7 @@ export function read(
 	const first = nextRun(when, zone, now);
 	if (first === null) return { missing: "past" };
 	if (!Number.isInteger(limit) || limit < 1 || limit > LIMIT_MAX) return { missing: "needLimit" };
-	if (prompt === "") return { missing: "needPrompt", plan: { when, zone, first } };
+	if (prompt === "") return { missing: "needPrompt", first };
 	return { input: { prompt, when, zone, limit, quiet: draft.quiet }, first };
 }
 
@@ -260,7 +258,6 @@ export function Fields({
 						<SwitchRow
 							checked={draft.quiet}
 							data={{ "data-automation-quiet": "" }}
-							description={t("quietWhy")}
 							disabled={disabled}
 							label={t("quiet")}
 							onChange={(quiet) => set({ quiet })}
@@ -272,7 +269,7 @@ export function Fields({
 	);
 }
 
-/** What the fields come to, in a sentence; or what is still wrong with them. */
+/** When it runs next by the fields, or what is still wrong with them. */
 export function Plan({
 	draft,
 	asks = false,
@@ -284,11 +281,12 @@ export function Plan({
 	const { t } = useMessages(messages);
 	const moments = useMoments();
 	const said = read(draft, Date.now());
-	const plan = "input" in said ? { ...said.input, first: said.first } : asks ? undefined : said.plan;
+	const first = "missing" in said && asks ? undefined : said.first;
+	const { zone } = draft;
 	return (
-		<p className={styles.plan} data-automation-first={plan === undefined ? "" : timeIn(draft.zone, plan.first)}>
-			{plan !== undefined
-				? moments.plan(plan.when, draft.zone, plan.first)
+		<p className={styles.plan} data-automation-first={first === undefined ? "" : timeIn(zone, first)}>
+			{first !== undefined
+				? t("planned", moments.at(zone, first)) + (draft.kind === "every" ? "" : moments.zoneOf(zone))
 				: "missing" in said
 					? t(said.missing)
 					: null}

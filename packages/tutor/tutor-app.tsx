@@ -63,7 +63,7 @@ function TutorHome() {
 	const { t } = useMessages(messages);
 	const pi = useWorkspace(PI_WORKSPACE, CHILDREN);
 	const action = useAction();
-	if (pi.kind === "loading") return <Text>{t("loading")}</Text>;
+	if (pi.kind === "loading") return null;
 	if (pi.kind === "failed") return <ErrorLine text={pi.error} />;
 	if (pi.kind === "unavailable") return <Text>{t("unavailable")}</Text>;
 	const [space] = pi.held.data.children.rows
