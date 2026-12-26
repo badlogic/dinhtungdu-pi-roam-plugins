@@ -15,9 +15,9 @@ it("shows what stands under an answer at a finger's press", { skip: BROWSER_SKIP
 		const folder = process.env.STUDIO_SHOTS;
 		if (folder !== undefined) await browser.screenshot(join(folder, `answer-foot-${name}.png`));
 	};
-	const tap = async () => {
+	const tap = async (on = "li:last-child") => {
 		const at = await browser.evaluate<{ x: number; y: number }>(
-			`(() => { const { left, top } = ${ANSWER}.querySelector("li:last-child").getBoundingClientRect(); return { x: left + 40, y: top + 10 }; })()`,
+			`(() => { const { left, top } = ${ANSWER}.querySelector(${JSON.stringify(on)}).getBoundingClientRect(); return { x: left + 20, y: top + 10 }; })()`,
 		);
 		await browser.call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
 		await browser.call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -30,6 +30,15 @@ it("shows what stands under an answer at a finger's press", { skip: BROWSER_SKIP
 		await shoot("asked");
 		await tap();
 		await browser.wait(`!(${there})`);
+
+		// What has a press of its own takes the focus, and leaves the rest as it is. Nothing is put in for it: an answer
+		// that grows is no longer at the chat's end, and moves from under the finger.
+		const own = "li:last-child strong";
+		await browser.evaluate(`${ANSWER}.querySelector("${own}").tabIndex = 0`);
+		await tap(own);
+		await browser.wait(`document.activeElement === ${ANSWER}.querySelector("${own}")`);
+		assert.equal(await browser.evaluate(there), false);
+		await browser.evaluate("document.activeElement.blur()");
 
 		// An iPhone tells of a press on plain words only under this cursor, which Chrome doesn't mind.
 		const others = `[${ANSWER}, ...${ANSWER}.querySelectorAll("p, li, strong, code")].map((each) => getComputedStyle(each).cursor).filter((cursor) => cursor !== "pointer")`;

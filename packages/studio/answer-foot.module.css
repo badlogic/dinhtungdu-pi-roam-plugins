@@ -19,7 +19,8 @@
 	}
 }
 
-/* With a finger it takes no room until its answer is pressed. Whoever listens to the page has it all along. */
+/* With a finger it takes no room until its answer is pressed; a link or a button in it, pressed, has the focus but not the
+   keyboard's. Whoever listens to the page has it all along. */
 @media not (hover: hover) {
 	/* An iPhone tells the page of a press on plain words only where they look pressable: the cursor is what it goes by. */
 	:root[data-studio-quiet] [data-transcript-answer="final"] {
@@ -27,8 +28,13 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* What has a press of its own in it still says so. */
+	:where(:root[data-studio-quiet] [data-transcript-answer="final"] :is(a, button)) {
+		-webkit-tap-highlight-color: initial;
+	}
+
 	:root[data-studio-quiet]
-		[data-row-key]:not([data-studio-asked], :focus-within)
+		[data-row-key]:not([data-studio-asked], :has(:focus-visible))
 		[data-transcript-answer-foot][data-transcript-answer-foot] {
 		position: absolute;
 		inline-size: 1px;
