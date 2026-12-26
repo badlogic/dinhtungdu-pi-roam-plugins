@@ -2,6 +2,7 @@
 // shows on the device and where a press leads. The service worker and its notifications are the browser's own; only the
 // push service is a stand-in, as no browser of a test reaches one. Skipped without PI_ROAM_BROWSER_TESTS=1 and
 // CHROMIUM_BIN; NOTIFY_SHOTS=<folder> keeps screenshots, NOTIFY_BESIDE=studio runs it with other plugins on.
+// roam-test: service worker (it shows the notifications)
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, describe, it, type TestContext } from "node:test";
