@@ -77,7 +77,16 @@ it("has plus, microphone and Send to press over it", { skip: BROWSER_SKIP }, asy
 		assert.equal(await browser.evaluate("brought"), 1);
 		await clear("brought up");
 
-		// The first press: it plays no part under which button.
+		// Read on by a person, much later, it stays where they moved it.
+		await rest(1_000);
+		await browser.evaluate(
+			`(() => { brought = 0; Object.defineProperty(visualViewport, "offsetTop", { configurable: true, get: () => 300 }); visualViewport.dispatchEvent(new Event("scroll")); })()`,
+		);
+		await rest(600);
+		assert.equal(await browser.evaluate("brought"), 0);
+		await browser.evaluate("keyboard(380)");
+
+		// The recording's own buttons, in the same row.
 		await browser.click("[data-tung-dictate]");
 		await browser.wait(seen('[data-tung-dictation="send"]'));
 		for (const end of ["discard", "use", "send"])

@@ -56,6 +56,7 @@ export function KeyboardMark() {
 		let settled: ReturnType<typeof setTimeout> | undefined;
 		/** Again until nothing changes any more: a keyboard, the page under it and that bar come one after another. */
 		let short = 0;
+		let comesUntil = 0;
 		const settle = () => {
 			clearTimeout(settled);
 			settled = setTimeout(() => {
@@ -106,12 +107,18 @@ export function KeyboardMark() {
 			else measure();
 		};
 		viewport.addEventListener("resize", resized);
-		viewport.addEventListener("scroll", resized);
-		// Another field, with the keyboard up already.
-		document.addEventListener("focusin", settle);
+		// While it comes the page is pushed up; what moves later is a person, who reads on.
+		const pushed = () => performance.now() < comesUntil && resized();
+		const comes = () => {
+			comesUntil = performance.now() + 2 * COMES_MS;
+			settle();
+		};
+		viewport.addEventListener("scroll", pushed);
+		// Another field too, with the keyboard up already.
+		document.addEventListener("focusin", comes);
 		return () => {
-			viewport.removeEventListener("scroll", resized);
-			document.removeEventListener("focusin", settle);
+			viewport.removeEventListener("scroll", pushed);
+			document.removeEventListener("focusin", comes);
 			viewport.removeEventListener("resize", resized);
 			clearTimeout(left);
 			clearTimeout(settled);
