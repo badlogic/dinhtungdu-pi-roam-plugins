@@ -249,3 +249,32 @@ it(
 		}
 	},
 );
+
+it(
+	"keeps the line pressed in sight in a conversation that isn't as long as the page",
+	{ skip: BROWSER_SKIP, timeout: 45_000 },
+	async (t) => {
+		const steps = [
+			{ by: "Polish", text: `${REPORT}\n\n${REPORT}\n\n${REPORT}\n\n${REPORT}`, answers: ["Fine."] },
+		] as const;
+		const thread = await openThread({ viewport: PHONE, signal: t.signal, beside: ["worktrees", "tasks"], steps });
+		const { browser } = thread;
+		try {
+			await thread.detail(4);
+			await thread.open();
+			await browser.wait(`document.querySelectorAll(${JSON.stringify(SAID)}).length === 1`);
+			await rest(400);
+			await browser.click(`${SAID} > button`);
+			await rest(300);
+			const [line, over] = await browser.evaluate<[number, number]>(`(() => {
+				const list = document.querySelector("[data-transcript-scroller]");
+				const { top } = document.querySelector(${JSON.stringify(SAID)}).getBoundingClientRect();
+				return [top - list.getBoundingClientRect().top, list.scrollHeight - list.clientHeight];
+			})()`);
+			assert.ok(over > 200, `its text is longer than the page, by ${over}`);
+			assert.ok(line >= 30 && line <= 300, `the line stands at ${line}`);
+		} finally {
+			await thread.close();
+		}
+	},
+);
