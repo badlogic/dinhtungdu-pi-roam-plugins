@@ -71,7 +71,7 @@ Everything that stood there, and how many presses it is from the chat now. Back 
 | Model, thinking, worktree, computer, context, cost | in the line under the box, once "Show model, branch and cost" is on in Preferences, under Transcript. It is there in every chat then, also with the box closed, and each is 1 press |
 | Who may come in, what agents may | the session's name, More, Share… |
 | Who is here, agents at work, a way back to a decision | beside the pill, 1 |
-| No model, not signed in, a machine that is away | a line of its own over the row, as each needs the person; a context nearly full its figures in amber |
+| No model, not signed in, a machine that is away | a line of its own over the row, as each needs the person; a context nearly full its figures in amber, unless agents are at work |
 
 On a phone turned on its side, on a tablet and in a narrow window with a mouse, the message box is Pi's own as ever, and so are those of
 Home and New session.

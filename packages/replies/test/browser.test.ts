@@ -309,6 +309,7 @@ it(
 					'root = Card([f])\nf = Form("f", Buttons([Button("Build it")]), [FormControl("Note", Input("Note", "Anything"))])',
 				),
 				drawn('root = Card([Ask(rows.name)])\nrows = [{name: "Ship it"}, {name: "Wait a day"}]'),
+				drawn('root = Card([Ask(["Ship it now"])])'),
 			];
 			const provider = await testModelProvider(server, { workspace: root, by: page.as, script }, context);
 			const session = await server.host.root(async (ctx) => {
@@ -362,6 +363,13 @@ it(
 			await browser.wait(inAnswer);
 			const first = `document.querySelector("[data-tung-ask]").checkVisibility()`;
 			assert.equal(await browser.evaluate(first), false, "an earlier answer's are over");
+
+			// A drawing of nothing but next steps leaves no hole in the chat once they are the replies.
+			await browser.type(BOX, "Go on.");
+			await browser.click("[data-coding-session] [data-composer-send]");
+			await browser.wait(shows("Ship it now"));
+			const drawing = `[...document.querySelectorAll("[data-tung-visual]")].at(-1)`;
+			assert.equal(await browser.evaluate(`${drawing}.checkVisibility()`), false);
 
 			// With the replies off, no answer shows any.
 			await server

@@ -3,9 +3,10 @@
 // STUDIO_SHOTS=<folder> keeps pictures.
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { BROWSER_SKIP, callAnswer, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { chat } from "./chat-foot-world.ts";
 import { showLine } from "./pi.ts";
+import { openThread } from "./thread.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("A chat's foot on a phone", 3);
@@ -286,6 +287,81 @@ it("has the keyboard alone where nothing else is on", { skip: BROWSER_SKIP }, as
 		await close();
 	}
 });
+
+it(
+	"has the agents at work on a ground of their own, and their list as wide as the box",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const spawn = `try { await tools.pi__subagents__tools__spawn({ name: "our-coordinator", task: "Go on." }); } catch { await tools.bash({ command: "sleep 60" }); }`;
+		const { browser, close, open } = await openThread({
+			viewport: PHONE,
+			beside: ["dictation"],
+			steps: [
+				{ by: "you", text: "Go on", answers: [callAnswer("codemode", { code: spawn }), "It is at work."] },
+				// So much that its context is nearly full, which is said in figures there.
+				{ by: "you", text: "word ".repeat(80_000), answers: ["I read all of it. ".repeat(60)] },
+			],
+		});
+		const CHIP = "[data-subagents-summary]";
+		const LIST = "[data-subagents-list]";
+		const words = (selector: string) => `(() => {
+		const range = document.createRange();
+		range.selectNodeContents(document.querySelector(${JSON.stringify(selector)}));
+		return range.getBoundingClientRect().toJSON();
+	})()`;
+		try {
+			await open();
+			await browser.wait(
+				`${state("rest")} && ${seen(CHIP)} && document.querySelector('[data-figure="context"] [data-semantic="warning"]') !== null`,
+			);
+			const [chip, pill] = [
+				await browser.evaluate<Rect>(box(CHIP)),
+				await browser.evaluate<Rect>(box("[data-composer-field]")),
+			];
+			assert.ok(
+				chip.right <= pill.left && Math.abs(chip.top + chip.bottom - pill.top - pill.bottom) <= 1,
+				"one line",
+			);
+			assert.equal(await browser.evaluate(seen('[data-figure="context"]')), false, "the figure gives way");
+			assert.equal(
+				await browser.evaluate(
+					`[...document.querySelectorAll("${CHIP} span")].every((each) => each.scrollWidth <= each.clientWidth + 1 || getComputedStyle(each).overflow === "visible")`,
+				),
+				true,
+				"its words are whole",
+			);
+			assert.notEqual(
+				await browser.evaluate(`getComputedStyle(document.querySelector("[data-main-foot]"), "::before").content`),
+				"none",
+				"no words of the chat between them",
+			);
+			await shoot(browser, "agents");
+			await browser.click(CHIP);
+			await browser.wait(seen(LIST));
+			await new Promise((next) => setTimeout(next, 500));
+			const [list, title, row, name, fold] = [
+				await browser.evaluate<Rect>(box(LIST)),
+				await browser.evaluate<Rect>(words(`${LIST} > :first-child`)),
+				await browser.evaluate<Rect>(box("[data-subagents-row]")),
+				await browser.evaluate<Rect>(words("[data-subagents-row] button span span")),
+				await browser.evaluate<Rect>(words("[data-subagents-archived-fold]")),
+			];
+			assert.deepEqual([list.left, list.right, list.bottom], [12, pill.right, pill.top - 8]);
+			assert.equal(row.bottom - row.top, 44);
+			assert.deepEqual([name.left, fold.left], [title.left, title.left]);
+			assert.ok(Math.abs(title.top - list.top - (list.bottom - fold.bottom)) <= 1, "the same room above and below");
+			const middle = ({ top, bottom }: Rect) => (top + bottom) / 2;
+			assert.ok(
+				Math.abs(middle(name) - middle(title) - (middle(fold) - middle(name))) <= 1,
+				"and between its lines",
+			);
+			await shoot(browser, "agents-open");
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await close();
+		}
+	},
+);
 
 it("leaves the box as it is under a mouse, however narrow the window", { skip: BROWSER_SKIP }, async () => {
 	const { browser, close } = await chat({ viewport: DESKTOP });

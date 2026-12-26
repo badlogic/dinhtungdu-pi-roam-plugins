@@ -98,7 +98,10 @@
 					[data-composer] > [data-studio-rests]:not(:empty),
 					[data-composer-below] [data-studio-rests],
 					[data-composer-footer] [data-studio-rests],
-					[data-studio-rests="line"]
+					[data-studio-rests="line"],
+					[data-subagents-bar],
+					[data-coding-here-part="here"],
+					[data-figure="context"] :is([data-semantic="warning"], [data-semantic="negative"])
 				)
 		)::before {
 		content: "";
@@ -255,6 +258,63 @@
 
 		& > [data-figure-value][data-figure-value] {
 			display: inline;
+		}
+	}
+}
+
+/* The agents at work have its room meanwhile, their names whole. */
+:root
+	[data-studio-chat="rest"]:not([data-studio-line])
+	[data-main-foot]:has([data-subagents-bar])
+	[data-composer-footer]
+	> [class*="_composer_footer_"]:not(:has([data-error-line])) {
+	display: none;
+}
+
+/* Their list, over the row it opens from: as wide as the message box, and each of its lines as high as a finger wants it,
+ * so that all of them, the first and the last too, have the same room. */
+@media (width < 48rem) {
+	:root :has(> [data-subagents-list]) {
+		--subagents-tray-gap: 8px;
+	}
+
+	:root [data-studio-chat="rest"] [data-subagents-bar] {
+		min-block-size: 46px; /* The pill's 44 and its edge. */
+	}
+
+	:root [data-subagents-list][data-subagents-list] {
+		--subagents-line: 16px;
+		gap: 0;
+		inline-size: calc(100vw - 24px); /* 12 at both sides, as the message box. */
+		max-inline-size: none;
+		padding: 4px 0 2px; /* The first line's words are larger than the last's. */
+
+		& > :first-child {
+			align-items: center;
+			min-block-size: 44px;
+		}
+
+		& > :not(:first-child) {
+			gap: 0;
+		}
+
+		& [data-subagents-rows] {
+			margin: 0;
+			padding: 0;
+		}
+
+		& [data-subagents-rows] > :last-child {
+			margin: 0;
+		}
+
+		& [data-subagents-row] > button,
+		& [data-subagents-archived-fold] {
+			min-block-size: 44px;
+			padding-block: 0;
+		}
+
+		& [data-subagents-row]:has([data-icon-button]) {
+			padding-inline-end: 14px; /* The sign itself ends 16 from the edge: its button has 2 around it. */
 		}
 	}
 }
