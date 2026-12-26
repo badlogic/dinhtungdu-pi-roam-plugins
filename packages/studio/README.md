@@ -11,8 +11,9 @@ A simpler Pi to go around in, and a calmer one to look at.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
-- **Home** is the composer and Coding's sessions: the ones that need you, the ones at work, then the rest. Cmd+J
-  (Ctrl+J) goes there from anywhere, and back.
+- **Home** is the message box and, under it, what is there for you in all of Pi: what needs you, what is at work, what comes up
+  today, and a few last things of every kind, each opening where it belongs. A project is one row, not its sessions. What is
+  empty doesn't show. Cmd+J (Ctrl+J) goes there from anywhere, and back.
 - **A picture you send is seen**, by itself over the bubble of your words, where Pi shows its file's name; a press shows it
   full screen.
 - **A session is put away with one press**: pointing at it shows Archive. Its whole menu is a right click away, and a
@@ -41,8 +42,10 @@ A simpler Pi to go around in, and a calmer one to look at.
   out of the page.
 - **What you work in lies as panes on a quiet ground.** Any plugin's view or app gets a pane, colours and corners.
 
-Another app's sessions stay in that app: those in a place made by a plugin with an app of its own (Tutor's) are not on Home,
-and don't ask for the person here.
+Another app's sessions stay in that app: those in a place made by a plugin with an app of its own (Tutor's) are on Home only
+while they ask you something, and the bar's "Needs you" leaves them out.
+
+A document, board or widget stands at Home by when it was made: Pi doesn't note when one was changed.
 
 Pi's own Home shows until there is a first session, as it sets a new Pi up; then this one stands in for it. Turning the
 plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left.
@@ -55,7 +58,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | --- | --- |
 | Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
-| Home | An app of its own (`home.tsx`) around Pi's start composer |
+| Home | An app of its own (`home.tsx`) around Pi's start composer, its mark and headline left out while there is something to list. The list is worked out in `agenda.ts` from Pi's lists of sessions, documents, boards and widgets, the requests in the person's Inbox, and what other plugins give (`home-rows.ts`) |
 | Colours, type, corners, shadows | Elanor's tokens (`tokens.module.css`), which every plugin draws with |
 | Quiet lines | Pi's part for who sent a message, replaced (`quiet.tsx`; `sender.tsx` is Pi's line once more, where it stays): it stands in the message, so a few rules make its bubble a line. Which rows take no room and which lines stand together are rules of their own (`quiet-rules.ts`), over what is read from the rows on the page (`quiet-rows.ts`), as only the page knows what every plugin drew in them. Nothing else of ours looks at the chat's rows. Pi exports its Detail level to no plugin: `detail.ts` names it, and a test holds it to Pi's |
 | Sheets and dialogs that come and go in a frame | Found as they are put on the page open, and as they are taken off it (`sheets.ts`); one that moves by itself is left to it |
@@ -87,14 +90,29 @@ Colours, type and corners come by Elanor's tokens, without asking. A plugin that
 creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
 of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
 
+**Something for Home.** Home is one list of what is there for a person, and a plugin gives it its rows: its web facet collects
+`homeRows("<its name>", source)` (`home-rows.ts`) into Pi's `Components`. `source` is a component that draws nothing and tells `onRows` what
+it has, `[]` for nothing, again at each change. A row says its name, one quiet line, `when` it counts, `at` what moment, its icon and where it opens:
+
+| `when` | Is |
+| --- | --- |
+| `needs` | It goes on only once the person did something |
+| `now` | It is at work |
+| `next` | It comes up today; with an `at` to come its time shows |
+| `last` | None of these: it stands among what was last touched, and shows while it is among the newest |
+
+`session` is the session a row is about, `holds` more it stands for: they have no rows of their own, what they ask shows on this one, and a
+press then goes there. Leave the line out where the session says it better. Home alone decides order, look and how many fit. Name it by a
+copy of that file; while Studio is off, nobody reads it.
+
 **A large button on a phone.** There a button looks 36 high in a card or a form. The one that ends a sheet or a page, from edge
 to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's own are found without it.
 
 **The sidebar's sessions**, beside the page while it is hidden, are those whose rows are drawn. A plugin whose style takes rows
 out of the list, or gives them back, tells so by an event on the document, `tung-sidebar-relisted`, as nothing else says it.
 
-**A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are not on Home and never the
-one that needs the person here. A plugin without an app leaves its places' sessions to Coding, and so to Home.
+**A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are on Home only while they ask
+the person something, and never the one that needs them in the bar. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
 **How calm a chat is, is Studio's to say.** A plugin that draws in a chat says by a mark on its own element, from its first
 drawing on, how quiet that is, and does nothing else for it: it looks at no other row and needs no setting. "At a quiet level"

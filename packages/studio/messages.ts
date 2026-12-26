@@ -20,6 +20,7 @@ export const messages = studioPlugin.messages({
 		needs: "Needs you",
 		needCount: (n: number) => (n === 1 ? "Needs you" : `${n} need you`),
 		working: "Working",
+		next: "Next",
 		failed: "Failed",
 		earlier: "Earlier",
 		more: "Show more",

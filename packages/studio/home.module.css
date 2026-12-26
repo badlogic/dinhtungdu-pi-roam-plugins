@@ -16,8 +16,35 @@
 	margin-block-start: 8px;
 }
 
+/* With something to go on with, the field is one line of the page and no screen of its own: Pi's mark is in the bar, the
+ * question is in the field, and where it works stands small over it, in line with its words. */
+.home[data-studio-listed] {
+	padding-block-start: clamp(20px, 7vh, 72px);
+}
+
+.home[data-studio-listed] [data-coding-start-composer] svg:has(+ h2) {
+	display: none;
+}
+
+.home[data-studio-listed] [data-coding-start-composer] h2 {
+	position: absolute;
+	clip-path: inset(50%);
+	margin: 0;
+}
+
+.home[data-studio-listed] [data-coding-start-composer] div:has(> h2) {
+	gap: 0;
+}
+
+.home[data-studio-listed] [data-coding-start-places] {
+	box-sizing: border-box;
+	justify-content: flex-start;
+	margin: 0;
+	font-size: var(--studio-text);
+}
+
 /* The conversation's own column, so the list stands where its composer does. */
-.sessions {
+.list {
 	box-sizing: border-box;
 	max-inline-size: 832px;
 	margin-inline: auto;
@@ -27,6 +54,10 @@
 
 .group {
 	margin-block-start: 28px;
+}
+
+.group:first-child {
+	margin-block-start: 16px;
 }
 
 .heading {
@@ -72,6 +103,27 @@
 
 .row:active {
 	scale: 0.992;
+}
+
+/* As large as a creature's tile, so that all names begin in one line. */
+.sign {
+	display: grid;
+	place-items: center;
+	inline-size: 33px;
+	block-size: 33px;
+	border-radius: 10px;
+	background: light-dark(rgb(22 22 20 / 0.05), rgb(255 255 255 / 0.07));
+	color: var(--semantic-color-icon-secondary);
+}
+
+.sign svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+
+.sign[data-studio-wants] {
+	background: color-mix(in oklab, var(--studio-amber) 18%, transparent);
+	color: light-dark(#965608, var(--studio-amber));
 }
 
 .words {
@@ -122,7 +174,7 @@
 
 .more[class] {
 	margin-block-start: 6px;
-	margin-inline-start: 0;
+	margin-inline-start: 4px;
 	color: var(--semantic-color-text-secondary);
 }
 
@@ -144,7 +196,15 @@
 		padding-block-start: 32px;
 	}
 
-	.sessions {
+	.home[data-studio-listed] {
+		padding-block-start: 12px;
+	}
+
+	.home[data-studio-listed] [data-coding-start-places] {
+		padding-inline: 2px;
+	}
+
+	.list {
 		padding-inline: 4px;
 	}
 
@@ -158,7 +218,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sessions,
+	.list,
 	.said {
 		animation: none;
 	}

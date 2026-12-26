@@ -30,6 +30,7 @@
 - Copy and Quote under an answer are smaller and quieter on a phone, and as easy to hit.
 - A chat on a phone goes up and down alone: nothing in it can be pulled aside, and what is wide scrolls in itself.
 - While a phone's keyboard is up only the field and what is written stand over it, on an iPhone too: the bar at the foot goes, and who may see the conversation.
+- Plugins can have rows of their own at Home: what needs you, runs, comes up today or was last touched.
 
 ### Changed
 
@@ -56,3 +57,4 @@
 - A turned phone keeps the session's name in the bar, an answer keeps its room from its first word, and nothing says any more that a conversation starts where it starts.
 - A board fills its page on a phone, and in a narrow window a changed plugin is its sign alone.
 - A message written or sent in the first half second of a conversation just begun arrives: the field on its way there took the press for itself.
+- Home is for everything, not only coding: projects, automations, topics, documents and boards beside the sessions, by what needs you, what is at work and what comes up today. The mark and the headline are gone where there is something to go on with.

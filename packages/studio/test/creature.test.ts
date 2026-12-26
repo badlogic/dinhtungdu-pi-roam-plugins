@@ -5,7 +5,7 @@ import { it } from "node:test";
 import { COLORS, creatureOf } from "../creature.ts";
 import { doingOf, plain } from "../doing.ts";
 import { folderIn } from "../folder.ts";
-import { isOthers } from "../others.ts";
+import { appOfPlace } from "../others.ts";
 
 const id = (n: number) => `01a2a691-d5db-7029-934a-${n.toString(16).padStart(12, "0")}`;
 
@@ -76,11 +76,11 @@ it("takes the marks off an answer's first words", () => {
 
 it("knows another app's place by its kind", () => {
 	const apps = ["pi.home.app", "tung.studio.home", "tung.tutor.app"];
-	assert.equal(isOthers("tung.tutor.space", apps), true);
-	assert.equal(isOthers("pi.coding.project", apps), false);
-	assert.equal(isOthers("tung.tutoring.space", apps), false, "a longer name is another plugin's");
-	assert.equal(isOthers("acme.team.team", apps), false, "a plugin without an app leaves its places to Coding");
-	assert.equal(isOthers("odd", apps), false);
+	assert.equal(appOfPlace("tung.tutor.space", apps), "tung.tutor.app");
+	assert.equal(appOfPlace("pi.coding.project", apps), undefined);
+	assert.equal(appOfPlace("tung.tutoring.space", apps), undefined, "a longer name is another plugin's");
+	assert.equal(appOfPlace("acme.team.team", apps), undefined, "a plugin without an app leaves its places to Coding");
+	assert.equal(appOfPlace("odd", apps), undefined);
 });
 
 it("calls a terminal by its folder where a shell says more", () => {

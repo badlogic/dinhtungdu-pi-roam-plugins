@@ -1,197 +1,155 @@
-// Home: ask for something new, or pick up what is going on. Pi's own start composer, and under it Coding's sessions in
-// one column: the ones that need the person, the ones at work, then the rest by when they were last touched.
+// Home: ask for anything, or go on with what is there in all of Pi. Pi's own start composer, and under it one calm list
+// (`agenda.ts`): what needs the person, what is at work, what comes up today, and a few of what was last touched, of
+// every kind. The sessions and Pi's own documents and boards are read here, the rest is what other plugins have.
 import { Button } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
-import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { AgentConversation, ROOT_MAIN, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
-import { useAction, useHeld, useLinks, useMessages, useSelection, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { useAction, useLinks, useMessages, useSelection, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
-import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { agenda, type Entry, fewOf, GROUPS, type Group } from "./agenda.ts";
 import { moodOf, type SessionRow, useAwake } from "./awake.ts";
-import { CreatureTile, type Mood } from "./creature.tsx";
-import { type Doing, doingOf } from "./doing.ts";
 import { useAsking } from "./globals.ts";
 import styles from "./home.module.css";
+import { useGiven } from "./home-given.tsx";
+import { type Known, Row } from "./home-row.tsx";
 import { messages } from "./messages.ts";
 import { studioPlugin } from "./plugin.ts";
-import { RecentSessions } from "./sessions.ts";
-import { IN_CODING, useCodings } from "./whereabouts.ts";
-
-const NONE: readonly SessionRow[] = [];
+import { MadeThings, RecentSessions } from "./sessions.ts";
+import { IN_CODING, usePlaces } from "./whereabouts.ts";
 
 const INFO = ["info"] as const;
 const LIST = { workspace: PI_WORKSPACE, screen: studioPlugin.id("home") };
-/** How many of the rest show at first: what fits under the composer without a scroll. */
+const NONE: readonly never[] = [];
+const NOBODY: ReadonlyMap<string, string> = new Map();
+/** How many of the last things show at first, and of one kind while there are others. */
 const FEW = 5;
-/** How many of those awake say what they are at: each holds its conversation, which runs already. */
+const SAME = 3;
+/** How many say what they are at: each holds its conversation, which runs already. */
 const SAYING = 6;
+/** How long the list waits to come whole (ms); what is later joins it. */
+const WHOLE = 700;
+
+const HEADINGS = { needs: "needs", now: "working", next: "next", last: "earlier" } as const satisfies Record<
+	Group,
+	string
+>;
 
 export function HomeView() {
 	const pi = useWorkspace(PI_WORKSPACE, INFO);
 	const root = pi.kind === "ready" ? pi.held.data.info.workspace : undefined;
 	const links = useLinks();
+	const list = useList();
 	// What is begun here goes on in Coding.
 	const started = (session: SessionId) => links.open({ kind: "workspace", workspace: session }, IN_CODING);
 	return (
-		<div className={styles.home} data-studio-home="">
+		// With nothing to list it is the start of everything, and greets.
+		<div className={styles.home} data-studio-listed={list.empty ? undefined : ""} data-studio-home="">
 			<div className={styles.start}>
 				{root === undefined ? null : <StartComposer onStarted={started} place={root} />}
 			</div>
-			<Sessions />
+			{list.view}
 		</div>
 	);
 }
 
-function Sessions() {
+function useList() {
 	const { t } = useMessages(messages);
-	const { rows: awake, placeOf: placeOfAwake } = useCodings(useAwake());
+	const awake = useAwake();
 	const recent = useSelection(RecentSessions, LIST);
+	const made = useSelection(MadeThings, LIST);
+	const asked = useAsking();
+	const asking = asked ?? NOBODY;
+	const { given, told, sources } = useGiven();
 	const action = useAction();
 	const [all, setAll] = useState(false);
-	const { rows, placeOf } = useCodings(recent.kind === "ready" ? recent.rows : NONE);
 
-	const asking = useAsking();
-	const asks = (row: SessionRow) => asking.has(sessionOf(row.row));
-	const up = new Set(awake.map((row) => row.row));
-	const asleep = rows.filter((row) => !up.has(row.row));
-	const needs = [...awake.filter((row) => moodOf(row) !== "working" || asks(row)), ...asleep.filter(asks)];
-	const works = awake.filter((row) => moodOf(row) === "working" && !asks(row));
-	const rest = asleep.filter((row) => !asks(row));
-	const shown = all ? rest : rest.slice(0, FEW);
-	const more = recent.kind === "ready" && (rest.length > shown.length || (all && recent.moreAfter));
-
-	return (
-		<div className={styles.sessions} data-studio-rises="">
-			<Group
-				asking={asking}
-				name={t("needs")}
-				placeOf={(row) => placeOfAwake(row) || placeOf(row)}
-				rows={needs}
-				says
-			/>
-			<Group name={t("working")} placeOf={placeOfAwake} rows={works} says />
-			<Group name={t("earlier")} placeOf={placeOf} rows={shown} />
-			{more ? (
-				<Button
-					className={styles.more}
-					hierarchy="tertiary"
-					onClick={() => {
-						if (!all) setAll(true);
-						else if (recent.kind === "ready") action.run((ctx) => recent.more(ctx));
-					}}
-					pending={action.pending}
-				>
-					{t("more")}
-				</Button>
-			) : null}
-		</div>
+	const [sessions, things] = [recent.kind === "ready" ? recent.rows : NONE, made.kind === "ready" ? made.rows : NONE];
+	const rows = useMemo(
+		() => new Map([...sessions, ...awake].map((row): [string, SessionRow] => [row.row, row])),
+		[sessions, awake],
 	);
-}
-
-function Group({
-	name,
-	rows,
-	placeOf,
-	says = false,
-	asking,
-}: {
-	readonly name: string;
-	/** What a session of theirs asks. */
-	readonly asking?: ReadonlyMap<string, string>;
-	readonly rows: readonly SessionRow[];
-	readonly placeOf: (row: SessionRow) => string;
-	readonly says?: boolean;
-}) {
-	if (rows.length === 0) return null;
-	return (
-		<section className={styles.group}>
-			<h2 className={styles.heading}>{name}</h2>
-			<ul className={styles.rows}>
-				{rows.map((row, at) => (
-					<li key={row.row}>
-						<Row
-							asks={asking?.get(sessionOf(row.row))}
-							place={placeOf(row)}
-							row={row}
-							says={says && at < SAYING}
-						/>
-					</li>
-				))}
-			</ul>
-		</section>
+	const { loading, appOf, placeOf } = usePlaces(useMemo(() => [...rows.values(), ...things], [rows, things]));
+	const groups = useMemo(
+		() =>
+			agenda({
+				// Another app's are there, but for a question: that waits on the person wherever it was asked.
+				sessions: [...rows.values()]
+					.filter(
+						(row) => appOf(row) === CodingApp || (appOf(row) !== undefined && asking.has(sessionOf(row.row))),
+					)
+					.map((row) => ({ id: row.row, name: row.name, mood: moodOf(row), at: row.touchedAt })),
+				asking,
+				things: things.map(({ row, kind, name, touchedAt }) => ({ id: row, kind, name, at: touchedAt })),
+				given,
+			}),
+		[rows, appOf, asking, things, given],
 	);
-}
-
-function Row({
-	row,
-	place,
-	says,
-	asks,
-}: {
-	readonly row: SessionRow;
-	readonly place: string;
-	readonly says: boolean;
-	readonly asks: string | undefined;
-}) {
-	const links = useLinks();
-	const mood = asks === undefined ? moodOf(row) : "wants";
-	return (
-		<a
-			className={styles.row}
-			data-studio-card={row.row}
-			href={links.href({ kind: "workspace", workspace: row.row }, IN_CODING)}
-		>
-			<CreatureTile id={row.row} mood={mood} size={24} stand="card" />
-			<span className={styles.words}>
-				<span className={styles.name} data-studio-name="">
-					{row.name}
-				</span>
-				{asks !== undefined ? (
-					<span className={styles.line}>
-						<span className={styles.said}>{asks}</span>
-					</span>
-				) : says ? (
-					<Line mood={mood} row={row} />
-				) : null}
-			</span>
-			<span className={styles.meta}>
-				{/* A project's own conversation has its name already. */}
-				{place === "" || place === row.name ? null : <span className={styles.place}>{place}</span>}
-				<TimeAgo at={row.touchedAt} className={styles.time} />
-			</span>
-		</a>
-	);
-}
-
-const VIEW = ["view"] as const;
-
-/** What it is doing, or the words it waits on. */
-function Line({ row, mood }: { readonly row: SessionRow; readonly mood: Mood }) {
-	const { t } = useMessages(messages);
-	const conversation = ((row.summary as SessionSummary | null)?.main ?? ROOT_MAIN) as ConversationKey;
-	const hold = useHeld(AgentConversation, { session: sessionOf(row.row), conversation }, VIEW);
-	const view = hold.kind === "ready" ? hold.held.data.view : null;
-	const doing = useMemo(() => doingOf(view), [view]);
-	const say = (now: Doing | undefined): string => {
-		if (now === undefined) return mood === "working" ? t("thinking") : "";
-		switch (now.kind) {
-			case "said":
-				return now.text;
-			case "script":
-				return t("script");
-			case "does":
-				return t(now.verb, now.what);
-		}
+	const known: Known = {
+		session: (id) => rows.get(id),
+		thing: (id) => things.find(({ row }) => row === id),
+		appOf,
+		placeOf,
 	};
-	const words = say(doing);
-	return (
-		<span className={styles.line}>
-			{mood === "working" ? <WorkingMark working /> : null}
-			<span className={styles.said} key={words}>
-				{words}
-			</span>
-		</span>
+
+	const whole = useWhole(
+		recent.kind !== "loading" && made.kind !== "loading" && !loading && told && asked !== undefined,
 	);
+	const last = all ? groups.last : fewOf(groups.last, FEW, SAME);
+	const more = groups.last.length > last.length || (all && recent.kind === "ready" && recent.moreAfter);
+	const shown = GROUPS.flatMap((group) => {
+		const entries: readonly Entry[] = group === "last" ? last : groups[group];
+		return entries.length === 0 ? [] : [{ group, entries }];
+	});
+	const saying = new Set([...groups.needs, ...groups.now].filter(({ says }) => says !== undefined).slice(0, SAYING));
+	return {
+		empty: whole && shown.length === 0,
+		view: (
+			<>
+				{sources}
+				{!whole || shown.length === 0 ? null : (
+					<div className={styles.list} data-studio-rises="">
+						{shown.map(({ group, entries }) => (
+							<section className={styles.group} data-studio-group={group} key={group}>
+								{/* One group alone needs no name. */}
+								{shown.length === 1 ? null : <h2 className={styles.heading}>{t(HEADINGS[group])}</h2>}
+								<ul className={styles.rows}>
+									{entries.map((entry) => (
+										<li key={entry.key}>
+											<Row entry={entry} known={known} says={saying.has(entry)} />
+										</li>
+									))}
+								</ul>
+							</section>
+						))}
+						{more ? (
+							<Button
+								className={styles.more}
+								hierarchy="tertiary"
+								onClick={() => {
+									if (!all) setAll(true);
+									else if (recent.kind === "ready") action.run((ctx) => recent.more(ctx));
+								}}
+								pending={action.pending}
+							>
+								{t("more")}
+							</Button>
+						) : null}
+					</div>
+				)}
+			</>
+		),
+	};
+}
+
+/** Whether to draw the list: once `all` of it is there, or after a moment, and from then on. */
+function useWhole(all: boolean): boolean {
+	const [whole, setWhole] = useState(all);
+	if (all && !whole) setWhole(true);
+	useEffect(() => {
+		if (whole) return;
+		const timer = setTimeout(() => setWhole(true), WHOLE);
+		return () => clearTimeout(timer);
+	}, [whole]);
+	return whole;
 }

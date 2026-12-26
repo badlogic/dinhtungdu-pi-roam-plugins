@@ -133,7 +133,7 @@ function NeedsYou({ narrow }: { readonly narrow: boolean }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const here = useShownSession();
-	const { rows: awake } = useCodings(useAwake());
+	const awake = useCodings(useAwake());
 	const waiting = awake.filter((row) => row.row !== here && moodOf(row) !== "working");
 	const atHome = useApps().now === StudioHome;
 	const first = waiting.at(-1);

@@ -19,7 +19,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Queue | What waits to be sent, and changing it | How it looks beyond its own lines |
 | Replies | The best next step for the person: words to say, or something a press does | What a session is: whoever knows says so |
 | Selection | What is done with words selected in a chat | |
-| Studio | The look, the way around, and how calm a chat is | What any other plugin's lines mean |
+| Studio | The look, the way around, Home's list, and how calm a chat is | What any other plugin's lines mean, or what it has for Home |
 | Tasks | A project's work: its pieces, its conversation, its decisions | Time in general, worktrees, the look |
 | Titles | A session's name | |
 | Tour | A change, explained in steps | Reading or commenting on it line by line (Pi's Changes) |
@@ -35,7 +35,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | --- | --- | --- |
 | Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Checks, Automations, Tour, Tutor, Visuals; Studio |
 | Notify | `Origins` to give to: what an answer to your words means for the person | Tasks |
-| Studio | Marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Worktrees, Tour, Tutor |
+| Studio | `homeRows` to give to: rows for Home; marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Tutor give rows; they, Worktrees and Tour use the marks |
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
@@ -103,6 +103,9 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Titles repeats Pi's rule for a first name**, to know which names are still Pi's. A test compares the two.
 - **Studio's Home knows whose a session is by its place's plugin**, not by what the place opens with: Tutor's older places don't say.
 - **A small model is chosen by price**, as Pi has no setting for one.
+- **Studio's Home isn't Pi's `HomeParts`.** That takes one tile, without a word of what waits. So Studio has a contract of its own (`homeRows`), and
+  the tiles stay for a Pi without Studio.
+- **A document or board stands on Home by when it was made**, as Pi doesn't note when one is changed.
 - **Automations' tile and Tutor's both ask for Home's one place.** Pi shows the first. Without Studio, Tutor's isn't seen.
 
 ## What Pi would have to offer

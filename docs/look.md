@@ -53,6 +53,7 @@ What he disliked, and what replaced it:
 | "I thought I said I don't like this row?" (a row for the project's conversation in the sidebar) | None: the project is the conversation. Its own row is marked while that is open |
 | "Hold the project line to go straight into the convo. Tap goes to project home" | So it is, with a finger on a phone and with a mouse (a tablet's long press is Pi's own menu, with the way there in it): the row presses in a little, and opens before the finger lifts. The same in words in the row's menu |
 | "Archive should be an action, not a prompt." "I don't want to limit a pill to just a prompt, it can be a good next action as well" (a pill that sent "Archive this session") | What can simply be done is done by the press, with a sign of its own in place of the send arrow and one word. Words for the agent keep the arrow. Both in one row, the best first |
+| "The home screen, I think right now it's focused too much on coding" (the big mark, a headline and Coding's sessions) | What is there in all of Pi, by what it wants of him: a project as itself, a failed automation, a review due, a document. The message box is on top without the mark and the headline, which stand only where there is nothing to list |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line of the last words and a chevron, the whole row the press |
 
 ## Values
@@ -105,6 +106,10 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   border, no box; it lights up under the pointer, and its actions take the time's place there. One that only leads
   somewhere is its words and a chevron. What stands above or below it lines up with it: text on text, icon over icon.
 - **What a row opens** (**ours**): what came of it, such as its last run's session. With nothing yet, the sheet behind its "…".
+- **A list across the apps (ours)**, Home (`studio/agenda.ts`): what needs him, what is at work, what comes up today, and five last things, at most
+  three of a kind while there are others. One row for one thing: a project stands for its sessions, an automation for its run. A session is its creature,
+  all else its icon, 18 in a tile as large, tinted amber where it waits on him. A group has its name only beside another, nothing is
+  counted, and the time at the end of what is to come is a clock's. It shows once it is whole, so nothing in it changes places.
 - **Card:** only for what waits on the person: amber tint, their choices on it as buttons. Not for lists.
 - **Decision** (`tasks/decision.tsx`): the card of what only he can decide, after Conductor's. The question 500, one or two sentences;
   the recommended answer first, the one main button, "Recommended:" and half a line why beside it; the others secondary, "Something

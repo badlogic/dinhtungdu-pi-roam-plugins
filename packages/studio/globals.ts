@@ -119,8 +119,15 @@ const whose = async (inbox: Inbox, ctx: Context): Promise<ReadonlyMap<string, st
 	);
 };
 
-/** The sessions whose question waits on the person, and the question: Pi counts such a one as at rest, as its agent is. */
-export const useAsking = () => useInbox(useMe()?.kind === "person", whose, NOBODY);
+/**
+ * The sessions whose question waits on the person, and the question: Pi counts such a one as at rest, as its agent is.
+ * `undefined` until that is known.
+ */
+export function useAsking(): ReadonlyMap<string, string> | undefined {
+	const me = useMe();
+	const asking = useInbox<ReadonlyMap<string, string> | undefined>(me?.kind === "person", whose, undefined);
+	return me !== undefined && me.kind !== "person" ? NOBODY : asking;
+}
 
 /** Says on the page that it shows the Inbox alone, and takes Pi's Settings out of Coding, where Pi's own links go. */
 export function GlobalsStandAlone() {

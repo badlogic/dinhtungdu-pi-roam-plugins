@@ -47,7 +47,7 @@ of every kind, a model that fails, and 45 turns with steps.
 Get to each as he does, from Home, never by its address: that is how a missing way in is found. Each in light and dark, at 390 and 412
 wide and at 1304, scrolled to its end, with Studio and once without.
 
-- [ ] **Home:** the message box; Needs you, Working, Earlier; no session at all; the project, model and folder menus under the box
+- [ ] **Home:** the message box; Needs you, Working, Next, Earlier, with much, little and nothing (`packages/studio/test/home.test.ts` makes them); the project, model and folder menus under the box
 - [ ] **Desktop bar:** Home, Coding, Tutor, Inbox, Settings, his name; "Needs you" while something waits; "1 plugin changed"
 - [ ] **Phone's foot:** Pi mark, apps (scrolls sideways), Inbox with its count. Top right: his initial, with Profile and Settings
 - [ ] **Sidebar:** New session and its "+", Search, Pinned, projects folded and open, the "…" of a session and of a project, no row for a
