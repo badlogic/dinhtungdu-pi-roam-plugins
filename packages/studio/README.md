@@ -141,4 +141,5 @@ PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> test/only.sh "phone's foot"   # 
 node aurora.mjs   # draws the start screen's aurora again
 ```
 
-`test/rig.ts` holds a Pi with work in it open to look at, driven over HTTP.
+`test/rig.ts` holds a Pi with work in it open to look at, driven over HTTP. `test/home-world.ts` makes one with something of every app
+in it for Home; `HOME_SHOTS=<folder>` keeps the pictures of `test/home.test.ts`.
