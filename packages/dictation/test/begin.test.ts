@@ -29,12 +29,18 @@ const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 async function chat(...[viewport, signal, ears = false]: [typeof PHONE, AbortSignal, boolean?]) {
 	const opened = await open(viewport, signal, BESIDE, { ears, script: [ANSWER, "Fine."] });
 	const { browser } = opened;
-	await browser.type(FIELD, "Where did it go?");
+	/** Without a press on the field, which a look may keep out of sight until it is needed. */
+	const write = async (text: string) => {
+		await browser.evaluate(`document.querySelector(${JSON.stringify(FIELD)}).focus()`);
+		await browser.call("Input.insertText", { text });
+	};
+	await write("Where did it go?");
 	await browser.click("[data-composer-send]");
 	await browser.wait(`document.querySelector("[data-transcript-answer-foot]") !== null`);
 	await rest(600);
 	return {
 		...opened,
+		write,
 		/** The answer's last point, as a finger's handles or a mouse leave it. */
 		select: async () => {
 			await browser.evaluate(
@@ -61,9 +67,9 @@ for (const [device, viewport] of [
 ] as const)
 	it(`quotes and listens with one press, and sends both as one message, on a ${device}`, options, async (t) => {
 		await says("Bring it back.");
-		const { browser, close, select, tap, told, shoot } = await chat(viewport, t.signal, true);
+		const { browser, close, select, tap, told, shoot, write } = await chat(viewport, t.signal, true);
 		try {
-			await browser.type(FIELD, "One thing:");
+			await write("One thing:");
 			await select();
 			assert.equal(
 				await browser.evaluate(`document.querySelector("[data-tung-selection-way]").getAttribute("aria-label")`),
@@ -97,9 +103,9 @@ for (const [device, viewport] of [
 	});
 
 it("drops the quote with what was said, and brings both back", options, async (t) => {
-	const { browser, close, pretend, select, tap, until } = await chat(PHONE, t.signal);
+	const { browser, close, pretend, select, tap, until, write } = await chat(PHONE, t.signal);
 	try {
-		await browser.type(FIELD, "One thing:");
+		await write("One thing:");
 		await select();
 		await tap(DICTATE);
 		await browser.wait(heard(1));
