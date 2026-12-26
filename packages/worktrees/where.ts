@@ -1,6 +1,6 @@
 // Where a session works, and running a program there. Server code: it checks no caller, and `ctx` is the server's own.
-// The same file in packages/worktrees, packages/checks: a plugin's build takes nothing from a folder beside it. Change
-// both; `test/where.test.ts` holds them to each other.
+// The same file in packages/worktrees, packages/checks, packages/drive: a plugin's build takes nothing from a folder beside
+// it. Change all; `test/where.test.ts` holds them to each other.
 import {
 	type Context,
 	type Ctx,

@@ -13,6 +13,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Checks | Whether a project's own checks pass for the files as they are | What is done about it, but for its goal |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
 | Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
+| Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
 | Limits | That whatever an agent waits for has an end | What a piece is worth waiting for: whoever knows says so |
 | Next | The one thing to press next | What a button does |
 | Notify | What reaches the phone, and when | What another's words mean: whoever writes them says so |
@@ -40,12 +41,13 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
 | Checks | `standing`, `run` | Tasks |
+| Drive | `find`, `start`, `use`, `record`, `stop` | Nobody yet |
 
 **Who needs to know, owns the registry; who knows, gives to it.** So nobody asks whether another is there, and an update of one
 doesn't stop the other: while the owner is off, what was given lies unread.
 
 **The same file in several packages**, as a plugin's build takes nothing from beside it: `cheap.ts` and `turns.ts` (Replies, Titles,
-Next), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Checks), `doing.ts` (Tasks, Studio). Change all, a test
+Next), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Checks, Drive), `doing.ts` (Tasks, Studio). Change all, a test
 compares them. A shared folder would need all plugins in one source, and so a change to every `package.json` and a restart.
 
 ## By package, worst first

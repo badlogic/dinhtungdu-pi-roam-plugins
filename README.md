@@ -9,6 +9,7 @@ changelog and tests.
 | [`tung.checks`](packages/checks) | Pi runs a project's own checks and says whether they pass for the files as they are; with a goal, the agent goes on until they do |
 | [`tung.claude-agent`](packages/claude-agent) | Claude as a model provider through Anthropic's Claude Agent SDK: the Claude Code on this machine answers with its own sign-in, Pi carries out the tools. For the owner's own sessions |
 | [`tung.dictation`](packages/dictation) | A microphone beside Send: speak the message, on a locked phone too where the phone allows it; written down on the machine Pi runs on |
+| [`tung.drive`](packages/drive) | An agent starts the project's own app apart from everything else, uses it as a person does, and keeps a picture of each step and a film |
 | [`tung.limits`](packages/limits) | No session stands still: every command has a limit and ends with all it started, a model or tool that gives no sign of life is ended, and what takes long says so |
 | [`tung.next`](packages/next) | A hand-drawn arrow at the best thing to press next, anywhere in Pi, whichever plugin it belongs to |
 | [`tung.notify`](packages/notify) | Your phone tells you when something needs you or is done, with Pi closed too: Web Push from Pi's own server, no account with anyone |
