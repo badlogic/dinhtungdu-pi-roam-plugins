@@ -106,6 +106,7 @@ export const messages = automationsPlugin.messages({
 		nothingNew: "Nothing new",
 		nothings: (at: string) => `Nothing new ${at}`,
 		runFailed: "failed",
+		runFailedWhy: (why: string) => (why === "" ? "Failed" : `Failed: ${why}`),
 		earlier: "Show earlier messages",
 		// Refusals.
 		past: "That time has passed.",

@@ -17,6 +17,8 @@ Prompts that run by themselves: a report every morning, a check every hour, a re
   with news its answer alone is there, and one that failed is one line, which stays when the automation is deleted. The runs with
   nothing new are under **…** in the list, "Nothing new today at 13:58": a press opens the chat at one. Without Studio such a run
   is its line as any other, over the steps Pi draws.
+- **On [Studio](../studio)'s Home** stand the ones whose last run failed, until one goes well or you pause it, the ones that run now, and
+  the next of those that run today at a set time. Hourly ones and quiet runs aren't announced.
 - **Pi's own Settings** of an automation have its plan too, to change there.
 
 ## Good to know
@@ -62,6 +64,8 @@ That the chat shows nothing of it is Studio's doing: `said-here.tsx` marks the r
 README, and looks at no other row.
 
 `quiet-line.tsx`, its style sheet and `hush.ts` are the same files in [`packages/tasks`](../tasks); a test holds them to each other.
+
+`on-home.tsx` tells Studio's Home which of them count now, by a copy of its contract (`at-home.ts`), which a test holds to it.
 
 ## For agents
 

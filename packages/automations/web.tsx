@@ -9,6 +9,7 @@ import { AutomationSettings, MakeAutomation, SETTINGS_READ } from "./form.tsx";
 import { HOME_TILE } from "./home-tile.tsx";
 import { ClockIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
+import { ON_HOME } from "./on-home.tsx";
 import { PILLS } from "./pill.ts";
 import { offered } from "./pills.web.ts";
 import { NOTHING_NEW } from "./said.ts";
@@ -37,6 +38,7 @@ export default defineFacet((_host, self) => {
 		settings: { component: AutomationSettings, read: SETTINGS_READ },
 	});
 	homePart(self, HOME_TILE);
+	collect(self, Components, [ON_HOME]);
 	entryRenderer(self, SaidEntry, RunSaid);
 	entryRenderer(self, FailedEntry, RunFailed);
 	toolCard(self, agentTool(AutomationKind.name, NOTHING_NEW), nothingNewCard);

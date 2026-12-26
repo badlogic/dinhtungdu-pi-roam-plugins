@@ -4,6 +4,7 @@
 
 - Quiet, a switch for an automation in a session, off for new ones, which agents can set too: the chat shows nothing at all of a run that brings nothing new, and the session stays read. News shows as its answer alone, a failure as its line. The runs not shown are found under "…" in the list.
 - Pi's own Settings of an automation show its plan and change it.
+- Studio's Home says when one failed, runs now, or is the next to run today.
 
 ### Changed
 

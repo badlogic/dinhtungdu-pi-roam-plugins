@@ -5,7 +5,7 @@ import type { State } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { ownZone, useMoments } from "./moments.ts";
 import { runsToday } from "./rules.ts";
-import { tomorrow } from "./when.ts";
+import { MINUTE, tomorrow } from "./when.ts";
 
 export type Stands = "running" | "waiting" | "paused" | "over";
 export const standing = ({ running, on, due }: State): Stands =>
@@ -13,6 +13,35 @@ export const standing = ({ running, on, due }: State): Stands =>
 
 /** The session of the run under way, or of the last one. */
 export const sessionIn = ({ running, last }: State) => (running === null ? last?.session : running.session) ?? null;
+
+/** How long a run that failed is worth a word where no other comes after it (ms). */
+const WORTH = 24 * 60 * MINUTE;
+
+/**
+ * Whether the person should know of it wherever they begin: `failed`, its last run, until one goes well or it is paused;
+ * `running`, but for a quiet one, which says something itself when there is something to say.
+ */
+export function homeStands(state: State, now: number): "failed" | "running" | undefined {
+	const { running, last, on, due, quiet } = state;
+	if (running !== null) return quiet ? undefined : "running";
+	if (last?.how !== "failed" || !on) return undefined;
+	return due !== null || now - last.at < WORTH ? "failed" : undefined;
+}
+
+/** The one of `all` that runs next by the clock before the reader's day is over. */
+export function nextToday<One extends { readonly state: State }>(all: readonly One[], now: number): One | undefined {
+	const over = tomorrow(ownZone(), now);
+	return all
+		.filter(
+			({ state }) =>
+				standing(state) === "waiting" &&
+				state.when.kind !== "every" &&
+				state.due !== null &&
+				state.due < over &&
+				homeStands(state, now) === undefined,
+		)
+		.sort((a, b) => (a.state.due ?? 0) - (b.state.due ?? 0))[0];
+}
 
 /** When it runs next, or why it doesn't. */
 export function useNext(): (state: State, now: number) => string {
