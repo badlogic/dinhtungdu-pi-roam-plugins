@@ -89,6 +89,8 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 		await browser.click(`${row} [data-coding-row-name]`);
 		await browser.wait(there(BOX));
 		const say = async (text: string) => {
+			// A phone's message box is small under Studio until its keyboard sign is pressed.
+			if (studio && viewport === PHONE) await browser.click("[data-studio-write]");
 			await browser.type(BOX, text);
 			await browser.wait(there("[data-composer-send]:not([data-disabled], :disabled)"));
 			await browser.click("[data-coding-session] [data-composer-send]");

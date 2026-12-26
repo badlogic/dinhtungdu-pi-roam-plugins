@@ -55,6 +55,8 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
   its quiet line (**ours**).
 - **List:** no glow, gradient, sparkle or sign that only decorates. **Tung, over the list:** the aurora on New session and the
   creatures stay, and add none beside them.
+- **List** ([part 2](https://x.com/gkurttech/status/2136422260567314558), Tung sent it): no dot beside words that say it already, no arrow
+  or other odd character in a sentence, no made-up number, no scrollbar where nothing has to scroll.
 - **List:** a part that doesn't apply isn't there. An empty page says in one line what will be here, with one button if he can
   begin something. No row of disabled buttons.
 - Icons are Pi's own from `/v1/web`, `--semantic-color-icon-secondary`. No emoji. They stand alone in the phone's bar (**Tung:**
