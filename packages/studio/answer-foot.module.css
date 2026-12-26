@@ -28,8 +28,8 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* What has a press of its own in it still says so. */
-	:where(:root[data-studio-quiet] [data-transcript-answer="final"] :is(a, button)) {
+	/* A link in it still flashes; Pi's buttons don't, by their own style. */
+	:where(:root[data-studio-quiet] [data-transcript-answer="final"] a) {
 		-webkit-tap-highlight-color: initial;
 	}
 

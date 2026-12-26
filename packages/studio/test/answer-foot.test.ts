@@ -43,6 +43,12 @@ it("shows what stands under an answer at a finger's press", { skip: BROWSER_SKIP
 		// An iPhone tells of a press on plain words only under this cursor, which Chrome doesn't mind.
 		const others = `[${ANSWER}, ...${ANSWER}.querySelectorAll("p, li, strong, code")].map((each) => getComputedStyle(each).cursor).filter((cursor) => cursor !== "pointer")`;
 		assert.deepEqual(await browser.evaluate(others), []);
+		// A link flashes under the finger, and Pi's buttons don't.
+		await browser.evaluate(`${ANSWER}.querySelector("p").append(document.createElement("a"))`);
+		const flash = (of: string) =>
+			browser.evaluate<string>(`getComputedStyle(${ANSWER}.querySelector("${of}")).webkitTapHighlightColor`);
+		assert.notEqual(await flash("p > a:last-child"), "rgba(0, 0, 0, 0)");
+		assert.equal(await flash("[data-transcript-answer-foot] button"), "rgba(0, 0, 0, 0)");
 		// Nor does every phone say "touch" of a click.
 		await browser.evaluate(
 			`${ANSWER}.querySelector("p").dispatchEvent(new PointerEvent("click", { bubbles: true, pointerType: "mouse" }))`,
