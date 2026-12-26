@@ -7,7 +7,8 @@ import "./answer-foot.module.css";
 const PRESSED = "a, button, input, textarea, select, label, summary, img, [role], [tabindex]";
 
 function ask(event: MouseEvent): void {
-	if ((event as PointerEvent).pointerType === "mouse" || !(event.target instanceof Element)) return;
+	// By the screen, as the styles go, not by the event's `pointerType`: not every phone says "touch" of a click.
+	if (matchMedia("(hover: hover)").matches || !(event.target instanceof Element)) return;
 	const answer = event.target.closest<HTMLElement>('[data-transcript-answer="final"]');
 	const own = event.target.closest(PRESSED);
 	if (answer === null || (own !== null && answer !== own && answer.contains(own))) return;
