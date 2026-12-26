@@ -35,7 +35,7 @@ const BESIDE = (process.env.AUTOMATIONS_BESIDE?.split(",") ?? [])
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 /** Its tile on Pi's own Home, or its place in Studio's bar. */
-const APP = `:is([data-app-tile="tile"], [data-studio-app="${AutomationsApp}"])`;
+const APP = `:is([data-app-tile="tile"], [data-app-tile="tung.automations.home-tile"], [data-studio-app="${AutomationsApp}"])`;
 /** Nothing comes or goes any more: a sheet on its way moves what is in it from under the pointer. */
 const STILL = "document.getAnimations().every((one) => one.effect?.getTiming().iterations === Infinity)";
 const DEMO = "Look through yesterday's errors and tell me what is new.";

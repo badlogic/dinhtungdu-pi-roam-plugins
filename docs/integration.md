@@ -110,7 +110,8 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Web starts programs by `node:child_process`**, not through a machine's `ExecutionEnv`: they are parts of the plugin on Pi's own machine, need an
   empty environment and Node's permission flags, and are no command of a session.
 - **Web has the rule of whose session it is twice**, from Claude Agent's `whose.ts`: both use a sign-in that is one person's. A test compares them.
-- **Automations' tile and Tutor's both ask for Home's one place.** Pi shows the first. Without Studio, Tutor's isn't seen.
+- **Coordinator (Mario Zechner's) has a place and a list of its own.** Studio's Home shows a thread of it that asks, not one at work or
+  done, as a coordinator's place is another app's.
 
 ## What was taken out
 

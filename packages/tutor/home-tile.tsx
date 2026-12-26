@@ -1,5 +1,4 @@
-// Tutor's tile on Home, beside Coding. Home draws one such tile, the first in plugin order, and Pi's own Show me around
-// (pi.onboarding) comes first: Tutor's shows while that plugin is off.
+// Tutor's tile on Home, after Coding. Pi before 1.12 drew only one such tile, the first in plugin order.
 import { homePath, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { HomePart, HomeTileProps, PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { useLayoutEffect } from "react";

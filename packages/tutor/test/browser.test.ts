@@ -25,7 +25,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 // Our other plugin on the same Pi: it adds to every chat.
 const REPLIES = fileURLToPath(new URL("../../replies/", import.meta.url));
 
-const TILE = '[data-app-tile="tile"]';
+const TILE = ':is([data-app-tile="tile"], [data-app-tile="tung.tutor.home-tile"])';
 
 /** A page expression: the button reading `text`, clicked. */
 const press = (text: string) =>
