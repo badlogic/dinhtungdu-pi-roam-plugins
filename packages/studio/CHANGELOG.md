@@ -2,6 +2,7 @@
 
 ### Added
 
+- What a press did and its Undo are told apart at a glance: grey words, and a button. The note stands in the page's bar, where it covers no words.
 - The apps by name on every page, each reopening where it was left.
 - Home: the composer and every session, by what needs you.
 - Needs you, in the title bar.

@@ -130,7 +130,7 @@
 .stale > button[class] {
 	flex: none;
 	padding-inline: 8px;
-	color: inherit;
+	color: var(--semantic-color-text-primary);
 	font: inherit;
 	font-weight: 500;
 }
@@ -547,11 +547,15 @@ button.fileHead {
 	}
 
 	.stale > button[class] {
-		min-block-size: 44px;
+		position: relative;
+		min-block-size: 36px;
 	}
 
-	.stale {
-		padding-block: 0;
+	/* A finger has all the height of the line. */
+	.stale > button[class]::after {
+		content: "";
+		position: absolute;
+		inset: -4px;
 	}
 
 	.files {

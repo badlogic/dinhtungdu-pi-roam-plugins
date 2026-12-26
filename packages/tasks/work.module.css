@@ -238,9 +238,10 @@
 	padding-inline: var(--tung-row-inset);
 }
 
-.groupHead > .quiet {
-	margin-inline-end: -4px;
+/* What can be pressed looks it, beside words that only say. */
+.groupHead > button {
 	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
 }
 
 .rows {

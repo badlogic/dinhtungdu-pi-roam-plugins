@@ -322,7 +322,7 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 			{state.kind === "discarded" ? (
 				<span className={styles.said} data-studio-rests="">
 					<output className={styles.before}>{t("discarded")}</output>
-					<Button data-tung-dictation="undo" density="compact" hierarchy="tertiary" onClick={regret}>
+					<Button data-tung-dictation="undo" density="compact" hierarchy="secondary" onClick={regret}>
 						{t("undo")}
 					</Button>
 				</span>

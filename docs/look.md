@@ -29,6 +29,7 @@ The look is `packages/studio`, laid over Pi by Elanor's tokens. **Never copy its
 | "the input and spacing around it looks ugly" (a field in a row) | It reads as its value at the row's end; a field only when pointed at or written in |
 | "it leaves a big gap from the lock to the three dots icon" | A sign that says something of a name stands right after it. Only what is at the row's end gives way to the dots, and nothing else moves |
 | "Dont need the conversation title. Even the avatar maybe … Open button probably dont need. Chevron right is enough" | One line and a chevron, the whole row the press |
+| "message and action look the same" (Archived, Undo) | What happened is second ink, 400. What can be pressed beside it is a button: ink, 500, a quiet ground of its own, 8 between |
 | "Archive should be an action, not a prompt." | What can simply be done is done by the press, with a sign of its own. Words for the agent have the send arrow |
 | "On mobile, when you are in a thread, how do you perform an action like Archive? … like a dead end." | What can be done with what is open is done from its own name, by the menu Pi has for its row |
 | "The home screen, I think right now it's focused too much on coding" | What is there in all of Pi, by what it wants of him. The message box stays on top, "more balanced" |
@@ -118,7 +119,8 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 - **List:** no sheet opens another over it. Pi's `ConfirmSheet` does lie over an open one, and Worktrees and Automations still
   have it so. In new work the first closes, then the question opens, as in Pi's row menu on a phone (`studio/acts.tsx`).
 - **A form** is Pi's rows (`SwitchRow`, `ValueRow`), one short line under a label at most. Save shows once something changed.
-- **Done** (**ours**): where a press leaves nothing to see, a word and **Undo** at the top for seven seconds (`replies/done.tsx`).
+- **Done** (**ours**): where a press leaves nothing to see, a word and **Undo** in the page's bar for seven seconds; on a
+  phone the name gives way meanwhile, so that it covers no words (`replies/done.tsx`).
 - **An error** is Pi's `ErrorLine` where it happened: what went wrong and what to do.
 - **An offer** (**ours**) is made once, where it would have helped: a quiet line under the message box with a cross
   (`notify/offer.tsx`).

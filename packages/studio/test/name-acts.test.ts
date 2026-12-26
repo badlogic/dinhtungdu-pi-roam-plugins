@@ -80,6 +80,24 @@ for (const viewport of [PHONE, DESKTOP]) {
 				await browser.evaluate(`document.querySelector("[data-tung-done]").textContent`),
 				/^Archived\s*Undo$/,
 			);
+			// Beside the bar's own signs and over none of its words; what can be pressed is told from what is only said.
+			type Note = { off: number; name: string; inks: string[]; undo: number };
+			const note = await browser.evaluate<Note>(`(() => {
+				const box = (at) => document.querySelector(at).getBoundingClientRect();
+				const middle = ({ top, bottom }) => (top + bottom) / 2;
+				const [words, undo] = document.querySelectorAll("[data-tung-done] > *");
+				const title = document.querySelector('[data-title-bar-slot="title"]');
+				return {
+					off: middle(box("[data-tung-done]")) - middle(box("[data-title-bar]")),
+					name: title === null ? "" : getComputedStyle(title).visibility,
+					inks: [words, undo].map((one) => getComputedStyle(one).color + getComputedStyle(one).fontWeight),
+					undo: undo.getBoundingClientRect().left - words.getBoundingClientRect().right,
+				};
+			})()`);
+			assert.ok(Math.abs(note.off) < 0.75, `the note is ${note.off} off the bar's middle`);
+			if (viewport.phone) assert.equal(note.name, "hidden");
+			assert.notEqual(note.inks[0], note.inks[1]);
+			assert.equal(note.undo, 8);
 			await shoot(page, `${size}-archived`);
 			assert.equal(await browser.evaluate(there(`[data-coding-row="${made.asks}"]`)), false);
 			await browser.click("[data-tung-done-undo]");

@@ -60,7 +60,13 @@ function Line() {
 				<span className={styles.said} data-failed={turning.error === undefined ? undefined : ""}>
 					{turning.error ?? t("offer")}
 				</span>
-				<Button data-notify-on="" hierarchy="tertiary" onClick={() => void press()} pending={turning.pending}>
+				<Button
+					data-notify-on=""
+					density="compact"
+					hierarchy="secondary"
+					onClick={() => void press()}
+					pending={turning.pending}
+				>
 					{t("turnOn")}
 				</Button>
 				<IconButton aria-label={t("notNow")} hierarchy="tertiary" onClick={() => rememberOffer("")}>

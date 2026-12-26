@@ -151,10 +151,9 @@ function Work({
 								)}
 								{state !== "working" || run === undefined || pieces.length < 2 ? null : (
 									<Button
-										className={styles.quiet}
 										data-tung-group-act={state}
 										density="compact"
-										hierarchy="tertiary"
+										hierarchy="secondary"
 										onClick={() => every("stop")}
 										pending={action.pending}
 									>

@@ -85,7 +85,7 @@ function Says({ done: { said, useUndo = NO_UNDO } }: { readonly done: Done }) {
 					className={styles.undo}
 					data-tung-done-undo=""
 					density="compact"
-					hierarchy="tertiary"
+					hierarchy="secondary"
 					onClick={async () => {
 						if ((await action.run(undo)).kind === "done") set(undefined);
 					}}

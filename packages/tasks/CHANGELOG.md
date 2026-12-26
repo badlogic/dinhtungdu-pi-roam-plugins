@@ -2,6 +2,7 @@
 
 ### Added
 
+- Stop all looks like the button it is, beside words that only say.
 - A project's home with one ongoing conversation, and under it the work it has going.
 - Work split off to sessions of their own, several at once, each in its own copy of the project, landed on main when done.
 - Big work can wait for a yes, questions come with answers to press, and everything can be stopped and gone on with.

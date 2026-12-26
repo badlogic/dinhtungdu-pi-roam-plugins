@@ -2,6 +2,7 @@
 
 ## [0.1.0]
 
+- Undo beside Discarded, and beside what is being written down, looks like the button it is.
 - A microphone beside Send: speak the message, on a locked phone too where the phone allows it; written down on the machine Pi runs on.
 - Easier with a thumb: more room around the microphone and between it and Send.
 - Nothing you said is lost by a press: Discard has Undo, what couldn't be written down is kept, and words that are ready while you are elsewhere wait for you.
