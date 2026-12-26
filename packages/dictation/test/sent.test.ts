@@ -186,7 +186,7 @@ it("brings it back with why, and what was typed, and sends nothing", options, as
 	}
 });
 
-it("sends what stands at both sides of the cursor with it, and what is named there", options, async (t) => {
+it("adds what is said after what is written, wherever the cursor is, with what is named there", options, async (t) => {
 	await says("the button in");
 	const { browser, close, told, go } = await open(DESKTOP, t.signal, BESIDE, ears);
 	const key = async (key: string, code: number) => {
@@ -201,8 +201,15 @@ it("sends what stands at both sides of the cursor with it, and what is named the
 			there(`${FIELD} [data-chip-kind], ${FIELD} [data-mention-copy], ${FIELD} [contenteditable=false]`),
 		);
 		await browser.call("Input.insertText", { text: "please" });
-		// Before the chip: past "please", its space and the chip itself.
-		for (let n = 0; n < 9; n++) await key("ArrowLeft", 37);
+		// The cursor is left at the very start, as after a tap there or in a draft that is come back to.
+		const first = () =>
+			browser.evaluate(`getSelection().collapse(document.querySelector(${JSON.stringify(FIELD)}), 0)`);
+		await first();
+		await browser.click(MIC);
+		await browser.wait(heard(1));
+		await browser.click(USE);
+		await browser.wait(`${words}.endsWith("please the button in")`);
+		await first();
 		await browser.click(MIC);
 		await browser.wait(heard(1));
 		await browser.click(SEND);
@@ -214,7 +221,7 @@ it("sends what stands at both sides of the cursor with it, and what is named the
 			message?.mentions.map(({ label }) => label),
 			["Another"],
 		);
-		assert.match(message?.text ?? "", /^Rename the button in @Another please$/);
+		assert.match(message?.text ?? "", /^Rename @Another please the button in the button in$/);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await close();

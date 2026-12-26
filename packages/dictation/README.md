@@ -2,7 +2,7 @@
 
 A microphone beside Send, in every message box, that writes down what you say and sends it if asked. Press it and speak; the
 row it stands in shows how loud and how long it hears you. **Send**, where it always is, sends what you said with what is typed
-around it. **Stop**, the square beside it, writes your words into the message, at the cursor, for you to look over. The cross at
+around it. **Stop**, the square beside it, writes your words into the message, after what is there, for you to look over. The cross at
 the other end drops them, with Undo beside the microphone for a few seconds. On a desktop Enter is Send.
 
 - **Send needs nothing more of you.** The field is free at once, and "Writing down…" stands at the end of the chat until the

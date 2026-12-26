@@ -56,7 +56,7 @@ const ITEMS = ["items"] as const;
 const ARCHIVED = ["archived"] as const;
 const noChange = () => () => {};
 
-export function Dictate({ where, insert, focus }: ComposerButtonProps) {
+export function Dictate({ where, focus }: ComposerButtonProps) {
 	const place = placeOf(where);
 	const { session, conversation } = where;
 	const host = useHost();
@@ -121,7 +121,7 @@ export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 	}, [place]);
 	const put = useEffectEvent((text: string, sends: boolean) => {
 		if (text === "") setNothing(true);
-		else insert(text);
+		else field.add(text);
 		if (sends) field.send();
 		write();
 	});

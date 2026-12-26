@@ -12,3 +12,4 @@
 - Send while you speak: one press, and what you said is written down and sent for you, also with the phone locked or the page closed. Stop beside it puts the words into the message, as before.
 - Stop is a round button beside Send, further from it under a thumb, also on a turned phone and a tablet. What the row says stays on one line on the smallest phone, and a long recording's time has its hours: "3:12:07".
 - A sentence in another language is left out less often, also without a breath before it: where words seem to be missing, it listens again in short pieces.
+- What you say goes after what is already written, wherever the cursor was left. It could end up in front of it.

@@ -23,6 +23,8 @@ export type Around = NonNullable<Returned["order"]>;
 export type Field = {
 	/** Whether only the page can send what stands here: a file on its way to Pi, or a command of the field's own. */
 	readonly holds: () => boolean;
+	/** Puts what was said after all that is written, wherever the cursor was left: nobody sees where that is as they speak. */
+	readonly add: (text: string) => void;
 	/** Empties it, as Send does. */
 	readonly take: () => Around;
 	/** Puts it back, over what was written since. */
@@ -46,10 +48,10 @@ export function useField(): Field {
 					(typeof first === "string" && /^\/compact\b/.test(first))
 				);
 			},
+			add: (text) => void actions.insert(text, { at: "end", space: true }),
 			take: () => {
 				const words = `words${crypto.randomUUID()}`;
-				// As the words would go in, at the cursor and with room around them.
-				actions.insert(words, { space: true });
+				actions.insert(words, { at: "end", space: true });
 				const parts = partsOf(read());
 				write([], { start: 0, end: lengthOf(read()) });
 				actions.clearHistory();
