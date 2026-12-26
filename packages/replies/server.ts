@@ -17,7 +17,7 @@ import {
 import { ServerRuntime, serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { CHOICES_MAX, Choices, isWanted, mayOpen, maySend, offFor, serveChoices } from "./choices.ts";
 import { ArchiveHolds, OffAtFirst, SessionActions, SessionLines } from "./contract.server.ts";
-import { Fitting, MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
+import { Fitting, MyChoice, SessionChoice, Thread } from "./contract.ts";
 import { archive, fittingIn, OPENS } from "./fitting.ts";
 import { repliesPlugin } from "./plugin.ts";
 import { standingOf } from "./thread.ts";
@@ -50,19 +50,6 @@ export default defineFacet((host) => {
 			};
 		},
 		{ admit: (_params, { kind }) => constant(kind === "person" ? IN : deny("replies: only a person has a choice")) },
-	);
-	host.serve(
-		SharedRows,
-		(_params, principal, _admitted, self) => {
-			// Only people are let in, below.
-			if (principal.kind !== "person") throw invalid("args", "replies: only for people");
-			return {
-				all: self.derive([offAtFirstFor(self, principal.person)], ([all]) =>
-					all.flatMap(({ session, row }) => (row === undefined ? [] : [{ session, row }])),
-				),
-			};
-		},
-		{ admit: (_params, { kind }) => constant(kind === "person" ? IN : deny("replies: only for people")) },
 	);
 	host.serve(
 		SessionChoice,

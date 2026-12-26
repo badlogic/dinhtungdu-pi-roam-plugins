@@ -3,7 +3,7 @@
 // PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN.
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { BACKGROUND_CONTEXT as context, sessionOf, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, callAnswer, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import { homeWorld } from "./home-world.ts";
@@ -11,7 +11,7 @@ import { sized } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("The drop area", 2);
-const BESIDE = ["worktrees", "tasks", "queue", "replies", "dictation", "limits"];
+const BESIDE = ["worktrees", "queue", "replies", "dictation", "limits"];
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 
 /** Drags a file over the zone in sight, and says what is drawn over its area, once that has come. */
@@ -46,7 +46,7 @@ const AWAY = `[...document.querySelectorAll("[data-attach-drop]")].find((each) =
 for (const viewport of [DESKTOP, PHONE])
 	it(`covers all of a page that takes files, on ${sized(viewport)}`, { skip: BROWSER_SKIP }, async () => {
 		const world = await homeWorld({ viewport, beside: BESIDE, studio: process.env.DROP_BARE === undefined });
-		const { browser, page, server, say, model, session, project, work } = world;
+		const { browser, page, server, say, model, session, project } = world;
 		const dragged = async (what: string) => {
 			const { shown, high, found } = await browser.evaluate<{ shown: boolean; high: number; found: string[] }>(OVER);
 			if (process.env.DROP_SHOTS !== undefined)
@@ -65,17 +65,6 @@ for (const viewport of [DESKTOP, PHONE])
 			const busy = await model("Busy", [callAnswer("bash", { command: "sleep 600" }), "Done."]);
 			const works = await session("Find a cheaper phone plan", 0, busy);
 			const shop = await project("storefront", busy);
-			const selling = await work(shop);
-			const asked = {
-				workspace: shop,
-				task: 0,
-				session: sessionOf(selling.conversation),
-				because: "",
-				unanswered: "",
-			};
-			await selling.crew((crew, ctx) =>
-				crew.need({ ...asked, question: "Prices with or without tax?", options: ["With tax"] }, ctx),
-			);
 			await server.host.root(async (ctx) => {
 				const share = withTicks(await ctx.get(Workspace, { workspace: works }), "share");
 				await share?.setPrivate({ private: true }, ctx);

@@ -13,7 +13,6 @@ export type HomeRow = {
 	readonly Icon: ComponentType;
 	readonly href: string;
 	readonly session?: string;
-	readonly holds?: readonly string[];
 };
 export type HomeSource = ComponentType<{ readonly onRows: (rows: readonly HomeRow[]) => void }>;
 export const homeRows = (whose: string, source: HomeSource): ReturnType<typeof componentOf> =>

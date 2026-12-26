@@ -30,7 +30,7 @@ const SCREENS = [
 	["Session settings", at(made.chat, "/-/~settings")],
 	["Plugins", "/?app=pi.chrome.plugins"],
 	["Automations", "/?app=tung.automations.app"],
-	["Plugin", "/-/plugin/tung.tasks?app=pi.chrome.plugins"],
+	["Plugin", "/-/plugin/tung.automations?app=pi.chrome.plugins"],
 	["Policy", "/-/policy?app=pi.chrome.plugins"],
 	["Tutor", "/?app=tung.tutor.app"],
 	["Tutor topic", topic],

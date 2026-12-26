@@ -45,9 +45,8 @@ the place to press. Next steps that can't be shown here stay in the answer.
 In Coding's sidebar, open the conversation's menu (**…**, or a right click) and press **Suggested replies**. Or tell the
 agent: "turn off suggested replies". The same turns them on again.
 
-- **In some conversations they are off until you turn them on there**: those another plugin says so of, such as a project's
-  own conversation or a lesson. One without a row of its own has the switch in the menu of the row that stands for it, a
-  project's say. Everywhere else they are on until you turn them off. What you chose stays.
+- **In some conversations they are off until you turn them on there**: those another plugin says so of, such as a lesson.
+  Everywhere else they are on until you turn them off. What you chose stays.
 - Off, nothing of this shows there: no pills, no highlight, no next steps an answer brings, and Pi's icons stand as they do
   without the plugin. Forms and choices in an answer stay.
 - It is your own choice, for that conversation alone, on all your devices. Others there keep theirs.
@@ -64,8 +63,8 @@ answers, newest first, up to about 24,000 characters: no tool calls, no files, n
 from earlier in the conversation count, also those from before a compaction.
 
 - It also reads what the agent can do here, each plugin's tools by their names and in the plugin's own words, so a new plugin
-  counts at once. And where the thread stands: its name, and what other plugins say of it, such as its part in a project's
-  work or what isn't on the main branch. One that is off or slow is left out.
+  counts at once. And where the thread stands: its name, and what other plugins say of it, such as what isn't on
+  the main branch. One that is off or slow is left out.
 - Of the actions it is told only those that fit the session now, and picks by their ids. Whether one may be done is never
   the model's to say: the server looks again as the row comes up, as you come back to the page, and at the press. What would
   be refused isn't there: without the right to archive, while something works, with work that would be left behind.
@@ -96,7 +95,7 @@ plugin is off that waits unread.
 | `SessionActions` | `contract.server.ts`, server | a list of `{ id, says, ends?, idle?, fits(session, ctx) }`: what a press can do in a session, when it is the next step (for the model), and whether it could be done now. `ends`: it ends the session; `idle`: only while nothing works there |
 | `PillAction` | `contract.web.ts`, the page | the other half, by the same `id`, handed to Pi's `Components` with `offered`, so a page without this plugin misses nothing: `{ id, title, icon, use(where) }`, a hook that answers what the press does as the person (`run`, or an `href` outside Pi), `undefined` where it can't, "wait" until that is known. `run` may answer words to show, and an Undo. `archives`: the session goes to the Archive after it |
 | `ArchiveHolds` | `contract.server.ts`, server | `{ holds(session, ctx) }`: whether something keeps the session out of the Archive |
-| `OffAtFirst` | `contract.server.ts`, server | a live list of `{ session, row? }`: sessions where the replies are off until a person turns them on. `row`: the place whose sidebar row stands for the session |
+| `OffAtFirst` | `contract.server.ts`, server | a live list of `{ session }`: sessions where the replies are off until a person turns them on |
 | `AnswerOffers` | `contract.worker.ts`, a session's worker | `{ offers(answer) }`: the next steps your language in an answer brings (`steps`), and whether it waits for the person (`asks`) |
 
 An action is nothing that can't be undone, costs money or reaches other people, unless what it opens asks first.

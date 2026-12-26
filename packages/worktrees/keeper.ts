@@ -52,11 +52,9 @@ export const Keeper = worktreesPlugin.local("keeper", {
 	params: {},
 	members: {
 		look: method(ofSession, Look),
-		/** `working`: also while the agent works, for whoever begins one before giving it work. */
-		begin: method(obj({ session: SessionId, working: bool() })),
+		begin: method(ofSession),
 		update: method(ofSession, UpdateAnswer),
-		/** `working`: also while the agent works, for its own call. */
-		land: method(obj({ session: SessionId, working: bool() }), LandAnswer),
+		land: method(ofSession, LandAnswer),
 		leave: method(ofSession),
 		/** The session's pull request on GitHub, through `gh` on its machine. */
 		pull: method(ofSession, PullLook),
@@ -336,8 +334,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const found = await find(session, await placeNow(session, ctx), ctx);
 				return { ...NOTHING, repository: found !== undefined && !found.repo.linked };
 			},
-			begin: async ({ session, working }, ctx) => {
-				if (!working) await idle(session, ctx);
+			begin: async ({ session }, ctx) => {
+				await idle(session, ctx);
 				const found = await find(session, await placeNow(session, ctx), ctx);
 				if (found === undefined) throw refused(messages.message("noRepository"));
 				await inWords(begin(session, found, ctx));
@@ -356,8 +354,8 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				);
 				return done.kind === "conflict" ? { ...done, files: [...done.files] } : done;
 			},
-			land: async ({ session, working }, ctx) => {
-				if (!working) await idle(session, ctx);
+			land: async ({ session }, ctx) => {
+				await idle(session, ctx);
 				const mine = await own(session, ctx);
 				const { ahead } = await inWords(committed(mine, ctx));
 				if (ahead === 0) throw refused(messages.message("nothing"));
@@ -456,24 +454,11 @@ export function serveWorktrees(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(Worktrees, (_params, self) => {
 		const keeper = self.get(Keeper, {});
 		const store = self.get(TreeStore, {});
-		const runtime = self.registry(ServerRuntime);
 		const hasTree = async (session: SessionId, ctx: Ctx<PiRoamPrincipal>) => {
 			const tree = (await store.trees.one.page({ session }, 1, ctx)).items[0];
 			return tree !== undefined && tree.path !== "";
 		};
 		return {
-			begin: async ({ session }, ctx) => {
-				if (await hasTree(session, ctx)) return { made: true };
-				if (!(await keeper.look({ session }, ctx)).repository) return { made: false };
-				await toTheEnd(runtime.value, (keeper, server) => keeper.begin({ session, working: true }, server));
-				return { made: true };
-			},
-			land: async ({ session }, ctx) => {
-				if (!(await hasTree(session, ctx))) return { kind: "nothing" };
-				const { ahead, dirty } = await keeper.look({ session }, ctx);
-				if (ahead === 0 && dirty === 0) return { kind: "nothing" };
-				return toTheEnd(runtime.value, (keeper, server) => keeper.land({ session, working: true }, server));
-			},
 			standing: async ({ session }, ctx) => {
 				if (!(await hasTree(session, ctx))) return { dirty: 0, ahead: 0 };
 				const { dirty, ahead } = await keeper.look({ session }, ctx);

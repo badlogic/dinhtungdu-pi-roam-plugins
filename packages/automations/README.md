@@ -62,8 +62,6 @@ automation's alone: someone wrote meanwhile, say. Where anything in the same ste
 That the chat shows nothing of it is Studio's doing: `said-here.tsx` marks the run's message as quiet, by the marks in Studio's
 README, and looks at no other row.
 
-`quiet-line.tsx`, its style sheet and `hush.ts` are the same files in [`packages/tasks`](../tasks); a test holds them to each other.
-
 `on-home.tsx` tells Studio's Home which of them count now, by a copy of its contract (`at-home.ts`), which a test holds to it.
 
 ## For agents

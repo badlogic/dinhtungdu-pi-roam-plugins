@@ -54,16 +54,6 @@
 	color: var(--semantic-color-icon-secondary);
 }
 
-.spots {
-	fill: light-dark(#fff, #141414);
-	opacity: 0.28;
-}
-
-.egg {
-	background: light-dark(rgb(22 22 20 / 0.05), rgb(255 255 255 / 0.07));
-	color: light-dark(#b9b3a5, #c9c3b6);
-}
-
 .empty > svg {
 	inline-size: 10px;
 	block-size: 10px;

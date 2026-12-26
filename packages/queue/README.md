@@ -45,4 +45,4 @@ PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> npm test
 PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<Chromium> test/only.sh "on a phone"   # the tests with these words in their name
 ```
 
-`QUEUE_BESIDE=studio,tasks` runs the browser tests with other plugins on, `HOLD_SHOTS=<folder>` keeps pictures.
+`QUEUE_BESIDE=studio,replies` runs the browser tests with other plugins on, `HOLD_SHOTS=<folder>` keeps pictures.

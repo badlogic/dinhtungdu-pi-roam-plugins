@@ -16,7 +16,6 @@ import {
 	type Static,
 	str,
 	union,
-	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { repliesPlugin } from "./plugin.ts";
@@ -63,16 +62,6 @@ export const MyChoice = repliesPlugin.remote("my-choice", {
 	admission: obj({}),
 	state: { off: arr(SessionId) },
 	methods: { set: method(obj({ session: SessionId, on: bool() })) },
-});
-
-/** The sessions another place's row in the sidebar stands for, as they have none of their own: that row has their switch. */
-export const SharedRows = repliesPlugin.remote("shared-rows", {
-	version: 1,
-	params: {},
-	hostAddress: () => Server(),
-	admission: obj({}),
-	state: { all: arr(obj({ session: SessionId, row: WorkspaceId })) },
-	methods: {},
 });
 
 /** What a session's own worker asks and tells of the people in it. */

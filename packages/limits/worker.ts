@@ -11,11 +11,10 @@ import {
 	ToolTask,
 } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Rules, Silences } from "./contract.ts";
 import { Guard } from "./guard.ts";
 import { limitsPlugin } from "./plugin.ts";
 import { marked } from "./processes.ts";
-import { ended, type Limit, strictest, told, verdictOn } from "./rules.ts";
+import { ended, LIMIT, told, verdictOn } from "./rules.ts";
 import { Runs } from "./runs.ts";
 import { OVERTIME } from "./silence.ts";
 
@@ -23,18 +22,10 @@ const BASH = "bash";
 /** How Pi says that a command's time was up. */
 const TIMED_OUT = /^Command timed out after /;
 
-/** How long another plugin's rule may take to answer (ms). */
-const ASKED_WITHIN = 3_000;
-const pause = (ms: number) => new Promise<undefined>((resolve) => setTimeout(resolve, ms, undefined));
-
 export default defineFacet((host) => {
-	host.serve(Rules, { compose: (table) => [...table.values()].map(({ value }) => value) });
-	host.serve(Silences, { compose: (table) => [...table.values()].map(({ value }) => value) });
 	contribute(host, limitsPlugin.id("commands"), (self) => {
 		const harness = self.registry(SessionHarness);
-		const rules = self.registry(Rules);
 		const settings = self.registry(SessionSettings);
-		const silences = self.registry(Silences);
 		const guard = new Guard();
 		const calls = new Map<string, { readonly mark: string; readonly seconds: number; readonly from: number }>();
 		const runs = new Runs(() => harness.value, {
@@ -47,9 +38,6 @@ export default defineFacet((host) => {
 				return one !== undefined && Date.now() - one.from > one.seconds * 1_000 + OVERTIME;
 			},
 			endCommands: () => guard.endAll(),
-			silent: (what) => {
-				for (const hears of silences.value) hears(what);
-			},
 		});
 		self.open(
 			async () => runs,
@@ -59,18 +47,6 @@ export default defineFacet((host) => {
 			},
 		);
 
-		const limit = async (context: Context): Promise<Limit> => {
-			const all = await Promise.all(
-				rules.value.map((rule) =>
-					// One that can't be asked now holds no command up.
-					Promise.race([rule(context), pause(ASKED_WITHIN)]).catch((error: unknown) => {
-						reportError("limits: a rule for this session", error);
-						return undefined;
-					}),
-				),
-			);
-			return strictest(all.filter((one) => one !== undefined));
-		};
 		const envOf = async (
 			conversation: Parameters<typeof conversationKey>[0],
 			context: Context,
@@ -84,10 +60,10 @@ export default defineFacet((host) => {
 			defineExtension({
 				name: limitsPlugin.id("commands"),
 				sections: [
-					section("command-limits", async ({ conversationId }, context) => {
+					section("command-limits", async ({ conversationId }) => {
 						// Before all else a request needs, such as a summary of what came before.
 						runs.goes(conversationId);
-						return told(await limit(context));
+						return told(LIMIT);
 					}),
 				],
 				hooks: [
@@ -104,7 +80,7 @@ export default defineFacet((host) => {
 					hook(ToolTask, {
 						beforeTool: async (call, api, context) => {
 							if (call.name !== BASH || typeof call.arguments.command !== "string") return undefined;
-							const verdict = verdictOn(call.arguments.timeout, await limit(context));
+							const verdict = verdictOn(call.arguments.timeout, LIMIT);
 							if (verdict.kind === "refused") return { block: verdict.why };
 							const { seconds } = verdict;
 							const mark = `limit:${crypto.randomUUID()}`;

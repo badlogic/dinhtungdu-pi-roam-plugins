@@ -2,7 +2,7 @@
 
 For the session that checks every screen and interaction. How the app should look is in [`look.md`](look.md); this is how to see
 all of it. The first full walk was on 24 December 2026: 897 steps on a desktop and 944 on a phone, 90 and 98 screens and states.
-**It is older than the phone's bar at the foot, the project's home, and the plugins Automations, Tour, Titles, Visuals and
+**It is older than the phone's bar at the foot and the plugins Automations, Tour, Titles, Visuals and
 Next.** Those had only their own tests since. Begin with them.
 
 ## Get it up
@@ -31,14 +31,14 @@ kill $(cat /tmp/pi-walk/pid)                         # by its id, never by a nam
   frame), `eval`, `errors`, `made` (the ids).
 - **`test/pi.ts` and `test/together.ts`** are for tests, not walks: a small Pi for each, several side by side.
 - **Another Pi version:** put a copy of the repository beside a `node_modules` whose `@earendil-works/*` link to the installed Pi's.
-  He runs 1.10.0, we build on 1.11.0. Nothing is written there.
+  He runs 1.12.0, we build on 1.11.0. Nothing is written there.
 - A whole crawl took 6 minutes with five pages at once (the last number); while others work take two, which is slower. Look at
   `uptime` before you blame a change.
 
 What is in the rig: three projects, one folded; a session that waits for him, one at work for 15 minutes, one with a long answer (code,
 table, quote, steps), one with a card, one with suggested replies and a web address as its name, one with a very long name, pinned, one
 never written in, one in the Archive; a document, a board, a changed file in git, a Tutor topic. **Not in it, add them:** a project's
-home with pieces in every state (`packages/tasks/test/browser.test.ts` makes them), a pull request (`packages/worktrees/test/hub.ts`),
+home with nothing in it, a pull request (`packages/worktrees/test/hub.ts`),
 a tour, an automation that failed, an empty Pi, fifty sessions. Since then it has three more sessions: drawn answers
 of every kind, a model that fails, and 45 turns with steps.
 
@@ -50,11 +50,9 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Home:** the message box; Needs you, Working, Next, Earlier, with much, little and nothing (`packages/studio/test/home.test.ts` makes them); the project, model and folder menus under the box
 - [ ] **Desktop bar:** Home, Coding, Tutor, Inbox, Settings, his name; "Needs you" while something waits; "1 plugin changed"
 - [ ] **Phone's foot:** Pi mark, apps (scrolls sideways), Inbox with its count. Top right: his initial, with Profile and Settings
-- [ ] **Sidebar:** New session and its "+", Search, Pinned, projects folded and open, the "…" of a session and of a project, no row for a
-      project's conversation (its project's is marked while it is open, unless it is pinned), Archive,
+- [ ] **Sidebar:** New session and its "+", Search, Pinned, projects folded and open, the "…" of a session and of a project, Archive,
       the layers switch in its three states, hidden (the slim column); on a phone the drawer
-- [ ] **A project's home:** no conversation yet; the line over the message box that opens it, at rest and at work;
-      pieces proposed, waiting, working, with a question, in review, stopped, done; the sheet of each; the gear's settings; "Show all"
+- [ ] **A project's page:** Pi's own start, with nothing in the project yet and with sessions
 - [ ] **A session:** nothing said, working, a long answer, a question, failed, a card, a sent picture, a drawn answer, suggested
       replies, quiet lines ("Archived 2 sessions · Undo"); the steps opened; text selected (its small menu)
 - [ ] **A chat's foot on a phone:** the table in Studio's README, there and back again: at rest, open, with words in it, recording, at work (`packages/studio/test/chat-foot.test.ts`)
@@ -78,7 +76,7 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **Hover** and **Tab:** each answers the pointer, each has one whole ring, in the order the eye goes; Escape closes the topmost
       thing alone and puts the focus back
 - [ ] **Right click** a row: Pi's menu, the same as "…"
-- [ ] **Hold** on a phone: a project's row (its conversation opens before the finger lifts, and nothing after), another row, an icon of the
+- [ ] **Hold** on a phone: a row (its menu), an icon of the
       foot, words in an answer (Safari's own selection)
 - [ ] **Swipe:** right over a chat opens the drawer, also over code; from the very edge it is Safari's own Back; left closes it; over
       the foot's apps it scrolls and opens nothing

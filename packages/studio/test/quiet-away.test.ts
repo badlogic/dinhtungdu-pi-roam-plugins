@@ -40,6 +40,7 @@ const walk = (viewport: Viewport) => {
 		const up = async () => {
 			await browser.evaluate(`document.querySelector("[data-transcript-scroller]").scrollTop = 1`);
 			await browser.wait(`${SEEN}.includes("The checkout should be ready")`);
+			await browser.wait(`document.querySelector('[data-transcript-edge="start"]') !== null`);
 		};
 		try {
 			await thread.open();
@@ -61,7 +62,6 @@ const walk = (viewport: Viewport) => {
 				"Can we have the prices in euro too?",
 				"Looks good to me.",
 				"Ran a command",
-				"Archived “Try the old checkout in Safari”",
 			])
 				assert.ok(calm.includes(words), words);
 			// What it was begun with is one line at its top, and no other message of an agent's is there.

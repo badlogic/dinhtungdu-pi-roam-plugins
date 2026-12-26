@@ -75,7 +75,6 @@ What it doesn't do:
 - Know which comments were answered. New means not sent to the agent from here yet; anyone's count, so read who wrote.
 - Open drafts, ask for reviewers, use a request template, or propose a fork's work to the repository it came from.
 - Delete the branch on GitHub after a merge: the repository's own setting does that.
-- Change where the pieces of a project's work go (`tung.tasks`): those still go to main.
 
 Tried against a stand-in for `gh`, not against GitHub itself.
 
@@ -92,10 +91,8 @@ none.
 
 ## For other plugins
 
-`contract.server.ts`, for server code: `Worktrees.begin({ session })` moves a session into a copy of its own,
-`Worktrees.land({ session })` puts its commits on the branch they came from, and `Worktrees.standing({ session })` says what it
-has that this branch doesn't. It checks no caller. Copy the file's contract and hold the two to each other in a test, as
-`packages/tasks/worktrees.ts` does. Nothing else in here is for others: no attribute, no table, no file.
+`contract.server.ts`, for server code: `Worktrees.standing({ session })` says what a session's copy has that the branch it came from
+doesn't. It checks no caller. Nothing else in here is for others: no attribute, no table, no file.
 
 With [`tung.replies`](../replies) on, a finished session has **Push and archive** over its message box, and one with a pull request **Open #12**.
 

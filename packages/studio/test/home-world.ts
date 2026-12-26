@@ -1,18 +1,14 @@
-// A Pi with something of every app in it, for Home: a project at work and one with a question, a failed automation and one
+// A Pi with something of every app in it, for Home: a project at work, a failed automation and one
 // that runs today, a topic with reviews due, sessions of every state, a document and a board.
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type PiRoamPrincipal,
 	sessionOf,
-	ThingsList,
-	until,
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
@@ -29,12 +25,9 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 	type Viewport,
-	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { AutomationKind } from "../../automations/contract.ts";
 import { Store } from "../../automations/store.ts";
-import { type TasksId, TasksKind } from "../../tasks/contract.ts";
-import { Crew } from "../../tasks/crew.ts";
 import { type TopicId, TopicKind, TutorSpace } from "../../tutor/contract.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -46,7 +39,7 @@ type Server = Ctx<PiRoamPrincipal>;
 export async function homeWorld({
 	viewport,
 	scheme = "light",
-	beside = ["tutor", "automations", "worktrees", "tasks"],
+	beside = ["tutor", "automations", "worktrees"],
 	studio = true,
 }: {
 	readonly viewport: Viewport;
@@ -99,42 +92,14 @@ export async function homeWorld({
 				ctx,
 			),
 		);
-	const project = async (name: string, own: Model, git = false) => {
+	const project = async (name: string, own: Model) => {
 		const folder = join(top, name);
 		await mkdir(folder);
-		if (git) {
-			await writeFile(join(folder, "cart.txt"), "first\n");
-			const run = (...args: string[]) =>
-				promisify(execFile)("git", [
-					"-C",
-					folder,
-					"-c",
-					"user.name=Ann",
-					"-c",
-					"user.email=ann@example.com",
-					...args,
-				]);
-			await run("init", "-q", "-b", "main");
-			await run("add", ".");
-			await run("commit", "-qm", "The shop");
-		}
 		return asServer(async (ctx) => {
 			const input = { folder, model: own } as never;
 			return (await makeWorkspace(await ctx.get(Things, {}), Project, { workspace: pi, name, input, by }, ctx))
 				.workspace;
 		});
-	};
-	/** The project's work, with its one conversation. */
-	const work = async (workspace: WorkspaceId) => {
-		const list = await asServer(async (ctx) => {
-			const lists = await ctx.get(ThingsList, { workspace, kind: TasksKind.name, from: "" });
-			const now = await until(lists.list, ({ rows }) => rows.length > 0, within("the project's work", ctx));
-			return now.rows[0]?.thing as TasksId;
-		});
-		const crew = <T>(fn: (crew: Awaited<ReturnType<typeof crewAt>>, ctx: Server) => Promise<T>) =>
-			asServer(async (ctx) => fn(await crewAt(ctx), ctx));
-		const crewAt = (ctx: Server) => ctx.get(Crew, { list });
-		return { crew, conversation: await crew((held, ctx) => held.talk({ workspace, model: null }, ctx)) };
 	};
 	const automation = async (name: string, workspace: WorkspaceId, failed: boolean) =>
 		asServer(async (ctx) => {
@@ -215,7 +180,7 @@ export async function homeWorld({
 			).thing;
 		});
 	return {
-		...{ page, browser, server, pi, model, session, touched, say, project, work, automation, topic, space, thing },
+		...{ page, browser, server, pi, model, session, touched, say, project, automation, topic, space, thing },
 		shot: async (name: string) => {
 			if (process.env.HOME_SHOTS === undefined) return;
 			await new Promise((resolve) => setTimeout(resolve, 900));
@@ -231,7 +196,7 @@ export type HomeWorld = Awaited<ReturnType<typeof homeWorld>>;
 
 /** Something of everything. */
 export async function much(world: HomeWorld) {
-	const { model, session, say, project, work, automation, topic, space, thing, pi, touched } = world;
+	const { model, session, say, project, automation, topic, space, thing, pi } = world;
 	const fine = await model("Fine", ["Fine."]);
 	const long = await model("Long", [callAnswer("bash", { command: "echo Comparing prices; sleep 600" }), "Done."]);
 	const wonders = await model("Wonders", [
@@ -240,21 +205,9 @@ export async function much(world: HomeWorld) {
 		}),
 		"I asked.",
 	]);
-	const bakery = await project("bakery", long, true);
+	const bakery = await project("bakery", long);
 	const shop = await project("storefront", fine);
-	const [baking, selling] = [await work(bakery), await work(shop)];
-	const pieces = [{ title: "Order form on the phone", brief: "Make it fit." }];
-	await baking.crew((crew, ctx) => crew.split({ workspace: bakery, pieces, ask: false }, ctx));
-	const question = "Should the shop keep prices with or without tax?";
-	await selling.crew((crew, ctx) =>
-		crew.need(
-			{
-				...{ workspace: shop, task: 0, session: sessionOf(selling.conversation), question, options: ["With tax"] },
-				...{ because: "", unanswered: "" },
-			},
-			ctx,
-		),
-	);
+	const baking = await session("Order form on the phone", 0, long, bakery);
 	const failed = await automation("Weekly report", shop, true);
 	const evening = await automation("Evening summary", pi, false).catch(() =>
 		automation("Evening summary", shop, false),
@@ -281,8 +234,8 @@ export async function much(world: HomeWorld) {
 		await session("Find a cheaper phone plan", 0, long),
 		await session("Book the dentist", 0, wonders),
 	];
+	await say(baking, "Make the order form fit a phone.");
 	await say(works, "Which plan is cheapest for me?");
 	await say(asks, "Find me a time at the dentist.");
-	await touched(selling.conversation, 3 * HOUR);
-	return { bakery, shop, baking, selling, failed, evening, tutor, due, going, old, notes, board, works, asks };
+	return { bakery, shop, baking, failed, evening, tutor, due, going, old, notes, board, works, asks };
 }

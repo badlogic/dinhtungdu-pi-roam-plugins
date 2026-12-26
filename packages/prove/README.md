@@ -10,7 +10,6 @@ mending what isn't true, three rounds at most, and for an answer that says what 
   tests, lock files and set-up files don't. A turn of talk brings nothing.
 - **Once for the files as they are.** It comes again only if files changed after the last try, and three times at most until somebody
   writes to the session.
-- **A piece of a project's work** ([Tasks](../tasks)) gets it when it calls itself done, so before anything is on main.
 - **In the chat** it is a message from Prove. [Studio](../studio) shows that as one quiet line, or none, by Pi's Detail level; without it the whole prompt stands there.
 
 There is nothing to set. To stop it, turn the plugin off on the Plugins page. The whole method is `prompt.txt`: change it there.

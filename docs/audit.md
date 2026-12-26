@@ -38,7 +38,6 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | Document and board | 2 | fixed, see below |
 | New session | 2 | fine |
 | Next's arrow | 2 | fine; it was seen over a page that isn't available any more, where it points at nothing much (3, left) |
-| A project's home, its conversation, pieces in every state, their sheets, the gear | 3 | fixed, see below |
 | Worktrees with pull requests, its 31 states | 3 | fine; the amber words darker |
 | Automations: none, some, the form, the sheet, one that failed | 3 | fixed, see below |
 | Tutor: topics, New topic, a topic, a lesson | 3 | fixed, see below |
@@ -54,13 +53,13 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 | --- | --- | --- | --- |
 | Press every control | fine, by the crawl from Home and Inbox; Sign out, Archive and Apply not pressed | fine, by the crawl of eleven screens, 249 steps on a phone and 445 on a desktop; Stop, Archive and Delete not pressed | fine, 409 controls by the crawl; Delete, Private, Create link and Sign out by hand on the rig; Apply not pressed |
 | Hover and Tab, one ring, Escape | fine | fine, by the crawl | fine; a place's name in Settings gives no sign under the pointer that a press renames it (3, left: Pi's) |
-| Right click | fine | fine: Send's menu | fine: a project's row, by the tests of Tasks |
-| Hold, swipe, drag | fine; a drag of a session by hand not reached | fine: drawer, Send held, what waits dragged; a pane's tab by hand not reached | fine: a project's row held, by the tests of Tasks |
+| Right click | fine | fine: Send's menu | fine |
+| Hold, swipe, drag | fine; a drag of a session by hand not reached | fine: drawer, Send held, what waits dragged; a pane's tab by hand not reached | fine |
 | Scroll to both ends, also under a sheet | fine | fixed: a chat with drawings opened in the middle | fine, at 360, 390 and 844 wide |
 | Keyboard up | fine, imitated | fine, imitated: only the field stands over it, in both engines and on its side | fine for Tour's field, imitated; other fields in sheets not reached |
 | Back, Forward, Reload in the middle | fine | fine: half a message is there after a reload | fine: Back closes each sheet and leaves its page |
 | Turned, narrow, while something moves, reduced motion | fixed: the bar's end | fixed: the session's name on a phone's side; reduced motion not reached | fixed: the aurora in a turned phone |
-| Two pages on one session; things arriving | fine: Inbox and Home follow | fine; an answer that is done no longer moves the chat | fine: pieces and runs arriving, by the tests; two pages not reached |
+| Two pages on one session; things arriving | fine: Inbox and Home follow | fine; an answer that is done no longer moves the chat | fine: runs arriving, by the tests; two pages not reached |
 | Safari's engine and Chrome's | both | both | both |
 
 ## Part 1: what was found
@@ -89,7 +88,7 @@ How bad: 1 disturbs, 2 is noticed, 3 a detail.
 
 **Not reached in part 1:** a real iPhone, Firefox, larger text, a second person, a bad connection, and Home with nothing in it at all, which is Pi's own.
 
-**In the tests:** every wait for something to be gone in Tasks, Replies, Queue, Tour and Automations let through at once
+**In the tests:** every wait for something to be gone in Replies, Queue, Tour and Automations let through at once
 (`!document… !== null`). Fixed; all of them pass now that they wait, so none hid a flaw.
 
 **Sheets, menus and Search:** pressed, opened and closed by finger, Escape and Back, in light and dark, at 420 and 1304: fine but for what is above.
@@ -157,7 +156,7 @@ pretended one); a chat between two people; a board drawn on; reduced motion; a v
 
 ## Part 3: what was found
 
-Held by `studio/test/pages.test.ts`, `tasks/test/amber.test.ts` and `tasks/test/settings.browser.test.ts`.
+Held by `studio/test/pages.test.ts`.
 
 **Settings, Plugins and the account:**
 
@@ -172,18 +171,6 @@ Held by `studio/test/pages.test.ts`, `tasks/test/amber.test.ts` and `tasks/test/
 | The lists under People with access and in the account end 8 short of the others on a phone; headings there have twice the room over them | 3 | fixed |
 | A thing's name, which a press renames, answers a finger over 22 | 3 | fixed |
 | "Global" is said twice at the top of Global's Settings | 3 | left: the second is Pi's word for its kind |
-
-**A project's home and conversation:**
-
-| What | Bad | Mark |
-| --- | --- | --- |
-| A long text under "What holds for all work here" cuts Save in half in a window | 1 | fixed |
-| Amber words on the amber ground are 4.1 to 1 in the light, in Automations and Worktrees too | 2 | fixed: 4.9 |
-| "Waiting on you" here, "Needs you" on Home and in the bar | 2 | fixed: "Needs you" |
-| The gear answers a finger over 24 | 2 | fixed |
-| A browser's own triangle before "What it was told" and "Looked after the work" | 3 | fixed: the chevron of every other line |
-| The card that asks to sign in has twice as much room over its words as under them | 3 | fixed |
-| A turned phone has the aurora behind the model's name | 3 | fixed: none there, on New session neither |
 
 **A session just begun:** a press on Send or on the field in the first half second of a conversation went nowhere, and on a phone no words could
 be written then (2, fixed). It had nothing to do with a run's end: Studio's field on its way from the start to the conversation (`packages/studio/field.ts`)

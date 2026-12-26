@@ -1,4 +1,4 @@
-/* A quiet line (`quiet-line.tsx`). The same file in packages/automations, packages/tasks. Pi draws the message it stands in as someone's, in
+/* A quiet line (`quiet-line.tsx`). Pi draws the message it stands in as someone's, in
  * a bubble under their name: here it is the line alone. */
 :root:root [data-transcript-user]:has(> * > [data-transcript-drawn] .line) {
 	display: block;
@@ -43,8 +43,7 @@
 }
 
 /* It answers a finger past its edges. */
-.press::after,
-.way::after {
+.press::after {
 	content: "";
 	position: absolute;
 	inset: -8px;
@@ -86,27 +85,13 @@
 	font: inherit;
 }
 
-.way {
-	position: relative;
-	flex: none;
-	margin-inline-start: auto;
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-secondary);
-	font-weight: 500;
-	text-decoration: none;
-}
-
 @media (hover: hover) {
 	.press:hover {
 		color: var(--semantic-color-text-primary);
 	}
-
-	.way:hover {
-		text-decoration: underline;
-	}
 }
 
-:is(.press, .way):focus-visible {
+.press:focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: 2px;
 }

@@ -1,6 +1,5 @@
 // Watches the runs of a session's agents for a sign of life. A tool that hangs is ended alone, and its agent hears why. A
-// model that doesn't answer is asked once more; the second time in a row the run ends, and whoever looks after the
-// session is told.
+// model that doesn't answer is asked once more; the second time in a row the run ends.
 import { BACKGROUND_CONTEXT, reportError } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { type Conversation, LiveDoc, type TaskId } from "@earendil-works/pi-roam/v1/worker";
@@ -24,7 +23,6 @@ const DEAF = INSTEAD > 0 ? INSTEAD : 30_000;
 type Given = {
 	readonly isMain: (id: Id) => boolean;
 	readonly overdue: (task: number) => boolean;
-	readonly silent: (ended: { readonly why: string; readonly again: boolean }) => void;
 	readonly endCommands: () => Promise<void>;
 };
 
@@ -130,11 +128,6 @@ export class Runs {
 	async #again(open: OpenHarness, conversation: Conversation, id: Id, run: TaskId, silent: number): Promise<void> {
 		const main = this.#given.isMain(id);
 		const again = main && !this.#tried.has(id);
-		if (main)
-			this.#given.silent({
-				again,
-				why: `The model didn't answer${again ? "" : ", twice in a row,"} for ${minutes(silent)}.`,
-			});
 		await this.#ends(
 			open.durable.abortTask(run, BACKGROUND_CONTEXT).then(() => open.durable.waitForTask(run, BACKGROUND_CONTEXT)),
 		);

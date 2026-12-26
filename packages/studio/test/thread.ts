@@ -1,6 +1,6 @@
-// A project's conversation as long as a real one, for the calm chat's tests and pictures: what a person wrote, and
-// between it messages of other sessions, news of pieces, a subagent's report, one that failed, an automation's run,
-// what was done with sessions, drawn answers and a question.
+// A conversation as long as a real one, for the calm chat's tests and pictures: what a person wrote, and between it
+// messages of other sessions, a plugin's news, a subagent's report, one that failed, an automation's run, drawn answers
+// and a question.
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, sessionOf } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
@@ -18,21 +18,17 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 import { SaidEntry } from "../../automations/contract.ts";
-import { NewsEntry } from "../../tasks/contract.ts";
-import { Lines } from "../../tasks/lines.ts";
 import { DetailLevel } from "../detail.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** One message to the agent and what it answers, its calls first. `meanwhile`: these come while it is at work. */
 export type Step = {
-	readonly by: "you" | "Polish" | "Checks" | "Project" | "reviewer" | "failed" | "Night watch" | "Kim";
+	readonly by: "you" | "Polish" | "Checks" | "reviewer" | "failed" | "Night watch" | "Kim";
 	readonly text: string;
 	readonly entry?: { readonly kind: string; readonly data: object };
 	readonly answers?: readonly string[];
 	readonly meanwhile?: readonly Omit<Step, "answers" | "meanwhile">[];
-	/** Lines about sessions, once it is answered. */
-	readonly did?: readonly { readonly did: "archived" | "told"; readonly name: string }[];
 };
 
 export const REPORT = `The cart is on main, and I looked at every screen of it at 390, 420 and 1440 pixels, light and dark.
@@ -60,11 +56,6 @@ facts = Facts([Fact("On main", 6, "Two since this morning", "success"), Fact("At
 \`\`\``;
 
 const bash = (command: string) => callAnswer("bash", { command });
-const news = (title: string, what: "done" | "needs", note: string): Pick<Step, "by" | "text" | "entry"> => ({
-	by: "Project",
-	text: `- 7. "${title}" ${what === "done" ? "is done" : "has a question"}: ${note}`,
-	entry: { kind: NewsEntry.kind, data: { lines: [{ title, what }] } },
-});
 
 export const BUSY = [
 	{
@@ -99,16 +90,8 @@ export const THREAD: readonly Step[] = [
 		answers: [
 			bash("ls && git log --oneline | head -5; true"),
 			callAnswer("read", { path: "package.json" }),
-			"Four pieces would do it, and they don't get in each other's way. I start the cart and the search page first; Apple Pay needs the cart, so it comes after.",
+			"Four things to do, and they don't get in each other's way. I start the cart and the search page first; Apple Pay needs the cart, so it comes after.",
 		],
-		did: [
-			{ did: "told", name: "Pi UI polish and session fixes" },
-			{ did: "archived", name: "Try the old checkout in Safari" },
-		],
-	},
-	{
-		...news("Cart with a total that stays in sight", "done", "On main. The total stands on the line of the prices."),
-		answers: ["The cart is ready to use: the total stays in sight while you scroll. Apple Pay has begun."],
 	},
 	{
 		by: "Polish",
@@ -153,15 +136,9 @@ export const THREAD: readonly Step[] = [
 	{
 		by: "Kim",
 		text: "Can we have the prices in euro too?",
-		answers: ["Yes. It is one setting; I add it to the cart's piece."],
+		answers: ["Yes. It is one setting; I add it to the cart."],
 	},
-	{
-		...news("Apple Pay over the card form", "needs", "Show it also where there is no wallet yet?"),
-		answers: [
-			"Apple Pay needs a word from you: show the button also to people who have no card in their wallet yet?",
-		],
-	},
-	{ by: "you", text: "no, only with a card", answers: ["Told. It goes on now."] },
+	{ by: "you", text: "and Apple Pay only with a card", answers: ["Told. It goes on now."] },
 	{ by: "Polish", text: "Search is done and on main.", answers: ["Search is fast now, and on main."] },
 ];
 
@@ -202,12 +179,12 @@ export const WIDE: readonly Step[] = [
 	},
 ];
 
-/** Opened in the project's conversation once all of `steps` were said and answered. */
+/** Opened in the conversation once all of `steps` were said and answered. */
 export async function openThread({
 	viewport,
 	signal,
 	steps = THREAD,
-	beside = ["worktrees", "tasks", "automations", "visuals"],
+	beside = ["worktrees", "automations", "visuals"],
 }: {
 	readonly viewport: Viewport;
 	readonly signal?: AbortSignal;
@@ -268,14 +245,13 @@ export async function openThread({
 		Kim: { kind: "person", person: ids.person("kim"), name: "Kim" },
 		Polish: { kind: "agent", session: sessionOf(made.polish), name: "Pi UI polish and session fixes" },
 		Checks: { kind: "plugin", plugin: "acme.checks" as never, name: "Checks" },
-		Project: { kind: "plugin", plugin: "tung.tasks" as never, name: "Project" },
 		"Night watch": { kind: "plugin", plugin: "tung.automations" as never, name: "Night watch" },
 		reviewer: { kind: "subagent", conversation: "2" as ConversationKey, name: "reviewer", outcome: "answered" },
 		failed: { kind: "subagent", conversation: "3" as ConversationKey, name: "tester", outcome: "failed" },
 	};
 	let count = 0;
 	/** Says `step`; settles once the agent has it. */
-	const say = (step: Omit<Step, "answers" | "did" | "meanwhile">, whenBusy: "steer" | "followUp" = "followUp") =>
+	const say = (step: Omit<Step, "answers" | "meanwhile">, whenBusy: "steer" | "followUp" = "followUp") =>
 		server.host.root(async (ctx) => {
 			count += 1;
 			await (await ctx.get(SessionControl, { session: chat })).send(
@@ -299,16 +275,6 @@ export async function openThread({
 		);
 	/** Settles once the agent rests. */
 	const answered = () => until(async () => (await state()) === "idle");
-	const did = (what: "archived" | "told", name: string) =>
-		server.host.root(async (ctx) => {
-			count += 1;
-			const data = {
-				did: what,
-				finished: false,
-				sessions: [{ session: made.polish, parent: made.shop, name, was: name }],
-			};
-			await (await ctx.get(Lines, { session: chat })).write({ id: `did-${count}`, data }, ctx);
-		}, context);
 	for (const step of steps) {
 		await say(step);
 		if (step.meanwhile !== undefined) {
@@ -316,7 +282,6 @@ export async function openThread({
 			for (const one of step.meanwhile) await say(one, "steer");
 		}
 		await answered();
-		for (const one of step.did ?? []) await did(one.did, one.name);
 	}
 	/** Sets how much a chat shows, as the person does in Pi. */
 	const detail = async (value: 1 | 2 | 3 | 4) =>
@@ -332,7 +297,6 @@ export async function openThread({
 		...made,
 		detail,
 		say,
-		did,
 		answered,
 		close,
 		open: (where: string = made.chat, more = "") => page.open(`/at/w/${where}?app=${CodingApp}${more}`),

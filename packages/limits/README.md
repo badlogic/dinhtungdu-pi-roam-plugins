@@ -4,12 +4,7 @@ No session stands still: whatever an agent waits for has an end.
 
 - **Every bash command has a limit**, in every session, its subagents' and its scripts' too. The agent need not think of it: a
   command that names none gets one as it starts.
-
-| | Names no limit | May ask for |
-| --- | --- | --- |
-| A session you began | 10 minutes | an hour |
-| A piece of a project's work ([`tung.tasks`](../tasks)) | 5 minutes | 15 minutes |
-
+  It is 10 minutes, and one that asks for more gets an hour at most.
 - **All of it ends**, not the shell alone: a server a test left up, a browser, what was sent to the background. No port, lock or
   window stays behind. The agent is told what was ended, and to go another way.
 - **Stop does the same, at once.**
@@ -38,12 +33,6 @@ There is nothing to set.
 - Pi begins a worker anew after a second, and after longer each time it has to within the hour, up to 10 minutes.
 - A script of an agent that waits for nothing at all is ended by Pi itself.
 - On Windows Pi ends the command, and nothing is looked for behind it.
-
-## For other plugins
-
-On a session's worker (`contract.ts`): a plugin that knows more about a session contributes to `Rules` how long its commands may run,
-`usual` and `most` in seconds; the shortest of all holds. `Silences` tells of a run that ends as its model didn't answer. On a page
-(`contract.web.ts`): `LongRun` shows what a session's command is about, in the place of what stands there otherwise.
 
 ## Develop
 

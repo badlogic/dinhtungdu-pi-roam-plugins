@@ -2,8 +2,8 @@
 
 Tells your phone when something needs you or is done, so you never have to check in. A press opens the place.
 
-- **What it tells:** a question or an approval, a session that stopped and can't go on, an answer you wait for, and what a
-  project's conversation says of its pieces. Never a wake-up, another agent's message, a piece's own session or progress.
+- **What it tells:** a question or an approval, a session that stopped and can't go on, and an answer you wait
+  for. Never another agent's message or progress; of what a plugin asked by itself only that it failed.
 - **Never while you look at it**, on any of your devices. What you have seen elsewhere goes from the phone (see below).
 - **Several within a short while are one:** "3 finished". Those that need you are kept apart from those that are done, so no
   question hides among them. A session that asks again replaces its own.
@@ -58,19 +58,6 @@ It builds on what Pi has and adds only what was missing:
 - Tell guests who are let in on a project or a session, but not on Pi itself. The switch in Preferences says so to them.
 - Know that you left: a page open and in front on a session counts as you looking at it.
 - Speak other languages than English on the lock screen.
-
-## For other plugins
-
-A plugin that writes to a session may say, in its own code, what the agent's answer means for the person. While this plugin is
-off that waits unread. By a copy of `Origins` (`contract.worker.ts`, a session's worker), contribute for each entry kind you
-write `{ kind, of(data) }`, whose answer is:
-
-- `waits`: the person waits for the answer, so they are told of it once they have been in that session.
-- `asks`: it has a question for them, so it is told as something that needs them.
-- `fails`: a failure of the session over it is told by nobody else.
-
-Of a plugin's words without this, no answer is told but a failure is. What a person says and what agents say to each other
-needs no word.
 
 ## Develop
 

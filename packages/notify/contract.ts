@@ -124,7 +124,7 @@ export const Front = notifyPlugin.remote(
 
 /** What a session's worker says of its newest answers, for the server alone. */
 export const Turns = notifyPlugin.remote("turns", {
-	version: 2,
+	version: 3,
 	params: { session: SessionId },
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
@@ -141,11 +141,8 @@ export const Turns = notifyPlugin.remote("turns", {
 					obj({
 						at: int(),
 						text: str(),
-						/** Someone waits for it: `person`, or whoever is in the session. */
-						waits: bool(),
+						/** Who waits for it; `null`: nobody. */
 						person: nullable(str()),
-						/** It is about a question for them. */
-						asks: bool(),
 					}),
 				),
 				/** The last run, whatever came of it: whether its failure is to be told, and to whom alone. */

@@ -87,7 +87,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 | Type | 12 a time or count, 13 around the work, 15 the work, 17 and 20 titles | 12, 14, 16, and Pi's titles |
 | Weight | 400 words, 500 what is named or pressed, 600 a title | the same |
 | Controls | 28 or 32 high, icon 16 | 44 to press, at least 36 high, icon 20–24 |
-| A row with two lines (Home, a project) | 52 high, padding 9 by 12, gap 12 (`tasks/work.module.css`) | 60 high, padding 9 by 8 |
+| A row with two lines (Home, a project) | 52 high, padding 9 by 12, gap 12 | 60 high, padding 9 by 8 |
 | A sidebar row | 30 high, 4 to the next | 38 high |
 | Corners | 8 a control or row, 14 a card, pane or picture, 20 the message field | the same |
 | Gaps | 8 between panes, 6–8 between buttons, 24 before a new group (20 and 28 still stand in places) | the same, 16 at both sides of every view |
@@ -100,8 +100,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
   The rest is a ground, panes on it, ink, and second ink for lines under a name, times and headings. Edges are one hairline.
 - **Contrast:** **Tung** asked for more on Send's arrow: check yours. Amber words on their tint are `#965608` in the light, 4.5 to
   1 at least (**ours**).
-- **Creatures** stand for sessions and nothing else, everywhere the same one; an egg is work with no session yet. Name
-  `SessionFace` as `packages/tasks/face.tsx` does, with Pi's marks where Studio is off. **Tung:** Home's sign is Pi's mark, "I
+- **Creatures** stand for sessions and nothing else, everywhere the same one. **Tung:** Home's sign is Pi's mark, "I
   like the pie icon".
 
 ## How it behaves
@@ -132,22 +131,20 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 ## The chat
 
 - **Tung:** "I like how ampcode handles the messaging and agent to agent messages. I like a calm, quiet chat with the ability to
-  show the detail if needed." Two voices are in it: what he wrote and the answer. In a project's chat there is also one card a
-  line high for each piece, changing in place, and no steps of the agent's work.
+  show the detail if needed." Two voices are in it: what he wrote and the answer.
 - **Tung:** "Do schedule quietly"; "This is the noise I mentioned. Don't want that", of a run that found nothing, down to its "All
   fine." What runs by itself is one line with its name and the time. What brings him nothing takes no room at all, and nothing
   moves meanwhile.
 - **Tung:** how much shows is Pi's own **Detail level** and nothing beside it: quiet at 1 and 2, all of it at 3 and 4. Studio
   alone decides; a plugin only marks what it draws (Studio's README, "For other plugins").
 - **A quiet line** is one row: icon 16, words, action at the end, all grey, a long name cut with "…", 28 high and 36 to the next.
-  **Tung** circled one that stood in three. A press unfolds it, several in a row are one, "4 updates" (`quiet-line.tsx` in `tasks`
-  and `automations`).
+  **Tung** circled one that stood in three. A press unfolds it, several in a row are one, "4 updates" (`automations/quiet-line.tsx`).
 - **What needs him**, a question, an approval or a failure, always shows. A decision is a card in amber: the question 500, a
   sentence or two, the recommended answer first as the main button with half a line why, the others beside it. Answered, it is a
-  quiet line. It is one of Pi's requests, never a list of your own (`tasks/decision.tsx`).
+  quiet line. It is one of Pi's requests, never a list of your own.
 - **A picture** is at most a third of a phone's screen high (**Tung:** "should have a max height for image") and 18rem, three side
   by side at most, corner 14, "Before" and "After" the only words we add. A press shows it large in Pi's viewer
-  (`tasks/pictures.tsx`, `visuals/shown.tsx`).
+  (`visuals/shown.tsx`).
 - **Code** too long for a line goes on under itself, never sideways (**ours**).
 
 ## Phone first
@@ -183,7 +180,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 
 1. **Take something away.** Before you show a screen, look at it once more and remove a word, an edge or a part (**list**). What
    it leaves behind in code goes too: its texts, styles, state and tests.
-2. Take the screenshots, below. Put yours beside `packages/tasks`' at the same size and look for what doesn't belong.
+2. Take the screenshots, below. Put yours beside `packages/studio`'s at the same size and look for what doesn't belong.
 3. Can someone new tell in three seconds what this is and what to press? If not, cut before you decorate.
 4. Edges and middles: measure with `getBoundingClientRect`, don't trust the eye. Look through your CSS for spacing off the scale.
 5. Try it with real, long content: two lines, 1,400 characters, no content, twenty rows, an error.
@@ -194,7 +191,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 **List:** a large redesign begins with two or three really different drafts, as pictures, and Tung's choice. Only then is it
 built.
 
-Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/tasks/test/browser.test.ts` takes
-them: `TASKS_BESIDE=studio,selection TASKS_SHOTS=<folder>` for the look with Studio, without `TASKS_BESIDE` for Pi's own. Give
-your test the same two variables. For what he is shown, a phone's view at twice the pixels, and a film where something moves:
-`packages/tasks/test/film.ts` (`sharp`, `film`). **He judges from pictures:** look at every one yourself first, at full size.
+Screenshots come from the package's browser test (`AGENTS.md`, Browser tests), as `packages/automations/test/browser.test.ts` takes
+them: a folder by a variable of its own, and other plugins beside it by a second (`<NAME>_SHOTS`, `<NAME>_BESIDE=studio`). For what he
+is shown, a phone's view at twice the pixels, and a film where something moves: Drive's `use` and `record`. **He judges from
+pictures:** look at every one yourself first, at full size.

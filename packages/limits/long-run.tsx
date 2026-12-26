@@ -1,11 +1,10 @@
-// What a command is about that runs for a while: a quiet line over the message field, and the same words for other
-// plugins' cards.
+// What a command is about that runs for a while: a quiet line over the message field.
 import { type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import { createPortal, TerminalIcon, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps, EntryRendererProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePlaceInRow } from "./in-row.ts";
 import styles from "./limits.module.css";
 import { runningIn, WHILE } from "./long.ts";
@@ -56,10 +55,6 @@ function Line({ session, conversation }: { readonly session: SessionId; readonly
 					)}
 		</>
 	);
-}
-
-export function LongRunWords({ session, children }: { readonly session: SessionId; readonly children: ReactNode }) {
-	return useWords(session, ROOT_MAIN) ?? children;
 }
 
 /** A run that was given up says so where its answer would stand. */

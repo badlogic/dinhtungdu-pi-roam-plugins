@@ -58,10 +58,8 @@ const cut = (line: string): string => {
 	return `${short.slice(0, space > LINE / 2 ? space : undefined).replace(/[\s,;:–-]+$/, "")}…`;
 };
 
-/** An answer in one line: what it asks where the person is to say something (`asks`), else how it begins. */
-export function lineOf(markdown: string, asks = false): string {
+/** An answer in one line: how it begins. */
+export function lineOf(markdown: string): string {
 	const lines = plain(markdown);
-	const sentences = lines.flatMap(sentencesOf);
-	const question = asks ? sentences.findLast((one) => /\?["”)]?$/.test(one)) : undefined;
-	return cut(safe(question ?? sentences[0] ?? headings(markdown)[0] ?? ""));
+	return cut(safe(lines.flatMap(sentencesOf)[0] ?? headings(markdown)[0] ?? ""));
 }

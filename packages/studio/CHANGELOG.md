@@ -20,7 +20,6 @@
 - A field in a row reads as its value until it is written in, and what stands round rows starts where their words do.
 - A document, Changes or any plugin's view beside a conversation has the page's margin on a phone.
 - A phone's bar at the foot of every page: Home, the apps and the Inbox with its count; the profile and Settings under the person at the head.
-- A session's creature for other plugins' lists, and an egg for work that has no session yet.
 - What a plugin puts in the row under the composer stands on its line, and the row makes way for a phone's keyboard.
 - Pictures a person sends stand by themselves over the bubble of the words, at the message's side and no higher than a third of a phone's screen.
 - On a phone a button in a card, a form or a dialog looks 36 high and answers a finger over 44; one that ends a sheet from edge to edge stays large.

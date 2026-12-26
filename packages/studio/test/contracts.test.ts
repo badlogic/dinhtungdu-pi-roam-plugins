@@ -27,10 +27,3 @@ it("offers by name whatever of Studio's another plugin sets or tells", async () 
 	assert.ok(used.some((each) => each.endsWith("data-studio-ends")));
 	for (const each of used) assert.ok(offered.includes(each.split(": ")[1]!), each);
 });
-
-it("hears the event by which Tasks tells that the sidebar's rows changed", async () => {
-	const said = (text: string) => /const RELISTED = "([^"]+)"/.exec(text)?.[1];
-	const event = said(await read("studio/listed.ts"));
-	assert.equal(said(await read("tasks/in-sidebar.ts")), event);
-	assert.ok((await read("studio/README.md")).includes(`\`${event}\``));
-});

@@ -115,16 +115,12 @@ function seenIn(row: HTMLElement): Omit<RowSeen, "key"> {
 	if (row.querySelector("[data-transcript-edge]") !== null) return { part: "none" };
 	const key = row.dataset.rowKey ?? "";
 	const visited = row.dataset.revealEntry !== undefined;
-	const hidden = !row.hasAttribute(AWAY) && getComputedStyle(row).contentVisibility === "hidden";
-	// Work without its sign has no line in some sessions: once the sign is there, a style gives its room back.
-	if (hidden) return { part: WORK.test(key) ? "work" : "none", hidden, visited };
+	if (!row.hasAttribute(AWAY) && getComputedStyle(row).contentVisibility === "hidden") return { part: "none" };
 	const isMessage = row.querySelector(MESSAGE) !== null;
-	const line = row.querySelector<HTMLElement>(LINE)?.dataset.quietLine;
-	const turn = isMessage ? row.querySelector<HTMLElement>("[data-quiet-turn]")?.dataset.quietTurn : undefined;
 	return {
 		part: isMessage ? "message" : WORK.test(key) ? "work" : "other",
-		turn: turn === undefined ? undefined : turn === "always" ? "always" : "quiet",
-		line: line === undefined ? undefined : line === "stays" ? "stays" : "quiet",
+		quiet: isMessage && row.querySelector('[data-quiet-turn="always"]') !== null,
+		line: row.querySelector(LINE) !== null,
 		keeps: row.querySelector(KEEPS) !== null,
 		visited,
 		open: row.querySelector(`${LINE} [aria-expanded="true"]`) !== null,

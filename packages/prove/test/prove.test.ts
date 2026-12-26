@@ -1,14 +1,13 @@
 // When the prompt comes and when it doesn't, with a real server and real repositories: every agent answers by a script.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
-	agentTool,
 	BACKGROUND_CONTEXT as context,
 	type FolderPath,
 	sessionOf,
@@ -31,9 +30,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { TasksKind } from "../../tasks/contract.ts";
 import { mayBeSeen } from "../change.ts";
-import { FINISH } from "../tools.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const bash = (command: string) => callAnswer("bash", { command });
@@ -182,9 +179,4 @@ it("knows by its name what nobody sees", () => {
 		assert.equal(mayBeSeen([path]), false, path);
 	for (const path of ["src/a.ts", "index.html", "public/logo.svg", "cli.py", "package.json"])
 		assert.equal(mayBeSeen(["README.md", path]), true, path);
-});
-
-it("names Tasks' tool as Tasks does", async () => {
-	assert.equal(FINISH, agentTool(TasksKind.name, "finish"));
-	assert.match(await readFile(at("../../tasks/worker.ts"), "utf8"), /name: "finish"/);
 });

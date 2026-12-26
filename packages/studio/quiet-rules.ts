@@ -11,16 +11,14 @@ export type RowSeen = {
 	 * is nothing of it to see. `other`: whatever else, a failure or a request of Pi's, which always stays.
 	 */
 	readonly part: "message" | "work" | "none" | "other";
-	/** A message: its whole turn is quiet, at a quiet Detail level or at every one. */
-	readonly turn?: "quiet" | "always" | undefined;
-	/** A quiet line stands in it; one that `stays` does so at every level. */
-	readonly line?: "quiet" | "stays" | undefined;
+	/** A message: its whole turn is quiet, at every Detail level. */
+	readonly quiet?: boolean;
+	/** A quiet line stands in it. */
+	readonly line?: boolean;
 	/** Something in it stays in sight whatever is quiet around it. */
 	readonly keeps?: boolean;
 	/** Somebody came here by a link or a search: its turn is shown as it was. */
 	readonly visited?: boolean;
-	/** A style has taken its room for now. It may give it back without a word, so it is judged as any other. */
-	readonly hidden?: boolean;
 	/** Its line is unfolded: somebody reads it. */
 	readonly open?: boolean;
 	/** It has a way to what was said before, for where nothing else is there to see. */
@@ -54,7 +52,7 @@ export function calmOf(rows: readonly RowSeen[], { quiet, begins }: Around): Cal
 	const turns: number[] = [];
 	/** The rows a visit shows as they were. */
 	const visited = new Set<number>();
-	const isQuiet = (at: number) => rows[at]?.turn === "always" || (quiet && rows[at]?.turn === "quiet");
+	const isQuiet = (at: number) => rows[at]?.quiet === true;
 	const messages = rows.flatMap(({ part }, at) => (part === "message" ? [at] : []));
 	for (const [nth, at] of messages.entries()) {
 		if (!isQuiet(at)) continue;
@@ -77,13 +75,12 @@ export function calmOf(rows: readonly RowSeen[], { quiet, begins }: Around): Cal
 	}
 	const lines = new Set<number>();
 	for (const [at, { line, keeps }] of rows.entries())
-		if (line !== undefined && !keeps && !visited.has(at) && !away.has(at)) lines.add(at);
-	const isSeen = (at: number) =>
-		rows[at]?.part !== "none" && !rows[at]?.hidden && (!away.has(at) || rows[at]?.keeps === true);
+		if (line && !keeps && !visited.has(at) && !away.has(at)) lines.add(at);
+	const isSeen = (at: number) => rows[at]?.part !== "none" && (!away.has(at) || rows[at]?.keeps === true);
 	if (quiet) {
 		// What a session was begun with is reachable at its top.
 		const top = begins ? rows.findIndex((_, at) => isSeen(at)) : -1;
-		const tucked = [...lines].filter((at) => at !== top && rows[at]?.line !== "stays" && !rows[at]?.visited);
+		const tucked = [...lines].filter((at) => at !== top && !rows[at]?.visited);
 		// None of them where nothing else is there to see.
 		if (rows.some((_, at) => isSeen(at) && !tucked.includes(at))) for (const at of tucked) away.add(at);
 	}

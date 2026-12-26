@@ -312,21 +312,16 @@ export class Watcher {
 		}
 		if (row === undefined) return undefined;
 		if (one.from === "asks") return { kind: "needs", title, line: messages("asks"), go };
-		const read = readOf(row);
-		const turns = await this.#turns(row.row, read ?? 0, ctx);
+		const turns = await this.#turns(row.row, readOf(row) ?? 0, ctx);
 		if (one.from === "failure") {
-			// Someone else tells of it, or it is another person's.
+			// Another agent hears of it, or it is another person's.
 			if (turns !== undefined && !turns.last.fails) return undefined;
 			if (turns !== undefined && turns.last.person !== null && turns.last.person !== this.#person) return undefined;
 			return { kind: "failed", title, line: messages("stopped"), go };
 		}
-		const answer = turns?.answers.find(
-			// What is for whoever is in the session is for those who have been there.
-			({ waits, person }) => waits && (person === null ? read !== undefined : person === this.#person),
-		);
+		const answer = turns?.answers.find(({ person }) => person === this.#person);
 		if (answer === undefined) return undefined;
-		const line = lineOf(answer.text, answer.asks) || messages(answer.asks ? "asks" : "answered");
-		return { kind: answer.asks ? "needs" : "done", title, line, go };
+		return { kind: "done", title, line: lineOf(answer.text) || messages("answered"), go };
 	}
 
 	/** What the session answered; `undefined` where its worker doesn't say. */

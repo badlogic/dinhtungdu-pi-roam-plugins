@@ -34,7 +34,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { AutomationKind } from "../../automations/contract.ts";
-import { Worktrees } from "../../worktrees/contract.server.ts";
+import { Keeper } from "../../worktrees/keeper.ts";
 import { TreeStore } from "../../worktrees/store.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -252,7 +252,7 @@ describe("a press on a pill", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 					"The drawer is fixed and committed, not on main yet.",
 				]);
 				const copy = await server.host.root(async (ctx) => {
-					assert.equal((await (await ctx.get(Worktrees, {})).begin({ session: own }, ctx)).made, true);
+					await (await ctx.get(Keeper, {})).begin({ session: own }, ctx);
 					const { items } = await (await ctx.get(TreeStore, {})).trees.one.page({ session: own }, 1, ctx);
 					return items[0]?.path ?? "";
 				}, context);

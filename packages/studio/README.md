@@ -21,8 +21,8 @@ A simpler Pi to go around in, and a calmer one to look at.
   with Undo for a moment. A session in the Archive can't be opened, so it comes back from the Archive in the sidebar. In another
   app's page (Tutor's) that app has the bar, and there is no such menu.
 - **Home** is the message box and, under it, what is there for you in all of Pi: what needs you, what is at work, what comes up
-  today, and a few last things of every kind, each opening where it belongs. A project is one row, not its sessions. What is
-  empty doesn't show. Cmd+J (Ctrl+J) goes there from anywhere, and back.
+  today, and a few last things of every kind, each opening where it belongs. What is empty
+  doesn't show. Cmd+J (Ctrl+J) goes there from anywhere, and back.
 - **A picture you send is seen**, by itself over the bubble of your words, where Pi shows its file's name; a press shows it
   full screen.
 - **A session is put away with one press**: pointing at it shows Archive. Its whole menu is a right click away, and a
@@ -116,9 +116,7 @@ own addresses are in `addresses.ts` alone.
 
 ## For other plugins
 
-Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
-creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`, an egg for work with no session yet. Name it by a copy
-of its one line and ask `useComponent` for it: nothing is needed from this folder, and while Studio is off it is `undefined`.
+Colours, type and corners come by Elanor's tokens, without asking.
 
 **Something for Home.** Home is one list of what is there for a person, and a plugin gives it its rows: its web facet collects
 `homeRows("<its name>", source)` (`home-rows.ts`) into Pi's `Components`. `source` is a component that draws nothing and tells `onRows` what
@@ -131,8 +129,7 @@ it has, `[]` for nothing, again at each change. A row says its name, one quiet l
 | `next` | It comes up today; with an `at` to come its time shows |
 | `last` | None of these: it stands among what was last touched, and shows while it is among the newest |
 
-`session` is the session a row is about, `holds` more it stands for: they have no rows of their own, what they ask shows on this one, and a
-press then goes there. Leave the line out where the session says it better. Home alone decides order, look and how many fit. Name it by a
+`session` is the session a row is about: it has no row of its own, what it asks shows on this one, and a press then goes there. Leave the line out where the session says it better. Home alone decides order, look and how many fit. Name it by a
 copy of that file; while Studio is off, nobody reads it.
 
 **The row at a chat's foot, on a phone.** There the message box of a conversation is a small pill at rest: the keyboard, and what is
@@ -152,9 +149,6 @@ Words put into the box, or the cursor, open it.
 **A large button on a phone.** There a button looks 36 high in a card or a form. The one that ends a sheet or a page, from edge
 to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's own are found without it.
 
-**The sidebar's sessions**, beside the page while it is hidden, are those whose rows are drawn. A plugin whose style takes rows
-out of the list, or gives them back, tells so by an event on the document, `tung-sidebar-relisted`, as nothing else says it.
-
 **A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are on Home only while they ask
 the person something, and never the one that needs them in the bar. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
@@ -165,11 +159,8 @@ is Pi's Detail level at Answers only or Standard.
 | Mark | On | What it does |
 | --- | --- | --- |
 | `data-quiet-line=""` | A line that is news and nothing more, in a row that holds nothing else, unfolded by a button with `aria-expanded` | Its row takes no room at a quiet level, and joins the others in a row at a high one |
-| `data-quiet-line="stays"` | The same | It is there at every level |
-| `data-quiet-turn=""` | Anything a plugin draws in a message to the agent (an input with an entry of its own) | At a quiet level the message takes no room, nor what the agent does about it, up to the next message |
-| `data-quiet-turn="always"` | The same | So at every level |
+| `data-quiet-turn="always"` | Anything a plugin draws in a message to the agent (an input with an entry of its own) | At every level the message takes no room, nor what the agent does about it, up to the next message |
 | `data-quiet-keeps=""` | Something drawn in such a message, or among that work, that the person has to see: work begun, pictures, a question | It is there all the same. A quiet line beside it in the same message still goes |
-| `data-quiet-steps=""` | A hidden element anywhere in a session's view | At a quiet level that session has no lines of the agent's steps, only the sign that it works |
 | `data-quiet-earlier=""` | A link, `hidden`, in a quiet turn's message, to what was said before it | Shown where the list, which draws about a hundred rows, has nothing but such turns. Without one, their lines show then |
 
 These always stay in a quiet turn, too: what people wrote, final answers, failures, Pi's own request cards, any other entry that

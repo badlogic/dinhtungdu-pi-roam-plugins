@@ -11,6 +11,16 @@ Tung, 26 Dec 2026: bare minimum, keep things simple. Before a new plugin, panel,
 in AGENTS.md or one prompt at the right moment do? Then that. Something with little benefit isn't built, and what nobody uses is taken
 out; Git keeps it.
 
+Lean and quick: this is one person's software, so don't be too careful. Work without asking along the way: do it, look at it once on a
+phone and a desktop, land it, mend what he reports. Polish is the last step of the same work. Care only for what can't be undone: his
+data, other people, money. His Pi is 1.12.0; nothing older has to work.
+
+## A worktree for each session
+
+Work in a git worktree of your own under `/Users/tung/workspace/.worktrees/pi-roam-plugins`, never in the project's own folder: his
+running Pi loads from it, so nothing uncommitted stays there. In a new one run `npm install --ignore-scripts`; remove it once its work is
+on main.
+
 ## One concern each
 
 One suite, but separate plugins, and deep ones: a small plain interface with much behind it.
@@ -44,10 +54,8 @@ Don't say a change works, is fixed or can be found somewhere until you have seen
 
 When a change is finished and its checks and tests pass, commit it and push it to `origin` without asking.
 
-- Commit only what you changed, by path (`git commit -- <paths>`): other sessions work in this folder at the same time.
-  Leave their changes as they are, and say what is left uncommitted.
 - One commit per change, its message a plain sentence saying what it does, as in `git log`.
-- Never force-push. If the push is rejected, or a rebase conflicts, stop and say so.
+- Other sessions push at the same time: rebase on `origin/main`, and at a conflict keep what both wanted. Never force-push.
 
 ## Browser tests
 
@@ -71,10 +79,9 @@ Tung waits while tests run. A small change is checked in under 15 seconds, every
   doesn't answer it.
 - Wait for what should happen (`browser.wait`), not for a time.
 - A test that hangs fails within 45 seconds. When one hangs twice, stop and find out where; don't run it again to see.
-- Every command ends at its limit, with all it started (`packages/limits`): 5 minutes in a piece's session, 15 at most. What takes
+- Every command ends at its limit, with all it started (`packages/limits`): 10 minutes, or its own `timeout`, an hour at most. What takes
   longer runs in the background with its output in a file.
-- Take no lock before a test, and never wait for one inside a command. A whole set begins only when the machine has room for it: if
-  you hear that it doesn't, go on with something else or run the files you touched.
+- Take no lock before a test, and never wait for one inside a command.
 - Stop only what you started, by its process id. Never `pkill` by a browser's name: other sessions test at the same time.
 
 ## Leave a plugin's package.json alone

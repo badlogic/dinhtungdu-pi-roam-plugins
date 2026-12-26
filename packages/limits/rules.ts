@@ -1,4 +1,4 @@
-// How long a command may run: what holds in a session, and what one that names no limit, or too long a one, gets.
+// How long a command may run: what one that names no limit, or too long a one, gets.
 // Values in, values out.
 
 /** In seconds: what a command gets that names none, and the most it may ask for. */
@@ -6,29 +6,20 @@ export type Limit = { readonly usual: number; readonly most: number };
 
 const MINUTE = 60;
 
-/** Where no other plugin says otherwise: a session a person began. */
-export const ANYWHERE: Limit = { usual: 10 * MINUTE, most: 60 * MINUTE };
-
-/** What holds where several have a say: the shortest of each. */
-export const strictest = (all: readonly Limit[]): Limit => {
-	if (all.length === 0) return ANYWHERE;
-	const most = Math.min(...all.map((one) => one.most));
-	return { usual: Math.min(most, ...all.map((one) => one.usual)), most };
-};
+export const LIMIT: Limit = { usual: 10 * MINUTE, most: 60 * MINUTE };
 
 export type Verdict =
 	| { readonly kind: "runs"; readonly seconds: number }
 	| { readonly kind: "refused"; readonly why: string };
 
 /** Whether a command that asks for `asked` seconds runs, and for how long at most. */
-export function verdictOn(asked: unknown, limit: Limit): Verdict {
-	if (asked === undefined || asked === null) return { kind: "runs", seconds: limit.usual };
+export function verdictOn(asked: unknown, { usual, most }: Limit): Verdict {
+	if (asked === undefined || asked === null) return { kind: "runs", seconds: usual };
 	// Pi says itself what is wrong with one that is no time.
-	if (typeof asked !== "number" || !(asked > 0) || asked <= limit.most)
-		return { kind: "runs", seconds: asked as number };
+	if (typeof asked !== "number" || !(asked > 0) || asked <= most) return { kind: "runs", seconds: asked as number };
 	return {
 		kind: "refused",
-		why: `a command may run ${inWords(limit.most)} here at most, and this one asks for ${inWords(asked)}. ${ELSEWHERE}`,
+		why: `a command may run ${inWords(most)} here at most, and this one asks for ${inWords(asked)}. ${ELSEWHERE}`,
 	};
 }
 

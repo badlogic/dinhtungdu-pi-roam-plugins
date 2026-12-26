@@ -1,5 +1,5 @@
 // Which rows of a chat take no room and which quiet lines are one: the rules alone, and what they lean on in Pi. How it
-// looks on a page is in quiet-chat.test.ts and quiet-away.test.ts, and in the tests of the tasks and the automations.
+// looks on a page is in quiet-chat.test.ts and quiet-away.test.ts, and in the tests of the automations.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { it } from "node:test";
@@ -8,26 +8,23 @@ import { FULL, WORK } from "../quiet-rows.ts";
 import { calmOf, leftOf, type RowSeen, runsOf } from "../quiet-rules.ts";
 
 const LETTERS: Readonly<Record<string, Omit<RowSeen, "key">>> = {
-	/** A quiet line, one that is read, one that stays. */
-	L: { part: "message", line: "quiet" },
-	O: { part: "message", line: "quiet", open: true },
-	S: { part: "message", line: "stays" },
+	/** A quiet line, and one that is read. */
+	L: { part: "message", line: true },
+	O: { part: "message", line: true, open: true },
 	/** A person's message; the agent's work, visited, a picture in it; its answer; a failure; a request of Pi's. */
 	p: { part: "message" },
 	w: { part: "work" },
 	v: { part: "work", visited: true },
-	/** Work a style hides for now, as before its sign has come. */
-	h: { part: "work", hidden: true },
 	i: { part: "work", keeps: true },
 	a: { part: "work", keeps: true },
 	f: { part: "other" },
 	r: { part: "other" },
-	/** The message of a turn that is quiet, one with a question in it, one that is quiet at every level. */
-	T: { part: "message", turn: "quiet", line: "quiet" },
-	Q: { part: "message", turn: "quiet", line: "quiet", keeps: true },
-	A: { part: "message", turn: "always", line: "quiet", leads: true },
+	/** The message of a turn that is quiet, one with a question in it, one with a way to what was before. */
+	T: { part: "message", quiet: true, line: true },
+	Q: { part: "message", quiet: true, line: true, keeps: true },
+	A: { part: "message", quiet: true, line: true, leads: true },
 	/** A line that stays in sight, of a plugin's own. */
-	F: { part: "other", line: "quiet", keeps: true },
+	F: { part: "other", line: true, keeps: true },
 	/** Nothing to see. */
 	n: { part: "none" },
 };
@@ -77,11 +74,9 @@ it("keeps a run unfolded as more come to it, also with one read in it", () => {
 	assert.deepEqual(runs("LOL", "2"), [[0, 2, 3, true]]);
 });
 
-it("takes the room of quiet lines but of one that stays, and of none where nothing else is there", () => {
+it("takes the room of quiet lines but of none where nothing else is there", () => {
 	assert.equal(seen("LxLOx"), ".x..x");
-	assert.equal(seen("SxL"), "Sx.");
 	assert.equal(seen("nLL"), "nLL");
-	assert.equal(seen("SL"), "S.");
 	assert.equal(seen("LxLOx", { quiet: false }), "LxLOx");
 });
 
@@ -96,18 +91,9 @@ it("takes the room of a quiet turn up to the next message, but for what always s
 	assert.equal(seen("paTwiwrfpw"), "pa..i.rfpw");
 	assert.equal(seen("paTwTwpa"), "pa....pa");
 	assert.equal(seen("paQwpa"), "paQ.pa", "a question in the message itself");
-	assert.equal(seen("pwaTwwa", { quiet: false }), "pwaTwwa");
 });
 
-it("takes the room of work that a style hides for now too, as it may give it back", () => {
-	const away = (letters: string) => [...calmOf(rows(letters), { quiet: true, begins: false }).away];
-	assert.deepEqual(away("paTh"), [2, 3]);
-	assert.deepEqual(away("pha"), []);
-	// It is nothing to see all the same: the one line there is stays.
-	assert.deepEqual(away("Lh"), []);
-});
-
-it("takes that of one that is quiet at every level also where the others aren't", () => {
+it("takes that of a quiet turn also where quiet lines have theirs", () => {
 	for (const quiet of [true, false]) {
 		assert.equal(seen("pwaAwwpwa", { quiet }), "pwa...pwa");
 		assert.equal(seen("paAwfFpa", { quiet }), "pa..fFpa", "a failure stays, and what a plugin says of it");
@@ -145,7 +131,6 @@ it("makes one line of quiet ones around a turn that isn't seen, and none with a 
 	assert.deepEqual(runs("LAwLx"), [[0, 3, 2, false]]);
 	assert.deepEqual(runs("LQL"), []);
 	assert.deepEqual(runs("LFL"), []);
-	assert.deepEqual(runs("TT"), [[0, 1, 2, false]]);
 });
 
 const pis = (path: string) =>

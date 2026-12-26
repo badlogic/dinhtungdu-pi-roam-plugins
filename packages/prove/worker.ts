@@ -14,16 +14,14 @@ import { HarnessPlugins, SessionHarness, SessionSettings } from "@earendil-works
 import { changedIn, type Files, filesIn, mayBeSeen } from "./change.ts";
 import { provePlugin } from "./plugin.ts";
 import PROMPT from "./prompt.txt";
-import { FINISH, SPAWN } from "./tools.ts";
 
+/** Pi's own tool that starts a subagent. */
+const SPAWN = "pi__subagents__tools__spawn";
 /** The tools a file can be changed with. */
 const CHANGES = new Set(["bash", "write", "edit"]);
 /** How often it is asked for until somebody writes again. */
 const MOST = 3;
 const PAGE = 200;
-
-/** Said where a piece of a project's work calls itself done. */
-const FINISH_AFTER = `\n\nNothing of your \`finish\` was done. Do this first and commit what you mended, then call it again; its note is your answer.`;
 
 export default defineFacet((host) => {
 	contribute(host, provePlugin.id("agent"), (self) => {
@@ -103,8 +101,7 @@ export default defineFacet((host) => {
 								} else if (name === SPAWN && asked > 0) {
 									const env = await envOf(api.conversationId, context);
 									tried = (env && (await filesIn(env, context))?.tree) ?? tried;
-								} else if (name === FINISH && (await isDue(api, context)))
-									return { block: PROMPT + FINISH_AFTER };
+								}
 							} catch (error) {
 								reportError("prove: before a tool", error);
 							}

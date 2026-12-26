@@ -1,10 +1,10 @@
 // Send held with a mouse, on a desktop: queued, once, whatever is in the field and whichever key a person gave Pi's
-// Queue; at a project's home as well. Browser tests are skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
+// Queue. Browser tests are skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // HOLD_SHOTS=<folder> keeps pictures.
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, DESKTOP } from "@earendil-works/pi-roam/v1/testing";
-import { FIELD, openHeld, rest, SEND, SIGN, there, times, WORKS, waits } from "./held.ts";
+import { openHeld, rest, SIGN, there, times, WORKS, waits } from "./held.ts";
 
 const options = { skip: BROWSER_SKIP, timeout: 45_000 };
 const says = (words: string) =>
@@ -86,33 +86,6 @@ it("queues by a held mouse, on a desktop", options, async (t) => {
 		assert.ok(end.indexOf("Queue this one") > end.indexOf("All done."));
 		await browser.wait(`!(${there(WORKS)})`);
 		await browser.wait(`!document.querySelector("[data-composer-send]").hasAttribute("aria-describedby")`);
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await held.close();
-	}
-});
-
-it("queues from a project's home while its conversation works", options, async (t) => {
-	const held = await openHeld(DESKTOP, t.signal, ["worktrees", "tasks"]);
-	const { browser, write } = held;
-	try {
-		await held.open(held.shop);
-		await browser.wait(there("[data-tung-home]"));
-		await write("Begin with this");
-		await browser.click("[data-composer-send]");
-		await browser.wait(says("Begin with this"));
-		await browser.wait(there(WORKS));
-		await held.open(held.shop);
-		await browser.wait(there(`[data-tung-box] ${WORKS}`));
-		await write("Queue this one");
-		const at = { ...(await held.middle("[data-tung-box] [data-composer-send]")), button: "left", clickCount: 1 };
-		await browser.call("Input.dispatchMouseEvent", { type: "mousePressed", ...at });
-		await browser.wait(there(SIGN));
-		await browser.wait(waits("Queue this one"));
-		await browser.call("Input.dispatchMouseEvent", { type: "mouseReleased", ...at });
-		assert.equal(await browser.evaluate(`document.querySelectorAll("[data-queue-waits]").length`), 1);
-		assert.equal(await browser.evaluate(there(FIELD)), true);
-		assert.equal(await browser.evaluate(there(SEND)), false);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await held.close();

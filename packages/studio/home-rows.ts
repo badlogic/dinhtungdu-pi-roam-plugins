@@ -23,8 +23,6 @@ export type HomeRow = {
 	readonly href: string;
 	/** The session it is about. That has no row of its own beside it, and what it asks or does shows on this one. */
 	readonly session?: string;
-	/** More sessions it stands for: none has a row of its own, and a question of theirs shows on this one. */
-	readonly holds?: readonly string[];
 };
 
 /**

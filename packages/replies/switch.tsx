@@ -1,12 +1,12 @@
 // The replies' switch in a conversation's own menu, the one of its row in Coding's sidebar. Pi takes only an entry with
 // fixed words there, asked for as the menu opens, so it is two entries of the same words, of which the one that applies
-// shows, its icon a switch as it stands. A session another place's row stands for (`SharedRows`) has its switch there.
+// shows, its icon a switch as it stands.
 import { type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { RailAction, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { useLayoutEffect } from "react";
-import { MyChoice, SharedRows } from "./contract.ts";
+import { MyChoice } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./pills.module.css";
 import { repliesPlugin } from "./plugin.ts";
@@ -17,11 +17,8 @@ type Choice = {
 };
 /** What the person has chosen, for the menu; `undefined` until it is known. */
 let choice: Choice | undefined;
-/** The session each place's row stands for, where it does. */
-let sessions: ReadonlyMap<string, SessionId> = new Map();
 
 const OFF = ["off"] as const;
-const ALL = ["all"] as const;
 const useMyChoice = () => useHeld(MyChoice, {}, OFF);
 
 /** Keeps the person's choice known for the page's life. */
@@ -35,19 +32,11 @@ export function KeepsChoice() {
 			choice = undefined;
 		};
 	}, [off, plain]);
-	const shared = useHeld(SharedRows, {}, ALL);
-	const all = shared.kind === "ready" ? shared.held.data.all : undefined;
-	useLayoutEffect(() => {
-		sessions = new Map(all?.map(({ session, row }) => [row, session]));
-	}, [all]);
 	return null;
 }
 
-/** The conversation `row` stands for: a session's own, or one without a row of its own. */
-const sessionIn = (row: RailRow): SessionId | undefined => {
-	if (row.kind !== "workspace") return undefined;
-	return row.workspaceKind === SessionWorkspace.name ? sessionOf(row.workspace) : sessions.get(row.workspace);
-};
+const sessionIn = (row: RailRow): SessionId | undefined =>
+	row.kind === "workspace" && row.workspaceKind === SessionWorkspace.name ? sessionOf(row.workspace) : undefined;
 
 /** The entry of a conversation where the replies are on (`now`), or off: a press turns them the other way. */
 const entry = (now: boolean): RailAction => ({

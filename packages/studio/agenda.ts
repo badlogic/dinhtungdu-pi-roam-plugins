@@ -47,9 +47,7 @@ export function agenda({
 	readonly given: readonly Given[];
 }): Readonly<Record<Group, readonly Entry[]>> {
 	const known = new Map(sessions.map((session) => [session.id, session]));
-	const stoodFor = new Set(
-		given.flatMap(({ row }) => [...(row.session === undefined ? [] : [row.session]), ...(row.holds ?? [])]),
-	);
+	const stoodFor = new Set(given.flatMap(({ row }) => (row.session === undefined ? [] : [row.session])));
 	const entries: Entry[] = [
 		...given.map(({ source, row }) => ofGiven(source, row, known, asking)),
 		...sessions.flatMap((session) => (stoodFor.has(session.id) ? [] : [ofSession(session, asking)])),
@@ -98,8 +96,8 @@ function ofGiven(
 	const own = row.session === undefined ? undefined : known.get(row.session);
 	const entry = { key: `${source}/${row.id}`, kind: source, name: row.name, of: { is: "given", row } } as const;
 	const at = Math.max(row.at, own?.at ?? 0);
-	// What it needs itself it says best, and what comes later is no session's news. Else what waits in a session of its counts
-	// for more than what it says.
+	// What it needs itself it says best, and what comes later is no session's news. Else what waits in its session counts for
+	// more than what it says.
 	if (row.when === "needs" || row.when === "next")
 		return {
 			...entry,
@@ -109,9 +107,8 @@ function ofGiven(
 			waits: undefined,
 			says: undefined,
 		};
-	const asks = [row.session, ...(row.holds ?? [])].find((session) => session !== undefined && asking.has(session));
-	if (asks !== undefined)
-		return { ...entry, group: "needs", at, line: asking.get(asks), waits: asks, says: undefined };
+	const asks = row.session === undefined ? undefined : asking.get(row.session);
+	if (asks !== undefined) return { ...entry, group: "needs", at, line: asks, waits: row.session, says: undefined };
 	const its = own === undefined ? "last" : GROUP_OF[own.mood];
 	if (its === "needs") return { ...entry, group: "needs", at, line: undefined, waits: own?.id, says: own?.id };
 	const works = row.when === "now" || its === "now";

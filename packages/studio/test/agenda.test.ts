@@ -30,26 +30,25 @@ it("puts what waits first, by what a session is at and asks", () => {
 	assert.equal(groups.needs[1]?.says, "fails", "its last words say why");
 });
 
-it("has a project as one row, for its conversation and all its pieces", () => {
-	const all = [sat("talk", "asleep", 9), sat("piece", "working"), sat("own", "asleep")];
-	const project = row("shop", "last", { session: "talk", holds: ["piece"] });
-	const { groups, names } = home(all, [project]);
-	assert.deepEqual(names, { needs: [], now: [], next: [], last: ["shop", "own"] });
+it("has a row of another plugin in place of the session it is about", () => {
+	const all = [sat("run", "asleep", 9), sat("own", "asleep")];
+	const { groups, names } = home(all, [row("report", "last", { session: "run" })]);
+	assert.deepEqual(names, { needs: [], now: [], next: [], last: ["report", "own"] });
 	assert.equal(groups.last[0]?.at, 9, "as new as what was last said there");
 	assert.equal(groups.last[0]?.waits, undefined, "opens as it says itself");
 });
 
-it("shows on such a row what its sessions ask, and goes there", () => {
-	const project = row("shop", "now", { line: "Cart", session: "talk", holds: ["piece"] });
-	const asked = home([sat("talk", "asleep"), sat("piece", "asleep")], [project], new Map([["piece", "May I?"]]));
-	assert.deepEqual(asked.names.needs, ["shop"]);
-	assert.deepEqual([asked.groups.needs[0]?.line, asked.groups.needs[0]?.waits], ["May I?", "piece"]);
-	const answered = home([sat("talk", "wants")], [project]);
-	assert.deepEqual([answered.groups.needs[0]?.waits, answered.groups.needs[0]?.says], ["talk", "talk"]);
+it("shows on such a row what its session asks, and goes there", () => {
+	const report = row("report", "now", { line: "Prices", session: "run" });
+	const asked = home([sat("run", "asleep")], [report], new Map([["run", "May I?"]]));
+	assert.deepEqual(asked.names.needs, ["report"]);
+	assert.deepEqual([asked.groups.needs[0]?.line, asked.groups.needs[0]?.waits], ["May I?", "run"]);
+	const answered = home([sat("run", "wants")], [report]);
+	assert.deepEqual([answered.groups.needs[0]?.waits, answered.groups.needs[0]?.says], ["run", "run"]);
 	// What it needs itself it says best.
-	const needs = row("shop", "needs", { line: "Two questions", session: "talk" });
-	const own = home([sat("talk", "asleep")], [needs], new Map([["talk", "One?"]]));
-	assert.deepEqual([own.groups.needs[0]?.line, own.groups.needs[0]?.waits], ["Two questions", undefined]);
+	const needs = row("report", "needs", { line: "It failed", session: "run" });
+	const own = home([sat("run", "asleep")], [needs], new Map([["run", "One?"]]));
+	assert.deepEqual([own.groups.needs[0]?.line, own.groups.needs[0]?.waits], ["It failed", undefined]);
 });
 
 it("keeps what comes next in its order, and leaves out what nobody ever touched", () => {

@@ -3,7 +3,7 @@
 Read this before you build anything here. It says what Pi Roam offers by theme, where a person meets it, and how a plugin
 builds on it. Is it here: use it, extend it or set it. Only what is under **Pi has none** is ours to make.
 
-Seen in 1.10.0, the version Tung runs (1.11.0's source is the same). `P/` is `plugins/` in
+Seen in 1.10.0; Tung runs 1.12.0. `P/` is `plugins/` in
 `node_modules/@earendil-works/pi-roam`, `v1` is `@earendil-works/pi-roam/v1`. A plugin's contract is `P/<name>/contract.ts`
 (`v1/<name>`), with `contract.web.ts` (`v1/web/<name>`), `contract.server.ts` and `contract.worker.ts`. Pi's own index of what can
 be extended on a page is `docs/ui-extension-points.md` there. How our plugins stand to all this: [`integration.md`](integration.md).

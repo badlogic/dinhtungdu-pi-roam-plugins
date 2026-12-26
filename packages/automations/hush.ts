@@ -3,8 +3,6 @@
 // ends in an answer as usual: whether a run may end so is the plugin's to say, of every message it was asked by, and one
 // in which a step failed goes on, its agent seeing what. Kept with the conversation and bound to the run, so it holds over
 // a restart and never ends another.
-// The same file in packages/automations, packages/tasks: a plugin's build takes nothing from a folder beside it, and a
-// test in each holds them to each other.
 import { CompactionEntry, type Context, type plugin, ResetEntry } from "@earendil-works/pi-roam/v1";
 import {
 	type AfterToolsDecision,

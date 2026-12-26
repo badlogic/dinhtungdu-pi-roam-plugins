@@ -22,9 +22,8 @@ const ROW = "[data-studio-acts]";
 async function walk(
 	viewport: Viewport,
 	go: (page: OpenedPage, made: Awaited<ReturnType<typeof open>>["made"]) => Promise<void>,
-	beside: readonly string[] = ["notify"],
 ) {
-	const { page, made } = await open(viewport, beside.map(at));
+	const { page, made } = await open(viewport, [at("notify")]);
 	try {
 		await named(page, "Add Apple Pay");
 		await go(page, made);
@@ -217,33 +216,6 @@ for (const viewport of [PHONE, DESKTOP]) {
 		}),
 	);
 }
-
-it("puts a project's own conversation away and leaves the project to go on", { skip: BROWSER_SKIP }, () =>
-	walk(
-		PHONE,
-		async (page, made) => {
-			const { browser } = page;
-			const BOX = "[data-tung-home] [data-message]";
-			const say = async (words: string) => {
-				await browser.wait(there(BOX));
-				await browser.type(BOX, words);
-				await browser.wait(there("[data-composer-send]:not([data-disabled], :disabled)"));
-				await browser.click("[data-composer-send]");
-				await browser.wait(there("[data-coding-session] [data-transcript]"));
-				await named(page, "shop");
-				return browser.evaluate<string>("location.pathname");
-			};
-			await page.open(`/at/w/${made.shop}`);
-			const first = await say("What is there to do?");
-			await press(page, PHONE, act("pi.coding.archive"));
-			await browser.click(act("pi.coding.archive"));
-			await browser.wait(`${there("[data-tung-done-undo]")} && ${there(BOX)}`);
-			await shoot(page, "phone-project");
-			assert.notEqual(await say("Begin again"), first);
-		},
-		["tasks", "worktrees"],
-	),
-);
 
 it("pins it where it is pressed", { skip: BROWSER_SKIP }, () =>
 	walk(PHONE, async (page, made) => {

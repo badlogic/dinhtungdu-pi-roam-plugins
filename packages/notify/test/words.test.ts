@@ -14,13 +14,6 @@ it("says the first plain sentence of an answer", () => {
 	assert.equal(lineOf(""), "");
 });
 
-it("says the question where something is asked", () => {
-	const asked = "Two ways would do.\n\nShow prices in euro or in dollars? I would take euro.";
-	assert.equal(lineOf(asked, true), "Show prices in euro or in dollars?");
-	assert.equal(lineOf(asked), "Two ways would do.");
-	assert.equal(lineOf("Pick a colour.", true), "Pick a colour.");
-});
-
 it("cuts a long one at a word", () => {
 	const line = lineOf(`It ${"changes a great deal ".repeat(20)}and ends.`);
 	assert.ok(line.length <= 140 && /\w…$/.test(line), line);

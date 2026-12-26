@@ -48,18 +48,13 @@ for (const viewport of [DESKTOP, PHONE])
 			try {
 				const made = await much(world);
 				await page.open("/");
-				await browser.wait(has("needs", "storefront"));
 				await browser.wait(has("needs", "Book the dentist"));
 				await browser.wait(has("needs", "Weekly report"));
-				await browser.wait(has("now", "bakery"));
+				await browser.wait(has("now", "Order form on the phone"));
 				await browser.wait(has("next", "Rust ownership"));
 				const all = await listed(world);
-				assert.deepEqual([...(all.needs ?? [])].sort(), ["Book the dentist", "Weekly report", "storefront"]);
-				assert.deepEqual(
-					[...(all.now ?? [])].sort(),
-					["Find a cheaper phone plan", "bakery"],
-					"no piece beside its project",
-				);
+				assert.deepEqual([...(all.needs ?? [])].sort(), ["Book the dentist", "Weekly report"]);
+				assert.deepEqual([...(all.now ?? [])].sort(), ["Find a cheaper phone plan", "Order form on the phone"]);
 				assert.deepEqual(all.next, ["Rust ownership", "Evening summary"]);
 				assert.deepEqual([...(all.last ?? [])].sort().slice(0, 2), ["Compare standing desks", "Kitchen layout"]);
 				assert.equal(all.last?.length, 5);
@@ -106,7 +101,7 @@ for (const viewport of [DESKTOP, PHONE])
 					);
 					await goHome(world);
 				};
-				await opens("storefront", CodingApp, made.shop);
+				await opens("Order form on the phone", CodingApp, made.baking);
 				await opens("Book the dentist", CodingApp, made.asks);
 				await opens("Weekly report", AutomationsApp, made.failed);
 				await opens("Rust ownership", TutorApp, made.due);

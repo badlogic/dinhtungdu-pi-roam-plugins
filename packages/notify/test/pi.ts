@@ -112,14 +112,13 @@ export function piOf(server: TestServer, owner: PagePerson, service: Service) {
 				await conversation.submit!({ parts: [text], whenBusy: "followUp", requestId: uuidv7() }, ctx);
 			}),
 		/** A plugin or another session's agent says something. */
-		tell: (session: WorkspaceId, plugin: string, entry?: { readonly kind: string; readonly data: unknown }) =>
+		tell: (session: WorkspaceId, plugin: string) =>
 			asServer(async (ctx) =>
 				(await ctx.get(SessionControl, { session: sessionOf(session) })).send(
 					{
 						text: "Something came.",
 						author: { kind: "plugin", plugin: plugin as PluginName, name: "Somebody" },
 						requestId: uuidv7(),
-						...(entry === undefined ? {} : { entry }),
 					},
 					ctx,
 				),

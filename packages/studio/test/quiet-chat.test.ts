@@ -1,4 +1,4 @@
-// A project's conversation with much going on, as a person reads it: what isn't a person's is a grey line, several are
+// A conversation with much going on, as a person reads it: what isn't a person's is a grey line, several are
 // one, a press unfolds and folds them, and what needs the person is never folded. All this with Pi's Detail level high;
 // how a chat is without it is in quiet-away.test.ts. A desktop and a phone, one test each.
 // Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; QUIET_SHOTS=<folder> keeps pictures.
@@ -87,7 +87,6 @@ const walk = (viewport: Viewport) =>
 					"I could not open the staging shop",
 					"Admin for an agent",
 					"Night watch",
-					"Archived “Try the old checkout in Safari”",
 				])
 					assert.ok(before.includes(words), words);
 				// Who failed is said in Pi's words, and leads to its conversation.
@@ -207,7 +206,7 @@ it(
 			{ by: "Polish", text: REPORT, answers: ["Fine."] },
 			{ by: "Polish", text: `${REPORT}\n\n${REPORT}\n\n${REPORT}` },
 		] as const;
-		const thread = await openThread({ viewport: DESKTOP, signal: t.signal, beside: ["worktrees", "tasks"], steps });
+		const thread = await openThread({ viewport: DESKTOP, signal: t.signal, beside: [], steps });
 		const { browser } = thread;
 		/** Where the line at `at` and the end of its text stand, from the list's upper edge, and how high that is. */
 		const stands = (at: number) =>
@@ -257,7 +256,7 @@ it(
 		const steps = [
 			{ by: "Polish", text: `${REPORT}\n\n${REPORT}\n\n${REPORT}\n\n${REPORT}`, answers: ["Fine."] },
 		] as const;
-		const thread = await openThread({ viewport: PHONE, signal: t.signal, beside: ["worktrees", "tasks"], steps });
+		const thread = await openThread({ viewport: PHONE, signal: t.signal, beside: [], steps });
 		const { browser } = thread;
 		try {
 			await thread.detail(4);

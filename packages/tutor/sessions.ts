@@ -17,7 +17,6 @@ import {
 	reportError,
 	SessionId,
 	sessionOf,
-	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { TopicId } from "./contract.ts";
@@ -25,7 +24,7 @@ import { NoteStore } from "./note-store.ts";
 import { tutorPlugin } from "./plugin.ts";
 import { Sitting } from "./sitting.ts";
 
-export type OffAtFirst = readonly { readonly session: SessionId; readonly row?: WorkspaceId }[];
+export type OffAtFirst = readonly { readonly session: SessionId }[];
 export const OffAtFirst = plugin("tung.replies").registry<OffAtFirst, OffAtFirst>("off-at-first", { version: 1 });
 
 /** At most as many sessions are told of, the newest first, and as many topics looked at for those of before. */

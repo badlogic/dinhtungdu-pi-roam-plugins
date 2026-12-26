@@ -1,5 +1,5 @@
 // A Pi whose agent works until it is let go, for the tests that hold Send: a message sent meanwhile steers it, one that
-// is queued waits. HOLD_SHOTS=<folder> keeps pictures, QUEUE_BESIDE=studio,tasks runs them with other plugins on.
+// is queued waits. HOLD_SHOTS=<folder> keeps pictures, QUEUE_BESIDE=studio,replies runs them with other plugins on.
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -1,8 +1,6 @@
 // One quiet line in a conversation, for a plugin that draws its own message there: what it is and the time, unfolded by a
 // press to the whole of it, without the bubble Pi has around a message. It looks the same with Studio and without it;
 // how quiet it is beside others is Studio's to say, by the marks in its README ("For other plugins"). It knows no plugin.
-// The same file in packages/automations, packages/tasks, and so is its style sheet: a plugin's build takes nothing from a
-// folder beside it, and a test in each holds them to each other.
 import { ExpandMoreIcon } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { bringInSight } from "./in-sight.ts";
@@ -16,8 +14,6 @@ export function QuietLine({
 	words,
 	after,
 	id: known,
-	way,
-	stays = false,
 	mark,
 	children,
 }: {
@@ -28,10 +24,6 @@ export function QuietLine({
 	readonly after: ReactNode;
 	/** What it is known by in the whole of Pi; none while it waits to be sent. */
 	readonly id: string | undefined;
-	/** Where its session is, at the line's end once it is unfolded. */
-	readonly way?: { readonly href: string; readonly text: string } | undefined;
-	/** It has its line at every Detail level. */
-	readonly stays?: boolean;
 	/** Marks on the line, the plugin's own and Studio's. */
 	readonly mark?: Readonly<Record<`data-${string}`, string | undefined>>;
 	/** The whole of it. */
@@ -50,7 +42,7 @@ export function QuietLine({
 		setOpen(!open);
 	};
 	return (
-		<div className={styles.line} data-quiet-line={stays ? "stays" : ""} ref={line} {...mark}>
+		<div className={styles.line} data-quiet-line="" ref={line} {...mark}>
 			<div className={styles.head}>
 				<button
 					aria-controls={open ? id : undefined}
@@ -67,11 +59,6 @@ export function QuietLine({
 					</span>
 					<ExpandMoreIcon />
 				</button>
-				{open && way !== undefined ? (
-					<a className={styles.way} href={way.href}>
-						{way.text}
-					</a>
-				) : null}
 			</div>
 			{open ? (
 				<div className={styles.told} id={id}>
