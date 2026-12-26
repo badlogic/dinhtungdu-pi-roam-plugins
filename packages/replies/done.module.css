@@ -95,3 +95,8 @@
 		animation: none;
 	}
 }
+
+/* The drawer has words of its own there: what is left of the note's time it shows once that is closed. */
+:root:has([data-coding-drawer]) .place > .notice {
+	visibility: hidden;
+}

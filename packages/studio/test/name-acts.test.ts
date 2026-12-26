@@ -109,6 +109,14 @@ for (const viewport of [PHONE, DESKTOP]) {
 			assert.deepEqual(note.ends.map(Math.round), [20, 20, 16, 16, 6]);
 			for (const middle of note.middles) assert.ok(Math.abs(middle) <= 0.5, `${note.middles}`);
 			await shoot(page, `${size}-archived`);
+			if (viewport.phone) {
+				// Over the drawer's own words it gives way, and is back with the rest of its time.
+				const seen = `getComputedStyle(document.querySelector("[data-tung-done]")).visibility`;
+				await browser.click("[data-coding-rail-open]");
+				await browser.wait(`${there("[data-coding-drawer]")} && ${seen} === "hidden"`);
+				await browser.back();
+				await browser.wait(`!${there("[data-coding-drawer]")} && ${seen} === "visible"`);
+			}
 			assert.equal(await browser.evaluate(there(`[data-coding-row="${made.asks}"]`)), false);
 			await browser.click("[data-tung-done-undo]");
 			await shows(page, made.asks);
