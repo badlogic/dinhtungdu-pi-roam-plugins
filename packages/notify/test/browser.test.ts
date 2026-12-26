@@ -7,7 +7,14 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, describe, it, type TestContext } from "node:test";
 import { type Ctx, BACKGROUND_CONTEXT as context, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
-import { BROWSER_SKIP, openPage, owner, TEST_MODEL_PROVIDER, type Viewport } from "@earendil-works/pi-roam/v1/testing";
+import {
+	BROWSER_SKIP,
+	openPage,
+	owner,
+	person,
+	TEST_MODEL_PROVIDER,
+	type Viewport,
+} from "@earendil-works/pi-roam/v1/testing";
 import { GATHER } from "../rules.ts";
 import { Store } from "../store.ts";
 import { deviceOn } from "./device.ts";
@@ -265,4 +272,26 @@ describe("the settings", { concurrency: 2, skip: BROWSER_SKIP }, () => {
 			await menu("unmute");
 			assert.deepEqual(browser.errors, []);
 		});
+});
+
+it("says to a guest of one project that Pi can't tell them", { skip: BROWSER_SKIP, timeout: 60_000 }, async (test) => {
+	const page = await openPage(
+		{
+			plugins: [at("../"), TEST_MODEL_PROVIDER],
+			as: async (server) => {
+				const project = await piOf(server, await owner(server, context), service).project("Shop", ["Done."]);
+				return person(server, { name: "Kim", in: [project] }, context);
+			},
+			viewport: PHONES.narrow,
+			colorScheme: "light",
+		},
+		context,
+	);
+	test.after(() => page.close(context));
+	await page.open(SETTINGS);
+	await page.browser.wait(says("you are let in on a part of this Pi"));
+	if (process.env.NOTIFY_SHOTS !== undefined) {
+		await pause(700);
+		await page.browser.screenshot(join(process.env.NOTIFY_SHOTS, "guest.png"));
+	}
 });

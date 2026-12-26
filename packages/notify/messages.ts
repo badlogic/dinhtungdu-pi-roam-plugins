@@ -19,6 +19,7 @@ export const messages = notifyPlugin.messages({
 		deviceDenied: "This browser blocks them. Allow them for this page in its settings.",
 		deviceNone: "This browser can't show them.",
 		deviceAdd: "Add Pi to your Home Screen first.",
+		deviceGuest: "Pi can't tell you: you are let in on a part of this Pi, not on all of it.",
 		done: "Also when it's done",
 		words: "Show the text on the lock screen",
 		quiet: "Quiet hours",

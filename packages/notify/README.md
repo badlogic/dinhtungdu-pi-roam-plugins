@@ -55,7 +55,7 @@ It builds on what Pi has and adds only what was missing:
 ## What it doesn't do
 
 - Answer from the lock screen, make a sound of its own, or count on the icon.
-- Tell guests who are let in on a project or a session, but not on Pi itself.
+- Tell guests who are let in on a project or a session, but not on Pi itself. The switch in Preferences says so to them.
 - Know that you left: a page open and in front on a session counts as you looking at it.
 - Speak other languages than English on the lock screen.
 

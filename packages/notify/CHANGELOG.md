@@ -8,3 +8,4 @@
 - In Preferences: this device on or off, also when it's done, what the lock screen says, quiet hours. Mute in the menu of a session or a project.
 - One quiet offer after something came while you were away. An iPhone is shown the way through its Home Screen, where Pi can now be signed in by pasting a link.
 - It says when a project's conversation stopped as it looked after its work by itself. Other plugins say what an answer to their own words means for you; none is named here.
+- Someone let in on a project or a session alone is told in Preferences that this Pi can't tell them.

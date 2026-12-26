@@ -1,5 +1,14 @@
 // Notifications among the person's own preferences: this browser's switch, and how they are told on all of theirs.
-import { ErrorLine, SwitchRow, useAction, useMe, useMessages, ValueRow } from "@earendil-works/pi-roam/v1/web";
+import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import {
+	ErrorLine,
+	SwitchRow,
+	useAction,
+	useMe,
+	useMessages,
+	useWorkspace,
+	ValueRow,
+} from "@earendil-works/pi-roam/v1/web";
 import { type PreferenceControlProps, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useState } from "react";
 import { able, isBlocked } from "./browser.ts";
@@ -8,6 +17,14 @@ import { messages } from "./messages.ts";
 import styles from "./notify.module.css";
 import { AddSteps } from "./steps.tsx";
 import { useDevice, useTurning } from "./turned.ts";
+
+const INFO = ["info"] as const;
+
+/** Whether the person has no role on Pi itself: what waits is watched for in all of it (`watch.ts`), so nothing reaches them. */
+function useIsGuest(): boolean {
+	const pi = useWorkspace(PI_WORKSPACE, INFO);
+	return pi.kind === "unavailable" || (pi.kind === "ready" && !pi.held.data.info.present);
+}
 
 export function NotifyRows({ label }: PreferenceControlProps) {
 	const { t } = useMessages(messages);
@@ -18,6 +35,7 @@ export function NotifyRows({ label }: PreferenceControlProps) {
 	const saving = useAction();
 	const [steps, setSteps] = useState(false);
 	const can = able();
+	const guest = useIsGuest() ? t("deviceGuest") : undefined;
 	const on = held?.data.on === true && can === "yes" && !isBlocked();
 	const set = (change: Partial<Choices>) => void saving.overlap((ctx) => setChoices({ ...choices, ...change }, ctx));
 	const turn = (to: boolean) => {
@@ -42,7 +60,7 @@ export function NotifyRows({ label }: PreferenceControlProps) {
 			{can === "add" ? (
 				<ValueRow
 					data={{ "data-notify-device": "" }}
-					description={t("deviceAdd")}
+					description={guest ?? t("deviceAdd")}
 					label={label}
 					onChoose={() => setSteps(true)}
 				/>
@@ -50,7 +68,7 @@ export function NotifyRows({ label }: PreferenceControlProps) {
 				<SwitchRow
 					checked={on}
 					data={{ "data-notify-device": "" }}
-					description={can === "no" ? t("deviceNone") : isBlocked() ? t("deviceDenied") : undefined}
+					description={guest ?? (can === "no" ? t("deviceNone") : isBlocked() ? t("deviceDenied") : undefined)}
 					disabled={can === "no" || held === undefined || turning.pending || (isBlocked() && !on)}
 					label={label}
 					onChange={turn}
