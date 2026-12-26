@@ -421,6 +421,8 @@ export class Page {
 		{ role, within, nth, roles }: { role?: string; within?: string; nth?: number; roles: ReadonlySet<string> },
 	): Promise<Node> {
 		const wanted = alike(name);
+		/** What has no name, called as `screen` says it. */
+		const nameless = /^(\w+) without a name\b/.exec(wanted)?.[1];
 		const isRole = (node: Node) =>
 			role === undefined ? roles.has(node.role) : node.role.toLowerCase() === role.toLowerCase();
 		const from = Date.now();
@@ -443,7 +445,9 @@ export class Page {
 			];
 			let found: Node[] = [];
 			for (const test of name === "" ? [() => true] : tests) {
-				found = all.filter((node) => isRole(node) && test(alike(node.name)));
+				if (nameless !== undefined)
+					found = all.filter((node) => node.name === "" && node.role.toLowerCase() === nameless);
+				else found = all.filter((node) => isRole(node) && test(alike(node.name)));
 				if (found.length === 0) found = words.filter((node) => test(alike(node.name)));
 				if (within !== undefined) found = nearest(found, alike(within));
 				if (found.length > 0) break;

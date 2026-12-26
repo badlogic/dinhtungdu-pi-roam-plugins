@@ -263,6 +263,20 @@ li{position:relative}li a::after{content:"";position:absolute;inset:0}
 			},
 		));
 
+	it("writes in a field without a name, called as the screen says it", async () =>
+		at(
+			{ "index.html": `<!doctype html><title>Beds</title><label>Bed<input></label><p><input value="North"></p>` },
+			async (p) => {
+				const run = await runs.begin(p.root, planned("web", { run: ["{static}"] }));
+				await ready(run);
+				const { steps, screen } = await run.use([{ type: "South", into: "textbox without a name", instead: true }]);
+				fine(steps);
+				assert.ok(screen.includes("textbox without a name holds “South”"), screen.join("; "));
+				await run.stop();
+				await run.over;
+			},
+		));
+
 	it("lets a page hear a made-up microphone, without a question", async () =>
 		at(
 			{
