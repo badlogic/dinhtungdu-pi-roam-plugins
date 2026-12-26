@@ -117,8 +117,8 @@ Pi's four preferences: `pi.transcript.detail`, `pi.chrome.theme`, `pi.chrome.lan
   commits, merging, pull requests (ours: Worktrees), a project's checks and proof that it works (Checks), a guide through a change (Tour).
 - **Files:** `Files`, `fileViewer`, the pickers. **A command on a machine:** `reachMachine(…)`, then `env.exec`; never
   `node:child_process`. **Terminals** outlive the page; other plugins can't open one.
-- **Documents, boards, widgets:** `DocumentKind`, `BoardKind`, `WidgetKind`, made by people and agents. An answer can't be drawn by Pi
-  (ours: Visuals).
+- **Documents, boards, widgets:** `DocumentKind`, `BoardKind`, `WidgetKind`, made by people and agents. An answer can't be drawn by Pi,
+  and a file's picture in it is only its words (ours: Visuals).
 
 ## Behind the page
 

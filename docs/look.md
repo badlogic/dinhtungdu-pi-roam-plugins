@@ -163,6 +163,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
   (18rem, a third of a phone's screen at most), corner 14, one hairline over their edge, 8 between. "Before" and "After" under them and
   no other word, no file name. Large at a press in Pi's own viewer, swiped through. A video is its still with a play mark of 40, plays in
   its place at a press, silent, and is large at a second. They keep their room before they are loaded; one that is gone takes none.
+- **Pictures in an answer** (`visuals/shown.tsx`): the same measures. The words the agent gave one are under it, in the middle, or from the
+  left where it stands alone. One that isn't there is a grey line, its words, " · " and why (**ours**), not a hole. A press on one leaves the
+  focus where it was, or what comes under an answer moves the chat (**ours**).
 - **Done (ours)** (`replies/done.tsx`): what a press did, where it leaves nothing to see: a word and **Undo**, at the top of the page for seven seconds, longer under the mouse. Not where the result shows by itself.
 - **Error:** Pi's `ErrorLine` where it happened, in words for a person: what went wrong and what to do.
 - **Under the field (ours)** a desktop says no more than a phone: model, a plugin's sign, where it works, how full, what it cost. Figures are a press away.

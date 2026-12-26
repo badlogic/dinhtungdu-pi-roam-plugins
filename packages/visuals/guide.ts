@@ -37,3 +37,7 @@ note = FormControl("Anything else", TextArea("Anything else"))
 Facts, Choices, Ideas and Ask are the quickest to write. In Choices your pick goes first, and each gets a button that sends the verb and its name ("Use SQLite"). Ask is for next steps: they show above the message box, where the person can edit one before sending it. Part is any part that can stand in Card; Rules is {required?, min?, max?, minLength?, maxLength?, pattern?, email?, url?, numeric?}; icons are lucide names.
 
 ${parts}`;
+
+/** How a picture or a film is shown in an answer. `folder`: where files stay for as long as the session is there. */
+export const picturesGuide = (folder: string | undefined): string =>
+	`To show a picture or a short film in your answer (png, jpg, webp, gif, mp4, webm), such as a screenshot of what you built, give it a line of its own in plain text: what is to be seen, a colon and in backticks the file's path, just as your tools take it, as in Checkout on a phone: \`shots/checkout.png\`; lines right below each other stand side by side.${folder === undefined ? "" : ` One made only to be shown goes in \`${folder}/\` under a new name, as temporary files don't last.`}`;

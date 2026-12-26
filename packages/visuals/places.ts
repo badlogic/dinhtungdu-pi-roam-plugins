@@ -113,7 +113,7 @@ export function usePlaces(): readonly Place[] {
 			// block without its drawing.
 			if (changed) {
 				const held = fresh.map(({ block }) => block.offsetHeight);
-				keepEnds(fresh);
+				keepEnds(fresh.map(({ block }) => block));
 				// As high as its source was until it is drawn: a part measures itself before all of them are there.
 				for (const [at, { block, host }] of fresh.entries()) {
 					block.style.minBlockSize = `${held[at]}px`;
@@ -151,12 +151,12 @@ export function usePlaces(): readonly Place[] {
 }
 
 /**
- * A conversation shown at its end stays there while its blocks become drawings. The browser keeps the row at the top in its
+ * A conversation shown at its end stays there while what is in it, at `changing`, becomes a drawing or a picture. The browser keeps the row at the top in its
  * place as heights change, by a small step up; Pi takes that for the reader's own and lets go of the end, so the chat would
  * open in the middle. At the end there is nobody's place to keep, so the browser doesn't until the next frame has passed.
  */
-function keepEnds(places: readonly Place[]): void {
-	const lists = new Set(places.map(({ block }) => block.closest<HTMLElement>("[data-transcript-scroller]")));
+export function keepEnds(changing: readonly HTMLElement[]): void {
+	const lists = new Set(changing.map((one) => one.closest<HTMLElement>("[data-transcript-scroller]")));
 	for (const list of lists) {
 		if (list === null || list.scrollHeight - list.clientHeight - list.scrollTop > AT_END) continue;
 		list.style.overflowAnchor = "none";
@@ -198,7 +198,7 @@ function keepInk(host: HTMLElement, inked: WeakMap<Element, string>): void {
 }
 
 /** The session `element` shows in: the coding app's frame, or a session's own view. */
-function sessionOf(element: HTMLElement): string | undefined {
+export function sessionOf(element: HTMLElement): string | undefined {
 	return (
 		element.closest<HTMLElement>("[data-transcript-session]")?.dataset.transcriptSession ??
 		element.closest<HTMLElement>("[data-coding-session]")?.dataset.codingSession
