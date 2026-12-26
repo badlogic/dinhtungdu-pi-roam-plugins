@@ -1,3 +1,14 @@
+## [Unreleased]
+
+### Added
+
+- For other plugins: a session's creature, the amber card for a question outside a chat, and rows of Home that are at work.
+- An answer that is "✓" alone takes no room in a calm chat.
+
+### Changed
+
+- In another app's page a conversation alone has no row of tabs, as in Coding.
+
 ## [0.1.0]
 
 ### Added

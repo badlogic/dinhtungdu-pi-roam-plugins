@@ -26,6 +26,7 @@ type Watch = {
 	readonly rows: HTMLElement;
 	readonly name: string;
 	readonly stop: () => void;
+	readonly letters: MutationObserver;
 	runs: readonly Shown[];
 };
 const watches = new Map<HTMLElement, Watch>();
@@ -79,13 +80,16 @@ export function watchRows(line: Element): void {
 	marks.observe(rows, {
 		attributes: true,
 		subtree: true,
-		attributeFilter: ["aria-expanded", "data-reveal-entry", "data-quiet-line"],
+		attributeFilter: ["aria-expanded", "data-reveal-entry", "data-quiet-line", "data-transcript-answer"],
 	});
+	// An answer comes into the last row, and its letters after it: until there are some it may be a tick, and that may go on.
+	const letters = new MutationObserver(settled);
 	const stop = () => {
 		comings.disconnect();
 		marks.disconnect();
+		letters.disconnect();
 	};
-	const watch: Watch = { rows, name: threadOf(rows), stop, runs: [] };
+	const watch: Watch = { rows, name: threadOf(rows), stop, letters, runs: [] };
 	watches.set(rows, watch);
 	settle(watch);
 }
@@ -104,10 +108,17 @@ function seenIn(row: HTMLElement): Omit<RowSeen, "key"> {
 	if (row.querySelector("[data-transcript-edge]") !== null) return { empty: true };
 	return {
 		line: row.querySelector(LINE) !== null,
+		tick: isTick(row.querySelector("[data-transcript-answer]")),
 		visited: row.dataset.revealEntry !== undefined,
 		open: row.querySelector(`${LINE} [aria-expanded="true"]`) !== null,
 	};
 }
+
+/** What `answer` says, without what stands around it. */
+const saidIn = (answer: Element) => answer.querySelector("[data-transcript-markdown]")?.textContent?.trim() ?? "";
+
+/** Whether `answer` is "✓" alone. */
+const isTick = (answer: Element | null) => answer !== null && saidIn(answer) === "✓";
 
 const press = (line: Element | null, expanded: "true" | "false") =>
 	line?.querySelector<HTMLElement>(`[aria-expanded="${expanded}"]`)?.click();
@@ -129,6 +140,13 @@ function settle(watch: Watch): void {
 		if (row.hasAttribute(TUCKED)) unfolded.add(id);
 		press(line, "false");
 	}
+	watch.letters.disconnect();
+	const last = elements.findLast(
+		(row) => row.childElementCount > 0 && row.querySelector("[data-transcript-edge]") === null,
+	);
+	const answer = last?.querySelector("[data-transcript-answer]") ?? null;
+	if (last && (answer === null || ["", "✓"].includes(saidIn(answer))))
+		watch.letters.observe(last, { childList: true, characterData: answer !== null, subtree: true });
 	const seen = elements.map((row): RowSeen => ({ key: idOf(row), ...seenIn(row) }));
 	const begins = rows.querySelector('[data-transcript-edge="start"]') !== null;
 	const away = awayOf(seen, { quiet, begins });

@@ -8,7 +8,7 @@ export type HomeRow = {
 	readonly id: string;
 	readonly name: string;
 	readonly line?: string;
-	readonly when: "next" | "last";
+	readonly when: "now" | "next" | "last";
 	readonly at: number;
 	readonly Icon: ComponentType;
 	readonly href: string;

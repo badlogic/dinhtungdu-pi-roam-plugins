@@ -12,9 +12,11 @@ import { AnswerFootAsked } from "./answer-foot.ts";
 import { StudioBar } from "./bar.tsx";
 import { ChatFoot } from "./chat-foot.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
+import { Face } from "./creature.tsx";
 import { SaysDone } from "./done.tsx";
 import { FieldGoesOn } from "./field.ts";
 import { StudioFoot } from "./foot.tsx";
+import { SessionFace } from "./session-face.ts";
 import "./asks.module.css";
 import "./ground.module.css";
 import { GlobalsStandAlone } from "./globals.ts";
@@ -53,6 +55,7 @@ export default defineFacet((_host, self) => {
 		componentOf(PaneTab, StudioTab, { replaces: true }),
 		componentOf(WorkingMark, StudioWorking, { replaces: true }),
 		componentOf(SenderLine, QuietSender, { replaces: true }),
+		componentOf(SessionFace, Face),
 	]);
 	// Not listed: where a person picks an app, Pi's own Home is the one there is, and it leads here (`places.ts`).
 	appView(self, {

@@ -64,8 +64,8 @@ export function StudioStrip({ tabs }: { readonly tabs: SessionTabs }) {
 					}
 				/>
 			) : null}
-			{tabs.views.length > 1 || session === undefined ? (
-				// In another app's page the bar is that app's: what the name opens there is behind a +.
+			{tabs.views.length > 1 ? (
+				// In another app's page the bar is that app's, and so is the name in it: what is open beside the chat has a +.
 				<Views onAdd={session === undefined ? () => setOpen(true) : undefined} tabs={tabs} />
 			) : null}
 			{open ? (

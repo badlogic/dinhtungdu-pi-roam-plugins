@@ -4,6 +4,7 @@ import { type CSSProperties, useRef } from "react";
 import styles from "./creature.module.css";
 import { creatureOf } from "./creature.ts";
 import { type Stand, useStand } from "./flight.tsx";
+import type { SessionFaceProps } from "./session-face.ts";
 
 export type Mood = "asleep" | "working" | "wants" | "failed";
 
@@ -72,4 +73,9 @@ export function CreatureTile({
 			<Creature id={id} mood={mood} />
 		</span>
 	);
+}
+
+/** What Studio gives other plugins (`session-face.ts`). */
+export function Face({ session, mood, size = 24 }: SessionFaceProps) {
+	return <CreatureTile id={session} mood={mood} size={size} />;
 }

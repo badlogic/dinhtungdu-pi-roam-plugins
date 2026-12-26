@@ -1,5 +1,5 @@
-/* In the page's bar, in the middle: over nothing one writes in or presses next. The same file in packages/replies and
- * packages/studio. */
+/* In the page's bar, in the middle: over nothing one writes in or presses next. The same file in packages/replies,
+ * packages/studio, packages/coordinator. */
 .place {
 	position: fixed;
 	z-index: 50;

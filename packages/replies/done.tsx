@@ -1,5 +1,5 @@
 // What a press did, said for a moment at the top of the page, with the way back: the session it was pressed in may be off the
-// page by then, so it stands beside all of it. The same file in packages/replies and packages/studio.
+// page by then, so it stands beside all of it. The same file in packages/replies, packages/studio, packages/coordinator.
 
 import { Button } from "@earendil-works/elanor-react";
 import type { Context, MessageData } from "@earendil-works/pi-roam/v1";

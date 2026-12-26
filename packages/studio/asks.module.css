@@ -6,7 +6,7 @@
 
 /* It can be answered here: the amber of what waits on the person, their words first. What it is and that it waits is
  * plain, as the buttons are there, and so is who may answer. */
-[data-transcript-entry] > [class*="_request_card_card"]:has(button) {
+:is([data-transcript-entry], [data-studio-asks]) > [class*="_request_card_card"]:has(button) {
 	/* A button's own quiet ground is hardly seen on the amber: ink through it is. */
 	--semantic-color-background-fill-secondary: light-dark(rgb(22 22 20 / 0.08), rgb(255 255 255 / 0.12));
 	--semantic-color-background-fill-secondary-hover: light-dark(rgb(22 22 20 / 0.12), rgb(255 255 255 / 0.17));

@@ -8,10 +8,10 @@ export type HomeRow = {
 	/** Its own among its source's. */
 	readonly id: string;
 	readonly name: string;
-	/** One quiet line under the name: what is to be done. */
+	/** One quiet line under the name: what is to be done, or what it is at. */
 	readonly line?: string;
-	/** `next`: it comes up today; `last`: it stands among what was last touched. */
-	readonly when: "next" | "last";
+	/** `now`: it is at work; `next`: it comes up today; `last`: it stands among what was last touched. */
+	readonly when: "now" | "next" | "last";
 	/** When it was last touched, or for `next` when it comes (epoch ms); one that is past is simply to be done. */
 	readonly at: number;
 	/** Its app's icon, or its kind's. */

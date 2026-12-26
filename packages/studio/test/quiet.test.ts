@@ -11,6 +11,8 @@ const LETTERS: Readonly<Record<string, Omit<RowSeen, "key">>> = {
 	L: { line: true },
 	O: { line: true, open: true },
 	V: { line: true, visited: true },
+	/** An answer that is a tick alone. */
+	T: { tick: true },
 	/** Nothing to see. */
 	n: { empty: true },
 };
@@ -32,6 +34,11 @@ it("makes one line of two and more in a row, and of no single one", () => {
 	]);
 	assert.deepEqual(runs(""), []);
 	assert.deepEqual(runs("LxL"), []);
+});
+
+it("takes the room of an answer that is a tick alone", () => {
+	assert.equal(seen("xLTx"), "x..x");
+	assert.equal(seen("xTx", { quiet: false }), "xTx");
 });
 
 it("looks through rows there is nothing to see of", () => {

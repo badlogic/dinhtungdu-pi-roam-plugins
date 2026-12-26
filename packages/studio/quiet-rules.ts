@@ -9,6 +9,8 @@ export type RowSeen = {
 	readonly empty?: boolean;
 	/** A quiet line stands in it. */
 	readonly line?: boolean;
+	/** An answer that is a tick and nothing more: the agent has nothing to add. */
+	readonly tick?: boolean;
 	/** Somebody came here by a link or a search. */
 	readonly visited?: boolean;
 	/** Its line is unfolded: somebody reads it. */
@@ -23,13 +25,15 @@ export type Around = {
 	readonly begins: boolean;
 };
 
-/** The rows that take no room, by index: the quiet lines at a quiet level, and none where nothing else is there to see. */
+/** The rows that take no room, by index: the quiet lines and bare ticks at a quiet level, and none where nothing else is there to see. */
 export function awayOf(rows: readonly RowSeen[], { quiet, begins }: Around): ReadonlySet<number> {
 	if (!quiet) return new Set();
 	const isSeen = (at: number) => rows[at]?.empty !== true;
 	// What a session was begun with is reachable at its top.
 	const top = begins ? rows.findIndex((_, at) => isSeen(at)) : -1;
-	const lines = new Set(rows.flatMap(({ line, visited }, at) => (line && !visited && at !== top ? [at] : [])));
+	const lines = new Set(
+		rows.flatMap(({ line, tick, visited }, at) => ((line || tick) && !visited && at !== top ? [at] : [])),
+	);
 	return rows.some((_, at) => isSeen(at) && !lines.has(at)) ? lines : new Set();
 }
 

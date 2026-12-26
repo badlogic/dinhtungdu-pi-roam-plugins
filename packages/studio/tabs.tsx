@@ -1,12 +1,14 @@
 // The tabs over a pane, in every layout of panes: each says what it is, "Chat", "Files", a file's name. A session shown
 // by its conversation alone has none; its + stands beside its name (`title.tsx`).
 import { IconButton, Tabs } from "@earendil-works/elanor-react";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
 	ChatBubbleIcon,
 	CloseIcon,
 	ContextMenu,
 	createPortal,
 	useMessages,
+	usePageView,
 	usePopup,
 } from "@earendil-works/pi-roam/v1/web";
 import { useSessionTabs } from "@earendil-works/pi-roam/v1/web/coding";
@@ -27,12 +29,15 @@ export function StudioTabBar({ band, tabs, focused, insertBefore, end, actions }
 	const beside = useBesideTitle();
 	const row = useRef<HTMLDivElement>(null);
 	const active = tabs.find((tab) => tab.active);
+	const page = usePageView();
+	// In another app's page the name is that app's, and what else can be opened is in Coding.
+	const elsewhere = page.kind === "app" && page.app.id !== CodingApp;
 	// The layout finds a band by its element: it stays, taking no room.
-	if (beside !== null && session?.views.length === 1 && band["data-top-band"] !== undefined)
+	if (session?.views.length === 1 && (elsewhere || (beside !== null && band["data-top-band"] !== undefined)))
 		return (
 			<>
 				<div {...band} hidden />
-				{createPortal(end, beside)}
+				{beside === null ? null : createPortal(end, beside)}
 			</>
 		);
 	const insert = <span className={styles.insert} data-pane-insert="" />;

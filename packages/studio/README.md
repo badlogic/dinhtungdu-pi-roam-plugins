@@ -116,7 +116,12 @@ own addresses are in `addresses.ts` alone.
 
 ## For other plugins
 
-Colours, type and corners come by Elanor's tokens, without asking.
+Colours, type and corners come by Elanor's tokens, without asking. A plugin that lists sessions can also show each as its
+creature: `SessionFace` (`session-face.ts`), `{ session, mood, size? }`. Name it by a copy of its one line and ask `useComponent`
+for it: while Studio is off it is `undefined`.
+
+**A question outside a chat.** Pi's own request card (`RequestCard`) in an element with `data-studio-asks=""` is the same amber card
+as in a chat.
 
 **Something for Home.** Home is one list of what is there for a person, and a plugin gives it its rows: its web facet collects
 `homeRows("<its name>", source)` (`home-rows.ts`) into Pi's `Components`. `source` is a component that draws nothing and tells `onRows` what
@@ -124,6 +129,7 @@ it has, `[]` for nothing, again at each change. A row says its name, one quiet l
 
 | `when` | Is |
 | --- | --- |
+| `now` | It is at work, whoever does it |
 | `next` | It comes up today; with an `at` to come its time shows |
 | `last` | It stands among what was last touched, and shows while it is among the newest |
 
@@ -150,7 +156,8 @@ to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's o
 **A place of a plugin with an app of its own** (one that is listed) is that app's: its sessions are on Home only while they ask
 the person something, and never the one that needs them in the bar. A plugin without an app leaves its places' sessions to Coding, and so to Home.
 
-**How calm a chat is, is Studio's to say.** What a plugin draws in a message stays as it draws it.
+**How calm a chat is, is Studio's to say.** What a plugin draws in a message stays as it draws it. An answer that is "✓" alone, an
+agent's way to say that it has nothing to add, takes no room at Answers only and Standard.
 
 ## Changing it
 
