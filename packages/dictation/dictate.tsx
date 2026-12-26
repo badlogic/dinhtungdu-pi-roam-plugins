@@ -1,22 +1,36 @@
 // The microphone beside Send, and what stands in its place while there is more to say: the recording's own row (`bar.tsx`)
 // over all of the message box's, or, small enough to leave Send alone, what waits from before and the way back to what
-// was just discarded.
+// was just discarded. What is sent is the server's from then on (`sending.ts`), and stands over the field (`sent.tsx`).
 
 import { Button, IconButton } from "@earendil-works/elanor-react";
-import { CloseIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
+import { CloseIcon, useHeld, useHost, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bar } from "./bar.tsx";
 import styles from "./dictate.module.css";
+import { type Around, useField } from "./field.ts";
 import { MicIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
-import { Recording } from "./recorder.ts";
+import { Recording, takeBack, undo } from "./recorder.ts";
+import { Outgoing } from "./route.ts";
+import { leaving, resend, send as sendIt } from "./sending.ts";
+import { Sent } from "./sent.tsx";
 import { clock } from "./wave.tsx";
+
+type Box = {
+	/** Puts the words into the message, and sends that. */
+	readonly add: (text: string, sends: boolean) => void;
+	/** Has back what the server didn't take. */
+	readonly back: (recording: Recording, around: Around) => void;
+};
 
 /** The recordings of this page, by where they are for: they outlive the button, which a page may draw anew. */
 const kept = new Map<string, Recording>();
 /** The message boxes on the page: words that come once a person went elsewhere have none to go to. */
-const boxes = new Map<string, (text: string) => void>();
+const boxes = new Map<string, Box>();
+/** Those that came back and were seen to on this page. */
+const seen = new Set<string>();
 /** How many buttons on the page show a recording. */
 const holders = new WeakMap<Recording, number>();
 /** The one that has the microphone, or had it last. */
@@ -27,6 +41,8 @@ const HANDED_MS = 1500;
 const SAID_MS = 4000;
 /** So long a person may think again. */
 const UNDO_MS = 8000;
+/** A tap on Send may be two. */
+const SPENT_MS = 700;
 /** Shorter than this nothing was said that anybody would want back. */
 const WORTH_S = 1;
 
@@ -36,14 +52,62 @@ const forget = (recording: Recording) => {
 	if (kept.get(recording.place) === recording) kept.delete(recording.place);
 };
 const NONE = { kind: "over" } as const;
+const ITEMS = ["items"] as const;
+const ARCHIVED = ["archived"] as const;
 const noChange = () => () => {};
 
 export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 	const place = placeOf(where);
+	const { session, conversation } = where;
+	const host = useHost();
+	const field = useField();
+	const root = useRef<HTMLSpanElement>(null);
 	const [recording, setRecording] = useState(() => kept.get(place));
 	const [nothing, setNothing] = useState(false);
+	const [spent, setSpent] = useState(false);
 	const { t } = useMessages(messages);
 	const state = useSyncExternalStore(recording?.subscribe ?? noChange, recording?.read ?? (() => NONE));
+	const free = state.kind === "over";
+
+	const known = useHeld(Outgoing, {}, ITEMS);
+	const there = known.kind === "ready" ? known.held.data.items : undefined;
+	const here = useSyncExternalStore(leaving.subscribe, leaving.read);
+	const mine = useMemo(() => (there ?? []).filter((item) => item.place === place), [there, place]);
+	const only = useMemo(
+		() => new Set(here.filter(({ id }) => !mine.some((item) => item.id === id)).map(({ id }) => id)),
+		[here, mine],
+	);
+	const going = [
+		...mine.filter(({ why }) => why === undefined),
+		...here.filter((item) => item.place === place && only.has(item.id)),
+	];
+	// One this page still has a part of isn't back: it goes on once that is there.
+	const back = mine.find(({ id, why }) => why !== undefined && !seen.has(id) && !here.some((each) => each.id === id));
+	const bring = useEffectEvent(async () => {
+		if (back === undefined) return;
+		seen.add(back.id);
+		take(Recording.back(back));
+		const around = await takeBack(back.id);
+		if (around !== null) field.put(around);
+	});
+	const returned = free ? back?.id : undefined;
+	useEffect(() => {
+		if (returned !== undefined) void bring();
+	}, [returned]);
+	const again = useEffectEvent(() => resend(host, place, field.put));
+	useEffect(() => void again(), []);
+	useEffect(() => {
+		if (!spent) return;
+		const timer = setTimeout(() => setSpent(false), SPENT_MS);
+		return () => clearTimeout(timer);
+	}, [spent]);
+	// Pi's own Send brings an archived subagent back first.
+	const choice = useHeld(
+		ConversationChoice,
+		session === undefined || conversation === undefined ? undefined : { session, conversation },
+		ARCHIVED,
+	);
+	const archived = choice.kind === "ready" && choice.held.data.archived;
 
 	const found = useEffectEvent((left: Recording) => {
 		if (recording === undefined || recording.read().kind === "over") take(left);
@@ -55,13 +119,21 @@ export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 			gone = true;
 		};
 	}, [place]);
-	const put = useEffectEvent((text: string) => {
+	const put = useEffectEvent((text: string, sends: boolean) => {
 		if (text === "") setNothing(true);
 		else insert(text);
+		if (sends) field.send();
 		write();
 	});
+	const refused = useEffectEvent((recording: Recording, around: Around) => {
+		setRecording(recording);
+		field.put(around);
+	});
 	useEffect(() => {
-		const box = (text: string) => put(text);
+		const box: Box = {
+			add: (text, sends) => put(text, sends),
+			back: (recording, around) => refused(recording, around),
+		};
 		boxes.set(place, box);
 		return () => {
 			if (boxes.get(place) === box) boxes.delete(place);
@@ -119,20 +191,44 @@ export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 		}
 		write();
 	};
-	const use = async () => {
+	const use = async (sends = false) => {
 		if (recording === undefined) return;
-		const text = await recording.finish();
+		const text = await recording.finish(sends);
 		if (text === undefined) return;
 		const box = boxes.get(place);
 		// Written down for a message box that isn't there any more: it waits for the person to come back.
 		if (box === undefined) return recording.keep();
-		box(text);
+		if (sends && text === "") return recording.keep("heard");
+		box.add(text, sends);
 		recording.drop();
 		forget(recording);
 	};
+	const send = async () => {
+		if (recording === undefined) return;
+		// Where no session is yet, Pi's own Send makes it, with what is chosen and attached here: that is this page's to do.
+		if (session === undefined || conversation === undefined || archived || field.holds()) return use(true);
+		const chats = root.current?.closest("[data-composer]")?.querySelector('[data-composer-chat-mode="on"]');
+		const around = field.take();
+		forget(recording);
+		setRecording(undefined);
+		setSpent(true);
+		write();
+		const to = { session, conversation, whenBusy: "steer", to: chats ? "people" : "agent" } as const;
+		if (await sendIt(host, recording, to, around)) return;
+		recording.keep(recording.seconds < WORTH_S ? "heard" : "unsent");
+		kept.set(place, recording);
+		boxes.get(place)?.back(recording, around);
+	};
+	const shell = (inside: ReactNode) => (
+		<>
+			{inside}
+			<span hidden ref={root} />
+			<Sent back={state.kind === "left" ? state : undefined} here={only} items={going} near={root} undo={undo} />
+		</>
+	);
 
 	if (recording !== undefined && state.kind === "left")
-		return (
+		return shell(
 			<span className={styles.left} data-tung-dictating="left">
 				<Button
 					className={styles.add}
@@ -157,13 +253,20 @@ export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 				>
 					<CloseIcon />
 				</IconButton>
-			</span>
+			</span>,
 		);
-	if (recording !== undefined && state.kind !== "over" && state.kind !== "discarded")
-		return (
-			<Bar close={() => void recording.leave()} discard={discard} recording={recording} start={start} use={use} />
+	if (recording !== undefined && state.kind !== "over" && state.kind !== "discarded" && state.kind !== "handed")
+		return shell(
+			<Bar
+				close={() => void recording.leave()}
+				discard={discard}
+				recording={recording}
+				send={() => void send()}
+				start={start}
+				use={() => use(state.kind === "failed" && state.sends)}
+			/>,
 		);
-	return (
+	return shell(
 		<>
 			{state.kind === "discarded" ? (
 				<span className={styles.said}>
@@ -191,6 +294,7 @@ export function Dictate({ where, insert, focus }: ComposerButtonProps) {
 			>
 				<MicIcon />
 			</IconButton>
-		</>
+			{spent ? <span className={styles.spent} /> : null}
+		</>,
 	);
 }

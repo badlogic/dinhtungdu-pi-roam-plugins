@@ -32,9 +32,84 @@
 }
 
 /* Round, its focus ring too: over what a look in use gives every button. */
-:root .bar.bar > .use.use,
-:root .bar.bar > .use.use::before {
+:root .bar.bar > .send.send,
+:root .bar.bar > .send.send::before {
 	border-radius: 50%;
+}
+
+/* As far from the clock as from Send. */
+.stop {
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-gap-small));
+}
+
+/* A second tap on Send finds nothing under it: Pi has Stop there while an agent works. */
+:has(> * > .spent) {
+	position: relative;
+}
+
+.spent {
+	position: absolute;
+	inset-block: -6px;
+	inset-inline-end: -6px;
+	inline-size: 48px;
+	z-index: 1;
+}
+
+/* What is on its way stands at the end of the chat, on the side its message will: over the field. */
+.sent {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	min-inline-size: 0;
+	padding-inline: 6px;
+}
+
+.line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	block-size: 32px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.line > output {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.line > time {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.line > button {
+	flex: none;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.why {
+	align-self: stretch;
+	/* Its words begin where the field's do. */
+	padding: 6px 10px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.why > [data-error-line] {
+	padding: 0;
 }
 
 .wave {
@@ -140,7 +215,8 @@
 	.mic::after,
 	.bar > button::after,
 	.left > button::after,
-	.said > button::after {
+	.said > button::after,
+	.line > button::after {
 		content: "";
 		position: absolute;
 		inset: -6px;
@@ -149,6 +225,19 @@
 	/* As low as its words, it takes more from over and under it. */
 	.said > button::after {
 		inset: -13px 0 -13px -6px;
+	}
+
+	.line {
+		block-size: 44px;
+	}
+
+	.line > button {
+		position: relative;
+	}
+
+	/* Two thumbs' room side by side: neither takes from the other. */
+	.stop {
+		margin-inline-end: 4px;
 	}
 
 	.left > :first-child::after {
@@ -165,7 +254,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.words[data-busy] {
+	.words[data-busy],
+	.line > output[data-busy] {
 		animation: writes 1.4s ease-in-out infinite alternate;
 	}
 }

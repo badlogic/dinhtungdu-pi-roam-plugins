@@ -12,7 +12,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Automations | Time: a prompt that runs at its times, and how each run went | How quiet a chat is; what a project should do next |
 | Checks | Whether a project's own checks pass for the files as they are | What is done about it, but for its goal |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
-| Dictation | Speech into the message field | What is sent |
+| Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
 | Limits | That whatever an agent waits for has an end | What a piece is worth waiting for: whoever knows says so |
 | Next | The one thing to press next | What a button does |
 | Notify | What reaches the phone, and when | What another's words mean: whoever writes them says so |

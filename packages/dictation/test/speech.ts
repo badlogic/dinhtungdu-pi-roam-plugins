@@ -44,7 +44,9 @@ if (real !== undefined && process.env.PI_ROAM_BROWSER_TESTS === "1" && NO_VOICE 
 		execFileSync("/usr/bin/say", ["-v", name, "-o", file, "--data-format=LEI16@48000", words]);
 		return ["-i", file];
 	});
-	execFileSync("ffmpeg", ["-loglevel", "error", ...said.flat(), "-filter_complex", "[0][1]concat=n=2:v=0:a=1", voice]);
+	// Whoever changes the language takes a breath first.
+	const how = "[0]apad=pad_dur=0.6[a];[1]apad=pad_dur=0.6[b];[a][b]concat=n=2:v=0:a=1";
+	execFileSync("ffmpeg", ["-loglevel", "error", ...said.flat(), "-filter_complex", how, voice]);
 	const browser = join(folder, "browser");
 	writeFileSync(
 		browser,

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { FIELD, MIC, open, there, USE } from "./pretended.ts";
+import { FIELD, MIC, open, SEND as SPOKEN, there, USE } from "./pretended.ts";
 
 const options = { skip: BROWSER_SKIP, timeout: 45_000 };
 const SEND = "[data-composer-send]";
@@ -54,7 +54,7 @@ it("has room for a thumb, and leaves Send alone while something waits, on a phon
 
 		await browser.click(MIC);
 		await browser.wait(heard(2));
-		for (const end of [DISCARD, USE])
+		for (const end of [DISCARD, USE, SPOKEN])
 			for (const y of [-21, 21]) assert.equal(await browser.evaluate(pressed(end, 0, y)), true, `${end} ${y}`);
 		await shoot("phone-recording");
 

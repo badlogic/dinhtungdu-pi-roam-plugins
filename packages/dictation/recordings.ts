@@ -1,6 +1,7 @@
 // What is being said, kept on the machine's disk as it comes in, so nothing is lost where a phone drops the page: each
 // piece a file, in a folder for each recording, in one for each person. A long one is written down while it goes on; at
-// its end only the last of it is left to do. All of it goes once its words are in a message, or after two days.
+// its end only the last of it is left to do. All of it goes once its words are in a message, or after two days. What is to
+// be sent from here has its order beside it (`outbox.ts`), and leaves a mark, as a page may ask for it again.
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT, reportError } from "@earendil-works/pi-roam/v1";
@@ -21,6 +22,10 @@ const KEPT = 48 * 60 * 60_000;
 const QUIET = 20_000;
 const TEXT = "text";
 const PLACE = "place";
+/** Beside the sound of one that is sent from here. */
+export const ORDER = "order";
+/** All that is left of one that was. */
+const SENT = "sent";
 /** `<part>-<n>`: a part is one go of the browser's recorder, whose pieces make a file together. */
 const PIECE = /^(\d+)-(\d+)$/;
 
@@ -40,6 +45,8 @@ export class Recordings {
 	readonly #root: string;
 	readonly #hearing: Ears;
 	readonly #jobs = new Map<string, Job>();
+	/** Another one may be at the same recording for a moment, as the plugin is loaded anew. */
+	readonly #sound = `sound-${crypto.randomUUID()}`;
 
 	constructor(root: string, hearing: Ears) {
 		this.#root = root;
@@ -49,19 +56,44 @@ export class Recordings {
 	/** Keeps a piece; the same one again changes nothing. */
 	async put(person: string, id: string, part: number, n: number, place: string, bytes: Uint8Array): Promise<void> {
 		const folder = join(this.#root, person, id);
+		if (await this.isSent(person, id)) return;
 		if (part === 0 && n === 0) {
-			await mkdir(folder, { recursive: true, mode: 0o700 });
-			await writeFile(join(folder, PLACE), place, { mode: 0o600 });
+			await this.begin(person, id, place);
 			void this.#tidy();
 			// The model is read from the disk now, not once somebody waits for it. What is missing is said at the end.
 			void this.#hearing.warm(BACKGROUND_CONTEXT).catch(() => {});
 		}
 		const to = join(folder, `${part}-${n}`);
 		// Whole or not at all, as it is read while more come.
-		await writeFile(`${to}.new`, bytes, { mode: 0o600 });
-		await rename(`${to}.new`, to);
+		const by = `${to}.${crypto.randomUUID()}`;
+		await writeFile(by, bytes, { mode: 0o600 });
+		await rename(by, to);
 		// Not at each: all of a part is opened every time.
 		if (n % LOOK === LOOK - 1) this.#go(folder);
+	}
+
+	/** Has room for what is said at `place`. */
+	async begin(person: string, id: string, place: string): Promise<void> {
+		const folder = join(this.#root, person, id);
+		await mkdir(folder, { recursive: true, mode: 0o700 });
+		await writeFile(join(folder, PLACE), place, { mode: 0o600 });
+	}
+
+	/** How many pieces of it are here. */
+	async pieces(person: string, id: string): Promise<number> {
+		return (await piecesOf(join(this.#root, person, id)).catch(() => [])).length;
+	}
+
+	/** Its message is in its conversation: of what was said nothing stays. */
+	async sent(person: string, id: string): Promise<void> {
+		const folder = join(this.#root, person, id);
+		await writeFile(join(folder, SENT), "", { mode: 0o600 });
+		this.#jobs.delete(folder);
+		for (const name of await readdir(folder)) if (name !== SENT) await rm(join(folder, name), { force: true });
+	}
+
+	async isSent(person: string, id: string): Promise<boolean> {
+		return exists(join(this.#root, person, id, SENT));
 	}
 
 	/** Waits up to `patience` for what was said; asked again it goes on waiting, or says the same. */
@@ -69,7 +101,7 @@ export class Recordings {
 		const folder = join(this.#root, person, id);
 		const known = await readFile(join(folder, TEXT), "utf8").catch(() => undefined);
 		if (known !== undefined) return { kind: "written", text: known };
-		if ((await stat(folder).catch(() => undefined)) === undefined) return { kind: "failed", why: "gone" };
+		if (!(await exists(folder))) return { kind: "failed", why: "gone" };
 		const job = this.#job(folder);
 		job.ended = true;
 		// Asked again after it failed, it is tried again.
@@ -100,6 +132,8 @@ export class Recordings {
 		for (const id of await readdir(all).catch(() => [])) {
 			const folder = join(all, id);
 			if ((await readFile(join(folder, PLACE), "utf8").catch(() => undefined)) !== place) continue;
+			// Told of by itself, on its way or back.
+			if (await exists(join(folder, ORDER))) continue;
 			const last = (await piecesOf(folder)).at(-1);
 			if (last === undefined) continue;
 			const at = (await stat(join(folder, last.name)).catch(() => undefined))?.mtimeMs ?? Date.now();
@@ -160,7 +194,7 @@ export class Recordings {
 			}
 			const closed = ended || job.part < latest;
 			const mine = pieces.filter(({ part }) => part === job.part);
-			const sound = join(folder, "sound");
+			const sound = join(folder, this.#sound);
 			await writeFile(sound, Buffer.concat(await Promise.all(mine.map(({ name }) => readFile(join(folder, name))))));
 			const samples = await this.#hearing.open(sound, job.seconds, BACKGROUND_CONTEXT);
 			if (!closed && samples.length < AHEAD) return;
@@ -184,6 +218,8 @@ export class Recordings {
 			}
 	}
 }
+
+const exists = async (path: string) => (await stat(path).catch(() => undefined)) !== undefined;
 
 async function piecesOf(folder: string) {
 	return (await readdir(folder))

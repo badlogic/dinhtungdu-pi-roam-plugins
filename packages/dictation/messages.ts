@@ -5,7 +5,8 @@ export const messages = dictationPlugin.messages({
 	en: {
 		dictate: "Dictate",
 		discard: "Discard",
-		use: "Add to the message",
+		stop: "Stop, and look it over",
+		send: "Send",
 		recording: "Listening",
 		asking: "Allow the microphone",
 		quiet: "Paused: the microphone is in use",
@@ -16,6 +17,17 @@ export const messages = dictationPlugin.messages({
 		undo: "Undo",
 		close: "Close",
 		writing: "Writing it down…",
+		writingToSend: "Sending, stay here…",
+		// What stands in the chat until the message does.
+		sending: "Writing down…",
+		here: "Not sent yet: keep this page open",
+		// Why one that was sent came back.
+		notHeard: "Not sent: nothing was heard",
+		notSetup: (missing: string) => `Not sent: ${missing} isn't installed where Pi runs.`,
+		notBroken: "Not sent: it couldn't be written down.",
+		notCut: "Not sent: not all of it arrived.",
+		notClosed: "Not sent: you can't write here any more.",
+		notUnsent: "Not sent: Pi didn't take it.",
 		again: "Try again",
 		nothing: "Nothing was heard",
 		blocked: "Blocked. Allow the microphone in the browser.",

@@ -3,7 +3,7 @@
 // takes the microphone away (a call, another app), it is asked for again as the page is looked at, and goes on as the
 // next part of the same recording.
 import { PAGE_SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
-import { type Left, PATH, type Ready, type Written } from "./route.ts";
+import { type Item, type Left, type Order, PATH, type Ready, type Returned, type Why, type Written } from "./route.ts";
 
 /** Every so often a piece goes out. */
 const PIECE_MS = 3000;
@@ -13,6 +13,8 @@ const AGAIN_MS = 3000;
 const HISS = 0.06;
 /** Speech needs no more, and a phone's connection may be thin. */
 const BITS = 32_000;
+/** What a page may still have on its way as it is closed is 64 KB, in all. */
+const LASTS = 30_000;
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm"];
 
 export type Trouble = "blocked" | "noMicrophone" | "insecure" | "setup" | "gone" | "broken";
@@ -20,13 +22,22 @@ export type State =
 	| { readonly kind: "asking" }
 	/** `quiet`: the phone keeps the microphone to itself for now. */
 	| { readonly kind: "recording"; readonly quiet: boolean }
-	/** Said before and never written down, waiting for a word on it. */
-	| { readonly kind: "left"; readonly seconds: number }
+	/** Said before and never written down, waiting for a word on it. `why`: it was to be sent, and wasn't. */
+	| { readonly kind: "left"; readonly seconds: number; readonly why?: Why; readonly missing?: string }
 	/** Not wanted, and still there for as long as a person may think again. */
 	| { readonly kind: "discarded" }
-	| { readonly kind: "writing" }
+	/** `sends`: its words are sent as soon as they are here. */
+	| { readonly kind: "writing"; readonly sends: boolean }
+	/** The server's to write down and send, once it has all of it. */
+	| { readonly kind: "handed" }
 	/** `kept`: what was said is there for another try. `missing`: what isn't installed. */
-	| { readonly kind: "failed"; readonly why: Trouble; readonly kept: boolean; readonly missing?: string }
+	| {
+			readonly kind: "failed";
+			readonly why: Trouble;
+			readonly kept: boolean;
+			readonly sends: boolean;
+			readonly missing?: string;
+	  }
 	| { readonly kind: "over" };
 
 type Piece = { readonly part: number; readonly n: number; readonly sound: Blob };
@@ -42,10 +53,37 @@ const ask = (path: string, how: RequestInit = {}): Promise<Response | undefined>
 /** Asked again it would say the same. */
 const refused = (answer: Response | undefined) => answer !== undefined && answer.status >= 400 && answer.status < 500;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** This page, among a person's others. */
+const ME = crypto.randomUUID();
+
+/** Has the server send the recording `id` as `order` says, asked until it says something; `false`: it won't. */
+export async function tell(id: string, order: Order): Promise<boolean> {
+	const body = JSON.stringify(order);
+	for (let tries = 0; ; tries++) {
+		const answer = await ask(`/${id}/send`, { method: "POST", body, keepalive: tries === 0 && body.length < LASTS });
+		if (answer?.ok) return true;
+		if (refused(answer)) return false;
+		await pause(1000);
+	}
+}
+
+/** Has the recording `id` not sent, if it wasn't yet: then it comes back. */
+export const undo = (id: string): void => void ask(`/${id}/back`, { method: "POST" });
+
+/** What was typed around the recording `id`, which came back; `null`: another page has it. */
+export async function takeBack(id: string): Promise<Returned["order"]> {
+	for (let tries = 0; tries < 5; tries++) {
+		const answer = await ask(`/${id}/back?by=${ME}`, { method: "POST" });
+		if (answer?.ok) return ((await answer.json()) as Returned).order;
+		if (refused(answer)) return null;
+		await pause(1000);
+	}
+	return null;
+}
 
 export class Recording {
 	readonly place: string;
-	readonly #id: string;
+	readonly id: string;
 	readonly #listeners = new Set<() => void>();
 	readonly #waiting: Piece[] = [];
 	#state: State = { kind: "asking" };
@@ -53,6 +91,8 @@ export class Recording {
 	#stream: MediaStream | undefined;
 	#recorder: MediaRecorder | undefined;
 	#part = -1;
+	/** Of all its parts. */
+	#pieces = 0;
 	#sound: AudioContext | undefined;
 	#ear: AnalyserNode | undefined;
 	#samples = new Float32Array(1024);
@@ -65,7 +105,7 @@ export class Recording {
 
 	constructor(place: string, id: string = crypto.randomUUID()) {
 		this.place = place;
-		this.#id = id;
+		this.id = id;
 	}
 
 	/** One that an earlier page began. */
@@ -76,6 +116,14 @@ export class Recording {
 		const recording = new Recording(place, left.id);
 		recording.#before = left.seconds * 1000;
 		recording.#state = { kind: "left", seconds: left.seconds };
+		return recording;
+	}
+
+	/** One that was to be sent and came back. */
+	static back({ id, place, seconds, why, missing }: Item): Recording {
+		const recording = new Recording(place, id);
+		recording.#before = seconds * 1000;
+		recording.keep(why, missing);
 		return recording;
 	}
 
@@ -125,16 +173,36 @@ export class Recording {
 		void this.#forget();
 	}
 
-	/** Stops and has it written down. */
-	async finish(): Promise<string | undefined> {
+	/**
+	 * Stops, and leaves the rest to the server: done once it has all of it and `order`, which it gets after `before` is
+	 * done. `false`: it won't have it.
+	 */
+	async hand(order: Omit<Order, "pieces" | "seconds">, before: Promise<unknown>, told: (order: Order) => void) {
+		this.#set({ kind: "handed" });
 		await this.#hush();
-		this.#set({ kind: "writing" });
+		if (this.#pieces === 0) return false;
+		const whole = { ...order, pieces: this.#pieces, seconds: Math.round(this.seconds) };
+		told(whole);
+		// All at once: whatever is on its way arrives, also where the page is closed now.
+		const rest = Promise.all(this.#waiting.map((piece) => this.#put(piece, true)));
+		const taken = await before.then(() => tell(this.id, whole));
+		await rest;
+		if (!taken) return false;
+		await this.#send();
+		this.#set({ kind: "over" });
+		return true;
+	}
+
+	/** Stops and has it written down. */
+	async finish(sends = false): Promise<string | undefined> {
+		await this.#hush();
+		this.#set({ kind: "writing", sends });
 		await this.#send();
 		// Not taken: it is kept here for another try.
 		if (this.#state.kind === "writing" && this.#waiting.length > 0) this.#fail("broken");
 		for (;;) {
 			if (this.#state.kind !== "writing") return undefined;
-			const answer = await ask(`/${this.#id}`, { method: "POST" });
+			const answer = await ask(`/${this.id}`, { method: "POST" });
 			if (this.#state.kind !== "writing") return undefined;
 			if (refused(answer)) {
 				this.#fail("broken");
@@ -161,8 +229,13 @@ export class Recording {
 	}
 
 	/** It waits for a word on it, as if the person came back to it. */
-	keep(): void {
-		this.#set({ kind: "left", seconds: this.seconds });
+	keep(why?: Why, missing?: string): void {
+		this.#set({
+			kind: "left",
+			seconds: this.seconds,
+			...(why === undefined ? {} : { why }),
+			...(missing === undefined ? {} : { missing }),
+		});
 	}
 
 	/** Its words are where they belong, or nobody wants them. */
@@ -190,12 +263,14 @@ export class Recording {
 	#fail(why: Trouble, missing?: string): void {
 		// Told before it began, or found nowhere: there is nothing to try again with.
 		const kept = this.#state.kind === "writing" && why !== "gone";
-		this.#set({ kind: "failed", why, kept, ...(missing === undefined ? {} : { missing }) });
+		// Tried again it does what it was meant to.
+		const sends = this.#state.kind === "writing" && this.#state.sends;
+		this.#set({ kind: "failed", why, kept, sends, ...(missing === undefined ? {} : { missing }) });
 	}
 
 	async #forget(): Promise<void> {
 		for (let tries = 0; tries < 5; tries++) {
-			const answer = await ask(`/${this.#id}`, { method: "DELETE" });
+			const answer = await ask(`/${this.id}`, { method: "DELETE" });
 			if (answer?.ok) return;
 			await pause(2000);
 		}
@@ -255,6 +330,7 @@ export class Recording {
 		});
 		recorder.ondataavailable = ({ data }) => {
 			if (data.size === 0 || this.#state.kind === "over") return;
+			this.#pieces++;
 			this.#waiting.push({ part, n: n++, sound: data });
 			void this.#send();
 		};
@@ -349,18 +425,24 @@ export class Recording {
 	#send(): Promise<void> {
 		this.#sending ??= (async () => {
 			for (let piece = this.#waiting[0]; piece !== undefined; piece = this.#waiting[0]) {
-				const { part, n, sound } = piece;
-				const path = `/${this.#id}/${part}/${n}?place=${encodeURIComponent(this.place)}`;
-				const answer = await ask(path, { method: "PUT", body: sound });
-				if (answer?.ok) {
-					if (this.#waiting[0] === piece) this.#waiting.shift();
-				} else if (refused(answer)) return;
-				else await pause(1000);
+				const answer = await this.#put(piece, false);
+				if (refused(answer)) return;
+				if (answer?.ok !== true) await pause(1000);
 			}
 		})().finally(() => {
 			this.#sending = undefined;
 		});
 		return this.#sending;
+	}
+
+	/** `lasts`: also where the page is closed meanwhile. */
+	async #put(piece: Piece, lasts: boolean): Promise<Response | undefined> {
+		const { part, n, sound } = piece;
+		const path = `/${this.id}/${part}/${n}?place=${encodeURIComponent(this.place)}`;
+		const answer = await ask(path, { method: "PUT", body: sound, keepalive: lasts && sound.size < LASTS });
+		const at = answer?.ok ? this.#waiting.indexOf(piece) : -1;
+		if (at >= 0) this.#waiting.splice(at, 1);
+		return answer;
 	}
 
 	#set(state: State): void {

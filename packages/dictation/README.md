@@ -1,8 +1,19 @@
 # Dictation
 
-A microphone beside Send, in every message box. Press it and speak; the row it stands in shows how loud and how long it
-hears you. The press where Send was writes your words into the message, at the cursor, for you to look over and send. The
-cross at the other end drops them, with Undo beside the microphone for a few seconds.
+A microphone beside Send, in every message box, that writes down what you say and sends it if asked. Press it and speak; the
+row it stands in shows how loud and how long it hears you. **Send**, where it always is, sends what you said with what is typed
+around it. **Stop**, the square beside it, writes your words into the message, at the cursor, for you to look over. The cross at
+the other end drops them, with Undo beside the microphone for a few seconds. On a desktop Enter is Send.
+
+- **Send needs nothing more of you.** The field is free at once, and "Writing down…" stands at the end of the chat until the
+  message does. The machine Pi runs on writes it down and sends it as you, also with the phone locked, the page closed or Pi
+  started anew. Your page has to stay only until the last seconds of sound are there, mostly less than a tenth of a second;
+  without a connection it says "keep this page open".
+- **Undo** on that line, for as long as it stands, brings it all back. Nothing is held back for it, so a short one is gone fast.
+- **What can't be sent comes back** as "Recorded 2:10", with why, and what you had typed is in the field again: nothing was
+  heard, something isn't installed, you may not write there any more. An empty message is never sent.
+- **In a box that starts a session** your page does it, as Pi makes the session there with the model, place and files chosen on
+  that page, and names it by its first words: "Sending, stay here…", for a second or two. Leave before, and it waits there.
 
 - **It writes down on the machine Pi runs on**, with [Cohere Transcribe 2](https://cohere.com/blog/transcribe-2), an open
   model run by [llama.cpp](https://github.com/ggml-org/llama.cpp): nothing you say goes to anyone else, and it costs nothing.
@@ -10,7 +21,7 @@ cross at the other end drops them, with Undo beside the microphone for a few sec
   and Arabic, finds out which it is, and you may change between them as you speak. "Um" and the like are left out.
 - **It goes on while you are elsewhere**, on a locked phone or in another app, as far as the phone lets a web page: see below.
 - **Nothing is lost.** Every three seconds go to Pi by themselves, and are sent again until they arrive. Where the page was
-  thrown away meanwhile, or you went elsewhere before the words were there, the message box says "Recorded 2:10" when you
+  thrown away as you spoke, or you went elsewhere before Stop had the words, the message box says "Recorded 2:10" when you
   are back, beside Send, and a press on Add writes it down. What couldn't be written down waits there as well. The sound
   is deleted once its words are in the message, or after two days.
 - **It says so when it doesn't hear you:** a muted microphone after four seconds, one the browser blocks or something else
@@ -77,17 +88,31 @@ Whisper was started for each recording, the others stay loaded; loading takes ab
 | `recordings.ts` | The pieces on the disk, and when what is written down |
 | `hearing.ts`, `sound.ts` | ffmpeg and the model, and whether words are missing; where to cut |
 | `model.ts` | llama.cpp's server: started, found again, started anew where it broke |
+| `outbox.ts` | What is to be sent: kept beside its sound, in order, once, or back with why |
 | `dictate.tsx` | The button, and what waits in its place |
 | `bar.tsx`, `wave.tsx` | The recording's row |
+| `field.ts` | What stands in the message field, taken out and given back |
+| `sending.ts`, `sent.tsx` | What the page has sent and the server hasn't got whole yet; the lines over the field |
+
+It is sent by Pi's own Send, `AgentConversation.submit`, called on the server as the person whose recording it is. So their rights,
+the model, what is named with `@`, a run at work and chat mode are as with a press on Send there; and as each has an id, Pi
+takes it once, however often it is tried.
+
+- **Two in a row keep their order**, in one conversation: the second waits for the first.
+- **What you type and send meanwhile goes first.** Pi's Send waits for nobody, and the line under it shows what is still to come.
+- **What only the page can send, it does**, as in a box that starts a session: with a file still uploading, `/compact`, or in
+  an archived subagent.
 
 ## What it doesn't do
 
-Show words while you speak, send by itself, or keep a person's own vocabulary: names of files and tools come out as they
+Show words while you speak, begin a session with the page closed, change what Send does when it is held (that is Queue's, and
+only for what is typed), or keep a person's own vocabulary: names of files and tools come out as they
 sound ("work tree", "package JSON"). A few words in another language beside a long sentence may still be left out, and
 Vietnamese sometimes comes without commas and full stops.
 
 ## Develop
 
 `npm run format`, `npm run check` and `npm test` here. The browser test speaks into Chromium's pretended microphone and needs
-macOS' `say` and the set-up above; without them it is skipped. `test/states.test.ts` pretends both. `DICTATION_SHOTS=<folder>` keeps pictures,
+macOS' `say` and the set-up above; without them it is skipped. `test/states.test.ts` pretends both, `test/sent.test.ts` and
+`test/server.test.ts` only the ears (`test/ears.ts`), behind Pi's real server. `DICTATION_SHOTS=<folder>` keeps pictures,
 `DICTATION_BESIDE=studio,checks` runs it with other plugins on.

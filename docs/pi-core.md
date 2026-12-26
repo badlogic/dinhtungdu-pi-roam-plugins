@@ -58,6 +58,8 @@ Pi's four preferences: `pi.transcript.detail`, `pi.chrome.theme`, `pi.chrome.lan
 - **Lists that stay current:** `plugin(…).selection(…)`, `serveSelections`, `useSelection`; `depth: "below"` for all under a place.
 - **From server code:** make one with `makeWorkspace(things, SessionWorkspace, …)`; speak to it with `SessionControl { session }`
   (`v1/sessions`): `send` (the same `requestId` lands once), `answer`, `stop`. "Tell me when it is done" isn't there: follow the row.
+- **A person's own Send from the server**, with their page gone: `host.root(…, BACKGROUND_CONTEXT, { principal })` and
+  `AgentConversation.submit` there. Rights, `@` names, chat mode and the `requestId` are as on a page (`dictation/outbox.ts`).
 - **Clean up** when one is deleted: `SessionRemoved` (`v1/server/sessions`).
 
 ## Projects and what they open with

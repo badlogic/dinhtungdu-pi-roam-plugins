@@ -30,6 +30,7 @@ const BESIDE = (process.env.DICTATION_BESIDE?.split(",") ?? []).filter((name) =>
 const FIELD = "[data-composer-field] [data-message]";
 const MIC = "[data-tung-dictate]";
 const USE = '[data-tung-dictation="use"]:not(:disabled, [data-disabled])';
+const SEND = '[data-tung-dictation="send"]';
 const DISCARD = '[data-tung-dictation="discard"]';
 const there = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const words = `document.querySelector(${JSON.stringify(FIELD)}).textContent`;
@@ -96,8 +97,8 @@ it("writes what is said into the message, whatever a phone does meanwhile", opti
 		const send = await browser.box("[data-composer-send]");
 		await browser.click(MIC);
 		await browser.wait(heard(1));
-		// Its end stands where Send did, over nothing that can be pressed.
-		const use = await browser.box(USE);
+		// Send stands where it always does.
+		const use = await browser.box(SEND);
 		for (const side of ["x", "y", "width", "height"] as const)
 			assert.ok(Math.abs(use[side] - send[side]) < 1, `${side}: ${use[side]}, Send's ${send[side]}`);
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
@@ -116,7 +117,8 @@ it("writes what is said into the message, whatever a phone does meanwhile", opti
 		await browser.wait(`${there("[data-tung-dictating=recording]")} && !(${there("[data-tung-dictating] canvas")})`);
 		await shoot("phone-quiet");
 		await look("visible");
-		await browser.wait(heard(10));
+		// The voice begins anew with the microphone: both its languages are heard to their end.
+		await browser.wait(heard(12));
 		await browser.click(USE);
 		const since = Date.now();
 		await browser.wait(there("[data-tung-dictating=writing]"));
@@ -163,12 +165,14 @@ it("keeps what was said for whoever comes back to it, on a desktop", options, as
 		await browser.click(DISCARD);
 		await browser.wait(there(MIC));
 
-		// Enter ends it as well.
+		// Enter sends it, written down by the real model.
 		await browser.click(MIC);
 		await browser.wait(heard(5));
 		await browser.enter();
-		await browser.wait(`${words}.length > 5`);
-		assert.match(await browser.evaluate<string>(words), /button|settings|browser|cài đặt/i);
+		await browser.wait(`${words} === ""`);
+		await browser.wait(
+			`/button|settings|browser|cài đặt/i.test(document.querySelector("[data-transcript]")?.innerText ?? "")`,
+		);
 		await browser.wait(`document.activeElement.matches("[data-message]")`);
 
 		// Gone to another session, the microphone is off; back again, what was said waits.

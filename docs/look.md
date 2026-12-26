@@ -83,6 +83,10 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it; th
 
 - He looks at it on a phone (Safari and Chrome), in light and dark. **Settled:** 390–420px wide, nothing scrolls sideways.
 - 44px to press. A row is one press as a whole; the rest of what it can do is behind one "…", which opens a sheet.
+- **Tung**, of dictation: "we should have a second button like a send button, because most of the time I don't review the message. So
+  the send button should be the primary action … just send it, and the server will process it … a stop button and a send button next to
+  each other on the right. That will be faster." What he does most is the one ink button, where Send always is, and nothing is
+  waited for after it: a quiet line stands for the message until it is there (`dictation/sent.tsx`).
 - **Tung:** "Tap for default behavior, hold for the secondary one." A tap does the usual, a hold (450ms) the second thing,
   with a small sign while it is held and nothing done when the finger leaves it (Send: `packages/queue/hold.ts`).
 - Nothing by hover alone: what a desktop shows under the pointer a phone has in the sheet.

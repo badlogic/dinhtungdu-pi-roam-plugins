@@ -9,3 +9,4 @@
 - It says when it can't hear you, when something else has the microphone, and what isn't installed before you speak, not after.
 - Written down by Cohere Transcribe 2, in place of Whisper: fewer words wrong, most of all in Vietnamese and when you speak low, and there in a second or two. It needs llama.cpp and its model: see Set up in the README.
 - A sentence in another language isn't left out, and quiet speech is heard without the click each recording began with.
+- Send while you speak: one press, and what you said is written down and sent for you, also with the phone locked or the page closed. Stop beside it puts the words into the message, as before.

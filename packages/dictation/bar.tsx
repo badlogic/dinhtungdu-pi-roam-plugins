@@ -1,9 +1,11 @@
-// The recording's row: how loud it is and how long, a way to drop it at one end and, where Send was, the press that puts
-// the words into the message. What went wrong stands in it as well, and what was said then is kept.
+// The recording's row: how loud it is and how long, a way to drop it at one end and, at the other, the press that puts the
+// words into the message and, where Send always is, the one that sends them. What went wrong stands in it as well, and
+// what was said then is kept.
 import { Button, IconButton } from "@earendil-works/elanor-react";
-import { CheckIcon, CloseIcon, ErrorLine, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { ArrowUpwardIcon, CloseIcon, ErrorLine, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import styles from "./dictate.module.css";
+import { StopIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import type { Recording, State } from "./recorder.ts";
 import { clock, Wave } from "./wave.tsx";
@@ -13,6 +15,7 @@ export function Bar({
 	discard,
 	close,
 	use,
+	send,
 	start,
 }: {
 	readonly recording: Recording;
@@ -21,13 +24,14 @@ export function Bar({
 	/** Read what went wrong. */
 	readonly close: () => void;
 	readonly use: () => Promise<void>;
+	readonly send: () => void;
 	readonly start: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const state = useSyncExternalStore(recording.subscribe, recording.read);
 	const next = useRef<HTMLButtonElement>(null);
 	const { kind } = state;
-	// Enter ends it, wherever there is an Enter; a phone's keyboard stays as it is.
+	// Enter sends it, wherever there is an Enter; a phone's keyboard stays as it is.
 	useEffect(() => {
 		if ((kind === "recording" || kind === "failed") && matchMedia("(pointer: fine)").matches) next.current?.focus();
 	}, [kind]);
@@ -58,19 +62,33 @@ export function Bar({
 				</div>
 			)}
 			{failed === undefined ? (
-				<IconButton
-					aria-label={t("use")}
-					className={styles.use}
-					data-tung-dictation="use"
-					density="default"
-					disabled={kind !== "recording"}
-					hierarchy="primary"
-					onClick={() => void use()}
-					ref={next}
-					title={t("use")}
-				>
-					<CheckIcon />
-				</IconButton>
+				<>
+					<IconButton
+						aria-label={t("stop")}
+						className={styles.stop}
+						data-tung-dictation="use"
+						density="default"
+						disabled={kind !== "recording"}
+						hierarchy="tertiary"
+						onClick={() => void use()}
+						title={t("stop")}
+					>
+						<StopIcon />
+					</IconButton>
+					<IconButton
+						aria-label={t("send")}
+						className={styles.send}
+						data-tung-dictation="send"
+						density="default"
+						disabled={kind !== "recording"}
+						hierarchy="primary"
+						onClick={send}
+						ref={next}
+						title={t("send")}
+					>
+						<ArrowUpwardIcon />
+					</IconButton>
+				</>
 			) : failed.why === "insecure" || failed.why === "gone" ? null : (
 				<Button
 					className={styles.again}
@@ -100,7 +118,15 @@ function Heard({ recording, state }: { readonly recording: Recording; readonly s
 	return (
 		<>
 			<output className={styles.words} data-busy={state.kind === "writing" ? "" : undefined}>
-				{t(state.kind === "asking" ? "asking" : state.kind === "writing" ? "writing" : "quiet")}
+				{t(
+					state.kind === "asking"
+						? "asking"
+						: state.kind !== "writing"
+							? "quiet"
+							: state.sends
+								? "writingToSend"
+								: "writing",
+				)}
 			</output>
 			{state.kind === "asking" ? null : <span className={styles.time}>{clock(recording.seconds)}</span>}
 		</>
