@@ -1,4 +1,4 @@
-/* The checks, by Elanor's tokens alone, so they look as the rest of Pi does. The colours are for what passed, what
+/* The proof, by Elanor's tokens alone, so they look as the rest of Pi does. The colours are for what passed, what
  * failed and what waits on the person; anything else is as quiet as the words around it. */
 
 /* A sign, in one size of box so words after it stand in one column. */
@@ -16,7 +16,7 @@
 	block-size: 16px;
 }
 
-.sign[data-sign="passed"] {
+.sign:is([data-sign="passed"], [data-sign="proven"]) {
 	color: var(--semantic-color-icon-positive);
 }
 
@@ -68,6 +68,8 @@
 
 /* The pane. Its room at the sides is the view's. */
 .pane {
+	/* What is said without being seen stays in it, and moves nothing around it. */
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
@@ -132,6 +134,53 @@
 .top > .title:not(:has(+ .when)) {
 	flex: 1;
 	min-inline-size: 0;
+}
+
+/* The commands and the goal are under the points, and quieter. */
+.title.second {
+	font-weight: 500;
+}
+
+.top > .title.second:has(+ .when) {
+	flex: none;
+}
+
+.folds {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0 -4px;
+	padding: 4px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.folds:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.nothing {
+	margin: 0;
+}
+
+.head {
+	flex-wrap: wrap;
+	row-gap: 0;
+}
+
+.top.head > .title {
+	flex: none;
+}
+
+.rest {
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
 }
 
 .hint,
@@ -248,6 +297,123 @@
 	rotate: 180deg;
 }
 
+/* A point is a sentence: it wraps, with its sign and its word at the first line. */
+.row.point {
+	align-items: start;
+}
+
+.point > .words {
+	grid-column: 2;
+	overflow-wrap: anywhere;
+}
+
+.point > :is(.words, .end) {
+	align-self: first baseline;
+}
+
+/* Why not, under the words and as wide as the row. */
+.note {
+	grid-column: 2 / -1;
+	margin-block-start: -6px;
+}
+
+.point > :is(.sign, .fold) {
+	display: grid;
+	place-items: center;
+	block-size: 1lh;
+}
+
+.missed {
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.end[data-failed] {
+	color: var(--semantic-color-text-negative);
+	font-weight: 500;
+}
+
+.unseen {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* How a point was tried: the way there, a number for each step. */
+.tried {
+	padding-block: 2px 16px;
+	padding-inline-start: 0;
+}
+
+.tried > .hint {
+	margin-inline-start: 26px;
+}
+
+.link {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--semantic-color-border-secondary);
+	text-underline-offset: 2px;
+}
+
+.link:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.steps {
+	display: grid;
+	gap: 16px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.step {
+	display: grid;
+	grid-template-columns: 18px minmax(0, 1fr);
+	gap: 8px;
+}
+
+.nth {
+	display: grid;
+	place-items: center;
+	block-size: 1lh;
+}
+
+.nth > small {
+	color: var(--semantic-color-text-secondary);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.seen {
+	display: grid;
+	gap: 2px;
+	overflow-wrap: anywhere;
+}
+
+.wrong {
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.shots {
+	--tall: min(15rem, 30svh);
+	display: flex;
+	align-items: start;
+	gap: 8px;
+	margin-block: 6px 2px;
+}
+
+.read {
+	display: grid;
+	gap: 4px;
+	margin-block-start: 6px;
+}
+
 .excerpt {
 	display: flex;
 	flex-direction: column;
@@ -256,7 +422,7 @@
 }
 
 /* Past the signs, as a phone has no room to give away: from edge to edge. */
-.results .under:has(.output) {
+.results .under:has(> .excerpt > .output) {
 	padding-inline-start: 0;
 	padding-block: 4px 8px;
 }

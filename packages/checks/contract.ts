@@ -1,5 +1,5 @@
-// A session's checks as its page and its own agent reach them: the project's commands, what they said last and of which
-// files, and the goal the agent works towards.
+// A session's proof as its page and its own agent reach it: what should be true and how each of it was tried, the project's
+// commands, what they said last and of which files, and the goal the agent works towards.
 import {
 	arr,
 	bool,
@@ -60,10 +60,74 @@ export const Goal = obj({
 });
 export type Goal = Static<typeof Goal>;
 
+/** What should be true when the work is done, a point each, in a person's words and for one to check. */
+export const POINTS_MAX = 12;
+export const STEPS_MAX = 20;
+export const Points = arr(str({ min: 1, max: 300 }), { max: POINTS_MAX });
+
+/** What was seen at a step, and whether it was as it should be. */
+const SEEN = {
+	saw: str(),
+	held: bool(),
+	/** What there is to look at: a picture, a film whose still that is (`""`: none), and what a program printed or was read
+	 * underneath, as it was. */
+	picture: nullable(obj({ path: str(), width: int(), height: int() })),
+	film: str(),
+	read: str(),
+};
+export const Seen = obj(SEEN);
+export type Seen = Static<typeof Seen>;
+/** One step of the way a person takes. `before`: the same step on the files from before the fix. */
+export const Step = obj({ did: str(), ...SEEN, before: nullable(Seen) });
+export type Step = Static<typeof Step>;
+
+/** One try of a point, by a session that didn't do the work. */
+export const Try = obj({
+	/** Exactly the files it was on, as git would name them. */
+	tree: str(),
+	at: int(),
+	by: SessionId,
+	/** The session's name then. */
+	name: str(),
+	/** Where its pictures are. */
+	machine: str(),
+	steps: arr(Step),
+	/** What kept it from being tried to the end (`""`: nothing). */
+	why: str(),
+});
+export type Try = Static<typeof Try>;
+
+/** `stale`: tried, on files that are no more. `unchecked`: it couldn't be tried, which never counts as proven. */
+export const PointStanding = oneOf("untried", "proven", "failed", "unchecked", "stale");
+export type PointStanding = Static<typeof PointStanding>;
+
+/** A point as the page shows it, with the try that counts for the files there are, or else the last. */
+export const Point = obj({ id: int(), text: str(), standing: PointStanding, last: nullable(Try) });
+export type Point = Static<typeof Point>;
+
+/** A point as an agent or another plugin reads it. `note`: what went wrong, or why it wasn't checked. */
+export const PointBrief = obj({ id: int(), text: str(), standing: PointStanding, note: str() });
+export type PointBrief = Static<typeof PointBrief>;
+
+/** How many points stand how. */
+export const Tally = obj({
+	all: int(),
+	proven: int(),
+	failed: int(),
+	unchecked: int(),
+	stale: int(),
+	untried: int(),
+});
+export type Tally = Static<typeof Tally>;
+
 export const Now = obj({
 	/** Whether anyone knows yet: not in the first moment, while the session's folder is looked at. */
 	looked: bool(),
+	/** The commands alone. */
 	standing: Standing,
+	tally: Tally,
+	/** Points and commands together: `passed` only when all of it is so. */
+	whole: Standing,
 	/** The commands in force, and those an agent proposed instead. */
 	commands: arr(str()),
 	proposed: nullable(arr(str())),
@@ -87,7 +151,8 @@ export const SessionChecks = checksPlugin.remote("session", {
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { now: Now },
+	/** `points`: with their steps, for whoever looks at them. */
+	state: { now: Now, points: arr(Point) },
 	methods: {
 		/** The commands the project's own files suggest. */
 		suggested: method(obj({}), arr(str())),
@@ -109,6 +174,15 @@ export const Outcome = obj({
 });
 export type Outcome = Static<typeof Outcome>;
 
+/** What was seen, as an agent gives it: its files are kept already. */
+export const Given = obj({
+	point: int(),
+	why: str({ max: 1_000 }),
+	steps: arr(Step, { max: STEPS_MAX }),
+	before: str({ max: 200 }),
+});
+export type Given = Static<typeof Given>;
+
 /** What the session's own agent asks, and what its worker tells. */
 export const AgentChecks = checksPlugin.remote("agent", {
 	version: 1,
@@ -119,6 +193,14 @@ export const AgentChecks = checksPlugin.remote("agent", {
 	methods: {
 		propose: method(obj({ commands: Commands }), union([obj({ kind: lit("proposed") }), obj({ kind: lit("same") })])),
 		run: method(obj({}), Outcome),
+		/** Says the session's points, all of them; `refused`: why not (`""`: they are said). */
+		say: method(obj({ points: Points }), obj({ refused: str(), points: arr(PointBrief) })),
+		/** The points it is to prove (`proves`), read as it begins; else its own. */
+		points: method(obj({}), obj({ proves: bool(), refused: str(), points: arr(PointBrief) })),
+		/** Whose uploads keep what it shows: the session it proves for. */
+		shelf: method(obj({}), obj({ refused: str(), place: str() })),
+		/** Puts down how a point went. `before`: the commit its steps' `before` was seen on (`""`: none). */
+		prove: method(Given, obj({ refused: str(), standing: PointStanding })),
 		/** A turn of the main conversation ended; `failed`: why, when it did not answer; `stopped`: someone stopped it. */
 		ended: method(obj({ failed: nullable(str({ max: 2_000 })), stopped: bool() })),
 	},

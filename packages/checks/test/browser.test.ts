@@ -117,6 +117,7 @@ it("names the checks, runs them, and has the agent go on until they pass", { ski
 		await browser.wait(there(ENTRY));
 		await shot("menu-desktop");
 		await browser.click(ENTRY);
+		await browser.click("[data-tung-checks-begin]");
 		await browser.wait(`document.querySelector("[data-tung-checks-commands]")?.value === "npm run check\\nnpm test"`);
 		await shot("setup-desktop");
 		await browser.click("[data-tung-checks-use]");
@@ -130,7 +131,10 @@ it("names the checks, runs them, and has the agent go on until they pass", { ski
 
 		// Failing, the goal at hand is that they pass; any other is typed over it.
 		await browser.click("[data-tung-goal-begin]");
-		assert.equal(await browser.evaluate('document.querySelector("[data-tung-goal-text]").value'), "The checks pass.");
+		assert.equal(
+			await browser.evaluate('document.querySelector("[data-tung-goal-text]").value'),
+			"The commands pass.",
+		);
 		await browser.evaluate('document.querySelector("[data-tung-goal-text]").select()');
 		await browser.call("Input.insertText", { text: "The total is 3, and the tests say so." });
 		await browser.click("[data-tung-goal-start]");
@@ -183,7 +187,7 @@ it("shows what an agent proposes and the checks on a phone", { skip: BROWSER_SKI
 		const entry = named ? "[data-found]" : ENTRY;
 		await browser.wait(`(() => {
 			const rows = [...document.querySelectorAll('[role="dialog"] button')];
-			rows.find((row) => row.textContent.trim() === "Checks")?.setAttribute("data-found", "");
+			rows.find((row) => row.textContent.trim() === "Proof")?.setAttribute("data-found", "");
 			return document.querySelector(${JSON.stringify(entry)}) !== null;
 		})()`);
 		await shot("menu-phone");
@@ -191,6 +195,7 @@ it("shows what an agent proposes and the checks on a phone", { skip: BROWSER_SKI
 		await browser.wait(there(`${PANE} [data-tung-checks-accept]`));
 		await shot("proposed-phone");
 		await browser.click(`${PANE} [data-tung-checks-dismiss]`);
+		await browser.click(`${PANE} [data-tung-checks-begin]`);
 		await browser.wait(there(`${PANE} [data-tung-checks-use]`));
 		await browser.wait(`document.querySelector("[data-tung-checks-commands]").value !== ""`);
 		await shot("setup-phone");

@@ -55,6 +55,7 @@ export function sessionIn(
 	owner: PagePerson,
 	folder: string,
 	script: Parameters<typeof testModelProvider>[1]["script"],
+	name = "Cart",
 ): Promise<SessionId> {
 	return t.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});
@@ -68,7 +69,7 @@ export function sessionIn(
 			SessionWorkspace,
 			{
 				workspace: pi,
-				name: "Cart",
+				name,
 				input: {
 					location: { kind: "folder", location },
 					model: { provider, model: ids.model("faux-1"), thinking: "off" },

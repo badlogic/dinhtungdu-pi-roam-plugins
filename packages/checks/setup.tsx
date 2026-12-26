@@ -13,8 +13,11 @@ export function Setup({
 	checks,
 	commands,
 	onDone,
+	titled = true,
 }: {
 	readonly checks: Checks;
+	/** Not where the row it opened from says what it is. */
+	readonly titled?: boolean;
 	/** Those in force. */
 	readonly commands: readonly string[];
 	/** Given where they are changed, not first set. */
@@ -41,7 +44,7 @@ export function Setup({
 	};
 	return (
 		<div className={styles.form} data-tung-checks-setup="">
-			<label className={styles.title} htmlFor={field}>
+			<label className={titled ? styles.title : styles.unseen} htmlFor={field}>
 				{t("commands")}
 			</label>
 			<TextArea

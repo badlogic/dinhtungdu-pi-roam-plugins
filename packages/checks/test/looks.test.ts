@@ -135,7 +135,7 @@ it(
 							);
 						await new Promise((r) => setTimeout(r, 500));
 						await browser.screenshot(join(LOOKS ?? "", `${name}-${which}-${size}.png`));
-						if (which === "chat") await tab("Checks");
+						if (which === "chat") await tab("Proof");
 					}
 				};
 				await pics("end", SIZES);
@@ -151,7 +151,7 @@ it(
 			await browser.wait(there(`[data-coding-add-item="tung.checks.pane"]`));
 			await browser.click(`[data-coding-add-item="tung.checks.pane"]`);
 			await browser.wait(pane);
-			await shoot("01-setup-none", there("[data-tung-checks-commands]"));
+			await shoot("01-setup-none", there("[data-tung-checks-commands]"), { press: "[data-tung-checks-begin]" });
 			await folder.git("checkout", "package.json");
 			await keep((k, ctx) => k.propose({ commands: COMMANDS }, ctx));
 			await shoot("02-proposed", there("[data-tung-checks-pane] [data-tung-checks-accept]"));

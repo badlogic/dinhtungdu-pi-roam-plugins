@@ -58,7 +58,7 @@ wide and at 1304, scrolled to its end, with Studio and once without.
 - [ ] **A session:** nothing said, working, a long answer, a question, failed, a card, a sent picture, a drawn answer, suggested
       replies, quiet lines ("Archived 2 sessions · Undo"); the steps opened; text selected (its small menu)
 - [ ] **Under the message box:** model (with none chosen too), Worktree and its sheet, where it works, context, cost; attach; checks' mark
-- [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info, Checks,
+- [ ] **Views of a session:** by "+" on a desktop, by its name on a phone: Files, a file, Terminals, Changes, Session info, Proof,
       Tour, New…; two side by side, one above the other, resized, closed
 - [ ] **Document and board:** read, edit, comment; the board's tools and colours; alone and in a tab
 - [ ] **Inbox:** empty, waiting (three in the rig: two for access, one question), one opened, and History once one is answered

@@ -1,5 +1,6 @@
-// The one mark in a session's message box: how the checks stand for the files as they are now. A sign alone while there
-// is nothing to do, with its word when they failed. Nothing while the project names no commands. A press opens the pane.
+// The one mark in a session's message box: how all of it, points and commands, stands for the files as they are now. A sign
+// alone while there is nothing to do, with its word when something failed. Nothing while there are neither. A press opens
+// the pane.
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { plugin, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
@@ -7,6 +8,7 @@ import { type ComposerButtonProps, useSessionSide } from "@earendil-works/pi-roa
 import styles from "./checks.module.css";
 import { SessionChecks } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { useRest } from "./proof.tsx";
 import { Sign } from "./standing.tsx";
 
 export const ChecksPane = plugin("tung.checks").sidePart<undefined>("pane");
@@ -19,26 +21,32 @@ const NOW = ["now"] as const;
 
 function Mark({ session }: { readonly session: SessionId }) {
 	const { t } = useMessages(messages);
+	const rest = useRest();
 	const hold = useHeld(SessionChecks, { session }, NOW);
 	const side = useSessionSide();
 	if (hold.kind !== "ready" || side === undefined) return null;
-	const { standing, looked, goal } = hold.held.data.now;
-	if (standing === "none" || !looked) return null;
+	const { standing, whole, tally, looked, goal } = hold.held.data.now;
+	if (whole === "none" || !looked) return null;
 	// While Pi is at it a failure is its business, not the person's.
 	const going = goal?.over === "" ? goal : undefined;
-	const word = going !== undefined ? t("tryNow", going.round) : standing === "failed" ? t("failed") : undefined;
-	const said = going === undefined ? t("mark", t(standing)) : t("markGoing", going.round, going.rounds);
+	const word = going !== undefined ? t("tryNow", going.round) : whole === "failed" ? t("failed") : undefined;
+	const parts = [
+		tally.all === 0 ? "" : t("head", tally.proven, tally.all),
+		rest(tally),
+		standing === "none" ? "" : t("markCommands", t(standing).toLowerCase()),
+	].filter((part) => part !== "");
+	const said = going === undefined ? t("mark", parts.join(", ")) : t("markGoing", going.round, going.rounds);
 	return (
 		<Button
 			aria-label={said}
 			className={styles.mark}
-			data-tung-checks={standing}
+			data-tung-checks={whole}
 			density="compact"
 			hierarchy="tertiary"
 			onClick={() => side.open(ChecksPane)}
 			title={said}
 		>
-			<Sign of={going === undefined ? standing : "running"} />
+			<Sign of={going === undefined ? whole : "running"} />
 			{word === undefined ? null : (
 				<span className={styles.word} data-failed={going === undefined ? "" : undefined}>
 					{word}

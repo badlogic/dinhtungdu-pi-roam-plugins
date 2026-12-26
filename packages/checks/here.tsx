@@ -1,4 +1,4 @@
-// The checks inside a conversation: what an agent proposed, with its buttons, and what Pi said to it for a goal in few
+// The proof inside a conversation: what an agent proposed, with its buttons, and what Pi said to it for a goal in few
 // words.
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
@@ -8,7 +8,8 @@ import { type Said, SessionChecks } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Proposal } from "./setup.tsx";
 
-const label = (verb: "cardProposed" | "cardProposing" | "cardRan" | "cardRunning"): Label => ({
+type Verb = `card${"Proposed" | "Proposing" | "Ran" | "Running" | "Said" | "Saying" | "Proved" | "Proving"}`;
+const label = (verb: Verb): Label => ({
 	kind: "agent",
 	verb: messages.message(verb),
 });
@@ -24,6 +25,9 @@ export const runCard: ToolCard = {
 	describe: () => label("cardRan"),
 	running: () => label("cardRunning"),
 };
+
+export const pointsCard: ToolCard = { describe: () => label("cardSaid"), running: () => label("cardSaying") };
+export const proveCard: ToolCard = { describe: () => label("cardProved"), running: () => label("cardProving") };
 
 function Proposed({ call }: { readonly call: ItemCall }) {
 	return <Pending session={call.session} />;

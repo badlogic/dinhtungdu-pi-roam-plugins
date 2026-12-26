@@ -27,6 +27,7 @@ import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environmen
 import { Commands, Outcome, Result, Standing } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { checksPlugin } from "./plugin.ts";
+import { ProofStore } from "./proofs.ts";
 import { passes, type Run, sameCommands, standingOf } from "./rules.ts";
 import { ChecksStore, type Project } from "./store.ts";
 import { Checkouts, type Place } from "./tree.ts";
@@ -71,6 +72,12 @@ export const Keeper = checksPlugin.local("keeper", {
 		propose: method(obj({ commands: Commands }), obj({ proposed: nullable(arr(str())) })),
 		dismiss: method(obj({})),
 		standing: method(obj({}), Standing),
+		/** The files as they are now, and where. */
+		files: method(obj({}), obj({ machine: str<MachineId>(), repository: str(), tree: str() })),
+		/** The files of a commit, named the same way; `""`: there is no such commit. */
+		filesAt: method(obj({ commit: str() }), obj({ tree: str() })),
+		/** Something to follow the files for has come or gone. */
+		look: method(obj({})),
 		/** Runs the commands to their end for the files as they are, once more if those change meanwhile. */
 		run: method(obj({}), Outcome),
 		stop: method(obj({})),
@@ -106,6 +113,7 @@ type Found = Place & { readonly machine: MachineId; readonly git: Checkouts };
 export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(Keeper, ({ session }, self) => {
 		const store = self.get(ChecksStore, {});
+		const proofs = self.get(ProofStore, {});
 		const things = self.get(Things, {});
 		const machines = self.registry(MachineConnections);
 		const runtime = self.registry(ServerRuntime);
@@ -144,7 +152,7 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 			(await store.sessions.one.page({ session }, 1, ctx)).items[0]?.run ?? null;
 		const folderOf = ({ top }: Found, below: string) => (below === "" ? top : `${top}/${below}`);
 
-		// The files, followed while the object is held and there are commands to follow them for.
+		// The files, followed while the object is held and there are points or commands to follow them for.
 		let watching: { readonly top: string; readonly stop: (() => Promise<void>) | undefined } | undefined;
 		const unwatch = async () => {
 			const old = watching;
@@ -161,7 +169,9 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 		const look = async (context: Context): Promise<Found | undefined> => {
 			try {
 				const found = await find(context);
-				if (((await rowOf(found, context))?.commands.length ?? 0) === 0) {
+				const { items } = await proofs.lists.one.page({ session }, 1, context);
+				const points = items[0]?.points.length ?? 0;
+				if (points === 0 && ((await rowOf(found, context))?.commands.length ?? 0) === 0) {
 					await unwatch();
 					note({ problem: null, tree: "", looked: true });
 					return found;
@@ -305,6 +315,19 @@ export function serveKeeper(host: FacetHost<PiRoamPrincipal>): void {
 				const commands = (await rowOf(found, ctx))?.commands ?? [];
 				if (commands.length === 0) return "none";
 				return standingOf(commands, await lastRun(ctx), await inWords(found.git.fingerprint(found.top, ctx)));
+			},
+			files: async (_args, ctx) => {
+				const found = await inWords(find(ctx));
+				const { machine, repository } = found;
+				return { machine, repository, tree: await inWords(found.git.fingerprint(found.top, ctx)) };
+			},
+			filesAt: async ({ commit }, ctx) => {
+				const found = await inWords(find(ctx));
+				return { tree: await found.git.committed(found.top, commit, ctx) };
+			},
+			look: async () => {
+				lookNow();
+				return null;
 			},
 			run: (_args, ctx) => run(ctx),
 			stop: async () => {

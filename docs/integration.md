@@ -10,7 +10,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Plugin | Its concern | Not its concern |
 | --- | --- | --- |
 | Automations | Time: a prompt that runs at its times, and how each run went | How quiet a chat is; what a project should do next |
-| Checks | Whether a project's own checks pass for the files as they are | What is done about it, but for its goal |
+| Checks (on screen: Proof) | Whether it is true that it works, for the files as they are: the points of a session's work and their proofs, and the project's own checks | How an app is started and used; what a piece's points are; what is done about a failure, but for its goal |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
 | Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
 | Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
@@ -40,14 +40,16 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
-| Checks | `standing`, `run` | Tasks |
 | Drive | `find`, `start`, `use`, `record`, `stop` | Nobody yet |
+| Checks | `Checks`: `standing`, `run` | Tasks |
+| Checks | `Proof`: `say`, `points`, `prove` | Nobody yet; meant for Tasks |
 
 **Who needs to know, owns the registry; who knows, gives to it.** So nobody asks whether another is there, and an update of one
 doesn't stop the other: while the owner is off, what was given lies unread.
 
 **The same file in several packages**, as a plugin's build takes nothing from beside it: `cheap.ts` and `turns.ts` (Replies, Titles,
-Next), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Checks, Drive), `doing.ts` (Tasks, Studio). Change all, a test
+Next), `hush.ts` and `quiet-line.tsx` (Tasks, Automations), `where.ts` (Worktrees, Checks, Drive), `doing.ts` (Tasks, Studio),
+`shots.ts`, `gallery.tsx` and `gallery.module.css` (Tasks, Checks). Change all, a test
 compares them. A shared folder would need all plugins in one source, and so a change to every `package.json` and a restart.
 
 ## By package, worst first
@@ -100,6 +102,8 @@ Doubled or fought on purpose. Look here again when Pi changes.
   it. Ours check the project, who may, and what is left behind.
 - **Tasks' request card** takes the frame off Pi's own by style: Pi has no slot for one kind of request.
 - **Who turned Replies off** is in a table and not a mark of Pi's: marks are private to a person, and the server has to know.
+- **Tasks and Checks each keep pictures of their own**, on a shelf in Pi's uploads: a piece's before and after go with its finish, a point's
+  with its proof, and each has to work with the other off. How they are made small and drawn is one file in both.
 - **Checks' commands are kept by repository and folder**, not in the project's Settings: they belong to the files, also for a session outside a
   project. Whoever may configure one session there sets them for all, which matters once others work in the same Pi.
 - **Titles repeats Pi's rule for a first name**, to know which names are still Pi's. A test compares the two.

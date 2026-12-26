@@ -73,6 +73,13 @@ export class Checkouts {
 		throw new ProgramError(words.replace(/^(fatal|error): /, ""));
 	}
 
+	/** The files of a commit, as `fingerprint` would name them; `""` where there is no such commit. */
+	async committed(top: string, commit: string, context: Context): Promise<string> {
+		const asked = ["git", "rev-parse", "--verify", "--quiet", "--end-of-options", `${commit}^{tree}`];
+		const done = await this.#run(asked, top, QUICK, context);
+		return done.code === 0 ? done.out.trim() : "";
+	}
+
 	/** Calls `changed` whenever something in the checkout may have; `undefined` where the machine can't tell. */
 	async watch(top: string, changed: () => void, context: Context): Promise<(() => Promise<void>) | undefined> {
 		const started = await this.#env.watch(

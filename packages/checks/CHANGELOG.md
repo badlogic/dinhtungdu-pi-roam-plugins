@@ -1,7 +1,16 @@
 ## [Unreleased]
 
+### Added
+
+- The panel is called Proof. What should be true when the work is done stands at its top as points, each with how it was tried: the steps, their pictures and films, what was read underneath, and for a mended fault the same steps from before.
+- "Proven" is worked out from the steps. A proof is taken only from another session than the one that did the work, asked for it, on files it didn't change; it is out of date once they change and counts again when they are back. "Not checked" has its reason and never counts as proven.
+- Agents say points and put down proofs with two tools; other plugins say points, read how they stand and ask for them to be proven.
+- Passwords, keys and cookies are left out of what is kept of a proof; its pictures go after four weeks.
+
 ### Changed
 
+- The project's commands and the goal stand under the points: one line until a command fails, and a row to open where none are named yet.
+- The mark in the message box says how all of it stands, points and commands.
 - The mark in the message box is a sign alone while there is nothing to do, "Failed" in red when they failed, and "Try 2" while Pi works towards a goal.
 - A failed command shows what went wrong first, not the end of a stack trace, and all of it on the page itself, not in a small window to scroll in.
 - A goal is one row, "Give Pi a goal", which opens to its field. While one goes on it stands first, with the only Stop; after one that didn't come true its words are there to start again.
