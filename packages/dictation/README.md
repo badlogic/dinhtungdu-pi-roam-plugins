@@ -76,8 +76,24 @@ Vietnamese doctors who mix in foreign words (ViMedCSS), some made quiet or noisy
 Whisper was started for each recording, the others stay loaded; loading takes about 5 seconds, while you speak.
 
 - **Silence and noise** (hiss, hum, clicks, tones) gave no words from the large model, so nothing listens for a voice before it.
-- **A change of language** between two sentences made both sizes leave out one of them, unnoticed: 27 words of a hundred. So
-  a recording with fewer words than its speech has time for is heard again in halves, cut at a breath: 4 to 5 of a hundred.
+- **A change of language** between two sentences may make the model leave out one of them, unnoticed, though it hears each in a
+  short piece. So a recording with fewer letters than its speech has time for is heard again in pieces of 2.4 seconds that
+  overlap. What those say and the whole doesn't is missing: there it is cut, where it is quiet, and each side heard for itself.
+  The pieces only show where to cut; no word of theirs is used, so none is said twice.
+
+That was measured on other recordings, as the ones above weren't kept: 48 of each language and of the doctors, the same people
+one after the other in 160, macOS' voices in 80. Words wrong of a hundred, and seconds for one on the same busy Mac:
+
+| | Heard again in halves, before | In overlapping pieces |
+| --- | --- | --- |
+| English; quiet; noisy | 2.7; 3.2; 2.9, in 1.2 s | the same, in 1.0 s |
+| Vietnamese; quiet; noisy | 3.6; 3.8; 3.5, in 1.4 s | the same, in 1.5 s |
+| Vietnamese with foreign words | 13.4, in 1.0 s | the same, in 0.9 s |
+| Two or three sentences in both languages, read by people | 8.0, in 3.4 s | 4.6, in 4.3 s |
+| Short ones by macOS' voices, a breath between | 3.8, in 1.9 s | 0.0, in 2.5 s |
+| Short ones by macOS' voices, no breath between | 19.5, in 1.4 s | 10.8, in 2.5 s |
+
+A sentence is still lost where the rest is spoken so fast that nothing seems to be missing.
 
 ## How it works
 
@@ -107,7 +123,7 @@ takes it once, however often it is tried.
 
 Show words while you speak, begin a session with the page closed, change what Send does when it is held (that is Queue's, and
 only for what is typed), or keep a person's own vocabulary: names of files and tools come out as they
-sound ("work tree", "package JSON"). A few words in another language beside a long sentence may still be left out, and
+sound ("work tree", "package JSON"). A few words or a short sentence in another language beside a long one may still be left out, and
 Vietnamese sometimes comes without commas and full stops.
 
 ## Develop

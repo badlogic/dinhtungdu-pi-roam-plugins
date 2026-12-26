@@ -6,6 +6,8 @@ const HEADER = 44;
 const FRAME = RATE / 50;
 /** As long as a breath between two sentences: 440 ms. One within a sentence is shorter. */
 const BREATH = 22;
+/** As between two words: 80 ms. */
+const PAUSE = 4;
 
 /** The samples of a WAV file as ffmpeg writes one: its header, whose data may have others before it, then the sound. */
 export function samplesOf(wav: Uint8Array): Int16Array {
@@ -52,14 +54,16 @@ export function cutOf(samples: Int16Array, within: number): number {
 	return from + (breathsIn(samples.subarray(from))[0]?.at ?? samples.length - from);
 }
 
-/** Where to cut it in two, the best first: in the quietest breaths, a second and more from its ends and each other. */
-export function cutsOf(samples: Int16Array, most: number): number[] {
-	const cuts: number[] = [];
-	for (const { at } of breathsIn(samples)) {
-		if (cuts.length === most) break;
-		if ([0, samples.length, ...cuts].every((other) => Math.abs(at - other) >= RATE)) cuts.push(at);
+/** The quietest place from `from` to `to`, as short as a pause between two words: for a cut there. */
+export function dipIn(samples: Int16Array, from: number, to: number): number {
+	let best = from;
+	let least = Number.POSITIVE_INFINITY;
+	for (let at = from; at + PAUSE * FRAME <= to; at += FRAME) {
+		let loud = 0;
+		for (let n = 0; n < PAUSE; n++) loud += powerAt(samples, at + n * FRAME);
+		if (loud < least) [best, least] = [at, loud];
 	}
-	return cuts;
+	return Math.round(best + (PAUSE * FRAME) / 2);
 }
 
 /** Every place a breath could be, by its middle, the quietest first and the earliest of those as quiet. */
@@ -106,3 +110,13 @@ export function spokenIn(samples: Int16Array): number {
 /** Words, and signs where a language writes without spaces. */
 export const wordsIn = (text: string): number =>
 	text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}\p{M}]+/gu)?.length ?? 0;
+
+export const wordsOf = (text: string): string[] =>
+	text.toLowerCase().match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}\p{M}]+/gu) ?? [];
+
+/** How long it takes to say, in letters: a digit is a word, and a sign or a syllable of some languages some letters. */
+export function lengthOf(text: string): number {
+	const count = (of: RegExp) => text.match(of)?.length ?? 0;
+	const signs = count(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu);
+	return count(/\p{L}/gu) + 2 * signs + 4 * count(/\p{N}/gu);
+}

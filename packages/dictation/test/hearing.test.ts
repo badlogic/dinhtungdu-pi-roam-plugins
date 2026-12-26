@@ -33,7 +33,6 @@ function voice(seconds: number): Int16Array {
 	const middle = (seconds / 2) * RATE;
 	return samples.fill(10, middle - RATE / 4, middle + RATE / 4).fill(10, 0, RATE);
 }
-const words = (count: number) => Array.from({ length: count }, () => "word").join(" ");
 
 it("takes the large model, the small one where that is all there is, and says what is missing", async (t) => {
 	const { hears, asked, folder } = await hearing([LARGE, `mmproj-${LARGE}`, SMALL, `mmproj-${SMALL}`], () => "Yes.");
@@ -62,21 +61,59 @@ it("asks nobody what a microphone said that was off", async (t) => {
 	assert.equal(asked.length, 0);
 });
 
-it("hears again in halves where words are missing, and keeps what says more", async (t) => {
-	const all = [LARGE, `mmproj-${LARGE}`];
-	// The whole of ten seconds loses one of two languages; each half has all of its own.
-	const lost = await hearing(all, (seconds) => words(seconds > 6 ? 12 : 20));
-	if ((await lost.hears.missing(context)) !== null) return t.skip("not installed");
-	assert.equal(await lost.hears.write(voice(10), context), words(40));
-	assert.deepEqual(
-		lost.asked.map(({ seconds }) => seconds),
-		[10, 5, 5],
+/** `fast` words a second, in one language up to `turn` seconds and in another from there. */
+function talk(seconds: number, turn: number, fast: number) {
+	const long = RATE / fast;
+	const samples = new Int16Array(seconds * RATE).fill(20);
+	// Loud enough to be a voice, each word another loudness, quiet for a moment between two, and most so at the turn.
+	for (let n = 0; n < seconds * fast; n++) samples.fill(3000 + n * 10, n * long, (n + 1) * long - RATE / 10);
+	samples.fill(0, turn * RATE - RATE / 10, turn * RATE);
+	const letter = (n: number) => String.fromCharCode(97 + n);
+	const all = Array.from(
+		{ length: seconds * fast },
+		(_, n) => `${n < turn * fast ? "a" : "b"}${letter(n % 26)}${letter(Math.floor(n / 26))}`,
 	);
-	// Who speaks slowly is heard as he was.
-	const slow = await hearing(all, (seconds) => words(seconds));
-	assert.equal(await slow.hears.write(voice(10), context), words(10));
-	assert.equal(slow.asked.length, 5, "in two places");
-	const fine = await hearing(all, () => words(30));
-	assert.equal(await fine.hears.write(voice(10), context), words(30));
-	assert.equal(fine.asked.length, 1, "nobody waits for more than is needed");
+	/** What is heard in `some`: of two languages in more than three seconds only the first, as the real one does. */
+	const hear = (some: Int16Array) => {
+		const at = new Set<number>();
+		for (const each of some) if (each >= 3000) at.add((each - 3000) / 10);
+		const heard = [...at].map((n) => all[n] as string);
+		return some.length > 3 * RATE ? heard.filter((word) => word[0] === heard[0]?.[0]) : heard;
+	};
+	return { samples, hear, all: all.join(" ") };
+}
+
+it("finds what is left out where the language changes, and says no word twice", async (t) => {
+	const all = [LARGE, `mmproj-${LARGE}`];
+	const hears = async (seconds: number, turn: number, fast: number, most = 99) => {
+		const { samples, hear, all: said } = talk(seconds, turn, fast);
+		let asked = 0;
+		const folder = await mkdtemp(join(tmpdir(), "dictation-models-"));
+		for (const name of all) await writeFile(join(folder, name), "");
+		const say = async (_files: Files, some: Int16Array) => {
+			// Whatever goes wrong at a second look, the first stands.
+			if (++asked > most) throw new Error("the model is gone");
+			return hear(some).join(" ");
+		};
+		const hearing = new Hearing(new NodeExecutionEnv({ cwd: tmpdir() }), { say }, folder);
+		if ((await hearing.missing(context)) !== null) return undefined;
+		return { text: await hearing.write(samples, context), said, asked };
+	};
+	for (const [seconds, turn] of [
+		[10, 5],
+		[10, 4],
+		[4, 2],
+		[20, 7],
+	] as const) {
+		const one = await hears(seconds, turn, 4);
+		if (one === undefined) return t.skip("not installed");
+		assert.equal(one.text, one.said, `${seconds} seconds, turned at ${turn}`);
+	}
+	// Who speaks slowly is heard as he was, after a look at each piece once.
+	const slow = await hears(10, 10, 2);
+	assert.deepEqual([slow?.text, slow?.asked], [slow?.said, 6]);
+	const broken = await hears(10, 5, 4, 3);
+	assert.equal(broken?.text, broken?.said.slice(0, 20 * 4 - 1));
+	const fine = await hears(10, 10, 4);
+	assert.deepEqual([fine?.text, fine?.asked], [fine?.said, 1], "nobody waits for more than is needed");
 });
