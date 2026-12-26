@@ -69,9 +69,13 @@ const shot = async ({ browser }: OpenedPage, name: string) => {
 const DRAGGED = `(async () => {
 	const files = new DataTransfer();
 	files.items.add(new File(["x"], "plan.txt", { type: "text/plain" }));
-	document.querySelector("${HOME} [data-attach-drop]").dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: files }));
+	// Told again and again, as a browser does while files are held there: the page may just have come.
+	const over = () => document.querySelector("${HOME} [data-attach-drop]").dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: files }));
 	const scrim = () => document.querySelector("${HOME} [data-attach-drop-scrim]").dataset.attachDropScrim;
-	for (let turn = 0; turn < 40 && scrim() === ""; turn++) await new Promise((done) => setTimeout(done, 50));
+	for (let turn = 0; turn < 40 && scrim() === ""; turn++) {
+		over();
+		await new Promise((done) => setTimeout(done, 50));
+	}
 	const taken = scrim();
 	document.querySelector("${HOME} [data-attach-drop]").dispatchEvent(new DragEvent("dragleave", { bubbles: true }));
 	return taken;
