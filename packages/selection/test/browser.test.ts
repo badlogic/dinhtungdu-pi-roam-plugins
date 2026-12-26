@@ -219,6 +219,17 @@ for (const others of [[], ["../../studio/", "../../replies/", "../../next/"]])
 			await browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
 			await browser.wait(NONE);
 			await drag("Mouse users", "every image.");
+			// Under the area for files while one is dragged over the conversation.
+			const files = (type: string) =>
+				browser.evaluate(`(() => {
+					const files = new DataTransfer();
+					files.items.add(new File(["x"], "plan.txt", { type: "text/plain" }));
+					document.querySelector("[data-attach-drop]").dispatchEvent(new DragEvent("${type}", { bubbles: true, cancelable: true, dataTransfer: files }));
+				})()`);
+			await files("dragover");
+			await browser.wait(`!${MENU}.checkVisibility({ visibilityProperty: true })`);
+			await files("dragleave");
+			await browser.wait(`${MENU}.checkVisibility({ visibilityProperty: true })`);
 			await mouse("mousePressed", last);
 			await mouse("mouseReleased", last, 0);
 			await browser.wait(NONE);

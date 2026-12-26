@@ -146,3 +146,9 @@
 :root:root:root [class*="_coding_titleRow"] {
 	border-block-end-color: transparent;
 }
+
+/* A conversation's layers (the way to its end, the row over its message field) are its own: they order what is in it,
+ * and Pi's area for files dragged over it, which comes after, covers all of it. */
+:root [data-attach-drop] > :not([data-attach-drop-scrim]) {
+	isolation: isolate;
+}

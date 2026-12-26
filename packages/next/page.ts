@@ -48,10 +48,14 @@ export function isShown(element: HTMLElement): boolean {
 	return at !== null && (element.contains(at) || at.contains(element));
 }
 
-/** Whether something lies over the page (a dialog, a sheet, a menu): what is next is in there. */
+/** What lies over the page: a dialog, a sheet, a menu, Pi's area for files dragged over a conversation. */
+const OVER = "[role='dialog'], [role='alertdialog'], [role='menu'], [data-attach-drop-scrim][data-shown]";
+
+/** Whether something lies over the page: what is next is in there. */
 export function isCovered(): boolean {
-	return [...document.querySelectorAll<HTMLElement>("[role='dialog'], [role='alertdialog'], [role='menu']")].some(
-		(one) => one.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+	// The area for files says at once that it is coming, before it can be seen.
+	return [...document.querySelectorAll<HTMLElement>(OVER)].some(
+		(one) => one.matches("[data-shown]") || one.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
 	);
 }
 

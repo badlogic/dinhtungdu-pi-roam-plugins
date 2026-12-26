@@ -8,3 +8,4 @@
 
 - The same answer is asked about three times at most, however you scroll, on however many devices, and however often you come back.
 - The arrow never points at the buttons of a request of Pi's, whatever the model says.
+- The arrow is away while files are dragged over a conversation.

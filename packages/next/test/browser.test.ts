@@ -132,6 +132,17 @@ it("points from an answer at a suggested reply, and goes once the person does", 
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
 		await browser.size(DESKTOP);
 		await browser.wait(`innerWidth > 1000 && ${away(button("Commit the fix"))} <= 8`);
+		// Away while a file is dragged over the conversation, and back once it is gone.
+		const drag = (type: string) =>
+			browser.evaluate(`(() => {
+				const files = new DataTransfer();
+				files.items.add(new File(["x"], "plan.txt", { type: "text/plain" }));
+				document.querySelector("[data-attach-drop]").dispatchEvent(new DragEvent("${type}", { bubbles: true, cancelable: true, dataTransfer: files }));
+			})()`);
+		await drag("dragover");
+		await browser.wait(`document.querySelector("[data-attach-drop-scrim][data-shown]") !== null && ${NONE}`);
+		await drag("dragleave");
+		await browser.wait(aims("Commit the fix"));
 		await browser.type(BOX, "x");
 		await browser.enter();
 		await browser.wait(NONE);
