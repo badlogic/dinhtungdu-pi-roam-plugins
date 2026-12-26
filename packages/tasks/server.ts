@@ -393,7 +393,8 @@ export default defineFacet((host, self) => {
 						const { name } = (await server.get(Workspace, { workspace: row.workspace })).info.value;
 						const { settings, tasks, decisions } = await workOf(row.list, server);
 						const held = await server.get(TasksKind.contract, { workspace: row.workspace, thing: row.list });
-						return guide(name, settings, tasks, await held.trust!({}, server), decisions);
+						const proves = await (await crewOf(row.list, server)).proves({}, server);
+						return guide(name, settings, tasks, await held.trust!({}, server), decisions, proves);
 					}, ctx);
 				},
 				read: async (_args, ctx) => {
@@ -461,7 +462,7 @@ export default defineFacet((host, self) => {
 				},
 				finish: async ({ note, pictures }, ctx) => {
 					const { crew, at } = await own(ctx);
-					return crew.finish({ ...at, note, pictures }, ctx);
+					return byTheRules(crew.finish({ ...at, note, pictures }, ctx));
 				},
 				need: async (given, ctx) => {
 					const { crew, list, workspace, task } = await asker(ctx);

@@ -32,6 +32,7 @@ import { DoingLine } from "./doing-line.tsx";
 import { Face, type Mood, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { PieceSheet } from "./piece-sheet.tsx";
+import { ProofSign } from "./proof-part.tsx";
 import type { Other } from "./sessions.ts";
 import { CALM, type Task } from "./shapes.ts";
 import styles from "./work.module.css";
@@ -163,12 +164,16 @@ export function Compact({
 		<ul className={styles.cards}>
 			{pieces.map((piece) => {
 				const { id, title, state, session, trouble } = piece;
+				const tried = state === "working" && piece.proof === "trying";
 				const words = (
 					<>
 						<Face done={state === "done"} mood={moodOf(state)} session={session} size={16} />
 						<span className={styles.cardName}>{title}</span>
-						<LongRunOf session={state === "working" ? session : null}>
-							<span className={styles.cardState}>{t(trouble === "failed" ? "isStuck" : SHORT[state])}</span>
+						<ProofSign piece={piece} />
+						<LongRunOf session={state === "working" && !tried ? session : null}>
+							<span className={styles.cardState}>
+								{t(trouble === "failed" ? "isStuck" : tried ? "isTrying" : SHORT[state])}
+							</span>
 							{state === "working" || state === "done" ? <Worked piece={piece} short /> : null}
 						</LongRunOf>
 					</>
@@ -291,6 +296,7 @@ function Piece({
 	const line = (() => {
 		switch (state) {
 			case "working":
+				if (piece.proof === "trying") return t("trying");
 				return session === null ? t("starting") : <DoingLine session={session} working />;
 			case "waiting":
 				return whyWaits(piece, all, busy, t);
@@ -322,7 +328,10 @@ function Piece({
 				}
 				time={
 					state === "working" || state === "done" ? (
-						<Worked piece={piece} />
+						<span className={`${styles.when} ${styles.signed}`}>
+							<ProofSign piece={piece} />
+							<Worked piece={piece} />
+						</span>
 					) : state === "proposed" || state === "waiting" ? null : (
 						<TimeAgo at={at as EpochMs} className={styles.when} />
 					)

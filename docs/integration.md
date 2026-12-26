@@ -43,7 +43,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | Worktrees | `begin`, `land`, `standing` | Tasks, which needs it |
 | Drive | `find`, `start`, `use`, `record`, `stop`; its agent tools | Checks reads `record`; its prover has the tools |
 | Checks | `Checks`: `standing`, `run` | Tasks |
-| Checks | `Proof`: `say`, `points`, `prove` | Nobody yet; meant for Tasks |
+| Checks | `Proof`: `say`, `points`, `prove`, `on`, `finished`, `settled`, `stop` | Tasks: a piece is done once it is proven |
 
 **Who needs to know, owns the registry; who knows, gives to it.** So nobody asks whether another is there, and an update of one
 doesn't stop the other: while the owner is off, what was given lies unread.
@@ -104,7 +104,7 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Tasks' request card** takes the frame off Pi's own by style: Pi has no slot for one kind of request.
 - **Who turned Replies off** is in a table and not a mark of Pi's: marks are private to a person, and the server has to know.
 - **Tasks and Checks each keep pictures of their own**, on a shelf in Pi's uploads: a piece's before and after go with its finish, a point's
-  with its proof, and each has to work with the other off. How they are made small and drawn is one file in both.
+  with its proof, and each has to work with the other off. Of a piece's proof Tasks keeps copies, as Checks' go with the session. How they are made small and drawn is one file in both.
 - **Checks begins a subagent itself** (`checks/bench.worker.ts`), as Pi lets only an agent's own tool do it: a conversation owned by a background
   task, registered by the agent thing's `addAgent`, as Pi's tool does. Its cost is moved to the main conversation, whose figure Pi shows.
 - **Checks' commands are kept by repository and folder**, not in the project's Settings: they belong to the files, also for a session outside a

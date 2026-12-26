@@ -15,6 +15,7 @@ import { AWAY, type Desk } from "./desk.ts";
 import { machineLine } from "./load.ts";
 import type { Machines } from "./machine.ts";
 import { sessionIn } from "./places.ts";
+import { proofSays } from "./points.ts";
 import { dollars, long, pieceSays, type Sign, usualOf } from "./report.ts";
 import { made, touched, uncommitted } from "./repository.ts";
 import { taskOf, workedOn } from "./rules.ts";
@@ -220,6 +221,8 @@ export function readingOf(
 			uncommitted: there ? await uncommitted(at, ctx).catch(() => []) : [],
 			checks: live ? await asServer((server) => checksOf(session, runtime.value, server).catch(() => ""), ctx) : "",
 			cost: cents(how?.cost ?? task?.cost ?? 0),
+			points: task?.points ?? [],
+			proof: task === undefined ? "" : proofSays(task),
 			pictures: task?.pictures ?? [],
 		};
 	};

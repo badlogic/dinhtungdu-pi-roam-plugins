@@ -50,6 +50,20 @@ export type Picture = Static<typeof Picture>;
 export const Shown = obj({ task: int(), title: str(), picture: Picture });
 export type Shown = Static<typeof Shown>;
 
+/** What done means for a piece, a plain sentence each that a person could check. As many as `tung.checks` takes. */
+export const Points = arr(str({ min: 1, max: 300 }), { max: 12 });
+
+/** One of them, and how whoever tried it in the running app found it. `untried` is no proof, and `unchecked` neither. */
+export const Point = obj({
+	text: str(),
+	standing: oneOf("untried", "proven", "failed", "unchecked"),
+	/** What was seen in the end, what went wrong, or why it couldn't be checked. */
+	note: str(),
+	/** Which of the piece's pictures shows it, by its path (`""`: none). */
+	picture: str(),
+});
+export type Point = Static<typeof Point>;
+
 /** What a piece's session is to run on, chosen before it has one; `""`: as the project has it. */
 export const ModelOrNull = nullable(obj({ provider: str(), model: str(), thinking: str() }));
 
@@ -92,6 +106,12 @@ export const TASK = {
 	pictures: arr(Picture),
 	/** What of it is on the main branch: its last commit there and how many up to it, for each time it landed. */
 	landed: arr(obj({ commit: str(), commits: int() })),
+	points: arr(Point),
+	/**
+	 * Its session says it is done, and it is tried in the running app now (`trying`) or was (`over`): it isn't done before
+	 * that. `""`: neither, as while it works, or where nothing is proven by itself.
+	 */
+	proof: oneOf("", "trying", "over"),
 };
 
 export const Task = obj(TASK);
@@ -190,16 +210,20 @@ export const NewTask = obj({
 	title: Title,
 	brief: Brief,
 	after: opt(After),
+	/** Left out, they come from its brief. */
+	points: opt(Points),
 	wait: opt(Wait),
 	model: opt(Model),
 	thinking: opt(ThinkingLevel),
 });
 export type NewTask = Static<typeof NewTask>;
 
-/** What can be changed about a piece. All but its title and model is about one not begun yet. */
+/** What can be changed about a piece. All but its title, points and model is about one not begun yet. */
 export const Change = {
 	title: opt(Title),
 	brief: opt(Brief),
+	/** At any time, also once it has begun: what is right for it now. */
+	points: opt(Points),
 	after: opt(After),
 	/** Holds it back, `""` no longer. */
 	wait: opt(Wait),

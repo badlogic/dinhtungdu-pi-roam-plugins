@@ -6,6 +6,7 @@
 - Points nobody said are drawn from what was asked for, by a cheap model that also says whether the work is done and anyone could notice the change.
 - "Prove it again", "Stop" and "Watch" in the panel, one line in the chat for how it went, and a switch in a place's Settings, on from the start.
 - A mended fault is proven only once the same steps failed on the commit from before.
+- Other plugins hear whether work is proven by itself, say that it is finished, wait for how it came out with all there is to look at, and stop it.
 - Other plugins ask for a proof without a session of their own, and read whether one goes on.
 - The panel is called Proof. What should be true when the work is done stands at its top as points, each with how it was tried: the steps, their pictures and films, what was read underneath, and for a mended fault the same steps from before.
 - "Proven" is worked out from the steps. A proof is taken only from another session than the one that did the work, asked for it, on files it didn't change; it is out of date once they change and counts again when they are back. "Not checked" has its reason and never counts as proven.
@@ -24,6 +25,8 @@
 
 ### Fixed
 
+- What was asked for in a long message is quoted by its beginning, where it says what is wanted, to whoever looks at the change and proves it.
+- The mark no longer has Pi warn of something read for nothing on a project's home.
 - More than 12 commands are refused in words, before they are sent.
 - A folder whose commands are taken away leaves no empty entry behind.
 

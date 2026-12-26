@@ -1,7 +1,7 @@
 // What other plugins' server code asks of a session's proof and its commands. It checks no caller: whose session it is and who asks are
 // the calling plugin's to know.
-import { arr, bool, method, obj, opt, SessionId } from "@earendil-works/pi-roam/v1";
-import { Outcome, PointBrief, Points, Standing } from "./contract.ts";
+import { arr, bool, int, method, obj, opt, SessionId, str } from "@earendil-works/pi-roam/v1";
+import { Outcome, PointBrief, PointStanding, Points, Standing, Step } from "./contract.ts";
 import { checksPlugin } from "./plugin.ts";
 
 const ofSession = obj({ session: SessionId });
@@ -17,6 +17,16 @@ export const Checks = checksPlugin.local("checks", {
 	},
 });
 
+/** A point with the way there: its pictures and films by their whole paths on `machine`. They go in their time: copy what is to stay. */
+const PointSeen = obj({
+	id: int(),
+	text: str(),
+	standing: PointStanding,
+	note: str(),
+	machine: str(),
+	steps: arr(Step),
+});
+
 /** What should be true when a session's work is done, and whether that was seen in the running app. */
 export const Proof = checksPlugin.local("proof", {
 	version: 1,
@@ -29,7 +39,7 @@ export const Proof = checksPlugin.local("proof", {
 		say: method(obj({ session: SessionId, points: Points })),
 		/**
 		 * The points, and how each stands for the files as they are this moment. `trying`: they are being tried, or wait for
-		 * their turn.
+		 * their turn, or what came of it is on its way to who did the work.
 		 */
 		points: method(ofSession, obj({ points: arr(PointBrief), trying: bool() })),
 		/**
@@ -40,5 +50,19 @@ export const Proof = checksPlugin.local("proof", {
 		 * session itself, and for one with points of its own.
 		 */
 		prove: method(obj({ session: SessionId, by: opt(SessionId) })),
+		/** Whether finished work in this session is proven by itself: its project wants it, and an app can be used here. */
+		on: method(ofSession, obj({ on: bool() })),
+		/**
+		 * Its agent says by itself that the work is done, though its turn still goes on. `proves`: the change is one that
+		 * somebody can see, press, run or call, so the points are tried as soon as that turn has ended.
+		 */
+		finished: method(ofSession, obj({ proves: bool() })),
+		/**
+		 * Answers once nobody tries them any more and what failed was sent back, however long that takes: how each stands,
+		 * and what was seen. What was sent back is mended and tried again by itself: while its agent is at that, ask again.
+		 */
+		settled: method(ofSession, obj({ points: arr(PointSeen) })),
+		/** Stops what goes on. */
+		stop: method(ofSession),
 	},
 });

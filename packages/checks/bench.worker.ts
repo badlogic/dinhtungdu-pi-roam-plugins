@@ -30,7 +30,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { Bench } from "./bench.ts";
-import { JUDGE, judgedIn, judging } from "./brief.ts";
+import { JUDGE, judgedIn, judging, wishOf } from "./brief.ts";
 import { cheapModel } from "./cheap.ts";
 import { type Tried, TriedEntry } from "./contract.ts";
 import { checksPlugin } from "./plugin.ts";
@@ -40,7 +40,7 @@ import { type Turn, textOf, turnOf } from "./turns.ts";
 /** How long the cheap model may take (ms), and how much it reads for each word it writes. */
 const PATIENCE = 90_000;
 const IN_PER_OUT = 40;
-/** How much of the talk is read: entries, and letters of it that are quoted. */
+/** How much of the talk is read: entries, and letters of it from which on no more is quoted. */
 const PAGE = 100;
 const ENTRIES_MAX = 2_000;
 const ASKED_MAX = 8_000;
@@ -103,12 +103,12 @@ export function serveBench(host: FacetHost<PiRoamPrincipal>): void {
 						if (by?.kind === "plugin" && by.plugin === checksPlugin.name) continue;
 						const turn: Turn | undefined = turnOf(entry, "anyone");
 						if (turn?.by === "agent") answer ||= turn.text;
-						else if (turn !== undefined) asked.push(turn.text);
+						else if (turn !== undefined) asked.push(wishOf(turn.text));
 					}
 					read += page.items.length;
 					cursor = page.next;
 				} while (cursor !== undefined && read < ENTRIES_MAX && asked.join("").length < ASKED_MAX);
-				return { asked: asked.reverse().join("\n\n---\n\n").slice(-ASKED_MAX), answer };
+				return { asked: asked.reverse().join("\n\n---\n\n"), answer };
 			};
 			return {
 				judge: async (change, ctx) => {

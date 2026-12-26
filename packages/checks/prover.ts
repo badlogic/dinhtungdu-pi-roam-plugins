@@ -66,6 +66,8 @@ export const Prover = checksPlugin.local("prover", {
 		ended: method(obj(How)),
 		/** A turn of the agent `conversation` that tries its points ended. */
 		tried: method(obj({ conversation: str(), ...How })),
+		/** Its agent says that the work is done, in the middle of its turn: whether it is to be tried once that ends. */
+		finished: method(obj({}), obj({ proves: bool() })),
 		/** Proves its points, asked for by someone. */
 		ask: method(obj({})),
 		/** The machine is free for it; `begun: false`: it doesn't need it now. */
@@ -217,22 +219,33 @@ export function serveProver(host: FacetHost<PiRoamPrincipal>): void {
 		};
 		/**
 		 * Says what should be true where that isn't said, for the change there is, and answers which points are of a mended
-		 * fault. `nothing`: nobody can see it, press, run or call it. `later`: its work isn't done.
+		 * fault. `nothing`: nobody can see it, press, run or call it. `later`: its work isn't done. `how`: someone `asked`, or
+		 * its agent's turn `ended`, or that agent says itself that it `finished`, which needs no second opinion.
 		 */
-		const drawn = async (row: Round, asked: boolean, ctx: Server): Promise<number[] | "nothing" | "later"> => {
+		const drawn = async (
+			row: Round,
+			how: "asked" | "ended" | "finished",
+			ctx: Server,
+		): Promise<number[] | "nothing" | "later"> => {
 			const change = await keeper.changed({ base: row.base }, ctx);
 			const old = await points.points({}, ctx);
-			if (asked ? change.files.length === 0 : !mayBeSeen(change.files)) return "nothing";
+			if (how === "asked" ? change.files.length === 0 : !mayBeSeen(change.files)) return "nothing";
 			// Files changed by whoever, in a session that nobody asked for anything yet.
 			if ((await bench((held, server) => held.asked({}, server), ctx)).text === "") return "nothing";
 			const { text: patch } = await keeper.patch(change, ctx);
+			// What was said for this work is to be proven, whatever a look at the change comes to.
+			const given = how === "finished" && row.said && old.length > 0;
 			const judged = await bench(
 				(held, server) => held.judge({ files: change.files, patch, points: old.map(({ text }) => text) }, server),
 				ctx,
-			);
-			if (judged === null) return "nothing";
-			if (!asked && !judged.done) return "later";
-			if (!asked && !judged.seen) return "nothing";
+			).catch((error: unknown) => {
+				if (!given || isReleased(error)) throw error;
+				reportError("checks: looking at a change", error);
+				return null;
+			});
+			if (judged === null) return given ? [] : "nothing";
+			if (how === "ended" && !judged.done) return "later";
+			if (how !== "asked" && !judged.seen && !given) return "nothing";
 			const texts = listOf(
 				old,
 				row.said,
@@ -270,10 +283,36 @@ export function serveProver(host: FacetHost<PiRoamPrincipal>): void {
 			const mended = row.failed > 0 && author?.kind === "plugin" && author.plugin === checksPlugin.name;
 			// Kept while it is looked at: cut off by a restart, it is looked at again.
 			if (!mended) await put({ state: "looks" }, ctx);
-			const mends = mended ? row.mends : await drawn(row, false, ctx);
+			const mends = mended ? row.mends : await drawn(row, "ended", ctx);
 			if (mends === "later") return void (await put({ state: "" }, ctx));
 			if (mends === "nothing") return void (await put({ state: "", looked: tree }, ctx));
 			await wait({ looked: tree, mends, failed: mended ? row.failed : 0, moved: 0 }, ctx);
+		};
+
+		const finished = async (ctx: Server): Promise<boolean> => {
+			const before = await now(ctx);
+			if (before.state === "ends") await settle(before, ctx);
+			const row = await now(ctx);
+			const inOrder = await asServer(
+				async (server) => drives(runtime.value) && (await provesIn(session, server)),
+				ctx,
+			);
+			if (!inOrder) return false;
+			const { tree } = await keeper.files({}, ctx);
+			if (tree === row.looked && isGoing(row)) return true;
+			// Looked at before as it is: there was nothing to try, or it was tried.
+			if (tree === row.looked && row.trouble === "")
+				return (await points.points({}, ctx)).some(({ last }) => last?.tree === tree);
+			if (isGoing(row)) await drop(row, {}, ctx);
+			// On its way to mend what failed: its points are what they were.
+			const mended = row.failed > 0 && row.failed < ROUNDS;
+			const mends = mended ? row.mends : await drawn(row, "finished", ctx);
+			if (mends === "nothing" || mends === "later") {
+				await put({ state: "", looked: tree }, ctx);
+				return false;
+			}
+			await wait({ looked: tree, mends, failed: mended ? row.failed : 0, moved: 0 }, ctx);
+			return true;
 		};
 
 		/** Begins the agent that tries the points. */
@@ -387,6 +426,27 @@ export function serveProver(host: FacetHost<PiRoamPrincipal>): void {
 					return minding(() => ended(how, ctx), ctx);
 				}),
 			tried: (how, ctx) => inTurn(() => minding(() => tried(how, ctx), ctx)),
+			finished: (_args, ctx) =>
+				inTurn(async () => {
+					try {
+						await keeper.files({}, ctx);
+					} catch {
+						// In no repository there is nothing to prove.
+						return { proves: false };
+					}
+					let failed: unknown;
+					let proves = false;
+					await minding(async () => {
+						try {
+							proves = await finished(ctx);
+						} catch (error) {
+							failed = error;
+							throw error;
+						}
+					}, ctx);
+					if (failed !== undefined) throw failed;
+					return { proves };
+				}),
 			ask: (_args, ctx) =>
 				inTurn(async () => {
 					const row = await now(ctx);
@@ -397,7 +457,7 @@ export function serveProver(host: FacetHost<PiRoamPrincipal>): void {
 						await wait({ looked: tree, failed: 0, moved: 0 }, ctx);
 						return null;
 					}
-					const mends = await drawn(row, true, ctx);
+					const mends = await drawn(row, "asked", ctx);
 					if (mends === "nothing" || mends === "later") throw refusing(messages.message("nothingChanged"));
 					const { tree } = await keeper.files({}, ctx);
 					await wait({ looked: tree, mends, failed: 0, moved: 0 }, ctx);
@@ -536,6 +596,8 @@ export function serveProver(host: FacetHost<PiRoamPrincipal>): void {
 }
 
 export const isGoing = ({ state }: Pick<Round, "state">) => state === "waits" || state === "tries";
+/** Something of it is still to come: it is looked at, tried, or what came of it isn't said yet. */
+export const goesOn = ({ state }: Pick<Round, "state">) => state !== "";
 const controlAt = (session: SessionId, server: Server) => server.get(SessionControl, { session });
 const trouble = (key: "proofStopped" | "proofMoved" | "proofLost"): string =>
 	JSON.stringify(messages.message(key) as MessageData);

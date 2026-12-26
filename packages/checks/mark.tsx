@@ -24,9 +24,10 @@ function Mark({ session }: { readonly session: SessionId }) {
 	const rest = useRest();
 	const hold = useHeld(SessionChecks, { session }, NOW);
 	const side = useSessionSide();
-	if (hold.kind !== "ready" || side === undefined) return null;
+	if (hold.kind !== "ready") return null;
 	const { standing, whole, tally, looked, goal, trying } = hold.held.data.now;
-	if (whole === "none" || !looked) return null;
+	// Read first: on a project's home, which has no views beside it, Pi would else say that it is read for nothing.
+	if (whole === "none" || !looked || side === undefined) return null;
 	// While Pi is at it a failure is its business, not the person's.
 	const going = goal?.over === "" ? goal : undefined;
 	const word = going !== undefined ? t("tryNow", going.round) : whole === "failed" ? t("failed") : undefined;

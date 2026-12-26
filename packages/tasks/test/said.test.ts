@@ -40,8 +40,8 @@ it("names the newest of those done and counts the rest, so it stays short over t
 it("tells a new piece and one gone on with the same way to end, and keeps the project's rules in both", () => {
 	const settings = { lands: true, asks: true, rules: "Never on Fridays.", archives: true };
 	const both = [
-		begun({ title: "Pay", brief: "Apple Pay.", said: [] }, { copy: true, settings }),
-		taken("Finish it.", { copy: true, settings }),
+		begun({ title: "Pay", brief: "Apple Pay.", said: [], points: [] }, { copy: true, settings, proves: false }),
+		taken("Finish it.", { copy: true, settings, proves: false }),
 	];
 	for (const text of both) {
 		assert.match(text, /finish\(\{ note, pictures \}\)/);
@@ -51,11 +51,28 @@ it("tells a new piece and one gone on with the same way to end, and keeps the pr
 	assert.match(both[1] ?? "", /^Finish it\./);
 });
 
+it("asks for no pictures of a piece that another agent proves, and says what done means", () => {
+	const settings = { lands: true, asks: true, rules: "", archives: true };
+	const [piece] = added([], [{ title: "Pay", brief: "It.", points: ["One can pay", " One  can pay "] }], 0).tasks;
+	const how = { copy: true, settings, proves: true };
+	const text = begun(piece as NonNullable<typeof piece>, how);
+	assert.match(text, /It is done when all of this is true:\n- One can pay\n\n/);
+	assert.match(text, /another agent then tries it/);
+	assert.doesNotMatch(text, /pictures \}\)|twice the pixels/);
+	assert.match(begun(piece as NonNullable<typeof piece>, { ...how, proves: false }), /twice the pixels/);
+	assert.ok(
+		text.length < begun(piece as NonNullable<typeof piece>, { ...how, proves: false }).length,
+		"and is shorter",
+	);
+	assert.match(leading("Shop", settings, [], TRUSTED, [], true), /not by the piece's note/);
+	assert.doesNotMatch(leading("Shop", settings, [], TRUSTED), /not by the piece's note/);
+});
+
 it("gives a piece what was said about it before it began, in order and by whom, and leaves it as it stood", () => {
 	const settings = { lands: true, asks: true, rules: "", archives: true };
 	const after = told(told(pieces(1), 1, { text: "In euro.", by: "Ann" }), 1, { text: "Keep it short.", by: "" });
 	assert.equal(after[0]?.state, "proposed");
-	const text = begun(after[0] as (typeof after)[number], { copy: true, settings });
+	const text = begun(after[0] as (typeof after)[number], { copy: true, settings, proves: false });
 	const [brief, ann, project] = ["b", "- Ann: In euro.", "- The project's conversation: Keep it short."].map((one) =>
 		text.indexOf(one),
 	);

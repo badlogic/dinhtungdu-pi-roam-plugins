@@ -78,7 +78,8 @@ const Stored = obj({
 });
 export type Stored = Static<typeof Stored>;
 
-type TaskV8 = Omit<Task, "pictures"> & { readonly pictures: readonly PictureV8[] };
+type TaskV9 = Omit<Task, "points" | "proof">;
+type TaskV8 = Omit<TaskV9, "pictures"> & { readonly pictures: readonly PictureV8[] };
 type TaskV5 = Omit<TaskV8, "wait" | "trouble" | "request" | "cost" | "model" | "pictures" | "landed">;
 type TaskV3 = Omit<TaskV5, "said">;
 type TaskV2 = Omit<TaskV3, "worked">;
@@ -166,7 +167,15 @@ export const fromV7 = (old: V7): Stored =>
 			})),
 	});
 
-type V8 = Omit<Stored, "tasks" | "shelf"> & { readonly tasks: readonly TaskV8[] };
+type V9 = Omit<Stored, "tasks"> & { readonly tasks: readonly TaskV9[] };
+
+/** Work of version 9: nobody said what done means. */
+export const fromV9 = (old: V9): Stored => ({
+	...old,
+	tasks: old.tasks.map((task) => ({ ...task, points: [], proof: "" })),
+});
+
+type V8 = Omit<V9, "tasks" | "shelf"> & { readonly tasks: readonly TaskV8[] };
 
 /** What is on the shelf for `pictures`. */
 export const onShelf = (pictures: readonly Picture[]): Stored["shelf"] =>
@@ -178,11 +187,11 @@ export const fromV8 = (old: V8): Stored => {
 		...task,
 		pictures: task.pictures.map((one) => pictureFromV8(one, task.at)),
 	}));
-	return { ...old, tasks, shelf: tasks.flatMap(({ pictures }) => onShelf(pictures)) };
+	return fromV9({ ...old, tasks, shelf: tasks.flatMap(({ pictures }) => onShelf(pictures)) });
 };
 
 export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
-	version: 9,
+	version: 10,
 	schema: Stored,
 	empty: {
 		tasks: [],
@@ -214,5 +223,7 @@ export const TasksValue = tasksPlugin.thingValue(TasksKind, "tasks-state", {
 								? fromV6(old as unknown as V6)
 								: from === 7
 									? fromV7(old as unknown as V7)
-									: fromV8(old as unknown as V8),
+									: from === 8
+										? fromV8(old as unknown as V8)
+										: fromV9(old as unknown as V9),
 });

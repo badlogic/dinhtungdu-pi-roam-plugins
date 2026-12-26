@@ -1,6 +1,7 @@
 // What a list of tasks allows: what may be begun, what may wait for what. Values in, values out.
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { Pace } from "./load.ts";
+import { untried } from "./points.ts";
 import { CALM, type NewTask, type Settings, type Task, type TaskState, UNASKED, type Word } from "./shapes.ts";
 import type { Away, Known, Stored } from "./stored.ts";
 
@@ -18,6 +19,8 @@ export const FRESH = {
 	model: null,
 	pictures: [],
 	landed: [],
+	points: [],
+	proof: "",
 } satisfies Partial<Task>;
 
 /**
@@ -59,7 +62,7 @@ export function added(
 		throw new RuleError(`A project holds at most ${TASKS_MAX} pieces of work.`);
 	const first = Math.max(0, ...tasks.map(({ id }) => id)) + 1;
 	const next = given.map(
-		({ title, brief, after, wait, model, thinking }, index): Task => ({
+		({ title, brief, after, wait, model, thinking, points }, index): Task => ({
 			...FRESH,
 			id: first + index,
 			title: title.trim(),
@@ -74,6 +77,7 @@ export function added(
 			said: [],
 			wait: (wait ?? "").trim(),
 			model: chosenModel(model, thinking),
+			points: untried(points ?? []),
 		}),
 	);
 	const all = [...tasks, ...next];
@@ -113,7 +117,7 @@ export const workedOn = ({ state, at, worked }: Pick<Task, "state" | "at" | "wor
 	state === "working" ? worked + Math.max(0, now - at) : worked;
 
 export const moved = (tasks: readonly Task[], id: number, state: TaskState, note: string, at: number): Task[] =>
-	changed(tasks, id, { state, note, at, options: [], trouble: "", request: "", wait: "" });
+	changed(tasks, id, { state, note, at, options: [], trouble: "", request: "", wait: "", proof: "" });
 
 /** How much can be said to a piece before it begins. */
 const WORDS_MAX = 50;

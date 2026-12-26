@@ -20,6 +20,8 @@ import { Face, moodOf } from "./face.tsx";
 import { messages } from "./messages.ts";
 import { Pictures } from "./pictures.tsx";
 import type { Run } from "./pieces.tsx";
+import { outcomeOf } from "./points.ts";
+import { ProofPart, useStands } from "./proof-part.tsx";
 import type { Task } from "./shapes.ts";
 import styles from "./work.module.css";
 
@@ -41,6 +43,7 @@ export function PieceSheet({
 	const { id: task, state, session, note, brief, title, said, pictures, worked } = piece;
 	// One that was marked done before it began never had any.
 	const gone = state === "done" && session === null && worked > 0;
+	const stands = useStands(piece);
 	const next = run === undefined ? undefined : nextOf(state, run, task);
 	const told = brief === title ? "" : brief;
 	// Said before it began: its session gets it with the rest.
@@ -54,7 +57,7 @@ export function PieceSheet({
 		<RowSheet
 			data={{ "data-tung-piece-sheet": String(task) }}
 			Icon={() => <Face mood={moodOf(state)} session={session} size={16} />}
-			line={line ?? t(state)}
+			line={line ?? stands}
 			onClose={onClose}
 			title={title}
 		>
@@ -64,13 +67,19 @@ export function PieceSheet({
 				};
 				return (
 					<div className={styles.sheet}>
-						{note === "" ? null : <RowNote>{note}</RowNote>}
+						{/* What went wrong stands at its point. */}
+						{note === "" || outcomeOf(piece) === "failed" ? null : <RowNote>{note}</RowNote>}
 						{gone ? (
 							<RowNote>
 								<span data-tung-session-gone="">{t("sessionGone")}</span>
 							</RowNote>
 						) : null}
-						{pictures.length === 0 ? null : (
+						{piece.points.length === 0 ? null : (
+							<RowNote>
+								<ProofPart piece={piece} />
+							</RowNote>
+						)}
+						{pictures.length === 0 || piece.points.some(({ picture }) => picture !== "") ? null : (
 							<Pictures shown={pictures.map((picture) => ({ task, title, picture }))} />
 						)}
 						{told === "" && since.length === 0 ? null : session === null ? (

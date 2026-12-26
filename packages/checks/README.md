@@ -102,8 +102,14 @@ each went.
 `Proof`, what done means for a session's work:
 
 - `say({ session, points })`: the whole list, in order. A point keeps its proof while its words stay the same.
+- `on({ session })`: whether finished work there is proven by itself, by the project's switch and with Drive on.
+- `finished({ session })`: its agent says by itself that it is done, in the middle of its turn. `proves`: the change is one to try, and it is tried
+  once that turn ends; what was said for it with `say` is tried in any case.
+- `settled({ session })`: answers once nobody tries them any more, with the steps, pictures and films of each point by their paths. They go in
+  their time: copy what is to stay. What failed was sent back by then, and is tried again by itself once it is mended.
+- `stop({ session })`: ends what goes on.
 - `points({ session })`: each with how it stands for the files as they are now (`untried`, `proven`, `failed`, `unchecked`, `stale`) and
-  a `note`, what went wrong or why it wasn't checked; `trying` while an agent is at them or they wait for their turn.
+  a `note`, what went wrong or why it wasn't checked; `trying` while an agent is at them, they wait for their turn, or what failed is on its way back.
 - `prove({ session })`: has them proven now, by an agent begun for that. It happens by itself when the session's agent says it is done; this is
   for once more, or where the switch is off. With `by` another session proves them, begun for that: its agent reads them with
   `tung__checks__points` and puts each down with `tung__checks__prove`; what to say to it is yours. To have it done again after a change, ask again.

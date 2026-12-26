@@ -819,6 +819,77 @@
 	margin-inline-end: 0;
 }
 
+/* How a finished piece was found in the running app: one sign, before the word for how it stands. */
+.sign {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.sign > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+.sign[data-sign="proven"] {
+	color: var(--semantic-color-icon-positive);
+}
+
+.sign[data-sign="failed"] {
+	color: var(--semantic-color-icon-negative);
+}
+
+.card > .sign {
+	margin-inline-end: -4px;
+}
+
+.signed {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* What done means for a piece: a sentence each behind its sign, what was seen under it, and what there is to look at. */
+.points {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	margin: 0;
+	/* Its signs over those of the rows under it, its words over theirs and under the name. */
+	padding: 0 2px;
+	list-style: none;
+}
+
+.points > li {
+	display: grid;
+	grid-template-columns: 16px minmax(0, 1fr);
+	column-gap: 18px;
+	row-gap: 2px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+}
+
+.points > li > .sign {
+	block-size: 1lh;
+}
+
+.points > li > :not(.sign) {
+	grid-column: 2;
+}
+
+.points .hint[data-failed] {
+	color: var(--semantic-color-text-negative);
+}
+
+.points .pictures {
+	--tall: min(16rem, 30svh);
+	margin-block: 6px 4px;
+}
+
 [data-state="needs"] > .card > .cardState {
 	color: var(--tung-needs);
 }

@@ -26,10 +26,10 @@ import { Keeper, projectOf, serveKeeper, toTheEnd } from "./keeper.ts";
 import { offerPills } from "./pills.server.ts";
 import { briefOf, pointsNow, tallyOf, wholeOf } from "./points.ts";
 import { NOT_ASKED, ProofStore, Proving, serveProofs, TRIES } from "./proofs.ts";
-import { isGoing, Prover, serveProver } from "./prover.ts";
+import { goesOn, isGoing, Prover, serveProver } from "./prover.ts";
 import { RoundStore, serveRounds } from "./rounds.ts";
 import { standingOf } from "./rules.ts";
-import { serveSettings } from "./settings.server.ts";
+import { provesIn, serveSettings } from "./settings.server.ts";
 import { ChecksStore, serveStore } from "./store.ts";
 
 /** The person who calls, whose words they are. */
@@ -37,6 +37,8 @@ const personOf = ({ principal }: Ctx<PiRoamPrincipal>) =>
 	principal?.kind === "person" ? { person: principal.person, name: principal.name } : null;
 
 type Server = Ctx<PiRoamPrincipal>;
+/** How often it is looked whether a session's points are through (ms). */
+const LOOK = 1_000;
 
 export default defineFacet((host) => {
 	offerPills(host);
@@ -75,9 +77,33 @@ export default defineFacet((host) => {
 					const { items } = await (await ctx.get(RoundStore, {})).rounds.one.page({ session }, 1, ctx);
 					return {
 						points: (await proving.points({}, ctx)).map(briefOf),
-						trying: items[0] !== undefined && isGoing(items[0]),
+						trying: items[0] !== undefined && goesOn(items[0]),
 					};
 				}),
+			on: ({ session }) =>
+				runtime.value.host.root(
+					async (ctx) => ({ on: drives(runtime.value) && (await provesIn(session, ctx)) }),
+					BACKGROUND_CONTEXT,
+				),
+			finished: ({ session }) =>
+				of(session, async (_proving, ctx) => (await ctx.get(Prover, { session })).finished({}, ctx)),
+			settled: async ({ session }) => {
+				const going = () =>
+					runtime.value.host.root(async (ctx) => {
+						const { items } = await (await ctx.get(RoundStore, {})).rounds.one.page({ session }, 1, ctx);
+						return items[0] !== undefined && goesOn(items[0]);
+					}, BACKGROUND_CONTEXT);
+				while (await going()) await new Promise((resolve) => setTimeout(resolve, LOOK));
+				return of(session, async (proving, ctx) => ({
+					points: (await proving.points({}, ctx)).map((point) => ({
+						...briefOf(point),
+						machine: point.last?.machine ?? "",
+						steps: point.standing === "untried" ? [] : (point.last?.steps ?? []),
+					})),
+				}));
+			},
+			stop: ({ session }) =>
+				of(session, async (_proving, ctx) => (await ctx.get(Prover, { session })).leave({}, ctx)),
 			prove: async ({ session, by }) =>
 				by === undefined
 					? of(session, async (_proving, ctx) => (await ctx.get(Prover, { session })).ask({}, ctx))

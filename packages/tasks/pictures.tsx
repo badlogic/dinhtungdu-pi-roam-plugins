@@ -9,7 +9,7 @@ import { isOver, SIDE_BY_SIDE } from "./proof.ts";
 import type { Shown } from "./shapes.ts";
 import styles from "./work.module.css";
 
-function shotsOf(shown: readonly Shown[], words: { readonly before: string; readonly after: string }): Shot[] {
+export function shotsOf(shown: readonly Shown[], words: { readonly before: string; readonly after: string }): Shot[] {
 	return shown.flatMap(({ title, picture: { machine, place, at, now, before, video } }): Shot[] => {
 		if (isOver(at, Date.now())) return [];
 		const of = { machine: machine as MachineId, place, title };
@@ -20,10 +20,9 @@ function shotsOf(shown: readonly Shown[], words: { readonly before: string; read
 	});
 }
 
-export function Pictures({ shown }: { readonly shown: readonly Shown[] }) {
+export function useWords(): Words {
 	const { t } = useMessages(messages);
-	const shots = useMemo(() => shotsOf(shown, { before: t("before"), after: t("after") }), [shown, t]);
-	const words: Words = {
+	return {
 		close: t("close"),
 		previous: t("previous"),
 		next: t("nextPicture"),
@@ -31,6 +30,12 @@ export function Pictures({ shown }: { readonly shown: readonly Shown[] }) {
 		play: (name) => t("play", name),
 		larger: (name) => t("larger", name),
 	};
+}
+
+export function Pictures({ shown }: { readonly shown: readonly Shown[] }) {
+	const { t } = useMessages(messages);
+	const shots = useMemo(() => shotsOf(shown, { before: t("before"), after: t("after") }), [shown, t]);
+	const words = useWords();
 	return (
 		<Gallery name="tung-picture" shots={shots} words={words}>
 			{(there, draw) =>

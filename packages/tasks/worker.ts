@@ -233,7 +233,7 @@ const WAIT = `\`wait\`: hold it back, by a reason in a few words a person may re
 function start(here: Here) {
 	return defineTool({
 		name: "start",
-		description: `Splits pieces of work off to sessions of their own, in the order they matter, and answers their numbers. Each begins at once unless you say otherwise. \`brief\`: all its session needs to know, it hears nothing else of this conversation: the goal, what counts as done and how to check it, decisions, files that matter, what is not its job. \`after\`: numbers of pieces to be done first; ones started in the same call count on from the highest number there is. ${WAIT} ${MODEL} \`ask: true\`: let the person say yes first, for what can't be undone or costs a lot.`,
+		description: `Splits pieces of work off to sessions of their own, in the order they matter, and answers their numbers. Each begins at once unless you say otherwise. \`brief\`: all its session needs to know, it hears nothing else of this conversation: the goal, what counts as done and how to check it, decisions, files that matter, what is not its job. \`points\`: what is true once it is done, one to five plain sentences a person could check by using it ("A bed keeps its new name after a reload"), never how it is built; left out, they come from the brief. \`after\`: numbers of pieces to be done first; ones started in the same call count on from the highest number there is. ${WAIT} ${MODEL} \`ask: true\`: let the person say yes first, for what can't be undone or costs a lot.`,
 		parameters: obj({ pieces: arr(NewTask, { min: 1, max: 30 }), ask: opt(bool()) }),
 		structuredOutputSchema: Started,
 		subject: startedOf as never,
@@ -274,7 +274,7 @@ function look(here: Here) {
 	return defineTool({
 		name: "look",
 		description:
-			"Looks at one piece's work closely, or at a session's: what it is at, its brief, what its agent said last, its commits and changed files, what isn't committed, the project's checks, its cost, and its `pictures` as files, each with the view `now` and `before` it (`path`; look at one with `image(await tools.read({ path }))`).",
+			"Looks at one piece's work closely, or at a session's: what it is at, its brief, what its agent said last, its commits and changed files, what isn't committed, the project's checks, its cost, its `points` with how each was found when another agent tried it (`proof`: that in words), and its `pictures` as files, each with the view `now` and `before` it (`path`; look at one with `image(await tools.read({ path }))`).",
 		parameters: obj(Whom),
 		structuredOutputSchema: Seen,
 		replay: "safe",
@@ -312,7 +312,7 @@ function tell(here: Here) {
 function change(here: Here) {
 	return defineTool({
 		name: "change",
-		description: `Changes a piece. One not begun: \`first\` puts it ahead of the others that wait, \`begin: true\` begins it now whatever it waits for (a proposed one only once the person said yes here), \`after\` says anew what it waits for, \`wait: ""\` no longer holds it back; \`title\`, \`brief\`. ${WAIT} One that began has its \`title\` and its model. ${MODEL}`,
+		description: `Changes a piece. One not begun: \`first\` puts it ahead of the others that wait, \`begin: true\` begins it now whatever it waits for (a proposed one only once the person said yes here), \`after\` says anew what it waits for, \`wait: ""\` no longer holds it back; \`title\`, \`brief\`. ${WAIT} One that began has its \`title\`, its \`points\` (the whole list) and its model. ${MODEL}`,
 		parameters: obj({ task, ...Change }),
 		structuredOutputSchema: obj({ says: str() }),
 		execute: async (given, _api, context) =>
@@ -468,6 +468,9 @@ const File = str({ min: 1, max: 2_000 });
 const MORE =
 	"Not finished: more was said to you, which reaches you now or as your turn ends. Do that, then call `finish` again.";
 
+const TRIED =
+	"Noted. End your turn now: another agent then tries it in the running app. What isn't true comes back to you, else it is done.";
+
 type Env = Parameters<typeof shelve>[1]["env"];
 type Keeper = {
 	readonly images: Parameters<typeof shelve>[1]["images"];
@@ -495,7 +498,7 @@ function finish(here: Here, keeper: () => Keeper | undefined) {
 	return defineTool({
 		name: "finish",
 		description:
-			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch. `note`: one to three plain sentences on what is there now and what you couldn't check. `pictures`: what it changed on screen, as files (`path`: png or jpg), what says most first; `before`: the same view without your work, if there was one; `video`: a silent film of the view where something moves (mp4, webm or mov, at most 20 seconds), with a still of it as `path`. The person judges your work by them. Answers what to do when it can't be put there.",
+			"For a session begun for a piece of the project's work: says it is done and puts its commits on the main branch, or has it tried in the running app first and then puts them there. `note`: one to three plain sentences on what is there now and what you couldn't check. `pictures`, only if you were told to give some: what it changed on screen, as files (`path`: png or jpg), what says most first; `before`: the same view without your work, if there was one; `video`: a silent film of the view where something moves (mp4, webm or mov, at most 20 seconds), with a still of it as `path`. The person judges your work by them. Answers what to do when it can't be put there.",
 		parameters: obj({
 			note: str({ min: 1, max: 4_000 }),
 			pictures: opt(arr(obj({ path: File, before: opt(File), video: opt(File) }), { max: PICTURES_MAX })),
@@ -508,6 +511,7 @@ function finish(here: Here, keeper: () => Keeper | undefined) {
 			if ((finished.kind === "more" || finished.kind === "conflict") && env !== undefined)
 				await unshelve(pictures, env, context);
 			if (finished.kind === "more") return answered({ done: false, next: MORE });
+			if (finished.kind === "tries") return answered({ done: true, next: TRIED });
 			if (finished.kind === "conflict") return answered({ done: false, next: conflicted(finished.files) });
 			const next = finished.kind === "landed" ? "It is on the main branch. End your turn." : "Noted. End your turn.";
 			return answered({ done: true, next });

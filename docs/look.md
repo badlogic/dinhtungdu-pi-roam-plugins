@@ -164,6 +164,9 @@ Look at `packages/tasks` for each: `pieces.tsx` (rows, cards), `piece-sheet.tsx`
 - **A row in anything that opens** over the page is 44 on a phone (**ours**), also in a menu made for a mouse.
 - **Nothing gives way while it is made (ours):** what takes another's place, as a drawing its source's, keeps that height until it stands, and
   what comes under an answer has its room from the first word. A chat that lost its height for a moment opens in the middle.
+- **How something was found (ours)** (`tasks/proof-part.tsx`): one sign before the word for its state, a green tick, a red cross, a ring with a
+  bar for what couldn't be checked, an empty ring for what wasn't; never a count on a card. In a sheet each point is its sign over the rows'
+  icons, its sentence over their words, what was seen in grey under it, and its picture.
 - **Mark or status:** a small icon or dot and a word or two, beside the thing itself. Nothing when all is well (**ours**).
   Where it is also the way in, as the checks' beside Send, a sign alone then, and its word only when something is wrong (**ours**).
 - **Long output:** what went wrong first, about 12 lines, and "Show all" on the page itself: no small window to scroll in on a

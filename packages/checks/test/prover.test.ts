@@ -2,7 +2,10 @@
 // another did. What it finds, what it is refused, what goes back, and what is nobody's to prove.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
+import type { Ctx, PiRoamPrincipal, Reference } from "@earendil-works/pi-roam/v1";
 import { BACKGROUND_CONTEXT as context, type SessionId } from "@earendil-works/pi-roam/v1";
+import { wishOf } from "../brief.ts";
+import { Proof } from "../contract.server.ts";
 import { agentOf } from "../where.ts";
 import { faults } from "./faults.ts";
 import { answers, COMMAND, does, FILES, judges, proves, type World, world, writes } from "./world.ts";
@@ -282,4 +285,58 @@ it("goes on after a restart of Pi in the middle of it, and leaves nothing runnin
 	await gone(session);
 	await w.prove(session);
 	await settled(session, "proven");
+});
+
+it(
+	"proves for another plugin what is said to be finished, where the project wants it",
+	{ timeout: 90_000 },
+	async () => {
+		const session = await w.session([
+			writes({ "cli.js": RIGHT }),
+			judges([COUNT, "Nobody asked for this"], { done: false, seen: false }),
+			proves(COMMAND, WAY, [counted("It says 2", true)]),
+			judges([COUNT]),
+			proves(COMMAND, WAY, [counted("It says 2", true)]),
+		]);
+		const of = { session };
+		const proof = <T>(does: (proof: Reference<typeof Proof>, ctx: Ctx<PiRoamPrincipal>) => Promise<T>) =>
+			w.server.host.root(async (ctx) => does(await ctx.get(Proof, {}), ctx), context);
+		const finished = async () => (await proof((held, ctx) => held.finished(of, ctx))).proves;
+		const trying = async () => (await proof((held, ctx) => held.points(of, ctx))).trying;
+		const settle = async () => (await proof((held, ctx) => held.settled(of, ctx))).points;
+		await w.switched(session, false);
+		await w.say(session, "Count them");
+		await w.until(
+			async () => (await w.now(session)).state !== "working" && (await w.answers(session)).length === 1,
+			"it",
+		);
+		assert.equal((await proof((held, ctx) => held.on(of, ctx))).on, false);
+		assert.equal(await finished(), false);
+		await w.switched(session, true);
+		assert.equal((await proof((held, ctx) => held.on(of, ctx))).on, true);
+		// Said for it: whether anyone could notice, and whether it is done, is no longer a question.
+		await proof((held, ctx) => held.say({ ...of, points: [COUNT] }, ctx));
+		assert.equal(await finished(), true);
+		assert.equal(await trying(), true);
+		assert.equal(await finished(), true, "asked twice it is still one proof");
+		const [point, other] = await settle();
+		assert.deepEqual([point?.text, point?.standing, point?.steps.at(-1)?.saw], [COUNT, "proven", "It says 2"]);
+		assert.ok(point?.steps.at(-1)?.picture?.path.startsWith("/") && point.machine !== "");
+		assert.equal(other?.standing, "unchecked");
+		assert.equal(await trying(), false);
+		assert.equal(await finished(), true, "proven as it is: nothing is tried again");
+		assert.equal(await trying(), false);
+		await w.folder.write("README.md", "# Only words\n");
+		await w.folder.write("cli.js", `${RIGHT}\n`);
+		assert.equal(await finished(), true);
+		await proof((held, ctx) => held.stop(of, ctx));
+		assert.equal(await trying(), false);
+		assert.equal((await settle())[0]?.standing, "stale");
+	},
+);
+
+it("quotes a long wish by its beginning, where it says what is wanted", () => {
+	assert.equal(wishOf("Count them"), "Count them");
+	const long = wishOf(`Count them. ${"How work is done here. ".repeat(900)}`);
+	assert.ok(long.startsWith("Count them.") && long.length < 6_100);
 });

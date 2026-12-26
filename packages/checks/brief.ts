@@ -11,6 +11,9 @@ const FILES_SHOWN = 120;
 const POINTS_DRAWN = 5;
 
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most)}\n… (cut)` : text);
+/** How much of one message is quoted: whoever gives a piece of work says what it is first, and then how work is done there. */
+const WISH = 6_000;
+export const wishOf = (text: string) => cut(text, WISH);
 const listed = (files: readonly string[]) =>
 	[
 		...files.slice(0, FILES_SHOWN),
