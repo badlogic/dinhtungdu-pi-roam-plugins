@@ -207,8 +207,8 @@ only the person can answer, `shelf.ts` the pictures, `reading.ts` how it all sta
 it looked after, `load.ts`, `turns.ts` and `report.ts` decide by numbers handed in.
 The home is `home-screen.tsx`; `talk-box.tsx` lays the last words over Pi's own message field, `first-words.tsx` has the one before there is a
 conversation.
-Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts`, with Pi's image
-processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` draws them in Pi's own viewer, from the address
+Pictures: a session's `finish` has them made small and put on their shelf by its own worker (`proof.worker.ts` and `shots.ts`, with Pi's image
+processor), `proof.ts` says which the chat shows and how long they stay, `pictures.tsx` and `gallery.tsx` draw them in Pi's own viewer, from the address
 Pi's Files gives. `test/film.ts` takes pictures and films of a page under test.
 A decision is Pi's request `tung.tasks.decision` (`request.ts`), raised by the session that asks (`worker.ts`) and followed by the server
 (`settling.ts`); `decision.tsx` draws it, in Pi's own card and elsewhere.
