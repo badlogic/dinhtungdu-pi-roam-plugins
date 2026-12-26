@@ -4,6 +4,7 @@ import { it } from "node:test";
 import { agenda, type Entry, fewOf, GROUPS, type Made, type Sat } from "../agenda.ts";
 import type { Mood } from "../creature.tsx";
 import type { HomeRow } from "../home-rows.ts";
+import { follows, placed, type Shown } from "../home-still.ts";
 
 const sat = (id: string, mood: Mood, at = 1): Sat => ({ id, name: id, mood, at });
 const row = (id: string, when: HomeRow["when"], more: Partial<HomeRow> = {}): HomeRow => ({
@@ -67,4 +68,24 @@ it("leaves room for other kinds among the last things, and fills up with one whe
 	assert.deepEqual(keys(fewOf(all, 5, 3)), ["session0", "session1", "session2", "board0", "topic0"]);
 	assert.equal(fewOf(of("session", 9), 5, 3).length, 5);
 	assert.equal(fewOf(of("session", 2), 5, 3).length, 2);
+});
+
+it("keeps every row in its place under a person's hand, with what it says now", () => {
+	const shown = (sessions: readonly Sat[], asking = NOBODY): Shown =>
+		GROUPS.flatMap((group) => {
+			const entries = home(sessions, [], asking).groups[group];
+			return entries.length === 0 ? [] : [{ group, entries }];
+		});
+	const names = (all: Shown) => all.map(({ group, entries }) => [group, ...entries.map(({ name }) => name)]);
+	const [one, two] = [sat("one", "asleep", 3), sat("two", "asleep", 2)];
+	const stood = shown([one, two]);
+	// One that asks now, and one that came: neither moves what stands there.
+	const now = shown([one, two, sat("new", "asleep", 4)], new Map([["two", "Which day?"]]));
+	assert.equal(follows(now, stood), false);
+	assert.deepEqual(names(placed(now, stood)), [["last", "one", "two"]]);
+	assert.equal(placed(now, stood)[0]?.entries[1]?.line, "Which day?");
+	// What only follows under the last row pushes nothing.
+	assert.deepEqual(names(placed(shown([one, two, sat("old", "asleep")]), stood)), [["last", "one", "two", "old"]]);
+	// A second group gives the first its name, over its rows.
+	assert.equal(follows([...stood, { group: "next", entries: [] }], stood), false);
 });

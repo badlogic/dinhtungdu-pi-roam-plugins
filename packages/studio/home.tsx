@@ -13,6 +13,7 @@ import { useAsking } from "./globals.ts";
 import styles from "./home.module.css";
 import { useGiven } from "./home-given.tsx";
 import { type Known, Row } from "./home-row.tsx";
+import { useStill } from "./home-still.ts";
 import { messages } from "./messages.ts";
 import { studioPlugin } from "./plugin.ts";
 import { MadeThings, RecentSessions } from "./sessions.ts";
@@ -27,8 +28,8 @@ const FEW = 5;
 const SAME = 3;
 /** How many say what they are at: each holds its conversation, which runs already. */
 const SAYING = 6;
-/** How long the list waits to come whole (ms); what is later joins it. */
-const WHOLE = 700;
+/** How long the list waits to come whole (ms), as on a busy machine; what is later still joins it. */
+const WHOLE = 2500;
 
 const HEADINGS = { needs: "needs", now: "working", next: "next", last: "earlier" } as const satisfies Record<
 	Group,
@@ -97,10 +98,13 @@ function useList() {
 	);
 	const last = all ? groups.last : fewOf(groups.last, FEW, SAME);
 	const more = groups.last.length > last.length || (all && recent.kind === "ready" && recent.moreAfter);
-	const shown = GROUPS.flatMap((group) => {
-		const entries: readonly Entry[] = group === "last" ? last : groups[group];
-		return entries.length === 0 ? [] : [{ group, entries }];
-	});
+	const { shown, hands, loosen } = useStill(
+		GROUPS.flatMap((group) => {
+			const entries: readonly Entry[] = group === "last" ? last : groups[group];
+			return entries.length === 0 ? [] : [{ group, entries }];
+		}),
+		whole,
+	);
 	const saying = new Set([...groups.needs, ...groups.now].filter(({ says }) => says !== undefined).slice(0, SAYING));
 	return {
 		empty: whole && shown.length === 0,
@@ -108,7 +112,7 @@ function useList() {
 			<>
 				{sources}
 				{!whole || shown.length === 0 ? null : (
-					<div className={styles.list} data-studio-rises="">
+					<div className={styles.list} data-studio-rises="" {...hands}>
 						{shown.map(({ group, entries }) => (
 							<section className={styles.group} data-studio-group={group} key={group}>
 								{/* One group alone needs no name. */}
@@ -127,8 +131,10 @@ function useList() {
 								className={styles.more}
 								hierarchy="tertiary"
 								onClick={() => {
-									if (!all) setAll(true);
-									else if (recent.kind === "ready") action.run((ctx) => recent.more(ctx));
+									if (!all) {
+										setAll(true);
+										loosen();
+									} else if (recent.kind === "ready") action.run((ctx) => recent.more(ctx));
 								}}
 								pending={action.pending}
 							>

@@ -6,7 +6,7 @@ import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing
 import { AutomationsApp } from "../../automations/contract.ts";
 import { TutorApp } from "../../tutor/contract.ts";
 import { type HomeWorld, homeWorld, much } from "./home-world.ts";
-import { sized } from "./pi.ts";
+import { card, sized } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("Home", 2);
@@ -18,6 +18,20 @@ const listed = ({ browser }: HomeWorld) => browser.evaluate<Record<string, reado
 const has = (group: string, name: string) =>
 	`(${LISTED}[${JSON.stringify(group)}] ?? []).includes(${JSON.stringify(name)})`;
 const HEADINGS = `[...document.querySelectorAll("${HOME} h2")].filter((one) => one.closest("[data-studio-group]")).map((one) => one.textContent)`;
+const EDGES = `(() => {
+	const words = (one) => { const range = document.createRange(); range.selectNodeContents(one); return range.getBoundingClientRect(); };
+	const rows = [...document.querySelectorAll("${HOME} a[data-studio-card]")];
+	const foot = document.querySelector("[data-studio-dock]")?.getBoundingClientRect().top ?? innerHeight;
+	return {
+		edges: {
+			signs: rows.map((row) => row.firstElementChild.getBoundingClientRect().left),
+			headings: [...document.querySelectorAll("${HOME} section h2")].map((one) => words(one).left),
+			times: rows.flatMap((row) => [...row.querySelectorAll("time")].map((one) => words(one).right)),
+		},
+		heights: rows.map((row) => row.getBoundingClientRect().height),
+		seen: rows.filter((row) => row.getBoundingClientRect().bottom <= foot).length,
+	};
+})()`;
 /** Goes home as a person does: by the bar. */
 const goHome = async ({ browser }: HomeWorld) => {
 	await browser.click('[data-studio-app="tung.studio.home"]');
@@ -51,7 +65,33 @@ for (const viewport of [DESKTOP, PHONE])
 				assert.equal(all.last?.length, 5);
 				assert.deepEqual(await browser.evaluate(HEADINGS), ["Needs you", "Working", "Next", "Earlier"]);
 				assert.ok(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"));
+				// Signs and headings begin where the field does, all rows a height, and the first are there to
+				// read without a scroll.
+				const { edges, heights, seen } = await browser.evaluate<{
+					edges: Readonly<Record<"signs" | "headings" | "times", readonly number[]>>;
+					heights: readonly number[];
+					seen: number;
+				}>(EDGES);
+				const field = await browser.box(`${HOME} [data-composer-field]`);
+				// A phone has the field's own edge, a wider page the edge of the words in it.
+				const inset = viewport === PHONE ? 0 : 17;
+				for (const left of [...edges.signs, ...edges.headings])
+					assert.ok(Math.abs(left - field.x - inset) <= 1, `${JSON.stringify(edges)} beside ${field.x}`);
+				for (const right of edges.times) assert.ok(Math.abs(field.x + field.width - inset - right) <= 1);
+				assert.deepEqual([...new Set(heights.map(Math.round))], [viewport === PHONE ? 60 : 52]);
+				assert.ok(seen >= 6, `${seen} rows in sight`);
 				await world.shot(`much-${sized(viewport).slice(2)}`);
+
+				// More at a press comes at once, though the pointer is still there.
+				const more = (count: number) =>
+					browser.wait(`document.querySelectorAll('${HOME} [data-studio-group="last"] li').length > ${count}`);
+				await browser.evaluate(
+					`[...document.querySelectorAll("${HOME} button")].at(-1).setAttribute("data-more", "")`,
+				);
+				await browser.click("[data-more]");
+				const since = Date.now();
+				await more(5);
+				assert.ok(Date.now() - since < 1000, `more after ${Date.now() - since} ms`);
 
 				const opens = async (name: string, app: string, path: string) => {
 					const row = `${HOME} a[href*="${path}"]`;
@@ -104,6 +144,48 @@ it("says nothing where there is nothing, and names no group that is alone", { sk
 		await world.close();
 	}
 });
+
+it(
+	"moves nothing under a person's hand, and takes no press meant for what stood there",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		const world = await homeWorld({ viewport: DESKTOP, beside: [] });
+		const { browser, page } = world;
+		try {
+			const fine = await world.model("Fine", ["Fine."]);
+			const desks = await world.session("Compare standing desks", 60_000, fine);
+			await page.open("/");
+			await browser.wait(has("last", "Compare standing desks"));
+			const { x, y, height } = await browser.box(card(desks));
+			const hover = (at: number) =>
+				browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 90 + at, y: y + height / 2 });
+			await hover(0);
+			await world.session("Plan the week in Lisbon", 0, fine);
+			for (let at = 0; at < 12; at++) {
+				await hover(at);
+				await new Promise((resolve) => setTimeout(resolve, 100));
+				assert.deepEqual(await listed(world), { last: ["Compare standing desks"] });
+			}
+			// Pressed in the moment it gives way, it leads nowhere it wasn't meant to.
+			await browser.evaluate(`void new MutationObserver((_, watch) => {
+			watch.disconnect();
+			const under = document.elementFromPoint(${x + 90}, ${y + height / 2});
+			window.under = under.closest("a").textContent;
+			under.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+			under.click();
+		}).observe(document.querySelector("${HOME} ul"), { childList: true })`);
+			await browser.wait("window.under !== undefined");
+			assert.match(await browser.evaluate("window.under"), /^Plan the week/);
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			assert.ok(await browser.evaluate(there(HOME)));
+			await browser.click(card(desks));
+			await browser.wait(`location.pathname.includes(${JSON.stringify(desks)})`);
+			assert.deepEqual(browser.errors, []);
+		} finally {
+			await world.close();
+		}
+	},
+);
 
 it("has the sessions alone where the other plugins are off", { skip: BROWSER_SKIP }, async () => {
 	const world = await homeWorld({ viewport: DESKTOP, beside: [] });

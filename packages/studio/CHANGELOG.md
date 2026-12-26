@@ -60,3 +60,5 @@
 - Home is for everything, not only coding: projects, automations, topics, documents and boards beside the sessions, by what needs you, what is at work and what comes up today. The mark and the headline are gone where there is something to go on with.
 - In the sidebar a place's lock stands right after its name, and only what is at a row's end gives way to the dots: no hole beside them, and nothing moves under the pointer.
 - Pi's area for files dragged over a conversation covers all of it: the arrow to its end, the fade and the row over the message field stay under it.
+- Home's signs, headings and times stand on one edge with the message box, and every row is as high as the next. The list comes whole also on a busy machine, and stays where it is while you point at it or scroll: what changes takes its place a moment later, and a press on a row that has just come under your finger opens nothing you didn't mean.
+- A line unfolded in a chat stays in sight in a short conversation and in Safari too, however long its text.

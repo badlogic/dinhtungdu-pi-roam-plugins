@@ -4,15 +4,18 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { Given } from "./agenda.ts";
 import { HOME_ROWS, type HomeRow, type HomeSource } from "./home-rows.ts";
 
-/** What each said last, so that Home comes back as it was and is brought up to date from there. */
+/** What each said last, for the time one of them takes long. */
 const said = new Map<string, readonly HomeRow[]>();
 
-/** `sources`: draws nothing, and has to be drawn for `given` to come. `told`: every source has said what it has. */
+/** `sources`: draws nothing, and has to be drawn for `given` to come. `told`: every source has said what it has now. */
 export function useGiven(): { readonly given: readonly Given[]; readonly told: boolean; readonly sources: ReactNode } {
 	const registered = useRegistry(Components);
 	const [rows, setRows] = useState<ReadonlyMap<string, readonly HomeRow[]>>(() => new Map(said));
+	// What was said before Home was left may be over: a list drawn from it would change places a moment later.
+	const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
 	const tell = useCallback((source: string, now: readonly HomeRow[]) => {
 		said.set(source, now);
+		setHeard((before) => (before.has(source) ? before : new Set(before).add(source)));
 		setRows((before) => (before.get(source) === now ? before : new Map(before).set(source, now)));
 	}, []);
 	const all = useMemo(
@@ -27,7 +30,7 @@ export function useGiven(): { readonly given: readonly Given[]; readonly told: b
 			() => all.flatMap(({ source }) => (rows.get(source) ?? []).map((row) => ({ source, row }))),
 			[all, rows],
 		),
-		told: registered !== undefined && all.every(({ source }) => rows.has(source)),
+		told: registered !== undefined && all.every(({ source }) => heard.has(source)),
 		sources: all.map(({ source, component }) => (
 			<Source component={component} key={source} source={source} tell={tell} />
 		)),
