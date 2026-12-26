@@ -1,16 +1,21 @@
 // The replies on the server: what each person has chosen for their sessions, and what a session's worker asks of it.
 import {
 	allow,
+	BACKGROUND_CONTEXT,
+	type Context,
 	constant,
 	contribute,
 	defineFacet,
 	deny,
 	invalid,
+	type PersonId,
 	type PiRoamPrincipal,
+	reportError,
+	type Self,
 	type SessionId,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, serveSelections } from "@earendil-works/pi-roam/v1/server";
-import { CHOICES_MAX, Choices, isWanted, maySend, offFor, serveChoices } from "./choices.ts";
+import { CHOICES_MAX, Choices, isWanted, mayOpen, maySend, offFor, serveChoices } from "./choices.ts";
 import { ArchiveHolds, OffAtFirst, SessionActions, SessionLines } from "./contract.server.ts";
 import { Fitting, MyChoice, SessionChoice, SharedRows, Thread } from "./contract.ts";
 import { archive, fittingIn, OPENS } from "./fitting.ts";
@@ -35,7 +40,7 @@ export default defineFacet((host) => {
 			if (principal.kind !== "person") throw invalid("args", "replies: only a person has a choice");
 			const { person } = principal;
 			const choices = self.get(Choices, {});
-			const offAtFirst = self.registry(OffAtFirst);
+			const offAtFirst = offAtFirstFor(self, person);
 			return {
 				off: self.derive(
 					[self.liveQuery(choices.rows.of, { person }, { first: CHOICES_MAX }), offAtFirst],
@@ -48,12 +53,15 @@ export default defineFacet((host) => {
 	);
 	host.serve(
 		SharedRows,
-		(_params, _principal, _admitted, self) => ({
-			all: self.derive([self.registry(OffAtFirst)], ([all]) =>
-				all.flatMap(({ session, row }) => (row === undefined ? [] : [{ session, row }])),
-			),
-		}),
-		// Ids alone: what is behind them is let in on by itself.
+		(_params, principal, _admitted, self) => {
+			// Only people are let in, below.
+			if (principal.kind !== "person") throw invalid("args", "replies: only for people");
+			return {
+				all: self.derive([offAtFirstFor(self, principal.person)], ([all]) =>
+					all.flatMap(({ session, row }) => (row === undefined ? [] : [{ session, row }])),
+				),
+			};
+		},
 		{ admit: (_params, { kind }) => constant(kind === "person" ? IN : deny("replies: only for people")) },
 	);
 	host.serve(
@@ -105,6 +113,33 @@ export default defineFacet((host) => {
 		},
 	);
 });
+
+/**
+ * The sessions where the replies are off at first, of those `person` may open: nobody hears that there are others. One
+ * opened to them later joins as the list changes or their page comes anew; until then no model is asked there either.
+ */
+function offAtFirstFor(self: Self<PiRoamPrincipal>, person: PersonId) {
+	const all = self.registry(OffAtFirst);
+	const runtime = self.registry(ServerRuntime);
+	const theirs = self.writable<OffAtFirst>([]);
+	let asked = 0;
+	const look = async (context: Context) => {
+		const mine = ++asked;
+		const now = all.value;
+		const may = await runtime.value.host.root(
+			(server) => Promise.all(now.map(({ session }) => mayOpen(session, person, server))),
+			context,
+		);
+		if (mine === asked) theirs.set(now.filter((_one, at) => may[at]));
+	};
+	self.on(all, () => {
+		look(BACKGROUND_CONTEXT).catch((error: unknown) => reportError("replies: where they are off at first", error));
+	});
+	self.open(look, () => {
+		asked = -1;
+	});
+	return theirs;
+}
 
 /** Only the session's own worker. */
 const isOwn = (session: SessionId, principal: PiRoamPrincipal) =>

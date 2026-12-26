@@ -118,8 +118,15 @@ export async function isWanted(
 }
 
 /** Whether `person` may write in `session`: no one else is shown any. */
-export async function maySend(session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> {
+export const maySend = async (session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> =>
+	(await ticksOf(session, person, ctx))?.includes("send") === true;
+
+/** Whether `person` may open `session`, if only to read. */
+export const mayOpen = async (session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>): Promise<boolean> =>
+	(await ticksOf(session, person, ctx)) !== undefined;
+
+async function ticksOf(session: SessionId, person: PersonId, ctx: Ctx<PiRoamPrincipal>) {
 	const key = callerKey({ kind: "person", person, name: "" });
 	const access = await ctx.get(SessionAccess, { session, callerKey: key });
-	return (await until(access.answer, () => true, ctx))?.ticks.includes("send") === true;
+	return (await until(access.answer, () => true, ctx))?.ticks;
 }

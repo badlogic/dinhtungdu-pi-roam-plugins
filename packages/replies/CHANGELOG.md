@@ -18,3 +18,4 @@
 - The next steps an answer brings no longer vanish where they can't be shown over the message box: they stay in the answer.
 - The icons for the agents' Admin, Private and Share stand together at the end of the replies' row, level with them and inside the message box's edge, also on a small phone.
 - With names or subagents beside them they stay on one line over the replies, clear of the answer's end.
+- Nobody hears of sessions they may not open: where suggested replies are off at first is told each person of theirs alone.
