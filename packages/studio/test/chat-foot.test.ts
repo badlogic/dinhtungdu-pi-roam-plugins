@@ -1,4 +1,4 @@
-// A phone's chat: one row at its foot at rest, the message box at the first press, a draft that stays in sight, and the line
+// A phone's chat: one row at its foot at rest, the message box at the first press, which stays as it is with words in it, and the line
 // under the box for whoever turns it on. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // STUDIO_SHOTS=<folder> keeps pictures.
 import assert from "node:assert/strict";
@@ -201,28 +201,35 @@ it("goes up and down with the keyboard, each part one way", { skip: BROWSER_SKIP
 	}
 });
 
-it("keeps what is written small and in sight, and opens with what is put into it", { skip: BROWSER_SKIP }, async () => {
+it("stays whole with words in it, and is a pill again once they are sent", { skip: BROWSER_SKIP }, async () => {
 	const { browser, close } = await chat();
 	try {
 		await browser.click(WRITE);
 		await browser.type(TEXT, "Every two hours is enough for me, and please tell me on Telegram as well");
 		await swipe(browser, -60);
 		assert.equal(await browser.evaluate(state("open")), true, "one reads on while writing");
-		await browser.click("[data-transcript-answer] li");
-		await browser.wait(state("draft"));
-		assert.equal(
-			await browser.evaluate(`document.querySelector("[data-studio-asked]")`),
-			null,
-			"it leaves the box alone",
-		);
 		await browser.wait(STILL);
-		const { top, bottom } = await browser.evaluate<Rect>(box("[data-composer-field]"));
-		assert.equal(bottom - top, 46);
-		assert.equal(await browser.evaluate(seen("[data-composer-send]")), true);
-		await shoot(browser, "draft");
-		// There again after a reload, still small.
+		const high = async () => {
+			const { top, bottom } = await browser.evaluate<Rect>(box("[data-composer-field]"));
+			return bottom - top;
+		};
+		const whole = await high();
+		// Left by a press in the chat, by Back and by a reload: only the cursor goes.
+		await browser.click("[data-transcript-answer] li");
+		await browser.wait(`!(${focused})`);
+		await browser.click(TEXT);
+		await browser.wait(focused);
+		await back(browser);
+		await browser.wait(`!(${focused}) && ${STILL}`);
+		assert.equal(await browser.evaluate(state("open")), true);
+		assert.equal(await high(), whole);
+		await shoot(browser, "words");
 		await browser.evaluate("location.reload()");
-		await browser.wait(state("draft"));
+		await browser.wait(`${state("open")} && ${seen("[data-composer-send]")} && ${END}.left === 0`);
+		assert.equal(await high(), whole);
+		assert.ok(
+			(await browser.evaluate<End>(END)).words <= (await browser.evaluate<Rect>(box("[data-composer-field]"))).top,
+		);
 		await browser.click(TEXT);
 		await browser.wait(`${state("open")} && ${focused}`);
 		await browser.wait(STILL);

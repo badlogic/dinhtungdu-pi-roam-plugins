@@ -67,3 +67,4 @@
 - A line unfolded in a chat stays in sight in a short conversation and in Safari too, however long its text.
 - On a phone a chat ends in one row, replies beside a keyboard and a microphone, and goes on under it. The message box opens at a press and a draft stays in sight; the line of model, branch and cost shows for whoever turns it on, in Preferences.
 - The message box opens out of its pill on a phone, and goes up and down together with the chat and the keyboard.
+- On an iPhone the message box and every field stand above the bar iOS lays over its keyboard, and the box stays whole while there are words in it.

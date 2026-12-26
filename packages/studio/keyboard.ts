@@ -111,6 +111,7 @@ export function KeyboardMark() {
 		const pushed = () => performance.now() < comesUntil && resized();
 		const comes = () => {
 			comesUntil = performance.now() + 2 * COMES_MS;
+			leaves = 0;
 			settle();
 		};
 		viewport.addEventListener("scroll", pushed);

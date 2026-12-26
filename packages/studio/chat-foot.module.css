@@ -1,9 +1,8 @@
 /* A chat's foot on a phone (`chat-foot.tsx`). `data-studio-chat` on it says how the message box in it is: `open`, as
- * Pi has it; `rest`, a pill at the end of one row over the chat; `draft`, with something in it, that row's whole width.
+ * Pi has it; `rest`, empty and left, a pill at the end of one row over the chat.
  * What a plugin has in the box or around it is in that row by its own mark, `data-studio-rests` (README). */
 .keys,
-:root [data-studio-chat="rest"] [data-composer-send],
-:root [data-studio-chat="draft"] .keys {
+:root [data-studio-chat="rest"] [data-composer-send] {
 	display: none;
 }
 
@@ -29,7 +28,7 @@
 	}
 }
 
-:root :is([data-studio-chat="rest"], [data-studio-chat="draft"]) {
+:root [data-studio-chat="rest"] {
 	--rest-high: 44px;
 	position: relative;
 	isolation: isolate;
@@ -99,7 +98,6 @@
 	/* Under what stands beside the pill the chat fades out. */
 	&:is(
 			[data-studio-line],
-			[data-studio-chat="draft"],
 			:has(
 					[data-composer] > [data-studio-rests]:not(:empty),
 					[data-composer-below] [data-studio-rests],
@@ -157,7 +155,7 @@
 
 /* Of Coding's own line over the box those who are there now and the agents at work stand beside the pill. Who may come in is
  * over the open box, and behind the session's name. */
-:root :is([data-studio-chat="rest"], [data-studio-chat="draft"]) > :has(> [data-coding-here]) {
+:root [data-studio-chat="rest"] > :has(> [data-coding-here]) {
 	position: static;
 	order: 2;
 	flex: 1 1 5rem;
@@ -178,9 +176,7 @@
 	}
 }
 
-:root
-	:is([data-studio-chat="rest"], [data-studio-chat="draft"]):has([data-composer-below] [data-studio-rests=""])
-	> :has(> [data-coding-here]) {
+:root [data-studio-chat="rest"]:has([data-composer-below] [data-studio-rests=""]) > :has(> [data-coding-here]) {
 	flex: 0 1 auto;
 	max-inline-size: 30%;
 }
@@ -193,7 +189,7 @@
 }
 
 /* The pill. */
-:root :is([data-studio-chat="rest"], [data-studio-chat="draft"]) [data-composer] > [data-composer-field] {
+:root [data-studio-chat="rest"] [data-composer] > [data-composer-field] {
 	order: 3;
 	display: flex;
 	flex: none;
@@ -251,40 +247,7 @@
 	}
 }
 
-/* One line of what is written, and the box's own buttons behind it. */
-:root [data-studio-chat="draft"] [data-composer] > [data-composer-field]:not(:has([data-studio-rests="row"])) {
-	flex: 1 0 100%;
-
-	& > [role="presentation"] {
-		position: static;
-		flex: 1;
-		inline-size: auto;
-		block-size: var(--rest-high);
-		margin-inline-start: 16px;
-		opacity: 1;
-		pointer-events: auto;
-		mask-image: linear-gradient(to left, transparent, #000 24px);
-
-		& > [data-orientation] {
-			display: none;
-		}
-	}
-
-	& [data-message] {
-		block-size: var(--rest-high);
-		padding: 0;
-		overflow: hidden;
-		line-height: var(--rest-high);
-		white-space: pre;
-	}
-
-	& > [class*="_composer_controls"] {
-		flex: none;
-	}
-}
-
-/* Next to words of one's own, written or on their way, nobody looks for others'. */
-:root [data-studio-chat="draft"] [data-composer-below] [data-studio-rests=""],
+/* Next to words of one's own on their way nobody looks for others'. */
 :root
 	[data-studio-chat="rest"]:has([data-composer] > [data-studio-rests]:not(:empty))
 	[data-composer-below]
@@ -317,7 +280,7 @@
 }
 
 /* What needs all of the row has it alone. */
-:root :is([data-studio-chat="rest"], [data-studio-chat="draft"]):has([data-studio-rests="row"]) {
+:root [data-studio-chat="rest"]:has([data-studio-rests="row"]) {
 	& [data-studio-rests=""]:not([data-composer-field] *),
 	& > :has(> [data-coding-here]),
 	& .keys {
@@ -325,10 +288,7 @@
 	}
 }
 
-:root
-	:is([data-studio-chat="rest"], [data-studio-chat="draft"]):has([data-studio-rests="row"])
-	[data-composer]
-	> [data-composer-field] {
+:root [data-studio-chat="rest"]:has([data-studio-rests="row"]) [data-composer] > [data-composer-field] {
 	flex: 1 0 100%;
 	min-inline-size: 0;
 	padding-inline: 6px;

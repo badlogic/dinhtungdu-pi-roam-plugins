@@ -10,7 +10,7 @@ A simpler Pi to go around in, and a calmer one to look at.
   An app's own stays in it: a press on Coding when it is shown already opens its list. It makes room for a keyboard.
 - **On a phone a chat ends in one row**: suggested replies, then a small pill with the keyboard and the microphone, and Stop while
   the agent works. The chat goes on under it. The keyboard opens the message box, which goes again once you leave it empty, by a press
-  in the chat, scrolling, putting the keyboard down or Back; with something written it stays, one line high. The line under the box (model,
+  in the chat, scrolling, putting the keyboard down or Back; with something written it stays, whole. The line under the box (model,
   place, figures) is left out there: "Show model, branch and cost", in Preferences beside Detail level, has it back in every chat.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
@@ -136,8 +136,8 @@ press then goes there. Leave the line out where the session says it better. Home
 copy of that file; while Studio is off, nobody reads it.
 
 **The row at a chat's foot, on a phone.** There the message box of a conversation is a small pill at rest: the keyboard, and what is
-for talking. `data-studio-chat` on what holds the chat and its message box says how the box is: `rest`; `draft`, one line high with
-words in it; `open`, as Pi has it. While Studio is off, and on anything but a phone, it isn't there. What a plugin has in the box,
+for talking. `data-studio-chat` on what holds the chat and its message box says how the box is: `rest`,
+empty and left, or `open`, as Pi has it. While Studio is off, and on anything but a phone, it isn't there. What a plugin has in the box,
 over or under it, says by `data-studio-rests` on its own element whether it is in that row too. Without the mark it waits until the
 box is open, but for what stands over the field, which has a line of its own.
 

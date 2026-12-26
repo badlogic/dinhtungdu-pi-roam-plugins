@@ -220,7 +220,7 @@
 	display: none;
 }
 
-:is([data-studio-chat="rest"], [data-studio-chat="draft"]) {
+[data-studio-chat="rest"] {
 	& .place:has([data-queue-stopped]) {
 		flex-basis: 100%;
 	}

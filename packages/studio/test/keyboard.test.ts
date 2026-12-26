@@ -65,11 +65,11 @@ it("leaves only the field over an iPhone's keyboard, and comes back with it", { 
 		assert.equal(await browser.evaluate(SHARE), "hidden");
 		await shot("up");
 
-		// Put down by its own button, which leaves the focus in the field, the bar is there again and the box is small.
+		// Put down by its own button, which leaves the focus in the field, the bar is there again and the box as it was.
 		await browser.evaluate(seen(0));
 		await browser.wait(`${BAR} === 80 && ${UNDER} === ${under}`);
 		assert.equal(await browser.evaluate(SHARE), "visible");
-		assert.equal(await browser.evaluate(`document.querySelector('[data-studio-chat="draft"]') !== null`), true);
+		assert.equal(await browser.evaluate(`document.querySelector('[data-studio-chat="open"]') !== null`), true);
 		await shot("down");
 
 		// Safari pushed the page up by less than all: the field, lower without the bar, is brought back in sight.

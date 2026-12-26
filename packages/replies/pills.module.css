@@ -152,7 +152,7 @@
 }
 
 /* Beside a phone's small message box (Studio's): its icons aren't there, and one longer than the row is read by scrolling it. */
-:is([data-studio-chat="rest"], [data-studio-chat="draft"]) [data-composer-below] {
+[data-studio-chat="rest"] [data-composer-below] {
 	& .replies.replies.replies {
 		padding-inline-end: 0;
 	}

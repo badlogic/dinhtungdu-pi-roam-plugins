@@ -1,6 +1,6 @@
 // The foot of a chat on a phone. At rest Pi's own message box is a small pill at the end of one row that lies over the
 // chat: a keyboard, a plugin's microphone, Stop while the agent works. The keyboard opens the whole of it, which goes again
-// once a person leaves it; with something written it stays, one line high. Nothing is a second box or draft: it is Pi's
+// once a person leaves it; with something written it stays as it is. Nothing is a second box or draft: it is Pi's
 // that is shown so, by one mark on the conversation (`data-studio-chat`), and all else is style (`chat-foot.module.css`).
 // The line under it (model, place, figures) is seen when the person wants it (`line-switch.tsx`), or while something it
 // opened stands on it, as Choose model does.
@@ -61,14 +61,14 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 	const { empty } = Composer.useStatus();
 	const written = Composer.useValue((value) => value);
 	const sheet = useSheet();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(!empty);
 	const [wanted] = usePreference(LineShown);
 	/** Back closes it before it leaves the chat. Begun before anything moves, as Pi notes where the chat stands then. */
 	const enter = useEffectEvent(() => sheet.open("box", { ended: () => close() }));
 	const leant = useLeantOn(foot, () => enter());
 	const keys = useKeysPlace(foot);
 	const chat = foot.closest<HTMLElement>("[data-attach-drop] > *") ?? undefined;
-	const state = open ? "open" : empty ? "rest" : "draft";
+	const state = open ? "open" : "rest";
 
 	useLayoutEffect(() => {
 		foot.dataset.studioChat = state;
@@ -82,10 +82,13 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 
 	/** `keyboard`: the phone's comes with it. */
 	const begin = useEffectEvent((keyboard = false) => {
+		enter();
 		// By the page and not by what is drawn next: an iPhone brings its keyboard only for what has the focus by the press's
 		// own end, so all of this is there before that.
-		if (foot.dataset.studioChat === "open") return;
-		enter();
+		if (foot.dataset.studioChat === "open") {
+			if (keyboard) expectKeyboard(true);
+			return;
+		}
 		smoothly(() => {
 			foot.dataset.studioChat = "open";
 			if (keyboard) expectKeyboard(true);
@@ -94,13 +97,18 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 		setOpen(true);
 	});
 	const close = useEffectEvent(() => {
+		textOf(foot)?.blur();
+		if (!empty) {
+			expectKeyboard(false);
+			sheet.close();
+			return;
+		}
 		smoothly(() => {
-			foot.dataset.studioChat = empty ? "rest" : "draft";
+			foot.dataset.studioChat = "rest";
 			expectKeyboard(false);
 			fit();
 		}, foot);
 		setOpen(false);
-		textOf(foot)?.blur();
 	});
 	/** Not as something opens over it, which its end would take along: it is in the page's history before that. */
 	const leave = useEffectEvent(() => open && !isUnder(foot) && close());
@@ -149,6 +157,15 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 				begin(),
 			{ signal },
 		);
+		// As the press begins, which may take the cursor away by itself.
+		let writing = false;
+		chat?.addEventListener(
+			"pointerdown",
+			() => {
+				writing = document.activeElement === textOf(foot);
+			},
+			{ signal, capture: true },
+		);
 		const outside = ({ target }: Event) => target instanceof Element && !foot.contains(target) && target;
 		chat?.addEventListener(
 			"click",
@@ -156,7 +173,7 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 				const at = outside(event);
 				if (!at || at.closest("button, a, [role='button'], input, textarea") !== null) return;
 				// It leaves the box, and does nothing else.
-				if (foot.dataset.studioChat === "open") event.stopPropagation();
+				if (writing) event.stopPropagation();
 				leave();
 			},
 			{ signal },
@@ -174,7 +191,7 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 			(event) => {
 				const now = event.touches[0];
 				if (!outside(event) || from === undefined || now === undefined) return;
-				if (Math.abs(now.clientY - from.clientY) > SCROLLS) scrolled();
+				if (Math.abs(now.clientY - from.clientY) > SCROLLS) left();
 			},
 			{ signal, passive: true },
 		);
@@ -191,7 +208,6 @@ function Foot({ foot }: { readonly foot: HTMLElement }) {
 		return () => listening.abort();
 	}, [foot, chat]);
 	const left = useEffectEvent(() => empty && leave());
-	const scrolled = useEffectEvent(() => (empty || document.activeElement !== textOf(foot)) && leave());
 
 	return keys === undefined
 		? null
