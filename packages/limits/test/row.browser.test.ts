@@ -149,10 +149,16 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 			};
 		}, context);
 		const store = await thingsStore(server.host, context);
+		// Studio has a phone's message box small, beside the line, until its keyboard sign is pressed.
+		const small = studio && viewport.phone;
+		const write = async (text: string) => {
+			if (small) await browser.click("[data-studio-write]");
+			await browser.type("[data-coding-session] [data-message]", text);
+		};
 		const open = async (session: WorkspaceId) => {
 			await page.open(`/at/w/${session}?app=${CodingApp}`);
 			await browser.wait(`document.querySelector("[data-coding-session] [data-message]") !== null`);
-			await browser.type("[data-coding-session] [data-message]", "Do it.");
+			await write("Do it.");
 			await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
 			await browser.click("[data-coding-session] [data-composer-send]");
 			await browser.wait(`document.querySelector("[data-transcript-working]") !== null`);
@@ -168,10 +174,12 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 			browser.evaluate(
 				`document.querySelector("[data-main-foot] > [data-composer]").previousElementSibling.style.insetInlineStart = "${inset}"`,
 			);
-		await drawnIn("auto");
-		await browser.wait(`document.querySelector("[data-limits-long]").getClientRects().length === 0`);
-		await drawnIn("");
-		await browser.wait(`document.querySelector("[data-limits-long]").getClientRects().length > 0`);
+		if (!small) {
+			await drawnIn("auto");
+			await browser.wait(`document.querySelector("[data-limits-long]").getClientRects().length === 0`);
+			await drawnIn("");
+			await browser.wait(`document.querySelector("[data-limits-long]").getClientRects().length > 0`);
+		}
 		await open(beside);
 		await browser.wait(`document.querySelector("[data-subagents-summary]")?.textContent.includes("1 running")`);
 		await browser.wait(words);
@@ -186,7 +194,7 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 		await person(server, { name: "Kim Alexandrowitsch", in: [beside] }, context);
 		await browser.wait(`document.querySelector("[data-coding-here-part]") !== null`);
 		await look("access");
-		await browser.type("[data-coding-session] [data-message]", "Prices in euro, please.");
+		await write("Prices in euro, please.");
 		await browser.click("[data-coding-session] [data-composer-send]");
 		await browser.wait(`document.body.textContent.includes("Prices in euro, please.")`);
 		await look("queued");

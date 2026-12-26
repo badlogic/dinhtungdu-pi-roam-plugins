@@ -16,6 +16,7 @@ import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@e
 import { DetailLevel } from "../../studio/detail.ts";
 import { faults } from "./faults.ts";
 import { type Call, pause, pluginsWith, stepIn, world } from "./world.ts";
+import { write } from "./write.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE ?? "studio").split(",").filter((name) => name !== "");
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -71,7 +72,7 @@ describe("a job from the conversation alone", { concurrency: 2 }, () => {
 				const type = async (text: string, ...calls: readonly Call[]) => {
 					await w.idle(shop.conversation);
 					const came = await w.leave("Shop", ...calls);
-					await browser.type("[data-coding-session] [data-message]", text);
+					await write(browser, text);
 					await browser.click("[data-coding-session] [data-composer-send]");
 					return came();
 				};

@@ -1,0 +1,350 @@
+// A phone's chat: one row at its foot at rest, the message box at the first press, a draft that stays in sight, and each thing
+// the box and its line have within two presses, with a way back. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
+// STUDIO_SHOTS=<folder> keeps pictures.
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { chat } from "./chat-foot-world.ts";
+import { together } from "./together.ts";
+
+const { it, run } = together("A chat's foot on a phone", 3);
+
+const WRITE = "[data-studio-write]";
+const TEXT = "[data-main-foot] [data-message]";
+const MIC = "[data-tung-dictate]";
+const NAME = "button[data-studio-title]";
+const state = (is: string) => `document.querySelector('[data-studio-chat="${is}"]') !== null`;
+const seen = (selector: string) => `document.querySelector(${JSON.stringify(selector)})?.checkVisibility() === true`;
+/** The same of any of them: a phone's sidebar is a dialog too, out at its side. */
+const anySeen = (selector: string) =>
+	`[...document.querySelectorAll(${JSON.stringify(selector)})].some((each) => each.checkVisibility() && each.getBoundingClientRect().left >= 0)`;
+const focused = `document.activeElement === document.querySelector(${JSON.stringify(TEXT)})`;
+const box = (selector: string) =>
+	`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`;
+/** How high and wide `selector` answers a finger round its middle. */
+const reach = (selector: string) => `(() => {
+	const control = document.querySelector(${JSON.stringify(selector)});
+	const { left, top, width, height } = control.getBoundingClientRect();
+	const [x, y] = [left + width / 2, top + height / 2];
+	const at = (dx, dy) => control.contains(document.elementFromPoint(x + dx, y + dy));
+	const all = [...Array(43)].map((_, by) => by - 21);
+	return all.every((by) => at(0, by)) && all.every((by) => at(by, 0));
+})()`;
+/** The end of the chat: how far below it goes on, and where its last words end. */
+const END = `(() => {
+	const words = [...document.querySelectorAll("[data-transcript-answer] p")].at(-1);
+	let list = words;
+	while (getComputedStyle(list).overflowY !== "auto") list = list.parentElement;
+	return {
+		left: Math.round(list.scrollHeight - list.clientHeight - Math.abs(list.scrollTop)),
+		words: words.getBoundingClientRect().bottom,
+		list: list.getBoundingClientRect().bottom,
+	};
+})()`;
+type End = { readonly left: number; readonly words: number; readonly list: number };
+type Rect = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
+type Browser = Awaited<ReturnType<typeof chat>>["browser"];
+
+/** Opens the sheet of the session's name, and waits until it has come up. */
+const openSheet = async (browser: Browser) => {
+	await browser.click(NAME);
+	await browser.wait(`(() => {
+		const row = document.querySelector("[data-studio-line-shown]");
+		if (row === null) return false;
+		row.scrollIntoView({ block: "nearest" });
+		const { top } = row.getBoundingClientRect();
+		if (window.stood?.top !== top) window.stood = { top, since: performance.now() };
+		return performance.now() - window.stood.since > 350;
+	})()`);
+};
+const back = (browser: Browser) => browser.evaluate("history.back()");
+const shoot = async (browser: Browser, name: string) => {
+	const folder = process.env.STUDIO_SHOTS;
+	if (folder === undefined) return;
+	for (const scheme of ["dark", "light"] as const) {
+		await browser.colorScheme(scheme);
+		await new Promise((next) => setTimeout(next, 400));
+		await browser.screenshot(join(folder, `chat-foot-${name}-${scheme}.png`));
+	}
+};
+/** Puts a finger on the chat and takes it up by `by`. */
+const swipe = async (browser: Browser, by: number) => {
+	const touch = (type: string, y?: number) =>
+		browser.call("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+	await touch("touchStart", 400);
+	for (let step = 1; step <= 5; step++) await touch("touchMove", 400 - (by * step) / 5);
+	await touch("touchEnd");
+};
+
+it("is one row at rest, and the whole box at the first press", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat();
+	try {
+		await browser.wait(state("rest"));
+		for (const width of [320, 430, 390]) {
+			await browser.size({ ...PHONE, width });
+			await browser.wait(`innerWidth === ${width} && ${END}.left === 0`);
+			const [pill, replies, end] = [
+				await browser.evaluate<Rect>(box("[data-composer-field]")),
+				await browser.evaluate<Rect>(box("[data-tung-replies]")),
+				await browser.evaluate<End>(END),
+			];
+			assert.equal(await browser.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+			assert.ok(Math.abs(pill.top + pill.bottom - replies.top - replies.bottom) <= 1, "one line");
+			assert.ok(replies.right <= pill.left && pill.right <= width - 12 + 1);
+			// The chat goes on to the bottom under it, and its last words end above it.
+			assert.ok(end.list >= pill.bottom, `the chat ends at ${end.list}`);
+			assert.ok(end.words <= pill.top, `the last words end at ${end.words}, the row begins at ${pill.top}`);
+			await shoot(browser, `rest-${width}`);
+		}
+		for (const [button, name] of [
+			[WRITE, "Write a message"],
+			[MIC, "Dictate"],
+		] as const) {
+			assert.equal(await browser.evaluate(`document.querySelector("${button}").ariaLabel`), name);
+			assert.equal(await browser.evaluate(reach(button)), true, name);
+		}
+		const [write, mic] = [await browser.evaluate<Rect>(box(WRITE)), await browser.evaluate<Rect>(box(MIC))];
+		assert.ok(mic.left >= write.right, "the microphone is the outermost");
+
+		// An iPhone raises its keyboard only for what has the focus as the press ends.
+		assert.equal(
+			await browser.evaluate(`(() => { document.querySelector("${WRITE}").click(); return ${focused}; })()`),
+			true,
+		);
+		await browser.wait(`${state("open")} && ${seen("[data-composer-attach]")} && ${END}.left === 0`);
+		assert.equal(await browser.evaluate(seen("[data-composer-footer]")), false, "the line stays away");
+		assert.equal(await browser.evaluate(seen(WRITE)), false);
+		await shoot(browser, "open");
+		await back(browser);
+		await browser.wait(`${state("rest")} && !(${focused}) && ${END}.left === 0`);
+
+		// A sheet over it is no leaving: its own way back comes first.
+		await browser.click(WRITE);
+		await browser.wait(`${state("open")} && ${focused}`);
+		await openSheet(browser);
+		await back(browser);
+		await browser.wait(`!${seen("[data-studio-line-shown]")}`);
+		assert.equal(await browser.evaluate(state("rest")), true);
+
+		// Left empty it goes: by a press in the chat, by scrolling, by the keyboard put down.
+		await browser.click(WRITE);
+		await browser.wait(state("open"));
+		await browser.click("[data-transcript-answer] li");
+		await browser.wait(state("rest"));
+		await browser.click(WRITE);
+		await browser.wait(state("open"));
+		await swipe(browser, -60);
+		await browser.wait(state("rest"));
+		await browser.click(WRITE);
+		await browser.wait(state("open"));
+		await browser.evaluate(`document.activeElement.blur()`);
+		await browser.wait(state("rest"));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("keeps what is written small and in sight, and opens with what is put into it", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat();
+	try {
+		await browser.click(WRITE);
+		await browser.type(TEXT, "Every two hours is enough for me, and please tell me on Telegram as well");
+		await swipe(browser, -60);
+		assert.equal(await browser.evaluate(state("open")), true, "one reads on while writing");
+		await browser.click("[data-transcript-answer] li");
+		await browser.wait(state("draft"));
+		const { top, bottom } = await browser.evaluate<Rect>(box("[data-composer-field]"));
+		assert.equal(bottom - top, 46);
+		assert.equal(await browser.evaluate(seen("[data-composer-send]")), true);
+		await shoot(browser, "draft");
+		// There again after a reload, still small.
+		await browser.evaluate("location.reload()");
+		await browser.wait(state("draft"));
+		await browser.click(TEXT);
+		await browser.wait(`${state("open")} && ${focused}`);
+		await browser.click("[data-composer-send]");
+		await browser.wait(`${state("rest")} && ${seen("[data-composer-stop]")}`);
+		assert.equal(await browser.evaluate(reach("[data-composer-stop]")), true);
+		await shoot(browser, "work");
+		await browser.click("[data-composer-stop]");
+		await browser.wait(`!${seen("[data-composer-stop]")}`);
+
+		// Spoken, in the same row; Stop opens the box with the words, and no keyboard.
+		await browser.click(MIC);
+		await browser.wait(seen('[data-tung-dictating="recording"]'));
+		const row = await browser.evaluate<Rect>(box("[data-composer-field]"));
+		assert.deepEqual([row.left, row.right], [12, 378]);
+		await shoot(browser, "recording");
+		await browser.click('[data-tung-dictation="use"]');
+		await browser.wait(`${state("open")} && document.querySelector("${TEXT}").textContent.includes("two hours")`);
+		assert.equal(await browser.evaluate(focused), false);
+		await browser.click("[data-composer-send]");
+		await browser.wait(state("rest"));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("opens with a quote, a reply held and a file", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat();
+	const empty = async () => {
+		await browser.click(TEXT);
+		await browser.evaluate(`document.execCommand("selectAll")`);
+		await browser.evaluate(`document.execCommand("delete")`);
+		await back(browser);
+		await browser.wait(state("rest"));
+	};
+	try {
+		const { left, top } = await browser.evaluate<Rect>(box("[data-tung-reply]"));
+		const touch = (type: string) =>
+			browser.call("Input.dispatchTouchEvent", {
+				type,
+				touchPoints: type === "touchEnd" ? [] : [{ x: left + 40, y: top + 18 }],
+			});
+		await touch("touchStart");
+		await browser.wait(state("open"));
+		await touch("touchEnd");
+		await browser.wait(`${focused} && document.querySelector("${TEXT}").textContent.includes("once each order")`);
+		await empty();
+		await browser.click("[data-transcript-answer] li");
+		await browser.wait(`document.querySelector("[data-transcript-quote]") !== null`);
+		await browser.evaluate(`[...document.querySelectorAll("[data-transcript-quote]")].at(-1).click()`);
+		await browser.wait(`${state("open")} && ${focused}`);
+		await empty();
+		await browser.evaluate(`(() => {
+			const files = new DataTransfer();
+			files.items.add(new File(["one"], "log.txt", { type: "text/plain" }));
+			document.querySelector("[data-attach-drop]").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: files }));
+		})()`);
+		await browser.wait(`${state("open")} && document.querySelector("${TEXT}").textContent.includes("log.txt")`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+/** What the line under the box has, by its row in the sheet of the session's name, and what a press on that opens. */
+const DETAILS = [
+	["model", "[data-providers-search]"],
+	["thinkingLevel", "[role=option]"],
+	["Work in a copy of the project", "[role=dialog]"],
+	["computer", "[role=dialog]"],
+	["context", '[data-figure-detail="context"]'],
+	["cost", '[data-figure-detail="cost"]'],
+	["people", "[role=dialog]"],
+] as const;
+
+it("has all of the box's line within two presses, and a way back", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close, session } = await chat();
+	const detail = (name: string) => `[data-studio-detail="${name}"]`;
+	try {
+		for (const [name, opens] of DETAILS) {
+			await openSheet(browser);
+			await browser.click(detail(name));
+			await browser.wait(`!${seen(detail(name))} && ${anySeen(opens)}`);
+			await new Promise((next) => setTimeout(next, 300));
+			if (name === "context") await shoot(browser, "context");
+			await back(browser);
+			await browser.wait(`!${anySeen(opens)} && ${state("rest")} && !${seen("[data-composer-footer]")}`);
+			assert.ok((await browser.evaluate<string>("location.pathname")).includes(session), `Back from ${name}`);
+		}
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("has the line back for whoever wants it", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat();
+	try {
+		await openSheet(browser);
+		await browser.click("[data-studio-line-shown]");
+		await browser.wait(`document.querySelector("[data-studio-line-shown]").ariaChecked === "true"`);
+		await shoot(browser, "sheet");
+		await back(browser);
+		await browser.wait(`${seen("[data-providers-model-trigger]")} && !${seen("[data-studio-line-shown]")}`);
+		await browser.click(WRITE);
+		await browser.wait(`${state("open")} && ${seen('[data-figure="cost"]')}`);
+		await browser.evaluate("location.reload()");
+		await browser.wait(`${state("rest")} && ${seen("[data-providers-model-trigger]")}`);
+		await shoot(browser, "line");
+		await openSheet(browser);
+		await browser.click("[data-studio-line-shown]");
+		await browser.wait(`!${seen("[data-providers-model-trigger]")}`);
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("shows what waits beside the box, and all of it at a press", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat();
+	const queue = async (text: string) => {
+		await browser.click(WRITE);
+		await browser.type(TEXT, text);
+		await browser.evaluate(
+			`document.querySelector("${TEXT}").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true, bubbles: true, cancelable: true }))`,
+		);
+		await browser.wait(
+			`document.querySelector("[data-queue-waiting]")?.textContent.includes(${JSON.stringify(text)})`,
+		);
+		await back(browser);
+		await browser.wait(state("rest"));
+	};
+	try {
+		await browser.click("[data-tung-reply]");
+		await browser.wait(seen("[data-composer-stop]"));
+		await queue("Tell me on Telegram too");
+		await queue("Then look at last night's log");
+		const [waits, pill] = [
+			await browser.evaluate<Rect>(box("[data-queue-waiting]")),
+			await browser.evaluate<Rect>(box("[data-composer-field]")),
+		];
+		assert.ok(waits.right <= pill.left && waits.bottom <= pill.bottom && waits.top >= pill.top - 1);
+		await shoot(browser, "waits");
+		await browser.click("[data-queue-waiting]");
+		await browser.wait(`${state("open")} && ${seen("[data-queue-waits]:last-child [data-queue-take-back]")}`);
+		await back(browser);
+		await browser.wait(state("rest"));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("has the keyboard alone where nothing else is on", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat({ beside: [] });
+	try {
+		await browser.wait(`${state("rest")} && ${END}.left === 0`);
+		assert.equal(await browser.evaluate(reach(WRITE)), true);
+		assert.ok((await browser.evaluate<End>(END)).words <= (await browser.evaluate<Rect>(box(WRITE))).top);
+		await shoot(browser, "alone");
+		// Turned, a phone is as wide as a small desktop, and has Pi's own box.
+		await browser.size({ width: 844, height: 390, phone: true });
+		await browser.wait(`document.querySelector("[data-studio-chat]") === null && ${seen("[data-composer-attach]")}`);
+		await browser.size(PHONE);
+		await browser.wait(state("rest"));
+		assert.deepEqual(browser.errors, []);
+	} finally {
+		await close();
+	}
+});
+
+it("leaves the box as it is under a mouse, however narrow the window", { skip: BROWSER_SKIP }, async () => {
+	const { browser, close } = await chat({ viewport: DESKTOP });
+	try {
+		for (const width of [1280, 500]) {
+			await browser.size({ ...DESKTOP, width });
+			await browser.wait(`innerWidth === ${width} && ${seen("[data-composer-attach]")}`);
+			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-chat]")`), null);
+			assert.equal(await browser.evaluate(seen("[data-providers-model-trigger]")), true);
+			assert.equal(await browser.evaluate(seen(WRITE)), false);
+		}
+	} finally {
+		await close();
+	}
+});
+
+run();

@@ -30,6 +30,7 @@ import {
 import { type TasksId, TasksKind } from "../contract.ts";
 import { Crew } from "../crew.ts";
 import { faults } from "./faults.ts";
+import { write } from "./write.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? [])
@@ -221,7 +222,7 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await shot("conversation-desktop");
 		await page.open(`/at/w/${own}?app=${CodingApp}`);
 		await browser.wait(there("[data-coding-session] [data-message]"));
-		await browser.type("[data-coding-session] [data-message]", "Try dark mode");
+		await write(browser, "Try dark mode");
 		await browser.click("[data-coding-session] [data-composer-send]");
 		await browser.wait(says("npm test"));
 		await page.open(`/at/w/${session}?app=${CodingApp}`);

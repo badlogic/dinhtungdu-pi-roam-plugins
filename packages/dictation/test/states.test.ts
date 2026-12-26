@@ -24,20 +24,22 @@ const pressed = (selector: string, x: number, y: number) =>
 const CUT = `(() => {
 	const box = document.querySelector("[data-composer-field]").getBoundingClientRect();
 	const text = document.querySelector("[data-message]").getBoundingClientRect();
+	// Nothing is written over it in a phone's small message box (Studio's).
+	const seen = document.querySelector("[data-studio-chat=rest]") === null;
 	const row = document.querySelector("[data-tung-dictating]");
 	const out = [row, ...row.querySelectorAll("*:not(svg, svg *)")].filter((each) => each.getClientRects().length > 0).filter((each) => {
 		const { left, right, top, bottom } = each.getBoundingClientRect();
 		const { overflowX } = getComputedStyle(each);
-		return left < box.left || right > box.right || top < text.bottom - 1 || bottom > box.bottom || (overflowX !== "visible" && each.scrollWidth > each.clientWidth);
+		return left < box.left || right > box.right || top < (seen ? text.bottom - 1 : 0) || bottom > box.bottom || (overflowX !== "visible" && each.scrollWidth > each.clientWidth);
 	});
 	if (document.documentElement.scrollWidth > innerWidth) out.push(document.documentElement);
 	return out.map((each) => each.outerHTML.slice(0, 200));
 })()`;
 
 it("has room for a thumb, and leaves Send alone while something waits, on a phone", options, async (t) => {
-	const { browser, close, until, shoot } = await open(PHONE, t.signal);
+	const { browser, close, until, shoot, write } = await open(PHONE, t.signal);
 	try {
-		await browser.click(FIELD);
+		await write();
 		await browser.type(FIELD, "Hello");
 		const mic = await browser.box(MIC);
 		const send = await browser.box(SEND);
@@ -85,6 +87,9 @@ it("gives a thumb its room on a turned phone, and stays one line on the smallest
 	};
 	try {
 		await browser.size({ width: 844, height: 390, phone: true });
+		// Its message box is Pi's own by then.
+		await browser.wait(`!${there("[data-studio-chat]")}`);
+		await rest(300);
 		await browser.click(MIC);
 		await browser.wait(heard(1));
 		for (const end of [DISCARD, USE, SPOKEN])

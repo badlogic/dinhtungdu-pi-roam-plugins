@@ -151,6 +151,22 @@
 	user-select: none;
 }
 
+/* Beside a phone's small message box (Studio's): its icons aren't there, and one longer than the row is read by scrolling it. */
+:is([data-studio-chat="rest"], [data-studio-chat="draft"]) [data-composer-below] {
+	& .replies.replies.replies {
+		padding-inline-end: 0;
+	}
+
+	& .pill.pill {
+		max-inline-size: none;
+	}
+
+	& .pills {
+		padding-inline-end: 1.5rem;
+		mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+	}
+}
+
 /* Held: its reply is in the box. */
 .pill.pill[data-held] {
 	--chip-fill: var(--semantic-color-background-fill-secondary-active);

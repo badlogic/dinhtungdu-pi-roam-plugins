@@ -22,6 +22,7 @@ for (const viewport of [DESKTOP, PHONE])
 				await queue(
 					"Then write the changelog, and leave out what nobody but us will ever notice in it, however long",
 				);
+				await held.opened();
 				assert.deepEqual(await waits.aligned(), [0, 0]);
 				assert.equal(await browser.evaluate("document.documentElement.scrollWidth > innerWidth"), false);
 				const heights = `[...document.querySelectorAll("[data-queue-waits]")].map((line) => line.offsetHeight)`;

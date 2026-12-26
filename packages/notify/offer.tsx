@@ -55,7 +55,7 @@ function Line() {
 	};
 	return (
 		<>
-			<div className={styles.offer} data-notify-offer="">
+			<div className={styles.offer} data-notify-offer="" data-studio-rests="line">
 				<BellIcon />
 				<span className={styles.said} data-failed={turning.error === undefined ? undefined : ""}>
 					{turning.error ?? t("offer")}

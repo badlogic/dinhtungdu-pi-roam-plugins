@@ -114,7 +114,7 @@ function Pills({
 	// Not one after the other: the row would move under the finger.
 	if (shown.length === 0 || fitting.ids === undefined) return mark;
 	return (
-		<div className={styles.replies} data-tung-replies="" ref={row}>
+		<div className={styles.replies} data-studio-rests="" data-tung-replies="" ref={row}>
 			{mark}
 			<ErrorLine text={action.error} />
 			<FileLinks session={session}>

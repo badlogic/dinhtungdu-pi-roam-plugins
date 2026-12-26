@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { FIELD, open } from "./pi.ts";
+import { FIELD, open, write } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("A phone's keyboard", 3);
@@ -32,7 +32,8 @@ it("leaves only the field over an iPhone's keyboard, and comes back with it", { 
 		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
 		// The room an iPhone's own edge takes.
 		await browser.evaluate(`document.documentElement.style.setProperty("--safe-area-inset-bottom", "34px")`);
-		await browser.click(FIELD);
+		await write(page);
+		await browser.type(FIELD, "The shop's");
 		await browser.wait(`${BAR} === 80`);
 		const under = await browser.evaluate<number>(UNDER);
 		const shot = async (name: string) => {
@@ -64,17 +65,18 @@ it("leaves only the field over an iPhone's keyboard, and comes back with it", { 
 		assert.equal(await browser.evaluate(SHARE), "hidden");
 		await shot("up");
 
-		// Put down by its own button, the focus stays in the field and the bar is there again.
+		// Put down by its own button, which leaves the focus in the field, the bar is there again and the box is small.
 		await browser.evaluate(seen(0));
 		await browser.wait(`${BAR} === 80 && ${UNDER} === ${under}`);
 		assert.equal(await browser.evaluate(SHARE), "visible");
-		assert.equal(await browser.evaluate(`document.activeElement.matches(${JSON.stringify(FIELD)})`), true);
+		assert.equal(await browser.evaluate(`document.querySelector('[data-studio-chat="draft"]') !== null`), true);
 		await shot("down");
 
 		// Safari pushed the page up by less than all: the field, lower without the bar, is brought back in sight.
 		await browser.evaluate(
 			`Element.prototype.scrollIntoView = function () { window.brought = this.matches("[data-main-foot]"); }`,
 		);
+		await browser.click(FIELD);
 		await browser.evaluate(seen(KEYBOARD, KEYBOARD - 40));
 		await browser.wait(`window.brought === true`);
 
@@ -100,7 +102,7 @@ it("makes way at once where the keyboard makes the page shorter", { skip: BROWSE
 	try {
 		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);
 		await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
-		await browser.click(FIELD);
+		await write(page);
 		await browser.wait(`${BAR} > 0`);
 		await browser.size({ ...PHONE, height: PHONE.height - 320 });
 		await browser.wait(`document.documentElement.dataset.studioKeyboard === "beside"`);

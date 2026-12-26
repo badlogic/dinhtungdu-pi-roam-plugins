@@ -21,6 +21,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import type { Did } from "../contract.ts";
 import { Lines } from "../lines.ts";
+import { write } from "./write.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const LONG = "Tasks: no conversation row in the sidebar, and the project's own marked while it is open";
@@ -133,7 +134,7 @@ describe("a quiet line in the chat", { concurrency: 2 }, () => {
 					}, context);
 					await page.open(`/at/w/${chat.chat}?app=${CodingApp}`);
 					await browser.wait(`document.querySelector("[data-message]") !== null`);
-					await browser.type("[data-message]", "How does it look?");
+					await write(browser, "How does it look?");
 					await browser.click("[data-composer-send]");
 					await browser.wait(`document.body.textContent.includes("All in order.")`);
 					const one = (session: string, name: string, was = "") => ({

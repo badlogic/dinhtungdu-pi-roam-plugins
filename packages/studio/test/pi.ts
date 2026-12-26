@@ -68,8 +68,7 @@ export async function open(viewport: Viewport, beside: readonly string[] = [], l
 		};
 	}, context);
 	const say = async (text: string) => {
-		await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
-		await browser.click(FIELD);
+		await write(page);
 		await browser.type(FIELD, text);
 		// By its button: on a phone Enter is a new line.
 		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
@@ -81,6 +80,28 @@ export async function open(viewport: Viewport, beside: readonly string[] = [], l
 	await say("Above the card form");
 	await browser.wait(`document.querySelector('[data-studio-mood="working"], [data-mood="working"]') !== null`);
 	return { page, made, say };
+}
+
+/** Has the message box open with the cursor in it: on a phone a press on the keyboard sign opens it. */
+export async function write({ browser }: OpenedPage) {
+	await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
+	const box = "[data-main-foot] [data-composer-field] [data-message]";
+	const small = `document.querySelector('[data-studio-chat="rest"]') !== null`;
+	await browser.wait(
+		`document.querySelector("[data-studio-chat]") !== null || !matchMedia("(width < 48rem) and (pointer: coarse)").matches || document.querySelector(${JSON.stringify(box)}) === null`,
+	);
+	await browser.click((await browser.evaluate(small)) ? "[data-studio-write]" : FIELD);
+}
+
+/** Has the line under the message box back on a phone, from the sheet of the session's name. */
+export async function showLine({ browser }: OpenedPage) {
+	const shown = "[data-studio-line-shown]";
+	await browser.click("button[data-studio-title]");
+	await browser.wait(`document.querySelector("${shown}") !== null`);
+	await browser.evaluate(`document.querySelector("${shown}").click()`);
+	await browser.wait(`document.querySelector("${shown}").ariaChecked === "true"`);
+	await browser.back();
+	await browser.wait(`document.querySelector("${shown}") === null`);
 }
 
 export const appNow = (page: OpenedPage) =>

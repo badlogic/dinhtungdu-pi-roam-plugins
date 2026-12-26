@@ -111,6 +111,7 @@ function usePlace(near: RefObject<HTMLElement | null>, wanted: boolean): HTMLEle
 		if (!field) return;
 		const made = document.createElement("div");
 		made.className = styles.sent ?? "";
+		made.dataset.studioRests = "";
 		field.before(made);
 		setPlace(made);
 		return () => {

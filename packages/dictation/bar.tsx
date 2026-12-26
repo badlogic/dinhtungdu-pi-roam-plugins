@@ -41,6 +41,7 @@ export function Bar({
 		// biome-ignore lint/a11y/noStaticElementInteractions: keeps Escape, which stops a working agent, from the field around it.
 		<div
 			className={failed === undefined ? styles.bar : `${styles.bar} ${styles.wrong}`}
+			data-studio-rests="row"
 			data-tung-dictating={kind}
 			onKeyDown={(event) => event.key === "Escape" && event.stopPropagation()}
 		>

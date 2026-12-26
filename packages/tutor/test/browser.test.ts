@@ -273,6 +273,8 @@ it("is reached and used among our other plugins", { skip: BROWSER_SKIP }, async 
 		await browser.click("[data-tutor-bar] a");
 		await browser.wait(press("Begin"));
 		await browser.wait(asked);
+		await browser.wait(`document.querySelector('[data-studio-chat="rest"]') !== null`);
+		await browser.click("[data-studio-write]");
 		await browser.type("[data-tutor-lesson] [contenteditable], [data-tutor-lesson] textarea", "child and parent");
 		await browser.wait(`document.querySelector("[data-tutor-lesson]").textContent.includes("child and parent")`);
 		const field = await browser.box("[data-tutor-lesson] [data-composer]");

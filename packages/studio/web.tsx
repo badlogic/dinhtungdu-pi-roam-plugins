@@ -5,9 +5,10 @@ import { appView, Components, command, componentOf, PiMark, pageHold } from "@ea
 import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingScreenTitle, RailFootView, RailView, SessionStripView } from "@earendil-works/pi-roam/v1/web/coding";
 import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
-import { SenderLine, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart, SenderLine, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AnswerFootAsked } from "./answer-foot.ts";
 import { StudioBar } from "./bar.tsx";
+import { ChatFoot } from "./chat-foot.tsx";
 import { GoHome, NextWaiting } from "./commands.ts";
 import { Face } from "./creature.tsx";
 import { SaysDone } from "./done.tsx";
@@ -26,7 +27,7 @@ import "./places.module.css";
 import { HomeStandIn } from "./home-stand-in.ts";
 import { TerminalNames } from "./names.ts";
 import { Pictures } from "./pictures.tsx";
-import { StudioHome } from "./plugin.ts";
+import { StudioHome, studioPlugin } from "./plugin.ts";
 import { QuietRuns, QuietSender } from "./quiet.tsx";
 import { StudioRail } from "./rail.tsx";
 import { SheetsMove } from "./sheets.ts";
@@ -60,6 +61,7 @@ export default defineFacet((_host, self) => {
 		component: HomeView,
 		listed: false,
 	});
+	composerPart(self, { slot: "attach", part: studioPlugin.id("chat-foot"), component: ChatFoot });
 	command(self, GoHome);
 	command(self, NextWaiting);
 	pageHold(self, HomeStandIn);

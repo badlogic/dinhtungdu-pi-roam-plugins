@@ -37,7 +37,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | --- | --- | --- |
 | Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Tasks, Worktrees, Automations, Tour, Tutor, Visuals; Studio |
 | Notify | `Origins` to give to: what an answer to your words means for the person | Tasks |
-| Studio | `homeRows` to give to: rows for Home; marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Tutor give rows; they, Worktrees and Tour use the marks |
+| Studio | `homeRows` to give to: rows for Home; marks for a quiet chat (`data-quiet-…`), `data-studio-ends`, `data-studio-rests` and `data-studio-chat` for the row at a chat's foot, `SessionFace`, the event `tung-sidebar-relisted` | Tasks, Automations, Tutor give rows; they, Worktrees and Tour use the marks; Dictation, Replies, Queue, Limits, Notify and Tasks stand in the row |
 | Limits | `Rules` and `Silences` to give to and hear from, `LongRun` on the page | Tasks |
 | Dictation | `BeginDictation`: a button that begins one with a quote | Selection |
 | Next | `data-next-from`: where the arrow begins | Replies |

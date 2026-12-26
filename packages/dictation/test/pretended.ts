@@ -142,6 +142,11 @@ export async function open(
 				context,
 				{ principal: page.as },
 			),
+		/** Has the cursor in the message box, which Studio has small on a phone until its keyboard sign is pressed. */
+		write: async () => {
+			const small = await browser.evaluate<boolean>(there('[data-studio-chat="rest"]'));
+			await browser.click(small ? "[data-studio-write]" : FIELD);
+		},
 		/** At `state` of a recording. */
 		until: (state: string) => browser.wait(there(`[data-tung-dictating="${state}"]`)),
 		/** By Coding's sidebar, to the first session or the other one. */

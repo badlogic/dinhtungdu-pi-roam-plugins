@@ -153,6 +153,17 @@ const over = (seen: Seen, at: string) => {
 	assert.ok(gap >= 0 && gap <= 9, `${at}: right over the pills, not ${gap}px`);
 };
 
+/** Under Studio a phone's message box is small, and the replies stand beside it, in one row whatever else is there. */
+function small(seen: Seen, at: string) {
+	assert.ok(seen.scrollWidth <= seen.width, `${at}: the page is no wider than the screen`);
+	assert.ok(seen.field.right - seen.field.left < 120 && seen.field.right <= seen.width, `${at}: a small box`);
+	if (seen.pills === null) return;
+	assert.ok(Math.abs(middle(seen.pills) - middle(seen.field)) <= 1, `${at}: the pills are level with it`);
+	assert.ok(seen.pills.right <= seen.field.left, `${at}: the pills stop before it`);
+	assert.ok(seen.pills.right - seen.pills.left >= 90, `${at}: the pills keep room`);
+	assert.ok(seen.foot === null || seen.foot.bottom <= seen.field.top, `${at}: the answer's end is clear of the row`);
+}
+
 /** A Private session's whole life in the dock, from no replies to a subagent's bar. */
 async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 	const page = await openPage(
@@ -193,7 +204,8 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 				await browser.colorScheme("light");
 			}
 			const seen = await rested(browser);
-			check(seen, at);
+			if (studio && viewport.phone) small(seen, at);
+			else check(seen, at);
 		}
 	};
 	try {
@@ -221,6 +233,8 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 			for (const workspace of there) await store.elevate({ workspace, party, until: NO_TIME, by }, context);
 		};
 		const say = async (text: string) => {
+			// A phone's message box is small under Studio until its keyboard sign is pressed.
+			if (studio && viewport.phone) await browser.click("[data-studio-write]");
 			await browser.type(BOX, text);
 			await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
 			await browser.click("[data-coding-session] [data-composer-send]");
@@ -254,10 +268,12 @@ async function walk(viewport: Viewport, studio: boolean, signal: AbortSignal) {
 		await there(`[data-coding-elevated="12"]`);
 		await look("twelve", inRow("bolt", "count", "lock", "share"));
 		// Each still opens what it opens.
-		for (const [icon, title] of [
-			["[data-coding-elevated]", "Admin"],
-			["[data-coding-here]", "Share"],
-		] as const) {
+		for (const [icon, title] of studio && viewport.phone
+			? []
+			: ([
+					["[data-coding-elevated]", "Admin"],
+					["[data-coding-here]", "Share"],
+				] as const)) {
 			// A phone's sidebar is a dialog too, out of sight.
 			const open = `[...document.querySelectorAll('[role="dialog"]')].some((one) => (one.ariaLabel + one.textContent).includes("${title}") && one.checkVisibility() && one.getBoundingClientRect().left >= 0)`;
 			await browser.click(icon);

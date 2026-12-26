@@ -15,6 +15,7 @@ import type { Decision } from "../contract.ts";
 import { REQUEST_CARD } from "../request.ts";
 import { faults } from "./faults.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
+import { write } from "./write.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE ?? "studio").split(",").filter((name) => name !== "");
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -157,7 +158,7 @@ describe("a decision in the chat", { concurrency: 2 }, () => {
 
 					// Asked about, it stays open; and once out of sight there is a way back to it, the oldest first.
 					await w.idle(shop.conversation);
-					await browser.type("[data-coding-session] [data-message]", "What does UPS do better?");
+					await write(browser, "What does UPS do better?");
 					await browser.click("[data-coding-session] [data-composer-send]");
 					await browser.wait(says("the post office will do"));
 					await w.idle(shop.conversation);

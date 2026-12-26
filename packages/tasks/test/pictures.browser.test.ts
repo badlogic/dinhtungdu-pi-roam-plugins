@@ -24,6 +24,7 @@ import {
 import { faults } from "./faults.ts";
 import { film, sharp } from "./film.ts";
 import { pause, pluginsWith, stepIn, world } from "./world.ts";
+import { write } from "./write.ts";
 
 const BESIDE = (process.env.TASKS_BESIDE?.split(",") ?? []).filter((name) => name !== "");
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -107,7 +108,7 @@ describe("the result as pictures", { concurrency: 2 }, () => {
 					await page.open(`/at/w/${shop.conversation}?app=${CodingApp}`);
 					await browser.wait(there("[data-coding-session] [data-message]"));
 					const type = async (text: string) => {
-						await browser.type("[data-coding-session] [data-message]", text);
+						await write(browser, text);
 						await browser.click("[data-coding-session] [data-composer-send]");
 					};
 					await w.leave("Add Apple Pay", [

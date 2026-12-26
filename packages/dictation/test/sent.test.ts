@@ -39,9 +39,9 @@ for (const [device, viewport] of [
 ] as const)
 	it(`sends what is said with one press, on a ${device}`, options, async (t) => {
 		await says();
-		const { browser, close, shoot, told } = await open(viewport, t.signal, BESIDE, ears);
+		const { browser, close, shoot, told, write } = await open(viewport, t.signal, BESIDE, ears);
 		try {
-			await browser.click(FIELD);
+			await write();
 			await browser.type(FIELD, "Please:");
 			const own = await browser.box(PI_SEND);
 			await browser.click(MIC);
@@ -104,8 +104,9 @@ it("sends it though the page is closed right after the press", options, async (t
 it("keeps two in order, into work under way, and a second tap stops nothing", options, async (t) => {
 	await says();
 	const script = [callAnswer("bash", { command: "sleep 6" }), "Fine.", "Fine."];
-	const { browser, close, told, shoot } = await open(PHONE, t.signal, BESIDE, { ears: true, script });
+	const { browser, close, told, shoot, write } = await open(PHONE, t.signal, BESIDE, { ears: true, script });
 	try {
+		await write();
 		await browser.type(FIELD, "Begin");
 		await browser.click(PI_SEND);
 		await browser.wait(there("[data-composer-stop]"));
@@ -139,9 +140,12 @@ it("keeps two in order, into work under way, and a second tap stops nothing", op
 
 it("brings it back with why, and what was typed, and sends nothing", options, async (t) => {
 	await says("");
-	const { browser, close, told, shoot, until: at } = await open(PHONE, t.signal, BESIDE, ears);
+	const { browser, close, told, shoot, until: at, write } = await open(PHONE, t.signal, BESIDE, ears);
 	const say = async (typed: string) => {
-		if (typed !== "") await browser.type(FIELD, typed);
+		if (typed !== "") {
+			await write();
+			await browser.type(FIELD, typed);
+		}
 		await browser.click(MIC);
 		await browser.wait(heard(1));
 		await browser.click(SEND);
@@ -257,9 +261,10 @@ it("begins a session with it, where none is yet", options, async (t) => {
 
 it("asks to stay while its sound isn't there yet, and keeps what was typed for the next page", options, async (t) => {
 	await says("Rename the button.");
-	const { browser, close, told, shoot } = await open(PHONE, t.signal, BESIDE, ears);
+	const { browser, close, told, shoot, write } = await open(PHONE, t.signal, BESIDE, ears);
 	const network = { latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
 	try {
+		await write();
 		await browser.type(FIELD, "Please:");
 		await browser.click(MIC);
 		await browser.wait(heard(4));
@@ -278,6 +283,7 @@ it("asks to stay while its sound isn't there yet, and keeps what was typed for t
 		assert.equal((await told()).length, 1);
 
 		// Its last sound never gets there, as the page is thrown away: what was typed is in the next one all the same.
+		await write();
 		await browser.type(FIELD, "Then:");
 		await browser.click(MIC);
 		await browser.wait(heard(4));

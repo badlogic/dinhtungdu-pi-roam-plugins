@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { FIELD, open } from "./pi.ts";
+import { FIELD, open, showLine, write } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("Around the message field", 3);
@@ -27,6 +27,7 @@ it("answers a finger under the field and in what opens over it", { skip: BROWSER
 		await page.open(`/at/w/${made.quiet}?app=${CodingApp}`);
 		const model = "[data-composer-footer] [data-providers-model-trigger]";
 		await browser.wait(`document.querySelector("${model}") !== null`);
+		await showLine(page);
 		await browser.wait(`document.querySelector('[data-composer-footer] [data-figure="cost"]') !== null`);
 		for (const each of [model, '[data-composer-footer] [data-figure="context"]', '[data-figure="cost"]'])
 			assert.ok((await browser.evaluate<number>(reach(each))) >= 44, each);
@@ -34,6 +35,7 @@ it("answers a finger under the field and in what opens over it", { skip: BROWSER
 		await browser.click(model);
 		await browser.wait(`document.querySelector("[role=option]")?.getBoundingClientRect().height >= 44`);
 		await browser.escape();
+		await write(page);
 		await browser.type(FIELD, "@");
 		await browser.wait(
 			`document.querySelector('[class*="suggestions-module_item"]')?.getBoundingClientRect().height >= 44`,

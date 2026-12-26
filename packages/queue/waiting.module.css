@@ -214,6 +214,50 @@
 	}
 }
 
+/* Beside a phone's small message box (Studio's), what waits is the first of it and how many more: a press opens the box, and all
+ * is there. That it waits for the person has its own line. */
+.others {
+	display: none;
+}
+
+:is([data-studio-chat="rest"], [data-studio-chat="draft"]) {
+	& .place:has([data-queue-stopped]) {
+		flex-basis: 100%;
+	}
+
+	& .waiting {
+		position: relative;
+	}
+
+	& .others {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+		display: flex;
+		align-items: center;
+		block-size: var(--row);
+		font-variant-numeric: tabular-nums;
+	}
+
+	& .others + .lines {
+		padding-inline-end: 32px;
+	}
+
+	& .lines {
+		pointer-events: none;
+	}
+
+	& .line:not(:first-child),
+	& .ends {
+		display: none;
+	}
+
+	& .sign,
+	& .grip {
+		--sign: 24px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.lines[data-dragging] .line:not([data-dragged]) {
 		transition: none;

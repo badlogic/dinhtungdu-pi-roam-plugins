@@ -64,3 +64,4 @@
 - Pi's area for files dragged over a conversation covers all of it: the arrow to its end, the fade and the row over the message field stay under it.
 - Home's signs, headings and times stand on one edge with the message box, and every row is as high as the next. The list comes whole also on a busy machine, and stays where it is while you point at it or scroll: what changes takes its place a moment later, and a press on a row that has just come under your finger opens nothing you didn't mean.
 - A line unfolded in a chat stays in sight in a short conversation and in Safari too, however long its text.
+- On a phone a chat ends in one row, replies beside a keyboard and a microphone, and goes on under it. The message box opens at a press and a draft stays in sight; model, place, context and cost are under the session's name.

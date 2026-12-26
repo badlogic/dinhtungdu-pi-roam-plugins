@@ -115,6 +115,17 @@ for (const beside of [[], ["studio"]]) {
 				}
 			};
 			try {
+				if (studio) {
+					// Studio has the row on a phone only for whoever turns it on, under the session's name.
+					const shown = "[data-studio-line-shown]";
+					await browser.click("button[data-studio-title]");
+					await browser.wait(there(shown));
+					await browser.evaluate(`document.querySelector("${shown}").click()`);
+					await browser.wait(`document.querySelector("${shown}").ariaChecked === "true"`);
+					await browser.back();
+					await browser.wait(`!${there(shown)}`);
+					await browser.click("[data-studio-write]");
+				}
 				const tree = await browser.evaluate<string>(`document.querySelector("${CHIP}").dataset.tungWorktree`);
 				for (const width of [360, 390, 420]) {
 					await browser.size({ width, height: 844, phone: true });

@@ -72,10 +72,15 @@ export async function openHeld(viewport: Viewport, signal: AbortSignal, beside: 
 		);
 		return { shop, session };
 	}, context);
+	/** The message box, which Studio has small on a phone until its keyboard sign is pressed. */
+	const opened = async () => {
+		const small = await browser.evaluate<boolean>(there('[data-studio-chat="rest"]'));
+		await browser.click(small ? "[data-studio-write]" : FIELD);
+	};
 	/** Opens `where` with `text` written in its field. */
 	const write = async (text: string) => {
 		await browser.wait(there(FIELD));
-		await browser.click(FIELD);
+		await opened();
 		await browser.type(FIELD, text);
 		await browser.wait(there(SEND));
 	};
@@ -109,6 +114,7 @@ export async function openHeld(viewport: Viewport, signal: AbortSignal, beside: 
 		model,
 		...made,
 		write,
+		opened,
 		close,
 		open: (where: string) => page.open(`/at/w/${where}?app=${CodingApp}`),
 		/** Lets the agent's work end. */

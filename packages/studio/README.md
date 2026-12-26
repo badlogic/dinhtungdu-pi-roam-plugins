@@ -8,6 +8,10 @@ A simpler Pi to go around in, and a calmer one to look at.
   in it at the other, the apps between, which go along under the finger once there are many. By icon alone and low, as it
   is for going quickly between what matters; what is seldom needed (the profile, Settings) is under the person at the head.
   An app's own stays in it: a press on Coding when it is shown already opens its list. It makes room for a keyboard.
+- **On a phone a chat ends in one row**: suggested replies, then a small pill with the keyboard and the microphone, and Stop while
+  the agent works. The chat goes on under it. The keyboard opens the message box, which goes again once you leave it empty, by a press
+  in the chat, scrolling, putting the keyboard down or Back; with something written it stays, one line high. The line under the box (model,
+  place, figures) is left out there: each of it has a row under the session's name, and "Show under the message" has the line back.
 - **The Inbox and Settings are no app's**: they stand after the apps, each a place of its own from wherever you are.
 - **The session's name stands at the top** and stays there, however the views below it are opened, split and dragged.
   Those have tabs that say what they are: Chat, Files. A conversation alone has none.
@@ -55,6 +59,22 @@ A document, board or widget stands at Home by when it was made: Pi doesn't note 
 Pi's own Home shows until there is a first session, as it sets a new Pi up; then this one stands in for it. Turning the
 plugin off gives Pi's own everything back: it stores nothing but, on each device, where each app was left.
 
+## The foot of a phone's chat
+
+Everything that stood there, and how many presses it is from the chat now. Back closes each before it leaves the chat.
+
+| What stood at a chat's foot | From the chat, on a phone |
+| --- | --- |
+| Speak; stop the agent; a suggested reply | the row, 1 press |
+| Write | the keyboard, 1 |
+| Files, commands, `@`, `/compact`, hold Send to queue | the keyboard, then in the box as ever, 2 |
+| Model, thinking, worktree, computer, context, cost, who may come in, what agents may | the session's name, then their row under "Details", 2; "Show under the message" there has the line back for good |
+| Who is here, agents at work, what waits, a way back to a decision | beside the pill, 1 |
+| No model, not signed in, a machine that is away, a queue that stands still | a line of its own over the row, as each needs the person; a context nearly full its figures in amber |
+
+On a phone turned on its side, on a tablet and in a narrow window with a mouse, the message box is Pi's own as ever, and so are those of
+Home and New session.
+
 ## How it is made
 
 Nothing here is written for another person's plugin by name, and nothing should be; Pi's own parts are what it is for.
@@ -64,6 +84,7 @@ Nothing here is written for another person's plugin by name, and nothing should 
 | Title bar, sidebar, its foot, the tabs over panes, a phone's tabs, the working mark | Pi's component tokens, replaced (`web.tsx`). The sidebar is Pi's model with another look: its sections, menus, folds and drags are untouched |
 | What the session's name offers | The sidebar's model, which `rail.tsx` gives to `acts.tsx`: its row, its menu, and Pi's dialogs. Pin's call is the one thing a row brings itself, Pi's own mark |
 | A phone's bar | Drawn beside Pi's title bar by what replaces it (`dock.tsx`), so it is wherever that bar is |
+| A chat's foot on a phone | Pi's own message box, drawn small by one mark on the conversation (`chat-foot.tsx`, `chat-foot.module.css`), with a button of ours in it. The rows under the session's name press the line's own controls (`line-rows.tsx`). Whether the line shows is one of Pi's preferences, for each person |
 | Home | An app of its own (`home.tsx`) around Pi's start composer, its mark and headline left out while there is something to list. The list is worked out in `agenda.ts` from Pi's lists of sessions, documents, boards and widgets, the requests in the person's Inbox, and what other plugins give (`home-rows.ts`); while a person points at it or scrolls, what changes waits (`home-still.ts`) |
 | How Home looks | One row for one thing, at most three of a kind among the five last ones while there are others. A session is its creature, all else its icon, 18 in a tile as large, amber where it waits. A group has its name only beside another. On a phone signs, headings and times begin and end at the field's own edge, on a desktop at that of the words in it. The message box stays on top: at the foot it didn't look good to Tung, but its two buttons there, a keyboard and a microphone, looked "kind of better", to be tried again some day |
 | The acts under a phone's name | Three, each a sign over a word, 58 high in the rows' box, and More |
@@ -112,6 +133,21 @@ it has, `[]` for nothing, again at each change. A row says its name, one quiet l
 `session` is the session a row is about, `holds` more it stands for: they have no rows of their own, what they ask shows on this one, and a
 press then goes there. Leave the line out where the session says it better. Home alone decides order, look and how many fit. Name it by a
 copy of that file; while Studio is off, nobody reads it.
+
+**The row at a chat's foot, on a phone.** There the message box of a conversation is a small pill at rest: the keyboard, and what is
+for talking. `data-studio-chat` on what holds the chat and its message box says how the box is: `rest`; `draft`, one line high with
+words in it; `open`, as Pi has it. While Studio is off, and on anything but a phone, it isn't there. What a plugin has in the box,
+over or under it, says by `data-studio-rests` on its own element whether it is in that row too. Without the mark it waits until the
+box is open, but for what stands over the field, which has a line of its own.
+
+| `data-studio-rests` | Where it is while the box is small |
+| --- | --- |
+| `""` | In the pill, for a button beside Send. Else beside the pill, in what room is left, on one line. What stands over the field in the open box opens that by a press on none of its own buttons |
+| `"line"` | On a line of its own over the row: only what needs the person |
+| `"row"` | In place of all of the row, for something in the box that goes on for a moment |
+
+Words put into the box, or the cursor, open it. A row of the sheet behind the session's name stands for each button of the line under
+the box, by its `aria-label`, "Worktree: calm-river" as name and value.
 
 **A large button on a phone.** There a button looks 36 high in a card or a form. The one that ends a sheet or a page, from edge
 to edge, is 44 and says so by `data-studio-ends=""` on the button itself. Pi's own are found without it.

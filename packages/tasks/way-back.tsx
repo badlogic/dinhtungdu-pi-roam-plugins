@@ -57,7 +57,13 @@ export function WayBack({
 	};
 	return (
 		<>
-			<button className={styles.back} data-tung-way-back={id} onClick={() => void go()} type="button">
+			<button
+				className={styles.back}
+				data-studio-rests=""
+				data-tung-way-back={id}
+				onClick={() => void go()}
+				type="button"
+			>
 				<ArrowUpwardIcon />
 				{t("toDecision")}
 			</button>

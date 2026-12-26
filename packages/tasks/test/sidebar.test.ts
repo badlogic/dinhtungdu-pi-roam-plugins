@@ -30,6 +30,7 @@ import {
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
 import { faults } from "./faults.ts";
+import { write } from "./write.ts";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
@@ -255,7 +256,7 @@ async function walk(name: string, studio: boolean, phone: boolean, signal: Abort
 		};
 		await away();
 		await toConversation(session, "Fine.", "way-idle");
-		await browser.type("[data-coding-session] [data-message]", "And a till");
+		await write(browser, "And a till");
 		await browser.click("[data-coding-session] [data-composer-send]");
 		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("And a till")`);
 		await sidebar();

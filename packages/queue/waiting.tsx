@@ -81,6 +81,7 @@ function usePlace(composer: HTMLElement | undefined): HTMLElement | undefined {
 		if (!field) return;
 		const made = document.createElement("div");
 		made.className = styles.place ?? "";
+		made.dataset.studioRests = "";
 		field.before(made);
 		setPlace(made);
 		return () => made.remove();
@@ -238,7 +239,7 @@ function InField({
 		// biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus where it is.
 		<div className={styles.waiting} data-queue-waiting={shown.length} onMouseDown={keepFocus}>
 			{works || shown.length === 0 ? null : (
-				<div className={styles.note} data-queue-stopped="">
+				<div className={styles.note} data-queue-stopped="" data-studio-rests="line">
 					<span className={styles.words}>{t("stoppedFirst")}</span>
 					<Button
 						data-queue-go-on=""
@@ -252,6 +253,7 @@ function InField({
 					</Button>
 				</div>
 			)}
+			{shown.length < 2 ? null : <span className={styles.others}>+{shown.length - 1}</span>}
 			<Lines
 				busy={does === undefined}
 				editing={late ? undefined : editing?.item}

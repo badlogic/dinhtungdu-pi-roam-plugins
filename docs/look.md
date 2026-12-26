@@ -163,6 +163,10 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
   sent a picture of it in two): what a plugin has there is its icon alone, its words only where the row has room
   (`worktrees/button.module.css`).
 - **Tung:** an icon while writing "is not helpful and takes space". With the keyboard up only the field and what is written show.
+- **Tung**, of a chat: "the vertical space is limited … just show the keyboard icon and the microphone icon on the right, and the
+  replies on the left", and of the line under the box: "just about not showing it, and having a way to show it when we need it.
+  Make sure there is no dead end." What is put out of sight is two presses away at most, and Back closes it
+  (Studio's README, "The foot of a phone's chat").
 
 ## A polish pass
 

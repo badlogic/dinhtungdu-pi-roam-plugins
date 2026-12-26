@@ -17,7 +17,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { folderIn } from "../folder.ts";
 import { StudioHome } from "../plugin.ts";
-import { app, appNow, card, FIELD, isHome, named, open, shows, sized, TUTOR } from "./pi.ts";
+import { app, appNow, card, FIELD, isHome, named, open, shows, sized, TUTOR, write } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("Studio in a browser", 6);
@@ -808,14 +808,14 @@ for (const viewport of [DESKTOP, PHONE])
 			const { browser } = page;
 			try {
 				await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
-				// As much room under what the composer is set to as over it.
+				// As much room under what the composer is set to as over it; a phone's chat has no such line.
 				const room = await browser.evaluate<[over: number, under: number]>(`(() => {
 				const box = (at) => document.querySelector(at).getBoundingClientRect();
 				const foot = box("[data-composer-footer]");
 				const middle = foot.top + foot.height / 2;
 				return [middle - box('[class*="composer-module_inputGroup"]').bottom, box("[data-main-foot]").bottom - middle];
 			})()`);
-				assert.ok(Math.abs(room[0] - room[1]) <= 2, `room over and under: ${room}`);
+				if (viewport === DESKTOP) assert.ok(Math.abs(room[0] - room[1]) <= 2, `room over and under: ${room}`);
 				if (viewport === PHONE) {
 					await browser.click("[data-coding-rail-open]");
 					await new Promise((done) => setTimeout(done, 800));
@@ -1115,6 +1115,7 @@ it("shows its icons against what they stand on", { skip: BROWSER_SKIP }, async (
 			return (Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05);
 		})()`);
 	try {
+		await write(page);
 		await browser.type(FIELD, "Hello");
 		await browser.wait(`document.querySelector("[data-composer-send]:not([data-disabled], :disabled)") !== null`);
 		for (const scheme of ["light", "dark"]) {

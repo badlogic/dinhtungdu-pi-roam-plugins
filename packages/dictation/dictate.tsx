@@ -280,7 +280,7 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 
 	if (recording !== undefined && state.kind === "left")
 		return shell(
-			<span className={styles.left} data-tung-dictating="left">
+			<span className={styles.left} data-studio-rests="" data-tung-dictating="left">
 				<Button
 					className={styles.add}
 					data-tung-dictation="use"
@@ -320,18 +320,21 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 	return shell(
 		<>
 			{state.kind === "discarded" ? (
-				<span className={styles.said}>
+				<span className={styles.said} data-studio-rests="">
 					<output className={styles.before}>{t("discarded")}</output>
 					<Button data-tung-dictation="undo" density="compact" hierarchy="tertiary" onClick={regret}>
 						{t("undo")}
 					</Button>
 				</span>
 			) : nothing ? (
-				<output className={styles.said}>{t("nothing")}</output>
+				<output className={styles.said} data-studio-rests="">
+					{t("nothing")}
+				</output>
 			) : null}
 			<IconButton
 				aria-label={t("dictate")}
 				className={styles.mic}
+				data-studio-rests=""
 				data-tung-dictate=""
 				density="default"
 				hierarchy="tertiary"
@@ -340,7 +343,7 @@ export function Dictate({ where, focus }: ComposerButtonProps) {
 			>
 				<MicIcon />
 			</IconButton>
-			{spent ? <span className={styles.spent} /> : null}
+			{spent ? <span className={styles.spent} data-studio-rests="" /> : null}
 		</>,
 	);
 }
