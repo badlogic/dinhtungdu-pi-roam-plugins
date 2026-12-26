@@ -11,7 +11,7 @@ import { sized } from "./pi.ts";
 import { together } from "./together.ts";
 
 const { it, run } = together("The drop area", 2);
-const BESIDE = ["worktrees", "queue", "replies", "dictation", "limits"];
+const BESIDE = ["worktrees", "replies", "dictation", "limits"];
 const there = (selector: string) => `(document.querySelector(${JSON.stringify(selector)}) !== null)`;
 
 /** Drags a file over the zone in sight, and says what is drawn over its area, once that has come. */
@@ -76,7 +76,7 @@ for (const viewport of [DESKTOP, PHONE])
 			await say(works, lines);
 			await say(works, "Which plan is cheapest for me?");
 			await say(works, "And one with data in Portugal");
-			await browser.wait(there("[data-queue-waiting]"));
+			await browser.wait(there('[data-transcript-action="edit"]'));
 			await browser.wait(there("[data-coding-here]"));
 			await browser.size({ ...viewport, height: 520 });
 			await browser.evaluate(`document.querySelector("[data-transcript-scroller]").scrollTop = 0`);

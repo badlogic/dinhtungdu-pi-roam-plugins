@@ -38,9 +38,9 @@ Pi's four preferences: `pi.transcript.detail`, `pi.chrome.theme`, `pi.chrome.lan
 
 ## Writing, sending, waiting
 
-- **Steer** (Enter: at the agent's next step) and **Queue** (Alt+Enter: when it is done), also in Send's menu. Keys are the person's
-  to change: `useKeyMatch`, never a bare `Enter`. A queued message can be edited or cancelled by who sent it, and Stop gives it back.
-  **Pi has none:** changing places, sending a queued one now, going on after a failure (ours: Queue).
+- **Steer** (Enter: at the agent's next step) and **Queue** (Alt+Enter: when it is done), also in Send's menu (long press, right click). Keys are the person's
+  to change: `useKeyMatch`, never a bare `Enter`. A queued message stands in the chat with Edit and Cancel for who sent it; both, and Stop, give its words back to the field.
+  **Pi has none:** changing places, sending a queued one now, going on after a failure. We had it and took it out: Pi's is enough.
 - **The message box** is `SessionComposer`, with `/compact`, chat between people, attaching and the notice of a missing model. The bare
   `Composer` has none of these. A box that starts a session is `StartComposer`.
 - **Room in it:** `composerPart(self, { slot })`: `controls` beside Send, `footer` under it, `below`, `attach`, `suggestions`. **Pi has

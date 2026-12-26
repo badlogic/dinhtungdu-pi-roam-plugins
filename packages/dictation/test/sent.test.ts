@@ -1,6 +1,6 @@
 // Send while a person speaks: what they said is sent from the server, whatever becomes of the page. Pi's own server and
 // chat, a microphone and ears of the test's own (`ears.ts`). Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
-// DICTATION_SHOTS=<folder> keeps pictures, DICTATION_BESIDE=studio,queue runs it with other plugins on.
+// DICTATION_SHOTS=<folder> keeps pictures, DICTATION_BESIDE=studio,replies runs it with other plugins on.
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";

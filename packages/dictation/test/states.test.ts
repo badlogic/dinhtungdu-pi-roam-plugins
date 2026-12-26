@@ -221,27 +221,3 @@ it("keeps words that are written down while their person is elsewhere", options,
 		await close();
 	}
 });
-
-it("leaves a held Send to queue, with Queue, after words were added", options, async (t) => {
-	const { browser, close, pretend } = await open(PHONE, t.signal, ["queue"]);
-	const mouse = (type: string, x: number, y: number) =>
-		browser.call("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 });
-	try {
-		await browser.type(FIELD, "Begin");
-		await browser.click(SEND);
-		await browser.wait(there("[data-composer-stop]"));
-		await pretend({ written: WRITTEN });
-		await browser.click(MIC);
-		await browser.wait(heard(1));
-		await browser.click(USE);
-		await browser.wait(`${there(SEND)} && ${words} === ${JSON.stringify(WRITTEN.text)}`);
-		const { x, y, width, height } = await browser.box(SEND);
-		await mouse("mousePressed", x + width / 2, y + height / 2);
-		await browser.wait(there("[data-queue-hold]"));
-		await browser.wait(`!(${there("[data-queue-hold]")}) && ${words} !== ${JSON.stringify(WRITTEN.text)}`);
-		await mouse("mouseReleased", x + width / 2, y + height / 2);
-		await browser.wait(`document.body.textContent.includes(${JSON.stringify(WRITTEN.text)})`);
-	} finally {
-		await close();
-	}
-});

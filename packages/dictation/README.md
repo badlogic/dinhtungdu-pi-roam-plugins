@@ -137,8 +137,7 @@ dictate: without this plugin, without a message box to write in, or without a mi
 
 ## What it doesn't do
 
-Show words while you speak, begin a session with the page closed, change what Send does when it is held (that is Queue's, and
-only for what is typed), or keep a person's own vocabulary: names of files and tools come out as they
+Show words while you speak, begin a session with the page closed, or keep a person's own vocabulary: names of files and tools come out as they
 sound ("work tree", "package JSON"). A few words or a short sentence in another language beside a long one may still be left out, and
 Vietnamese sometimes comes without commas and full stops.
 
@@ -147,4 +146,4 @@ Vietnamese sometimes comes without commas and full stops.
 `npm run format`, `npm run check` and `npm test` here. The browser test speaks into Chromium's pretended microphone and needs
 macOS' `say` and the set-up above; without them it is skipped. `test/states.test.ts` pretends both, `test/sent.test.ts` and
 `test/server.test.ts` only the ears (`test/ears.ts`), behind Pi's real server. `DICTATION_SHOTS=<folder>` keeps pictures,
-`DICTATION_BESIDE=studio,queue` runs it with other plugins on.
+`DICTATION_BESIDE=studio,replies` runs it with other plugins on.

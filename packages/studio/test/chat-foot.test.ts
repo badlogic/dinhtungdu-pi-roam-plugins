@@ -269,41 +269,6 @@ it("has the line back for whoever wants it, and all of it to press", { skip: BRO
 	}
 });
 
-it("shows what waits beside the box, and all of it at a press", { skip: BROWSER_SKIP }, async () => {
-	const { browser, close } = await chat();
-	const queue = async (text: string) => {
-		await browser.click(WRITE);
-		await browser.type(TEXT, text);
-		await browser.evaluate(
-			`document.querySelector("${TEXT}").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true, bubbles: true, cancelable: true }))`,
-		);
-		await browser.wait(
-			`document.querySelector("[data-queue-waiting]")?.textContent.includes(${JSON.stringify(text)})`,
-		);
-		await back(browser);
-		await browser.wait(state("rest"));
-	};
-	try {
-		await browser.click("[data-tung-reply]");
-		await browser.wait(seen("[data-composer-stop]"));
-		await queue("Tell me on Telegram too");
-		await queue("Then look at last night's log");
-		const [waits, pill] = [
-			await browser.evaluate<Rect>(box("[data-queue-waiting]")),
-			await browser.evaluate<Rect>(box("[data-composer-field]")),
-		];
-		assert.ok(waits.right <= pill.left && waits.bottom <= pill.bottom && waits.top >= pill.top - 1);
-		await shoot(browser, "waits");
-		await browser.click("[data-queue-waiting]");
-		await browser.wait(`${state("open")} && ${seen("[data-queue-waits]:last-child [data-queue-take-back]")}`);
-		await back(browser);
-		await browser.wait(state("rest"));
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await close();
-	}
-});
-
 it("has the keyboard alone where nothing else is on", { skip: BROWSER_SKIP }, async () => {
 	const { browser, close } = await chat({ beside: [] });
 	try {

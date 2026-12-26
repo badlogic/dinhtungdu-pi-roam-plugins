@@ -160,7 +160,7 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
   Dictation is the main way of input we have while working with the agent, so we need to prioritize that." Speaking comes first
   wherever a person answers. **Tung, over the list:** that menu has five signs at most on a phone, and only the first has a word.
 - **Tung:** "Tap for default behavior, hold for the secondary one." A hold is 450ms, with a small sign while it is held, and
-  nothing is done when the finger leaves it (`packages/queue/hold.ts`). "Hold the project line to go straight into the convo. Tap
+  nothing is done when the finger leaves it. "Hold the project line to go straight into the convo. Tap
   goes to project home".
 - The bar at the foot (46px) is Pi's: put nothing there. The row under the field is one line, however long a name in it (**Tung**
   sent a picture of it in two): what a plugin has there is its icon alone, its words only where the row has room

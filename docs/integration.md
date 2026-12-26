@@ -10,13 +10,12 @@ One concern each. Something that belongs to another's concern is built there.
 | Plugin | Its concern | Not its concern |
 | --- | --- | --- |
 | Claude Agent | Claude through this machine's Claude Code, as a model provider | Which model a job takes |
-| Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send: holding Send, what waits |
+| Dictation | Speech into the message field, and sent from there if asked, by Pi's own Send | Other ways to send |
 | Drive | Running a project's app apart from everything else, and using it as a person does | What a run proves, and what is done about it |
 | Limits | That whatever an agent waits for has an end | How long a job should take |
 | Next | The one thing to press next | What a button does |
 | Notify | What reaches the phone, and when | |
 | Prove | That a fresh agent tries what was changed before it counts as done: one prompt | How an app is used; whether it was done well |
-| Queue | What waits to be sent, and changing it | How it looks beyond its own lines |
 | Replies | The best next step for the person: words to say, or something a press does | What a session is: whoever knows says so |
 | Selection | What is done with words selected in a chat | |
 | Studio | The look, the way around, Home's list, and how calm a chat is | What any other plugin's lines mean, or what it has for Home |
@@ -34,7 +33,7 @@ All of it, with how, stands under "For other plugins" in the owner's README. Not
 | Owner | Offers | Used by |
 | --- | --- | --- |
 | Replies | `SessionLines`, `SessionActions` with `PillAction`, `ArchiveHolds`, `OffAtFirst`, `AnswerOffers` to give to; `data-tung-next-steps`, `--replies-row` on the page | Worktrees, Tour, Tutor, Visuals; Studio |
-| Studio | `homeRows` to give to: rows for Home; `data-studio-ends`, `data-studio-rests` and `data-studio-chat` for the row at a chat's foot | Tutor gives rows; it, Worktrees and Tour use `data-studio-ends`; Dictation, Replies, Queue, Limits and Notify stand in the row |
+| Studio | `homeRows` to give to: rows for Home; `data-studio-ends`, `data-studio-rests` and `data-studio-chat` for the row at a chat's foot | Tutor gives rows; it, Worktrees and Tour use `data-studio-ends`; Dictation, Replies, Limits and Notify stand in the row |
 | Dictation | `BeginDictation`: a button that begins one with a quote | Selection |
 | Next | `data-next-from`: where the arrow begins | Replies |
 | Drive | `find`, `start`, `use`, `record`, `stop`; its agent tools | Nobody yet; Prove's prompt names the tools |
@@ -54,7 +53,7 @@ compares them. A shared folder would need all plugins in one source, and so a ch
 | --- | --- | --- |
 | Replies | **Reached** into Worktrees' contract, and read Visuals' language by itself | Owns three registries; names nobody |
 | Replies, Visuals | An answer's own next steps could show nowhere | They leave the answer only where Replies shows them, or where the person turned replies off |
-| Studio | Held the queue, which is no look | A plugin of its own, Queue |
+| Studio | Held the queue, which is no look | Pi's own queue |
 | Studio | **Reached:** named classes of five of ours | One documented mark, `data-studio-ends` |
 | Studio | **Fought:** "New" left out what other plugins offer there; a phone's tabs, senders' names and words lost some of Pi's | Offers what Pi's do, in Pi's translated words |
 | Worktrees | **Doubled** Pi's place for a project's settings by tables of its own | A thing in the project's Settings; the switch under the field is the short way to it |
@@ -77,8 +76,6 @@ Doubled or fought on purpose. Look here again when Pi changes.
   `studio/test/names.test.ts` finds each name in Pi's sources; `PI_ROAM_AT=<folder>` tries another version before he updates.
 - **Pi's Home isn't reached with Studio on.** Studio's Home stands in for it, as Tung wants; "Show me around" is on it, the apps are in the bar.
 - **A tutor's place is left out of the sidebar by style.** Pi has no "don't list".
-- **Queue writes into Pi's own inbox** (`queue/inbox.ts`, that one file). Pi can't change places or send one now. A test compares a changed
-  message with the same one sent fresh.
 - **Who turned Replies off** is in a table and not a mark of Pi's: marks are private to a person, and the server has to know.
 - **Titles repeats Pi's rule for a first name**, to know which names are still Pi's. A test compares the two.
 - **Studio's Home knows whose a session is by its place's plugin**, not by what the place opens with: Tutor's older places don't say.
@@ -94,6 +91,8 @@ Doubled or fought on purpose. Look here again when Pi changes.
 
 ## What was taken out
 
+- **Queue** (`packages/queue`), 26 December 2026: Send held to queue, and what waits as lines over the message field, to change, move or send now.
+  Pi has it: Alt+Enter or Send's menu, and Edit and Cancel in the chat. To go back: a2236ae.
 - **Tasks** (`packages/tasks`), 26 December 2026: one conversation for a whole project, which split its work off to sessions. A project has
   several, and Mario Zechner's Coordinator does it better, with several people in mind. A project is Pi's own again. To go back: 6ef7d3d.
   With it went what only it used: Worktrees' `begin` and `land`, Limits' rules, Notify's `Origins`, Studio's `SessionFace`.
@@ -104,5 +103,5 @@ Doubled or fought on purpose. Look here again when Pi changes.
 
 ## What Pi would have to offer
 
-An entry that says "this turn is quiet"; leaving a row out of the sidebar; changing what is queued; a place above the message field; a small
+An entry that says "this turn is quiet"; leaving a row out of the sidebar; a place above the message field; a small
 model for small jobs; `detail` exported. Each would let us take code out.

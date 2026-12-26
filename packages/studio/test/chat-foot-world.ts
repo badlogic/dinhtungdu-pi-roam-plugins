@@ -53,7 +53,7 @@ const MIC = `(() => {
 
 /** `long`: with enough above the answer to scroll. */
 export async function chat({
-	beside = ["dictation", "replies", "queue", "worktrees", "selection"],
+	beside = ["dictation", "replies", "worktrees", "selection"],
 	viewport = PHONE,
 	signal,
 }: {

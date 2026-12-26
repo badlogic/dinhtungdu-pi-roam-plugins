@@ -99,10 +99,9 @@ export function leaveRows(): void {
 
 /** What `row` holds, but for its key. */
 function seenIn(row: HTMLElement): Omit<RowSeen, "key"> {
-	// Nothing is drawn in it, it is the list's own edge, or its room is taken already, as a style does of what waits.
+	// Nothing is drawn in it, or it is the list's own edge.
 	if (![...row.children].some((child) => !child.hasAttribute(PLACE))) return { empty: true };
 	if (row.querySelector("[data-transcript-edge]") !== null) return { empty: true };
-	if (!row.hasAttribute(AWAY) && getComputedStyle(row).contentVisibility === "hidden") return { empty: true };
 	return {
 		line: row.querySelector(LINE) !== null,
 		visited: row.dataset.revealEntry !== undefined,
