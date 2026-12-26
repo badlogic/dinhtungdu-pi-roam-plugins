@@ -2,10 +2,20 @@
 // other takes no room, what needs the person is there, and Copy and Quote come when they are asked for. A desktop and a
 // phone, one test each. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; QUIET_SHOTS=<folder> keeps pictures.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { findPackageJSON } from "node:module";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BROWSER_SKIP, DESKTOP, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 import { openThread, THREAD } from "./thread.ts";
+
+/** Before 1.12 Pi's list took a layout's own move for the reader's as a chat opened, and stayed above its end. */
+const OPENS_AT_END = (() => {
+	const about = findPackageJSON("@earendil-works/pi-roam/v1", import.meta.url) ?? "";
+	const { version } = JSON.parse(readFileSync(about, "utf8")) as { version: string };
+	const [major = 0, minor = 0] = version.split(".").map(Number);
+	return major > 1 || minor >= 12;
+})();
 
 const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** The rows that take no room. */
@@ -46,11 +56,12 @@ const walk = (viewport: Viewport) => {
 			await thread.open();
 			await browser.wait(`${SEEN}.includes("Search is fast now")`);
 			await rest(600);
-			assert.equal(
-				await browser.evaluate(`document.querySelector("[data-transcript-to-end]").hasAttribute("data-shown")`),
-				false,
-				"it opens at its end",
-			);
+			if (OPENS_AT_END)
+				assert.equal(
+					await browser.evaluate(`document.querySelector("[data-transcript-to-end]").hasAttribute("data-shown")`),
+					false,
+					"it opens at its end",
+				);
 			await shoot("end");
 			await up();
 			const calm = await seen();
