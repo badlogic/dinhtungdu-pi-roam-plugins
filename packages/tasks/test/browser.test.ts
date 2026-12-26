@@ -290,6 +290,13 @@ it("takes a wish to finished work from the project's home", { skip: BROWSER_SKIP
 		await browser.size(PHONE);
 		await browser.wait(there('[data-tung-option="Euro"]'));
 		await still('[data-tung-option="Euro"]');
+		assert.equal(
+			await browser.evaluate(
+				`(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)(document.querySelector("[data-frame] > main"))`,
+			),
+			0,
+			"the page doesn't scroll sideways",
+		);
 		await shot("home-needs-phone");
 		// All that can be done about a piece is behind its one button; the project's settings beside its name.
 		await browser.click("[data-tung-group] [data-tung-piece-more]");
