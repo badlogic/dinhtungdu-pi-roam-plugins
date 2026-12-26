@@ -1,5 +1,5 @@
-// A phone's chat: one row at its foot at rest, the message box at the first press, a draft that stays in sight, and each thing
-// the box and its line have within two presses, with a way back. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
+// A phone's chat: one row at its foot at rest, the message box at the first press, a draft that stays in sight, and the line
+// under the box for whoever turns it on. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // STUDIO_SHOTS=<folder> keeps pictures.
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -45,17 +45,22 @@ type End = { readonly left: number; readonly words: number; readonly list: numbe
 type Rect = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 type Browser = Awaited<ReturnType<typeof chat>>["browser"];
 
-/** Opens the sheet of the session's name, and waits until it has come up. */
-const openSheet = async (browser: Browser) => {
-	await browser.click(NAME);
-	await browser.wait(`(() => {
-		const row = document.querySelector("[data-studio-line-shown]");
+/** The switch for the line, as it stands. */
+const line = (is: "on" | "off") => `[data-studio-act="tung.studio.${is === "on" ? "line-off" : "line-on"}"]`;
+/** Opens the session's actions behind its name and More, and waits until the switch in them is still. */
+const openMore = async (browser: Browser) => {
+	const still = (at: string) => `(() => {
+		const row = document.querySelector(${JSON.stringify(at)});
 		if (row === null) return false;
-		row.scrollIntoView({ block: "nearest" });
 		const { top } = row.getBoundingClientRect();
 		if (window.stood?.top !== top) window.stood = { top, since: performance.now() };
 		return performance.now() - window.stood.since > 350;
-	})()`);
+	})()`;
+	await browser.click(NAME);
+	await browser.wait(still('[data-studio-act="more"]'));
+	await shoot(browser, "sheet");
+	await browser.click('[data-studio-act="more"]');
+	await browser.wait(still(`${line("on")}, ${line("off")}`));
 };
 const back = (browser: Browser) => browser.evaluate("history.back()");
 const shoot = async (browser: Browser, name: string) => {
@@ -121,9 +126,12 @@ it("is one row at rest, and the whole box at the first press", { skip: BROWSER_S
 		// A sheet over it is no leaving: its own way back comes first.
 		await browser.click(WRITE);
 		await browser.wait(`${state("open")} && ${focused}`);
-		await openSheet(browser);
+		await browser.click(NAME);
+		await browser.wait(seen('[data-studio-act="more"]'));
+		await new Promise((next) => setTimeout(next, 400));
+		assert.equal(await browser.evaluate(seen('[data-studio-act="more"]')), true);
 		await back(browser);
-		await browser.wait(`!${seen("[data-studio-line-shown]")}`);
+		await browser.wait(`!${seen('[data-studio-act="more"]')}`);
 		assert.equal(await browser.evaluate(state("rest")), true);
 
 		// Left empty it goes: by a press in the chat, by scrolling, by the keyboard put down.
@@ -225,54 +233,43 @@ it("opens with a quote, a reply held and a file", { skip: BROWSER_SKIP }, async 
 	}
 });
 
-/** What the line under the box has, by its row in the sheet of the session's name, and what a press on that opens. */
-const DETAILS = [
-	["model", "[data-providers-search]"],
-	["thinkingLevel", "[role=option]"],
-	["Work in a copy of the project", "[role=dialog]"],
-	["computer", "[role=dialog]"],
-	["context", '[data-figure-detail="context"]'],
-	["cost", '[data-figure-detail="cost"]'],
-	["people", "[role=dialog]"],
+/** What the line under the box has, and what a press on each opens. */
+const LINE = [
+	["[data-providers-model-trigger]", "[data-providers-search]"],
+	["[data-providers-thinking]", "[role=option]"],
+	["[data-tung-worktree]", "[role=dialog]"],
+	["[data-sessions-location]", "[role=dialog]"],
+	['[data-figure="context"]', '[data-figure-detail="context"]'],
+	['[data-figure="cost"]', '[data-figure-detail="cost"]'],
 ] as const;
 
-it("has all of the box's line within two presses, and a way back", { skip: BROWSER_SKIP }, async () => {
+it("has the line back for whoever wants it, and all of it to press", { skip: BROWSER_SKIP }, async () => {
 	const { browser, close, session } = await chat();
-	const detail = (name: string) => `[data-studio-detail="${name}"]`;
+	const model = LINE[0][0];
 	try {
-		for (const [name, opens] of DETAILS) {
-			await openSheet(browser);
-			await browser.click(detail(name));
-			await browser.wait(`!${seen(detail(name))} && ${anySeen(opens)}`);
+		await openMore(browser);
+		assert.ok(await browser.evaluate(seen('[data-studio-act="pi.coding.share"]')), "who may come in");
+		await shoot(browser, "more");
+		await browser.click(line("off"));
+		await browser.wait(`!${seen(line("off"))} && ${state("rest")} && ${seen(model)}`);
+		for (const [control, opens] of LINE) {
+			await browser.click(control);
+			await browser.wait(anySeen(opens));
 			await new Promise((next) => setTimeout(next, 300));
-			if (name === "context") await shoot(browser, "context");
 			await back(browser);
-			await browser.wait(`!${anySeen(opens)} && ${state("rest")} && !${seen("[data-composer-footer]")}`);
-			assert.ok((await browser.evaluate<string>("location.pathname")).includes(session), `Back from ${name}`);
+			await browser.wait(`!${anySeen(opens)} && ${state("rest")}`);
+			assert.ok((await browser.evaluate<string>("location.pathname")).includes(session), `Back from ${control}`);
 		}
-		assert.deepEqual(browser.errors, []);
-	} finally {
-		await close();
-	}
-});
-
-it("has the line back for whoever wants it", { skip: BROWSER_SKIP }, async () => {
-	const { browser, close } = await chat();
-	try {
-		await openSheet(browser);
-		await browser.click("[data-studio-line-shown]");
-		await browser.wait(`document.querySelector("[data-studio-line-shown]").ariaChecked === "true"`);
-		await shoot(browser, "sheet");
-		await back(browser);
-		await browser.wait(`${seen("[data-providers-model-trigger]")} && !${seen("[data-studio-line-shown]")}`);
+		await browser.evaluate("location.reload()");
+		await browser.wait(`${state("rest")} && ${seen(model)}`);
+		await shoot(browser, "line");
 		await browser.click(WRITE);
 		await browser.wait(`${state("open")} && ${seen('[data-figure="cost"]')}`);
-		await browser.evaluate("location.reload()");
-		await browser.wait(`${state("rest")} && ${seen("[data-providers-model-trigger]")}`);
-		await shoot(browser, "line");
-		await openSheet(browser);
-		await browser.click("[data-studio-line-shown]");
-		await browser.wait(`!${seen("[data-providers-model-trigger]")}`);
+		await back(browser);
+		await browser.wait(state("rest"));
+		await openMore(browser);
+		await browser.click(line("on"));
+		await browser.wait(`!${seen(line("on"))} && !${seen(model)}`);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await close();

@@ -93,15 +93,15 @@ export async function write({ browser }: OpenedPage) {
 	await browser.click((await browser.evaluate(small)) ? "[data-studio-write]" : FIELD);
 }
 
-/** Has the line under the message box back on a phone, from the sheet of the session's name. */
+/** Has the line under the message box back on a phone, by the switch behind the session's name and More. */
 export async function showLine({ browser }: OpenedPage) {
-	const shown = "[data-studio-line-shown]";
+	const off = '[data-studio-act="tung.studio.line-on"]';
 	await browser.click("button[data-studio-title]");
-	await browser.wait(`document.querySelector("${shown}") !== null`);
-	await browser.evaluate(`document.querySelector("${shown}").click()`);
-	await browser.wait(`document.querySelector("${shown}").ariaChecked === "true"`);
-	await browser.back();
-	await browser.wait(`document.querySelector("${shown}") === null`);
+	for (const at of ['[data-studio-act="more"]', off]) {
+		await browser.wait(`document.querySelector(${JSON.stringify(at)}) !== null`);
+		await browser.evaluate(`document.querySelector(${JSON.stringify(at)}).click()`);
+	}
+	await browser.wait(`document.querySelector(${JSON.stringify(off)}) === null`);
 }
 
 export const appNow = (page: OpenedPage) =>

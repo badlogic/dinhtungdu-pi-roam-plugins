@@ -27,7 +27,6 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { ActsRow, NameActs, type NamedActs } from "./acts.tsx";
 import { useMood } from "./awake.ts";
 import { CreatureTile } from "./creature.tsx";
-import { LineRows } from "./line-rows.tsx";
 import { useShownSession } from "./shown.ts";
 import styles from "./strip.module.css";
 import { useCodingSession } from "./title.tsx";
@@ -164,18 +163,6 @@ function useNewestInSight(row: RefObject<HTMLElement | null>, { views, shown }: 
 	}, [all, shown, unseen.join("\n")]);
 }
 
-/** The longest the page's history takes to leave a sheet, and what there is to wait where it had none of its own. */
-const BACK_MS = 400;
-
-/**
- * Call it before a sheet is closed, and what it answers once that has gone: it is done when the page's history is back too.
- * A menu opened sooner would be closed by that, as by a person's Back.
- */
-function pageBack(): () => Promise<unknown> {
-	const back = new Promise((done) => addEventListener("popstate", () => setTimeout(done), { once: true }));
-	return () => Promise.race([back, new Promise((done) => setTimeout(done, BACK_MS))]);
-}
-
 /** What can be done with the session, and what is in it: a press goes there, once the sheet has gone. */
 function Inside({
 	acts,
@@ -246,17 +233,6 @@ function Inside({
 						{tabs.things.kind === "failed" ? (
 							<ErrorLine text={`${t("thingsFailed")} ${tabs.things.error}`} />
 						) : null}
-						<LineRows
-							go={(act) => () => {
-								const left = pageBack();
-								go(() => {
-									const [chat] = tabs.views;
-									if (chat !== undefined && !chat.shown) tabs.show(chat.pane);
-									void left().then(act);
-								})();
-							}}
-							session={session}
-						/>
 					</>
 				);
 			}}

@@ -116,15 +116,25 @@ for (const beside of [[], ["studio"]]) {
 			};
 			try {
 				if (studio) {
-					// Studio has the row on a phone only for whoever turns it on, under the session's name.
-					const shown = "[data-studio-line-shown]";
+					// Studio has the row on a phone only for whoever turns it on, behind the session's name.
+					const off = '[data-studio-act="tung.studio.line-on"]';
 					await browser.click("button[data-studio-title]");
-					await browser.wait(there(shown));
-					await browser.evaluate(`document.querySelector("${shown}").click()`);
-					await browser.wait(`document.querySelector("${shown}").ariaChecked === "true"`);
-					await browser.back();
-					await browser.wait(`!${there(shown)}`);
+					for (const at of ['[data-studio-act="more"]', off]) {
+						await browser.wait(there(at));
+						await browser.evaluate(`document.querySelector('${at}').click()`);
+					}
+					await browser.wait(`!${there(off)}`);
+					// The same under the small box as in the open one: the mark is its sign.
+					await browser.size({ width: 390, height: 844, phone: true });
+					const small = await browser.evaluate<Row>(look("Claude Opus 5.6", "med", "clever-tulip"));
+					assert.equal(small.name.shown, 0);
+					assert.ok(small.row.bottom - small.row.top <= 44 && small.model.shown > 48, JSON.stringify(small));
+					await shot("small");
 					await browser.click("[data-studio-write]");
+					await browser.wait(there('[data-studio-chat="open"]'));
+					const open = await browser.evaluate<Row>(look("Claude Opus 5.6", "med", "clever-tulip"));
+					const across = ({ parts }: Row) => Object.values(parts).map(({ left, right }) => [left, right]);
+					assert.deepEqual(across(small), across(open), "the same with the box closed as open");
 				}
 				const tree = await browser.evaluate<string>(`document.querySelector("${CHIP}").dataset.tungWorktree`);
 				for (const width of [360, 390, 420]) {

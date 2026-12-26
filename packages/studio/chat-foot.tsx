@@ -2,8 +2,8 @@
 // chat: a keyboard, a plugin's microphone, Stop while the agent works. The keyboard opens the whole of it, which goes again
 // once a person leaves it; with something written it stays, one line high. Nothing is a second box or draft: it is Pi's
 // that is shown so, by one mark on the conversation (`data-studio-chat`), and all else is style (`chat-foot.module.css`).
-// The line under it (model, place, figures) is seen when the person wants it, or while something it opened stands on it;
-// what it has is in the sheet of the session's name too (`line-rows.tsx`).
+// The line under it (model, place, figures) is seen when the person wants it (`line-switch.tsx`), or while something it
+// opened stands on it, as Choose model does.
 import { Composer, IconButton } from "@earendil-works/elanor-react";
 import { createPortal, KeyboardIcon, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
@@ -25,12 +25,12 @@ const watchPhone = (changed: () => void) => {
 	query.addEventListener("change", changed);
 	return () => query.removeEventListener("change", changed);
 };
-export const usePhone = () => useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches);
+export const isPhone = () => matchMedia(PHONE).matches;
 
 /** In every message box, as a part that attaches nothing: Pi gives a plugin no other place inside one that takes no room. */
 export function ChatFoot({ report }: AttacherProps) {
 	const { t } = useMessages(messages);
-	const phone = usePhone();
+	const phone = useSyncExternalStore(watchPhone, isPhone);
 	const [foot, setFoot] = useState<HTMLElement>();
 	const find = useCallback(
 		(mark: HTMLElement | null) => setFoot(mark?.closest<HTMLElement>("[data-main-foot]") ?? undefined),

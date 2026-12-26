@@ -63,19 +63,18 @@
 		display: none;
 	}
 
-	/* Under the pill the line is as high as a finger wants it. */
+	/* Under the pill the line is as high as a finger wants it, and what is in it gets shorter by its
+	 * width: the box, by whose width it does else, has no room of its own here. */
 	&[data-studio-line] [data-main-foot] {
 		padding-block-end: 2px;
 	}
 
 	&[data-studio-line] [data-composer-footer] {
+		container-type: inline-size;
+		/* As it is in the open box. */
+		gap: 0;
 		min-block-size: 44px;
 		margin-block-start: -8px;
-	}
-
-	/* Pi leaves the provider's name out by the box's width, which it doesn't have here. */
-	& [data-composer-footer] [data-providers-name] + * {
-		display: none;
 	}
 
 	/* Beside the pill, as much as is left. */
@@ -323,12 +322,7 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
-.drawn {
-	inline-size: 1em;
-	block-size: 1em;
-	fill: none;
-	stroke: currentColor;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-	stroke-width: 2;
+/* The switch in a session's menu, on: blue, as what is on is everywhere. */
+.on.on {
+	color: var(--semantic-color-icon-information);
 }

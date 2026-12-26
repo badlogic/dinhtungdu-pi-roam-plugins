@@ -3,7 +3,13 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { messages as piMessages } from "@earendil-works/pi-roam/v1/coding";
 import { appView, Components, command, componentOf, PiMark, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
-import { CodingScreenTitle, RailFootView, RailView, SessionStripView } from "@earendil-works/pi-roam/v1/web/coding";
+import {
+	CodingRailActions,
+	CodingScreenTitle,
+	RailFootView,
+	RailView,
+	SessionStripView,
+} from "@earendil-works/pi-roam/v1/web/coding";
 import { PaneTab, PaneTabBar } from "@earendil-works/pi-roam/v1/web/layout";
 import { composerPart, SenderLine, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AnswerFootAsked } from "./answer-foot.ts";
@@ -21,6 +27,7 @@ import { GlobalsStandAlone } from "./globals.ts";
 import { HomeView } from "./home.tsx";
 import "./inbox.module.css";
 import { KeyboardMark } from "./keyboard.ts";
+import { KeepsLine, LINE_SWITCH } from "./line-switch.tsx";
 import { messages } from "./messages.ts";
 import "./parts.module.css";
 import "./places.module.css";
@@ -64,6 +71,8 @@ export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "attach", part: studioPlugin.id("chat-foot"), component: ChatFoot });
 	command(self, GoHome);
 	command(self, NextWaiting);
+	self.contribute(CodingRailActions, LINE_SWITCH);
+	pageHold(self, KeepsLine);
 	pageHold(self, HomeStandIn);
 	pageHold(self, GlobalsStandAlone);
 	pageHold(self, SheetsMove);

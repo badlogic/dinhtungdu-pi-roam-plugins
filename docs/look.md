@@ -167,7 +167,8 @@ From `packages/studio/tokens.module.css` unless said. **Settled**, all of it.
 - **Tung:** an icon while writing "is not helpful and takes space". With the keyboard up only the field and what is written show.
 - **Tung**, of a chat: "the vertical space is limited … just show the keyboard icon and the microphone icon on the right, and the
   replies on the left", and of the line under the box: "just about not showing it, and having a way to show it when we need it.
-  Make sure there is no dead end." What is put out of sight is two presses away at most, and Back closes it
+  Make sure there is no dead end." What is put out of sight can be had back, and Back closes it. Of a list of it under
+  the session's name: "let's remove them. Just keep the toggle … maybe under More"
   (Studio's README, "The foot of a phone's chat").
 
 ## A polish pass
