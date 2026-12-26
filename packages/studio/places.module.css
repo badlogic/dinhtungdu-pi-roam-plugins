@@ -308,6 +308,7 @@
  * stand above that, over Pi's own rule for a keyboard. With the field's own 6 it is 46: 36 are covered, a little air is no
  * harm. */
 :root[data-studio-keyboard-bar][data-studio-keyboard-bar] [data-main-foot][data-main-foot][data-main-foot] {
+	/* As said above: what the bar covers, and a little air. */
 	padding-block-end: 40px;
 }
 
