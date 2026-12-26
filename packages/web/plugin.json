@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.web",
+	"version": "0.1.0",
+	"title": "Web",
+	"description": "Agents search the web, open a page as clean text, read on in it and check a claim against sources. Works at once, without a key.",
+	"requires": ["pi.harness", "pi.secrets", "pi.transcript"]
+}

@@ -1,0 +1,5 @@
+/* The service stands apart from what is switched on and off over it. */
+
+.apart {
+	margin-block-start: 1.5rem;
+}

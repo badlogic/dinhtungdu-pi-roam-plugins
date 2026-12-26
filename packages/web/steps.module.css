@@ -1,0 +1,59 @@
+/* The pages a call came to, in its step (`steps.tsx`): a line each, the title in ink and its site quiet beside it. */
+
+.sources {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.source {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-inline-size: 0;
+	padding-block: 0.25rem;
+	color: var(--semantic-color-text-primary);
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+	text-decoration: none;
+}
+
+.title {
+	overflow: hidden;
+	min-inline-size: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.host {
+	flex: none;
+	max-inline-size: 45%;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.source:hover .title,
+.source:focus-visible .title {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.none {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+}
+
+@media (width < 48rem) {
+	.source {
+		align-items: center;
+		min-block-size: 2.75rem;
+		font-size: 0.875rem;
+	}
+}

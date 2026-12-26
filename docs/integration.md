@@ -26,6 +26,7 @@ One concern each. Something that belongs to another's concern is built there.
 | Tour | A change, explained in steps | Reading or commenting on it line by line (Pi's Changes) |
 | Tutor | Topics, levels and lessons | |
 | Visuals | An answer that is drawn | Where next steps go |
+| Web | What an agent looks up outside: searching, reading a page, whose words those are | Research of many steps; what an answer makes of it |
 | Worktrees | A session's own copy of the files, and its way back to main | The row its button stands in |
 
 ## What one may use of another
@@ -112,6 +113,9 @@ Doubled or fought on purpose. Look here again when Pi changes.
 - **Studio's Home isn't Pi's `HomeParts`.** That takes one tile, without a word of what waits. So Studio has a contract of its own (`homeRows`), and
   the tiles stay for a Pi without Studio.
 - **A document or board stands on Home by when it was made**, as Pi doesn't note when one is changed.
+- **Web starts programs by `node:child_process`**, not through a machine's `ExecutionEnv`: they are parts of the plugin on Pi's own machine, need an
+  empty environment and Node's permission flags, and are no command of a session.
+- **Web has the rule of whose session it is twice**, from Claude Agent's `whose.ts`: both use a sign-in that is one person's. A test compares them.
 - **Automations' tile and Tutor's both ask for Home's one place.** Pi shows the first. Without Studio, Tutor's isn't seen.
 
 ## What Pi would have to offer
