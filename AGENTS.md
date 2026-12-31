@@ -73,7 +73,7 @@ Tung, 31 Dec 2026. Everything committed here, history included, is for anyone to
 without a force-push.
 
 - No secrets: keys, tokens, passwords, sign-in links, cookies.
-- Nothing private of his: his data (notes, sessions, coffee log, money), his businesses, people's names, his email, addresses of his
+- Nothing private of his: his data (notes, sessions, coffee log, money), his businesses, names of private people (credits for public work stay), his email, addresses of his
   machines or Pi. Plugins keep such data in Pi's data or his vault, never in the code.
 - Examples, tests and prompts use made-up names ("Corner Café", "Anna Lee").
 - Before each commit, read its diff for these. Check output you paste into a file, and screenshots you add.
