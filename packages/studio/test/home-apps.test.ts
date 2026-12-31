@@ -44,6 +44,7 @@ it("brings the apps on a swipe right on Home, on a phone", { skip: BROWSER_SKIP,
 			await browser.evaluate("document.querySelector('[data-coding-drawer-kept]').checkVisibility()"),
 			false,
 		);
+		assert.ok(await browser.evaluate(`document.querySelector('${DRAWER} [data-studio-home-app="settings"]') !== null`));
 		await world.shot("home-apps-phone");
 		await browser.click(`${DRAWER} [data-studio-home-app="${CodingApp}"]`);
 		await browser.wait(`!${shown} && document.querySelector('[data-studio-home]')?.checkVisibility() !== true`);

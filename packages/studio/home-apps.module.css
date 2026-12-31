@@ -1,8 +1,9 @@
-/* Home's apps (home-apps.tsx), rows as Coding's list has them on a phone: a thin icon and the name, the app shown on
- * the lifted card. Where the list lies and how it slides is `slide.module.css`. */
+/* Home's apps (home-apps.tsx), rows as Coding's list has them on a phone, a size up for the few there are: a thin icon
+ * and the name, the app shown on the lifted card; Settings apart under them. Where the list lies and how it slides is `slide.module.css`. */
 .drawer {
 	display: flex;
 	flex-direction: column;
+	gap: 16px;
 	padding: 8px var(--semantic-dimension-space-padding-medium);
 	padding-inline-start: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-left, 0px));
 }
@@ -33,21 +34,21 @@
 .app {
 	display: flex;
 	align-items: center;
-	gap: var(--semantic-dimension-space-control-gap-large);
-	min-block-size: var(--studio-row-high);
+	gap: 16px;
+	min-block-size: 52px;
 	margin-block: 2px;
-	padding-inline: 14px 8px;
+	padding-inline: 14px 12px;
 	border-radius: var(--studio-corner);
 	color: var(--studio-ink);
-	font: 400 var(--studio-row) / 20px var(--semantic-font-family-ui);
+	font: 400 17px / 24px var(--semantic-font-family-ui);
 	text-decoration: none;
 	-webkit-tap-highlight-color: transparent;
 }
 
 .app > svg {
 	flex: none;
-	inline-size: 20px;
-	block-size: 20px;
+	inline-size: 24px;
+	block-size: 24px;
 	color: var(--semantic-color-icon-secondary);
 }
 
