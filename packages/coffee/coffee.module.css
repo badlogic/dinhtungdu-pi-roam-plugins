@@ -1,0 +1,516 @@
+/* Coffee's page: the bags as a gallery, quiet rows for brews and recipes, and the log in large fields for one hand. */
+.page {
+	--coffee-control: 32px;
+	--coffee-icon: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 48rem;
+	min-block-size: 100%;
+	margin-inline: auto;
+	padding: 16px 24px 32px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+/* A phone: 44 to press, icons of 20, 12 at both sides. */
+@media (width < 48rem) {
+	.page {
+		--coffee-control: 44px;
+		--coffee-icon: 20px;
+		padding: 8px 12px 32px;
+	}
+}
+
+.name {
+	margin: 0;
+	font-size: var(--semantic-typography-heading-app-2-font-size, 1.25rem);
+	font-weight: 600;
+}
+
+/* With the bar's own 4, its words begin where the page's do (as packages/tutor/page-head.module.css). */
+.inBar {
+	padding-inline-start: 8px;
+}
+
+.svg {
+	flex: none;
+	inline-size: var(--coffee-icon);
+	block-size: var(--coffee-icon);
+}
+
+button {
+	-webkit-tap-highlight-color: transparent;
+	font: inherit;
+	color: inherit;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.tabs {
+	display: flex;
+	flex: 1;
+	gap: 2px;
+	padding: 2px;
+	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.tab {
+	flex: 1;
+	min-block-size: calc(var(--coffee-control) - 4px);
+	padding: 0 8px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.main,
+.mainWide {
+	flex: none;
+	min-block-size: var(--coffee-control);
+	padding: 0 16px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.mainWide {
+	inline-size: 100%;
+	min-block-size: 44px;
+}
+
+.main:hover,
+.mainWide:hover {
+	background: var(--semantic-color-background-fill-primary-hover);
+}
+
+.main:disabled,
+.mainWide:disabled {
+	opacity: 0.5;
+}
+
+.ghost,
+.back,
+.more {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-block-size: var(--coffee-control);
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	background: transparent;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.ghost .svg,
+.back .svg,
+.more .svg {
+	color: var(--semantic-color-icon-secondary, var(--semantic-color-text-secondary));
+}
+
+.ghost:hover,
+.back:hover,
+.more:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.ghost[data-danger] {
+	color: var(--semantic-color-text-danger, #c0362c);
+}
+
+/* Back and the fold lines start where the text does: their sign hangs in the room the page leaves. */
+.back,
+.more {
+	align-self: flex-start;
+	margin-inline-start: -8px;
+	color: var(--semantic-color-text-secondary);
+}
+
+.gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: 16px 12px;
+}
+
+@media (width < 48rem) {
+	.gallery {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+.gallery[data-finished] {
+	opacity: 0.7;
+}
+
+.card,
+.addCard {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-inline-size: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cover {
+	position: relative;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	aspect-ratio: 4 / 5;
+	margin-block-end: 4px;
+	border-radius: 14px;
+	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #b08a5a 18%);
+}
+
+.cover[data-roast="light"] {
+	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #d9b98a 30%);
+}
+
+.cover[data-roast="dark"] {
+	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #5a3a22 30%);
+}
+
+.cover img {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+	transition: transform 380ms ease;
+}
+
+.card:hover .cover img {
+	transform: scale(1.03);
+}
+
+.initials {
+	color: var(--semantic-color-text-secondary);
+	font-family: ui-serif, Georgia, serif;
+	font-size: 2.5rem;
+}
+
+.best {
+	position: absolute;
+	inset-block-end: 8px;
+	inset-inline-start: 8px;
+	padding: 2px 6px;
+	border-radius: 999px;
+	background: rgb(0 0 0 / 45%);
+	color: #fff;
+	font-size: 0.75rem;
+	letter-spacing: 1px;
+}
+
+.addCard {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 8px;
+	aspect-ratio: 4 / 5;
+	border: 1px dashed var(--semantic-color-border-primary, var(--semantic-color-border-secondary));
+	border-radius: 14px;
+	color: var(--semantic-color-text-secondary);
+	text-align: center;
+}
+
+.addCard .svg {
+	inline-size: 28px;
+	block-size: 28px;
+}
+
+.addCard:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.cardName {
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.quiet {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.empty {
+	margin: 32px 0;
+	color: var(--semantic-color-text-secondary);
+	text-align: center;
+}
+
+/* Rows without borders: the sign under the page's text, the light 12 past it (docs/look.md, "Alignment"). */
+.list {
+	display: flex;
+	flex-direction: column;
+	margin-inline: -12px;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-block-size: 52px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	background: transparent;
+	text-align: start;
+	cursor: pointer;
+}
+
+.row > .svg {
+	color: var(--semantic-color-icon-secondary, var(--semantic-color-text-secondary));
+}
+
+.row:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.rowText {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.rowName {
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rowEnd {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.75rem;
+}
+
+.stars {
+	color: var(--semantic-color-text-warning, #965608);
+	letter-spacing: 1px;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-block-end: 12px;
+}
+
+.groupHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.groupName {
+	margin: 12px 0 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.hero {
+	inline-size: 100%;
+	max-block-size: 45vh;
+	border-radius: 14px;
+	object-fit: cover;
+}
+
+.title {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.quietLine {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.notes {
+	margin: 0;
+	font-style: italic;
+}
+
+.numbersLine {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+}
+
+.steps {
+	margin: 0;
+	font: var(--semantic-typography-ui-secondary);
+	white-space: pre-wrap;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.field,
+.num,
+.ratio {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-inline-size: 0;
+}
+
+.label {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.75rem;
+}
+
+/* 16 at least, or the iPhone zooms into the field. */
+.input {
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 44px;
+	padding: 8px 12px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-size: max(1rem, 16px);
+	resize: vertical;
+}
+
+.input:focus {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -1px;
+}
+
+.numbers {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.num .input {
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	font-size: 1.25rem;
+}
+
+.ratio {
+	justify-content: flex-start;
+}
+
+.ratio > span:last-child {
+	display: grid;
+	place-items: center;
+	min-block-size: 44px;
+	color: var(--semantic-color-text-secondary);
+	font-size: 1.25rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.chipsBlock {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.chip {
+	min-block-size: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: 999px;
+	background: transparent;
+	cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+	border-color: var(--semantic-color-background-fill-primary);
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.advice {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 12px 16px;
+	border-radius: 14px;
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.change {
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.why {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-inline-start: -8px;
+}
+
+.trend {
+	inline-size: 100%;
+	block-size: 48px;
+	color: var(--semantic-color-text-secondary);
+}
+
+:is(.tab, .main, .mainWide, .ghost, .back, .more, .card, .addCard, .row, .chip):focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cover img {
+		transition: none;
+	}
+}
