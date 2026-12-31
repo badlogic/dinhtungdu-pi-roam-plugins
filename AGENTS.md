@@ -67,6 +67,17 @@ Don't say a change works, is fixed or can be found somewhere until you have seen
   presenting it as working.
 - When a claim turns out wrong, add the missed path to the tests.
 
+## The repository is public
+
+Tung, 31 Dec 2026. Everything committed here, history included, is for anyone to read, and a pushed commit can't be taken back
+without a force-push.
+
+- No secrets: keys, tokens, passwords, sign-in links, cookies.
+- Nothing private of his: his data (notes, sessions, coffee log, money), his businesses, people's names, his email, addresses of his
+  machines or Pi. Plugins keep such data in Pi's data or his vault, never in the code.
+- Examples, tests and prompts use made-up names ("Corner Café", "Anna Lee").
+- Before each commit, read its diff for these. Check output you paste into a file, and screenshots you add.
+
 ## Commit and push when done
 
 When a change is finished and its checks and tests pass, commit it and push it to `origin` without asking.
