@@ -8,14 +8,20 @@ struct SendToAlfredIntent: AppIntent {
                                                searchKeywords: ["Pi", "assistant", "share", "message", "voice memo"])
     static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
+    @Parameter(title: "Files", description: "A recording, pictures or other files, attached to the message. Text put here is sent as words.")
+    var files: [IntentFile]?
     @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String?
-    @Parameter(title: "Files", description: "Pictures, voice memos or other files, attached to the message.") var files: [IntentFile]?
 
-    static var parameterSummary: some ParameterSummary { Summary("Send \(\.$text) to Alfred") { \.$files } }
+    // Files come first: what an earlier action makes (a recording, a photo) lands there whole. In the Text slot Shortcuts turns a
+    // recording into its name.
+    static var parameterSummary: some ParameterSummary { Summary("Send \(\.$files) to Alfred with \(\.$text)") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let files = files ?? []
+        // Text given in the Files slot comes as a text file: it is sent as words, not as a file.
+        let words = (files ?? []).filter { $0.type?.conforms(to: .plainText) == true }
+        let files = (files ?? []).filter { $0.type?.conforms(to: .plainText) != true }
+        let text = ([text ?? ""] + words.map { String(decoding: $0.data, as: UTF8.self) })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
         // Run on its own, with neither, it asks for the text.
         guard !text.isEmpty || !files.isEmpty else { throw $text.needsValueError("What should Alfred get?") }
         try Failure.check(await Pi.toAlfred(text, files: files.map { (data: $0.data, name: $0.filename) }))
