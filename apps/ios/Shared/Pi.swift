@@ -8,20 +8,38 @@ enum Pi {
         guard let origin = Store.address,
               var url = URLComponents(url: origin.appendingPathComponent(path), resolvingAgainstBaseURL: false) else { return 0 }
         url.queryItems = query
-        guard let target = url.url else { return 0 }
+        return await send("POST", to: url.url, type: type, body: body, timeout: timeout).status
+    }
+
+    /// A request to Pi, signed in as the page is: the status (0 without an address or an answer) and what came back.
+    private static func send(_ method: String, to target: URL?, type: String, body: Data?, timeout: TimeInterval) async -> (status: Int, data: Data) {
+        guard let origin = Store.address, let target else { return (0, Data()) }
         var request = URLRequest(url: target, timeoutInterval: timeout)
-        request.httpMethod = "POST"
+        request.httpMethod = method
         request.setValue(type, forHTTPHeaderField: "Content-Type")
         request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
         if let token = Store.token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         request.httpBody = body
-        return ((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        guard let (data, answer) = try? await URLSession.shared.data(for: request) else { return (0, Data()) }
+        return ((answer as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 
-    /// Text to Alfred, as a line of your own sent from the share sheet (Assistants' share route).
-    static func toAlfred(_ text: String) async -> Int {
-        await post("x/tung.assistants/share", type: "application/json",
-                   body: try? JSONSerialization.data(withJSONObject: ["text": text]), timeout: 30)
+    /// A message to Alfred, as a line of your own (Assistants' share route): the words, and each file attached as the web chat
+    /// attaches one. Pi says where it lands, the bytes go to Pi's own upload, and the message carries a chip for each.
+    static func toAlfred(_ text: String, files: [(data: Data, name: String)] = []) async -> Int {
+        var attached: [Any] = []
+        for file in files {
+            let spot = await send("POST", to: Store.address?.appendingPathComponent("x/tung.assistants/share/attach"), type: "application/json",
+                                    body: try? JSONSerialization.data(withJSONObject: ["name": file.name]), timeout: 30)
+            guard spot.status == 200,
+                  let answer = try? JSONSerialization.jsonObject(with: spot.data) as? [String: Any],
+                  let url = answer["url"] as? String, let ref = answer["file"] else { return spot.status == 200 ? 0 : spot.status }
+            let landed = await send("PUT", to: URL(string: url, relativeTo: Store.address), type: "application/octet-stream", body: file.data, timeout: 300)
+            guard landed.status == 200 else { return landed.status }
+            attached.append(ref)
+        }
+        return await post("x/tung.assistants/share", type: "application/json",
+                          body: try? JSONSerialization.data(withJSONObject: ["text": text, "files": attached]), timeout: 30)
     }
 
     /// Text into Scratch's list (`packages/scratch`).

@@ -2,9 +2,10 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// What is shared from another app, as a sheet over it: a card with what was shared, a line of your own, and
-/// Send sends both to Alfred (Assistants' share route) while you stay where you were. **Add to Scratch** puts the text, or the
-/// pictures and files, in Scratch's list on Pi instead (`packages/scratch`). A link to Pi itself goes on to the app; so does
-/// everything with the open button, where Alfred's popup takes it.
+/// Send sends both to Alfred (Assistants' share route), pictures, voice memos and other files attached as the web chat attaches
+/// them, while you stay where you were. **Add to Scratch** puts the text, or the pictures and files, in Scratch's list on Pi
+/// instead (`packages/scratch`). A link to Pi itself goes on to the app; so does everything with the open button, where Alfred's
+/// popup takes it.
 final class ShareController: UIViewController, UITextViewDelegate {
     private var link: URL?
     /// A link to Pi itself shared alone, such as a sign-in link: the app opens it.
@@ -202,7 +203,9 @@ final class ShareController: UIViewController, UITextViewDelegate {
                 image.heightAnchor.constraint(equalToConstant: 36).isActive = true
                 lead.addArrangedSubview(image)
             }
-            if pictures.isEmpty { lead.addArrangedSubview(mark("doc")) }
+            // A voice memo, a film or another file, by what the first one is.
+            let kind = files[0]["mime"] ?? ""
+            if pictures.isEmpty { lead.addArrangedSubview(mark(kind.hasPrefix("audio/") ? "waveform" : kind.hasPrefix("video/") ? "film" : "doc")) }
             let allPictures = pictures.count == files.count
             heading.text = files.count == 1 ? files[0]["name"] : "\(files.count) \(allPictures ? "pictures" : "files")"
         } else {
@@ -237,7 +240,7 @@ final class ShareController: UIViewController, UITextViewDelegate {
         fieldHeight.constant = min(max(height, 48), 140)
         field.isScrollEnabled = height > 140
         let can = ready && !sending
-        send.isEnabled = can && !message.isEmpty
+        send.isEnabled = can && (!message.isEmpty || !files.isEmpty)
         send.alpha = send.isEnabled ? 1 : 0.3
         scratch.isEnabled = can && (!files.isEmpty || !message.isEmpty)
     }
@@ -298,11 +301,11 @@ final class ShareController: UIViewController, UITextViewDelegate {
     // MARK: Where it goes
 
     @objc private func sendToAlfred() {
-        guard ready, !sending, !message.isEmpty, Store.address != nil else { return }
-        if !files.isEmpty { return toApp() }
+        guard ready, !sending, !message.isEmpty || !files.isEmpty, Store.address != nil else { return }
         sending = true
         Task { @MainActor in
-            let status = await Pi.toAlfred(message)
+            let attached = files.map { (data: $0["data"].flatMap { Data(base64Encoded: $0) } ?? Data(), name: $0["name"] ?? "file") }
+            let status = await Pi.toAlfred(message, files: attached)
             sending = false
             switch status {
             case 200: done()

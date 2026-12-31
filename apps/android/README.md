@@ -14,7 +14,8 @@ after a locked screen, and no `piroammicrophone` event as the iPhone app has.
 - Shared text and links (**Alfred** in the share sheet's first row, or **Pi Roam**) open a sheet in Studio's look over the app they came from,
   as tall as what was shared: a link is one row over the message box, long text grows it up to the status bar, then
   scrolls. Add a line, Send, and it goes to Alfred (Assistants' share route, signed in as the page is: the app keeps its token) while you stay where you
-  were. Pictures and files, and the sheet's open button, go on to the app, where Alfred's popup takes them
+  were. Pictures, voice memos and other files go with it, attached as the web chat attaches them (the same as on the iPhone).
+  The sheet's open button goes on to the app instead, where Alfred's popup takes what was shared
   (`PiRoamApp.shared()`, with a `piroamshare` event). Long-press the app's icon for **Alfred** to send him a line from anywhere.
 - **Scratch** in the share sheet puts text, links, pictures and files straight into Scratch's list on Pi
   (`packages/scratch`), with only a toast. Long-press the app's icon for **Scratch** to open the list.

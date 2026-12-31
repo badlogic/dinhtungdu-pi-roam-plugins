@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -24,13 +25,16 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * What is shared from another app, as a sheet over it: a line to add, and Send sends it to Alfred (Assistants' share route)
- * while the person stays where they were. Pictures and files, and a link to Pi itself, go on to the app.
+ * while the person stays where they were. Pictures, voice memos and other files go with it, attached as the web chat attaches
+ * them, the same as on the iPhone. A link to Pi itself goes on to the app.
  *
  * The sheet is as tall as what was shared: a link is a row over the message box, long words grow it up to the status bar,
  * then scroll. In Studio's look (`packages/studio/tokens.module.css`), as the iPhone's share sheet is.
@@ -49,6 +53,7 @@ class ShareActivity : Activity() {
     private val hair get() = pick("#12161614", "#13FFFFFF")
 
     private lateinit var shared: String
+    private var files: List<Uri> = emptyList()
     private lateinit var field: EditText
     private lateinit var send: ImageButton
     private var sending = false
@@ -59,11 +64,17 @@ class ShareActivity : Activity() {
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()?.takeIf { it.isNotEmpty() && !text.contains(it) }
         val link = Regex("https?://\\S+").find(text)?.value
         val home = address?.let { Uri.parse(it).host }
-        val files = intent.hasExtra(Intent.EXTRA_STREAM)
-        if (address == null || files || (link != null && text == link && Uri.parse(link).host == home)) return toApp()
+        files = if (intent.action == Intent.ACTION_SEND_MULTIPLE) intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: emptyList()
+        else listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+        if (address == null || (files.isEmpty() && link != null && text == link && Uri.parse(link).host == home)) return toApp()
         shared = listOfNotNull(subject, text.takeIf { it.isNotEmpty() }).joinToString("\n")
         Shortcuts.offerAlfred(this)
-        setContentView(sheet(subject ?: link?.let { Uri.parse(it).host?.removePrefix("www.") }, text, link))
+        val title = when {
+            files.size == 1 -> nameOf(files[0])
+            files.isNotEmpty() -> "${files.size} ${if (files.all { typeOf(it).startsWith("image/") }) "pictures" else "files"}"
+            else -> subject ?: link?.let { Uri.parse(it).host?.removePrefix("www.") }
+        }
+        setContentView(sheet(title, text, link))
         field.requestFocus()
     }
 
@@ -115,12 +126,30 @@ class ShareActivity : Activity() {
         head.addView(icon(R.drawable.ic_open, faint, 44) { toApp() })
         sheet.addView(head)
 
-        if (text.isNotEmpty()) {
+        if (text.isNotEmpty() || files.isNotEmpty()) {
             val card = LinearLayout(this).apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
-            if (link != null) card.addView(ImageView(this).apply {
-                setImageResource(R.drawable.ic_link)
+            // The pictures themselves, else a mark for what was shared: a voice memo, a film, a file or a link.
+            val pictures = files.filter { typeOf(it).startsWith("image/") }.take(3)
+            for (picture in pictures) card.addView(ImageView(this).apply {
+                setImageURI(picture)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = round(cardColor, 8)
+                clipToOutline = true
+            }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(6) })
+            val type = files.firstOrNull()?.let { typeOf(it) } ?: ""
+            val mark = when {
+                pictures.isNotEmpty() -> null
+                type.startsWith("audio/") -> R.drawable.ic_voice
+                type.startsWith("video/") -> R.drawable.ic_film
+                files.isNotEmpty() -> R.drawable.ic_file
+                link != null -> R.drawable.ic_link
+                else -> null
+            }
+            if (mark != null) card.addView(ImageView(this).apply {
+                setImageResource(mark)
                 setColorFilter(faint)
             }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) })
+            if (pictures.isNotEmpty()) card.gravity = if (text.isEmpty()) Gravity.CENTER_VERTICAL else Gravity.TOP
             val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             if (title != null) words.addView(TextView(this).apply {
                 this.text = title
@@ -130,7 +159,7 @@ class ShareActivity : Activity() {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             })
-            words.addView(TextView(this).apply {
+            if (text.isNotEmpty()) words.addView(TextView(this).apply {
                 this.text = text
                 setTextColor(faint)
                 textSize = 14f
@@ -175,24 +204,12 @@ class ShareActivity : Activity() {
         if (sending) return
         val line = field.text.toString().trim()
         val message = listOf(line, shared).filter { it.isNotEmpty() }.joinToString("\n\n")
-        if (message.isEmpty()) return
+        if (message.isEmpty() && files.isEmpty()) return
         val origin = address ?: return toApp()
         sending = true
         send.alpha = 0.4f
         Thread {
-            val status = runCatching {
-                val connection = URL("$origin/x/tung.assistants/share").openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.doOutput = true
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 30_000
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("Origin", origin)
-                getSharedPreferences("pi", MODE_PRIVATE).getString("token", null)?.takeIf { it.isNotEmpty() }
-                    ?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
-                connection.outputStream.use { it.write(JSONObject().put("text", message).toString().toByteArray()) }
-                connection.responseCode.also { connection.disconnect() }
-            }.getOrDefault(0)
+            val status = runCatching { toAlfred(origin, message) }.getOrDefault(0)
             runOnUiThread {
                 sending = false
                 send.alpha = 1f
@@ -210,6 +227,56 @@ class ShareActivity : Activity() {
             }
         }.start()
     }
+
+    /**
+     * The message to Alfred, each file attached as the web chat attaches one: Pi says where it lands, the bytes go to Pi's own
+     * upload, and the message carries a chip for each. The status of the first step Pi refused, else of the message.
+     */
+    private fun toAlfred(origin: String, message: String): Int {
+        val attached = JSONArray()
+        for (uri in files) {
+            val (status, answer) = call("POST", "$origin/x/tung.assistants/share/attach", origin, "application/json") {
+                it.write(JSONObject().put("name", nameOf(uri)).toString().toByteArray())
+            }
+            if (status != 200) return status
+            val spot = JSONObject(answer)
+            val (landed) = call("PUT", URL(URL(origin), spot.getString("url")).toString(), origin, "application/octet-stream") { out ->
+                contentResolver.openInputStream(uri)?.use { it.copyTo(out) }
+            }
+            if (landed != 200) return landed
+            attached.put(spot.getJSONObject("file"))
+        }
+        return call("POST", "$origin/x/tung.assistants/share", origin, "application/json") {
+            it.write(JSONObject().put("text", message).put("files", attached).toString().toByteArray())
+        }.first
+    }
+
+    /** A request to Pi, signed in as the page is: its status and what came back. */
+    private fun call(method: String, url: String, origin: String, type: String, write: (OutputStream) -> Unit): Pair<Int, String> {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = method
+            connection.doOutput = true
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 120_000
+            connection.setChunkedStreamingMode(64 * 1024)
+            connection.setRequestProperty("Content-Type", type)
+            connection.setRequestProperty("Origin", origin)
+            getSharedPreferences("pi", MODE_PRIVATE).getString("token", null)?.takeIf { it.isNotEmpty() }
+                ?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+            connection.outputStream.use(write)
+            val status = connection.responseCode
+            return status to if (status == 200) connection.inputStream.bufferedReader().use { it.readText() } else ""
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun typeOf(uri: Uri) = contentResolver.getType(uri) ?: "application/octet-stream"
+
+    private fun nameOf(uri: Uri) = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0) else null
+    } ?: uri.lastPathSegment ?: "File"
 
     /** Opens the app with what was shared, where Alfred's popup takes it (or a link to Pi opens). */
     private fun toApp() {

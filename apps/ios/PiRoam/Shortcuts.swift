@@ -4,18 +4,21 @@ import UniformTypeIdentifiers
 /// Pi Roam's actions in Shortcuts and Siri: the share sheet's Send and Add to Scratch, without opening the app.
 struct SendToAlfredIntent: AppIntent {
     static var title: LocalizedStringResource = "Send to Alfred"
-    static var description = IntentDescription("Sends text to Alfred on Pi, as Send in Pi Roam's share sheet does, without opening the app.",
-                                               searchKeywords: ["Pi", "assistant", "share", "message"])
+    static var description = IntentDescription("Sends text, and pictures, voice memos or other files, to Alfred on Pi, as Send in Pi Roam's share sheet does, without opening the app.",
+                                               searchKeywords: ["Pi", "assistant", "share", "message", "voice memo"])
     static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
-    @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String
+    @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String?
+    @Parameter(title: "Files", description: "Pictures, voice memos or other files, attached to the message.") var files: [IntentFile]?
 
-    static var parameterSummary: some ParameterSummary { Summary("Send \(\.$text) to Alfred") }
+    static var parameterSummary: some ParameterSummary { Summary("Send \(\.$text) to Alfred") { \.$files } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw Failure.empty }
-        try Failure.check(await Pi.toAlfred(text))
+        let text = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let files = files ?? []
+        // Run on its own, with neither, it asks for the text.
+        guard !text.isEmpty || !files.isEmpty else { throw $text.needsValueError("What should Alfred get?") }
+        try Failure.check(await Pi.toAlfred(text, files: files.map { (data: $0.data, name: $0.filename) }))
         return .result(dialog: "Sent to Alfred.")
     }
 }
@@ -55,7 +58,7 @@ struct PiRoamShortcuts: AppShortcutsProvider {
 }
 
 private enum Failure: LocalizedError {
-    case empty, noPi, signedOut, unreachable(Int)
+    case noPi, signedOut, unreachable(Int)
 
     /// Throws unless Pi took it.
     static func check(_ status: Int) throws {
@@ -69,7 +72,6 @@ private enum Failure: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .empty: return "There is nothing to send."
         case .noPi: return "Open Pi Roam once and enter Pi's address."
         case .signedOut: return "Pi Roam isn't signed in to Pi. Open it once and sign in."
         case .unreachable(0): return "Couldn't reach Pi."

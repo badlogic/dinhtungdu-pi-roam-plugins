@@ -2,7 +2,7 @@
 // what the person looks at, and waits for a yes before he deletes.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, it } from "node:test";
@@ -200,6 +200,30 @@ it("comes back from the Archive when he is called", async () => {
 	);
 	await say(session, "Are you there?");
 	assert.match(await heard(session, "Are you there?"), /Gone\./);
+});
+
+it("takes what a phone shares, files too, as the person's message with a chip for each file", async () => {
+	const session = await call();
+	const origin = `http://127.0.0.1:${t.port}`;
+	const headers = { authorization: `Bearer ${t.token(owner)}`, origin, "content-type": "application/json" };
+	const post = (path: string, body: unknown) =>
+		fetch(`${origin}/x/tung.assistants/share${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+	const attached = (await (await post("/attach", { name: "memo.m4a" })).json()) as {
+		url: string;
+		file: { path: string };
+	};
+	const bytes = new Uint8Array([0, 1, 2, 250, 251, 252]);
+	const put = await fetch(new URL(attached.url, origin), {
+		method: "PUT",
+		headers: { origin, authorization: headers.authorization },
+		body: bytes,
+	});
+	assert.equal(put.status, 200);
+	assert.deepEqual(new Uint8Array(await readFile(attached.file.path)), bytes);
+	assert.equal((await post("", { text: "Listen to this", files: [attached.file] })).status, 200);
+	const all = await heard(session, "Listen to this");
+	assert.match(all, /"label":"memo\.m4a"/);
+	assert.equal((await post("", { text: " ", files: [] })).status, 400);
 });
 
 it("moves back into the session that is his, where nothing here says so any more", async () => {
