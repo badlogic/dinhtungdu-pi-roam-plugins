@@ -20,6 +20,9 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
 - **Add to Scratch** (the round button beside the message box) puts the text, or the pictures and files, into Scratch's list on Pi
   (`packages/scratch`) and closes it. iOS gives an app one share entry, so this is a button in Pi Roam's sheet, where Android
   has an entry of its own. Long-press the app's icon for **Scratch** to open the list.
+- **Send to Alfred** and **Add to Scratch** are also actions in Shortcuts and Siri (`PiRoam/Shortcuts.swift`): they send text,
+  or for Scratch pictures and files too, as the share sheet does, without opening the app. Run on its own, each asks for
+  the text.
 - The keyboard comes without WebKit's form bar (previous, next, done) and, as Pi's fields have no autocorrect, without
   iOS's row of suggested words.
 - What is copied is pasted by the app (`PiRoamApp.clip()` and `paste()`, as on Android), so Scratch's **Paste** and Replies'

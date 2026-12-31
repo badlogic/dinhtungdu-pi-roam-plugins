@@ -18,6 +18,8 @@ after a locked screen, and no `piroammicrophone` event as the iPhone app has.
   (`PiRoamApp.shared()`, with a `piroamshare` event). Long-press the app's icon for **Alfred** to send him a line from anywhere.
 - **Scratch** in the share sheet puts text, links, pictures and files straight into Scratch's list on Pi
   (`packages/scratch`), with only a toast. Long-press the app's icon for **Scratch** to open the list.
+- No Shortcuts actions, as the iPhone app has: Android has no Shortcuts app. Its share sheet's own **Alfred** and **Scratch**
+  entries, and the icon's long press, do what those actions do.
 - A crash of the app reaches Scratch on Pi as **Pi Roam crash ….txt** with its stack (`Crashes.kt`), sent on the next start, signed in as the page is, and kept until Pi took it.
 - Links to other hosts open in their own app; file uploads use Android's picker.
 - Pi draws under the status and navigation bars in its own colours; the app gives it their size as `--safe-area-inset-*`, the properties Pi's host bridge sets for its apps.

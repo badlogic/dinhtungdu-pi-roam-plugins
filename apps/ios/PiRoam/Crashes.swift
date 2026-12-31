@@ -31,22 +31,14 @@ final class Crashes: NSObject, MXMetricManagerSubscriber {
     private var sending = false
 
     private func sendNow() {
-        guard !sending, let origin = Store.address,
+        guard !sending, Store.address != nil,
               let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil), !files.isEmpty else { return }
         sending = true
         Task { @MainActor in
             defer { sending = false }
             for file in files {
                 guard let body = try? Data(contentsOf: file) else { continue }
-                var url = URLComponents(url: origin.appendingPathComponent("x/tung.scratch/file"), resolvingAgainstBaseURL: false)!
-                url.queryItems = [URLQueryItem(name: "name", value: file.lastPathComponent), URLQueryItem(name: "from", value: "iPhone")]
-                var request = URLRequest(url: url.url!, timeoutInterval: 60)
-                request.httpMethod = "POST"
-                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
-                if let token = Store.token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-                request.httpBody = body
-                if ((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode == 200 {
+                if await Pi.toScratch(file: body, name: file.lastPathComponent, type: "application/json") == 200 {
                     try? FileManager.default.removeItem(at: file)
                 }
             }

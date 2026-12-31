@@ -298,69 +298,38 @@ final class ShareController: UIViewController, UITextViewDelegate {
     // MARK: Where it goes
 
     @objc private func sendToAlfred() {
-        guard ready, !sending, !message.isEmpty, let origin = Store.address else { return }
+        guard ready, !sending, !message.isEmpty, Store.address != nil else { return }
         if !files.isEmpty { return toApp() }
         sending = true
-        var request = URLRequest(url: origin.appendingPathComponent("x/tung.assistants/share"), timeoutInterval: 30)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
-        if let token = Store.token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["text": message])
-        URLSession.shared.dataTask(with: request) { _, response, _ in
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            DispatchQueue.main.async {
-                self.sending = false
-                switch status {
-                case 200: self.done()
-                // Signed out here: the app opens with it once, and keeps its sign-in for the next share.
-                case 401, 403: self.toApp()
-                default: self.failed("Couldn't send it")
-                }
+        Task { @MainActor in
+            let status = await Pi.toAlfred(message)
+            sending = false
+            switch status {
+            case 200: done()
+            // Signed out here: the app opens with it once, and keeps its sign-in for the next share.
+            case 401, 403: toApp()
+            default: failed("Couldn't send it")
             }
-        }.resume()
+        }
     }
 
-    /// Puts what was shared in Scratch: each file by its file route, else the text by its add route, signed in as the page is.
+    /// Puts what was shared in Scratch: each file by its file route, else the text by its add route.
     @objc private func toScratch() {
-        guard ready, !sending, let origin = Store.address else { return }
-        var requests: [URLRequest] = []
-        for file in files {
-            var query = URLComponents()
-            query.queryItems = [URLQueryItem(name: "name", value: file["name"]), URLQueryItem(name: "from", value: "iPhone")]
-            let body = file["data"].flatMap { Data(base64Encoded: $0) }
-            requests.append(scratchRequest(origin, "x/tung.scratch/file", query: query.percentEncodedQuery,
-                                           type: file["mime"] ?? "application/octet-stream", body: body))
-        }
-        if files.isEmpty, !message.isEmpty {
-            let body = try? JSONSerialization.data(withJSONObject: ["text": message, "from": "iPhone"])
-            requests.append(scratchRequest(origin, "x/tung.scratch/add", type: "application/json", body: body))
-        }
-        guard !requests.isEmpty else { return }
+        guard ready, !sending, Store.address != nil, !files.isEmpty || !message.isEmpty else { return }
         sending = true
         Task { @MainActor in
             var statuses: [Int] = []
-            for request in requests {
-                statuses.append(((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode ?? 0)
+            for file in files {
+                statuses.append(await Pi.toScratch(file: file["data"].flatMap { Data(base64Encoded: $0) } ?? Data(),
+                                                   name: file["name"] ?? "file", type: file["mime"] ?? "application/octet-stream"))
             }
+            if files.isEmpty { statuses.append(await Pi.toScratch(message)) }
             sending = false
             if statuses.allSatisfy({ $0 == 200 }) { done() }
             // Signed out here: the app opens once, and keeps its sign-in for the next share.
             else if statuses.contains(where: { $0 == 401 || $0 == 403 }) { toApp() }
             else { failed("Couldn't add it to Scratch") }
         }
-    }
-
-    private func scratchRequest(_ origin: URL, _ path: String, query: String? = nil, type: String, body: Data?) -> URLRequest {
-        var url = URLComponents(url: origin.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
-        url.percentEncodedQuery = query
-        var request = URLRequest(url: url.url!, timeoutInterval: 120)
-        request.httpMethod = "POST"
-        request.setValue(type, forHTTPHeaderField: "Content-Type")
-        request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
-        if let token = Store.token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        request.httpBody = body
-        return request
     }
 
     private func failed(_ title: String) {
