@@ -22,6 +22,9 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
         content.addScriptMessageHandler(self, contentWorld: .page, name: "microphone")
         content.addScriptMessageHandler(self, contentWorld: .page, name: "paste")
         microphone.heard = { [weak self] sound in self?.web.evaluateJavaScript("__piRoam.heard('\(sound)')") }
+        microphone.said = { [weak self] line in
+            self?.web.evaluateJavaScript("window.__piRoam && __piRoam.microphone(\(json(line)))")
+        }
         web = WKWebView(frame: .zero, configuration: config)
         hideFormBar()
         // Pi draws edge to edge, under the status bar and the home indicator, in its own colours: it keeps its header and tab
@@ -342,6 +345,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
       window.__piRoam = {
         share(json) { shared = json; dispatchEvent(new Event("piroamshare")) },
         clip(now) { clip = now; dispatchEvent(new Event("piroamclipboard")) },
+        microphone(line) { dispatchEvent(new CustomEvent("piroammicrophone", { detail: line })) },
         insets,
       }
       if (document.documentElement) insets(INSETS)

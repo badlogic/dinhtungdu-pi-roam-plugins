@@ -6,7 +6,8 @@ as [`apps/ios`](../ios) on the other phone.
 How: while the page holds the microphone (voice mode or dictating), a foreground service of type microphone with a plain
 "Listening" notification, which Android requires, and a partial wake lock; the WebView is never paused (`onPause`, `pauseTimers`) when the app goes away, and its renderer keeps the app's
 priority when not visible (`setRendererPriorityPolicy(IMPORTANT, false)`). The page's microphone requests are granted
-once Android's microphone permission is.
+once Android's microphone permission is. The WebView keeps its own microphone in the background, so there is no recorder of the app's to start again
+after a locked screen, and no `piroammicrophone` event as the iPhone app has.
 
 - The first start asks for Pi's address (`https://kitchen.tungdu.com` filled in). Change it by long-pressing the app's icon
   (**Change address**); it is asked again when the page can't load. A link to Pi shared to the app, such as a sign-in link, opens in it.

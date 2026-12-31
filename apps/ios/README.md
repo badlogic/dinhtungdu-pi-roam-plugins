@@ -33,6 +33,18 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
   its extension, the type's extension added when the name has none. Each opens once saved, and waits in a notification that
   opens it (or **Show in Files**).
 
+- While the page holds the microphone, the recording starts again by itself whenever it stops, also with the phone locked:
+  an interruption (as it begins and as it ends), the engine stopping, headphones in or out, a reset of iOS's media services,
+  or a second without sound (no buffers, or only exact zeros, which a real microphone never gives). iOS gives the app half a
+  minute in the background to manage that.
+
+## For other plugins
+
+- `piroammicrophone`, an event on `window` whose `detail` is a line saying what happens to the app's recording: started (with
+  the rate and route), stopped, interrupted (with iOS's reason), interruption ended, engine stopped or reconfigured, media
+  services reset, silent for a while, restarted, failed to start (with the error), route changed. Dictation's voice mode puts
+  each line in Pi's log beside its own.
+
 ## What Android has and iOS can't
 
 - **Pi's notifications (Notify).** A web view in an app has no Web Push. Remote notifications need Apple's push service, which
