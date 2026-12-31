@@ -82,7 +82,8 @@ export function SlideOver() {
 			list?.toggleAttribute(SHOWN, shown);
 			const root = document.documentElement;
 			if (root.hasAttribute(PAGE_SHOWN) !== shown) root.toggleAttribute(PAGE_SHOWN, shown);
-			const open = list?.matches(OPEN) === true;
+			// Pi keeps the list open behind another app (Coding is only hidden): that app's pane stays where it is.
+			const open = here() && list?.matches(OPEN) === true;
 			if (root.hasAttribute(PAGE_OPEN) !== open) root.toggleAttribute(PAGE_OPEN, open);
 		};
 		/** Laid between the bars, also while it is closed, so it never shows a frame over them as it opens. */
@@ -111,6 +112,8 @@ export function SlideOver() {
 			list = found;
 			if (found !== null)
 				moved.observe(found, { attributes: true, attributeFilter: ["hidden", "data-open", "data-ending-style"] });
+			// Another app shown hides Coding, and the list with it, by a style on the list's layer.
+			if (found?.parentElement) moved.observe(found.parentElement, { attributes: true, attributeFilter: ["style"] });
 			place();
 			mark();
 		};
