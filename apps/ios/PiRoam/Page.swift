@@ -23,7 +23,8 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
         content.addScriptMessageHandler(self, contentWorld: .page, name: "paste")
         microphone.heard = { [weak self] sound in self?.web.evaluateJavaScript("__piRoam.heard('\(sound)')") }
         microphone.said = { [weak self] line in
-            self?.web.evaluateJavaScript("window.__piRoam && __piRoam.microphone(\(json(line)))")
+            guard let self else { return }
+            web.evaluateJavaScript("window.__piRoam && __piRoam.microphone(\(json(line)))")
         }
         web = WKWebView(frame: .zero, configuration: config)
         hideFormBar()
