@@ -52,13 +52,15 @@
 		transform: translateX(var(--studio-list-width));
 	}
 
-	:root [data-base-ui-portal]:has([data-coding-drawer-kept]) [class*="drawer-module_backdrop"] {
+	:root
+		[data-base-ui-portal]:has(:is([data-coding-drawer-kept], [data-studio-slide-list]))
+		[class*="drawer-module_backdrop"] {
 		background: transparent;
 	}
 
 	/* Still, whatever moves the drawer; its height is the pane's, set at once. It stays until the pane has covered it
 	 * again: Base UI hides it when its own fade ends. */
-	:root:root [data-coding-drawer-kept][data-studio-under] {
+	:root:root :is([data-coding-drawer-kept], [data-studio-slide-list])[data-studio-under] {
 		inline-size: var(--studio-list-width);
 		padding-block: 0;
 		border: 0;
@@ -74,19 +76,19 @@
 
 /* Laid out while it is closed, only unseen, so a swipe builds nothing as it begins. */
 @media (width < 48rem) {
-	:root:root [data-coding-drawer-kept][data-studio-under][hidden] {
+	:root:root :is([data-coding-drawer-kept], [data-studio-slide-list])[data-studio-under][hidden] {
 		display: flex;
 		visibility: hidden;
 	}
 
-	:root:root [data-coding-drawer-kept][data-studio-under][data-studio-shown] {
+	:root:root :is([data-coding-drawer-kept], [data-studio-slide-list])[data-studio-under][data-studio-shown] {
 		visibility: visible;
 	}
 }
 
 @media (width < 48rem) and (prefers-reduced-motion: reduce) {
 	:root [data-frame] > main,
-	:root:root [data-coding-drawer-kept][data-studio-under] {
+	:root:root :is([data-coding-drawer-kept], [data-studio-slide-list])[data-studio-under] {
 		transition: none;
 	}
 }

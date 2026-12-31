@@ -1,27 +1,29 @@
-/* The apps swiped in on Home (home-apps.tsx), as a phone's own list of apps: Elanor's drawer from the left, each app a
- * large rounded tile and its name, a hairline from the name on. */
+/* Home's apps (home-apps.tsx), rows as Coding's list has them on a phone: a thin icon and the name, the app shown on
+ * the lifted card. Where the list lies and how it slides is `slide.module.css`. */
 .drawer {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding-block-start: max(16px, var(--safe-area-inset-top, 0px));
-	padding-block-end: max(16px, var(--safe-area-inset-bottom, 0px));
-	padding-inline-start: max(20px, var(--safe-area-inset-left, 0px));
-	padding-inline-end: 0;
+	padding: 8px var(--semantic-dimension-space-padding-medium);
+	padding-inline-start: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-left, 0px));
+}
+
+.drawer[hidden] {
+	display: none;
 }
 
 .title {
-	margin: 0;
-	padding-block: 8px;
-	color: var(--semantic-color-text-primary);
-	font-size: 28px;
-	font-weight: 600;
-	line-height: 34px;
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .list {
-	flex: 1;
-	min-block-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
 	margin: 0;
 	padding: 0;
 	overflow: auto;
@@ -31,52 +33,44 @@
 .app {
 	display: flex;
 	align-items: center;
-	gap: 16px;
-	min-block-size: 72px;
-	color: var(--semantic-color-text-primary);
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-block-size: var(--studio-row-high);
+	margin-block: 2px;
+	padding-inline: 14px 8px;
+	border-radius: var(--studio-corner);
+	color: var(--studio-ink);
+	font: 400 var(--studio-row) / 20px var(--semantic-font-family-ui);
 	text-decoration: none;
 	-webkit-tap-highlight-color: transparent;
 }
 
-.tile {
-	display: grid;
+.app > svg {
 	flex: none;
-	place-items: center;
-	inline-size: 52px;
-	block-size: 52px;
-	border-radius: 13px;
-	background: var(--semantic-color-background-fill-secondary);
-	color: var(--semantic-color-icon-primary);
-	transition: scale 120ms ease;
+	inline-size: 20px;
+	block-size: 20px;
+	color: var(--semantic-color-icon-secondary);
 }
 
-.tile > svg {
-	inline-size: 28px;
-	block-size: 28px;
+.app[aria-current] {
+	background: var(--studio-raised);
+	box-shadow: var(--studio-lift);
+	font-weight: 500;
 }
 
-.app:active .tile {
-	scale: 0.94;
+.app[aria-current] > svg {
+	color: var(--studio-ink);
 }
 
-.name {
-	display: flex;
-	flex: 1;
-	align-items: center;
-	align-self: stretch;
-	padding-inline-end: 20px;
-	font-size: 19px;
-	line-height: 24px;
-}
-
-li + li .name {
-	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+.app:active:not([aria-current]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 .app:focus-visible {
-	outline: none;
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
 }
 
-.app:focus-visible .tile {
-	box-shadow: 0 0 0 2px var(--semantic-color-focus-ring);
+/* Home is no pane but the ground: slid aside, it is one, over the list. */
+:root:root[data-studio-list-shown] [data-frame] > main:has([data-studio-home]) {
+	background: var(--studio-ground);
 }

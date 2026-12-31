@@ -1,4 +1,4 @@
-// On a phone the list of sessions lies still under the page's pane, between Pi's bar and the bottom bar, and the pane
+// On a phone the list of sessions (and Home's apps) lies still under the page's pane, between Pi's bar and the bottom bar, and the pane
 // slides off it to the right, as a desktop's sidebar opens beside its panes. Pi draws the list as a drawer over the
 // page; here it is held still (`slide.module.css`) and the pane moves instead:
 // - by a press (☰, a tap on the pane, Back), by its own transition;
@@ -11,9 +11,14 @@
 import { useEffect } from "react";
 import "./slide.module.css";
 
-const LIST = "[data-coding-drawer-kept]";
+/** A list another part of Studio lies under the pane (Home's apps): kept on the page closed, as Coding's is. */
+export const SLIDE_LIST = "data-studio-slide-list";
+/** Said to such a list once a swipe has slid the pane off it: open now. */
+export const SLIDE_OPEN = "studio-slide-open";
+const CODING_LIST = "[data-coding-drawer-kept]";
+const LIST = `${CODING_LIST}, [${SLIDE_LIST}]`;
 const PANE = "[data-frame] > main";
-const OPEN = "[data-coding-drawer][data-open]:not([data-ending-style])";
+const OPEN = `:is([data-coding-drawer], [${SLIDE_LIST}])[data-open]:not([data-ending-style])`;
 const UNDER = "data-studio-under";
 const SHOWN = "data-studio-shown";
 /** The same two states on the page's root, for the style sheet: a `:root:has()` there restyled the whole page at each. */
@@ -70,8 +75,9 @@ export function SlideOver() {
 		let frame = 0;
 		let settling: ReturnType<typeof setTimeout> | undefined;
 		const pane = () => document.querySelector<HTMLElement>(PANE);
-		/** Whether Coding is shown: kept for later, its list is still on the page, hidden with it (Activity). */
-		const here = () => list?.parentElement?.checkVisibility() === true;
+		/** Whether a list's app is shown: an app kept for later still has its list on the page, hidden with it (Activity). */
+		const seen = (element: Element | null | undefined) => element?.parentElement?.checkVisibility() === true;
+		const here = () => seen(list);
 		const clear = (element: HTMLElement | null) => {
 			element?.style.removeProperty("transform");
 			element?.style.removeProperty("transition");
@@ -105,7 +111,7 @@ export function SlideOver() {
 		};
 		const moved = new MutationObserver(mark);
 		const watch = () => {
-			const found = document.querySelector<HTMLElement>(LIST);
+			const found = [...document.querySelectorAll<HTMLElement>(LIST)].find(seen) ?? null;
 			if (found === list) return;
 			moved.disconnect();
 			list = found;
@@ -131,9 +137,11 @@ export function SlideOver() {
 			const touch = event.touches[0];
 			const target = event.target;
 			swipe = undefined;
+			// Which app is shown changes no element, only what is hidden.
+			watch();
 			if (event.touches.length > 1 || touch === undefined || !phone() || !here() || !(target instanceof Element))
 				return;
-			const open = document.querySelector(OPEN) !== null;
+			const open = list?.matches(OPEN) === true;
 			if (!open) {
 				// As Pi's: from the chat, not from the screen's edge (the system's Back), nor what drags by itself.
 				const root = pane();
@@ -215,13 +223,16 @@ export function SlideOver() {
 			settling = setTimeout(() => {
 				settling = undefined;
 				// Pi's swipe decides the same way; if it took no part (a touch it leaves), the drawer follows here.
-				const isOpen = document.querySelector(OPEN) !== null;
-				if (open && !isOpen) document.querySelector<HTMLElement>("[data-coding-rail-open]")?.click();
+				const isOpen = list?.matches(OPEN) === true;
+				if (open && !isOpen) {
+					if (list?.matches(CODING_LIST)) document.querySelector<HTMLElement>("[data-coding-rail-open]")?.click();
+					else list?.dispatchEvent(new Event(SLIDE_OPEN));
+				}
 				clear(pane());
 				mark();
 			}, duration);
 			mark();
-			if (!open && document.querySelector(OPEN) !== null)
+			if (!open && list?.matches(OPEN) === true)
 				document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 		};
 		const passive = { capture: true, passive: true };
@@ -234,7 +245,7 @@ export function SlideOver() {
 		// The pane lies over Pi's dimming, which closed the list on a tap: a tap on the pane closes it, and does
 		// nothing else.
 		const tapped = (event: Event) => {
-			if (!phone() || document.querySelector(OPEN) === null) return;
+			if (!phone() || list?.matches(OPEN) !== true) return;
 			if (!(event.target instanceof Element) || event.target.closest(PANE) === null) return;
 			event.preventDefault();
 			event.stopPropagation();
