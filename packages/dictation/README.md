@@ -164,6 +164,8 @@ removed other machines, guests, German and the agents' server tools. In `voice/`
   first. In tests, typing, a fan, wind and humming didn't trigger it, and short words were still heard.
 - The page logs events to Pi's log as `[tung.dictation voice …]`: when speech began, text length, why it was dropped. It never
   logs your words.
+- In the iPhone app, what happens to the app's own recorder (`piroammicrophone` in `apps/ios/README.md`: stopped,
+  interrupted, restarted, silent) goes in the same log as `app microphone: …`.
 
 ## For other plugins
 

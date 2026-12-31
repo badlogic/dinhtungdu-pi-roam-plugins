@@ -339,6 +339,10 @@ export class VoiceEngine {
 	#dropped = 0;
 	#logTimer: ReturnType<typeof setTimeout> | undefined;
 	#flushing = false;
+	/** The phone app's own recorder (the iPhone app's `piroammicrophone` event): what happens to it goes in the log. */
+	readonly #onAppMicrophone = (event: Event): void => {
+		this.#log(`app microphone: ${String((event as CustomEvent).detail)}`);
+	};
 	readonly #onHide = (): void => {
 		if (document.visibilityState === "hidden") {
 			this.#flush();
@@ -413,6 +417,7 @@ export class VoiceEngine {
 		if (view) this.#prime(view, "at start");
 		this.#log(`start: view ${view ? "present" : "absent"}`);
 		addEventListener("pagehide", this.#onHide);
+		addEventListener("piroammicrophone", this.#onAppMicrophone);
 		document.addEventListener("visibilitychange", this.#onHide);
 		try {
 			// pibot's startRecognition, with the echo canceller; headphones turn it off right after (`#followOutput`).
@@ -561,6 +566,7 @@ export class VoiceEngine {
 		this.heard = undefined;
 		this.level = 0;
 		removeEventListener("pagehide", this.#onHide);
+		removeEventListener("piroammicrophone", this.#onAppMicrophone);
 		document.removeEventListener("visibilitychange", this.#onHide);
 		navigator.mediaDevices?.removeEventListener("devicechange", this.#onDevices);
 	}
