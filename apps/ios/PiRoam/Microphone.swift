@@ -132,9 +132,17 @@ final class Microphone {
             let from = input.outputFormat(forBus: 0)
             let rate = rate
             guard from.sampleRate > 0, from.channelCount > 0 else { throw Failure("no microphone input (\(from))") }
-            guard let to = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: true),
-                  let converter = AVAudioConverter(from: from, to: to) else { throw Failure("no converter from \(from)") }
-            input.installTap(onBus: 0, bufferSize: 2048, format: from) { [weak self] buffer, _ in
+            guard let to = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: true)
+            else { throw Failure("no format at \(rate) Hz") }
+            // installTap throws an Objective-C exception, which Swift can't catch and which ends the app, when a tap is already
+            // on the bus or the format given differs from the microphone's (it changes with the route, such as AirPods). So
+            // none is left on, no format is given, and the converter is made for the format the buffers come in.
+            input.removeTap(onBus: 0)
+            var converter: AVAudioConverter?
+            input.installTap(onBus: 0, bufferSize: 2048, format: nil) { [weak self] buffer, _ in
+                let from = buffer.format
+                if converter?.inputFormat != from { converter = AVAudioConverter(from: from, to: to) }
+                guard let converter else { return }
                 let room = AVAudioFrameCount(Double(buffer.frameLength) * rate / from.sampleRate) + 16
                 guard let out = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: room) else { return }
                 var given = false
