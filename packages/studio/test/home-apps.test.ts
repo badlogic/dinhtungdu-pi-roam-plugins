@@ -1,5 +1,5 @@
 // On a phone, a swipe right on Home brings the apps from the left, and a press on one goes there; a swipe up and down
-// doesn't. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN. HOME_SHOTS=<folder> keeps a picture.
+// doesn't, also after Coding, whose own swipe is for its list. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN. HOME_SHOTS=<folder> keeps a picture.
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
@@ -22,16 +22,31 @@ it("brings the apps on a swipe right on Home, on a phone", { skip: BROWSER_SKIP,
 	try {
 		await much(world);
 		await page.open("/");
-		await browser.wait("document.querySelector('[data-studio-home] [data-studio-group]') !== null");
+		const home = "document.querySelector('[data-studio-home] [data-studio-group]')?.checkVisibility() === true";
+		await browser.wait(home);
+		// As a person comes back from Coding, whose list is kept on the page.
+		await browser.click(`[data-studio-app="${CodingApp}"]`);
+		await browser.wait("document.querySelector('[data-coding-drawer-kept]') !== null");
+		await browser.click('[data-studio-app="tung.studio.home"]');
+		await browser.wait(home);
 		await swipe(0, -200);
 		await swipe(-150, 0);
 		assert.equal(await browser.evaluate(shown), false);
 		await swipe(200, 10);
 		await browser.wait(shown);
 		await browser.wait(`document.querySelector('${DRAWER} [data-studio-home-app="${CodingApp}"]') !== null`);
+		// It lies over the page, the page and Coding's list left where they are.
+		await browser.wait(
+			`(() => { const box = document.querySelector('${DRAWER}').getBoundingClientRect(); const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return at !== null && at.closest('${DRAWER}') !== null; })()`,
+		);
+		assert.equal(await browser.evaluate("document.documentElement.hasAttribute('data-studio-list-shown')"), false);
 		await world.shot("home-apps-phone");
 		await browser.click(`${DRAWER} [data-studio-home-app="${CodingApp}"]`);
 		await browser.wait(`!${shown} && document.querySelector('[data-studio-home]')?.checkVisibility() !== true`);
+		// There, the same swipe is Coding's again: its list.
+		await swipe(200, 10);
+		await browser.wait("document.querySelector('[data-coding-drawer][data-open]') !== null");
+		assert.equal(await browser.evaluate(shown), false);
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await world.close();

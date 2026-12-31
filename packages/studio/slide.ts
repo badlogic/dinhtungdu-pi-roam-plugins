@@ -70,13 +70,15 @@ export function SlideOver() {
 		let frame = 0;
 		let settling: ReturnType<typeof setTimeout> | undefined;
 		const pane = () => document.querySelector<HTMLElement>(PANE);
+		/** Whether Coding is shown: kept for later, its list is still on the page, hidden with it (Activity). */
+		const here = () => list?.parentElement?.checkVisibility() === true;
 		const clear = (element: HTMLElement | null) => {
 			element?.style.removeProperty("transform");
 			element?.style.removeProperty("transition");
 		};
 		/** Whether the list is seen: open, or a swipe or a settle shows it; and whether Pi has it open. */
 		const mark = () => {
-			const shown = list !== null && (!list.hidden || swipe?.taken === true || settling !== undefined);
+			const shown = here() && (!list?.hidden || swipe?.taken === true || settling !== undefined);
 			list?.toggleAttribute(SHOWN, shown);
 			const root = document.documentElement;
 			if (root.hasAttribute(PAGE_SHOWN) !== shown) root.toggleAttribute(PAGE_SHOWN, shown);
@@ -129,13 +131,7 @@ export function SlideOver() {
 			const touch = event.touches[0];
 			const target = event.target;
 			swipe = undefined;
-			if (
-				event.touches.length > 1 ||
-				touch === undefined ||
-				!phone() ||
-				list === null ||
-				!(target instanceof Element)
-			)
+			if (event.touches.length > 1 || touch === undefined || !phone() || !here() || !(target instanceof Element))
 				return;
 			const open = document.querySelector(OPEN) !== null;
 			if (!open) {
