@@ -37,7 +37,8 @@ export function adviceFor(brew: Brew, recipe: Recipe | undefined): Advice {
 	const espresso = brew.method === "espresso";
 	const usual = USUAL[brew.method];
 	const ratio = recipe !== undefined && recipe.dose > 0 && recipe.out > 0 ? recipe.out / recipe.dose : usual.ratio;
-	const target = recipe !== undefined && recipe.time > 0 ? recipe.time : usual.time;
+	// A recipe without a time has none to be judged by: a long preinfusion runs 45 s on purpose.
+	const target = recipe === undefined ? usual.time : recipe.time > 0 ? recipe.time : undefined;
 	const slack = usual.slack;
 	const taste = said(brew);
 	const sour = taste.has("sour") || taste.has("chua");
@@ -47,10 +48,13 @@ export function adviceFor(brew: Brew, recipe: Recipe | undefined): Advice {
 	const strong = taste.has("strong") || taste.has("heavy") || taste.has("đậm");
 	const good = brew.rating >= 4 || taste.has("balanced") || (taste.has("sweet") && !sour && !bitter && !harsh);
 	const ran = brew.time > 0 ? brew.time : undefined;
-	const fast = ran !== undefined && ran < target - slack;
-	const slow = ran !== undefined && ran > target + slack;
+	const fast = ran !== undefined && target !== undefined && ran < target - slack;
+	const slow = ran !== undefined && target !== undefined && ran > target + slack;
 	const got = brew.dose > 0 && brew.out > 0 ? brew.out / brew.dose : undefined;
-	const timeLine = ran === undefined ? "" : ` It ran ${seconds(ran)}; the target is ${seconds(target)}.`;
+	const timeLine =
+		ran === undefined
+			? ""
+			: ` It ran ${seconds(ran)}${target === undefined ? "" : `; the target is ${seconds(target)}`}.`;
 	const finer = stepped(brew.grind, true, espresso);
 	const coarser = stepped(brew.grind, false, espresso);
 	const more = Math.round(brew.dose * (espresso ? 0.25 : 1)) || (espresso ? 4 : 20);
@@ -63,7 +67,7 @@ export function adviceFor(brew: Brew, recipe: Recipe | undefined): Advice {
 			why: "Sour and bitter together means some coffee over-extracted while the rest under-extracted: water found a channel.",
 		};
 	if (sour || thin) {
-		if (fast || (ran !== undefined && !slow && brew.grind !== ""))
+		if (fast || (!slow && brew.grind !== ""))
 			return {
 				change: `Grind ${finer}`,
 				why: `${sour ? "Sour" : "Thin"} means under-extracted.${timeLine} Finer slows the water and pulls more.`,
@@ -79,7 +83,7 @@ export function adviceFor(brew: Brew, recipe: Recipe | undefined): Advice {
 		};
 	}
 	if (bitter || harsh) {
-		if (slow || (ran !== undefined && !fast && brew.grind !== ""))
+		if (slow || (!fast && brew.grind !== ""))
 			return {
 				change: `Grind ${coarser}`,
 				why: `${bitter ? "Bitter" : "Harsh"} means over-extracted.${timeLine} Coarser lets the water through sooner.`,
@@ -101,7 +105,7 @@ export function adviceFor(brew: Brew, recipe: Recipe | undefined): Advice {
 		};
 	if (good)
 		return {
-			change: "Keep it, and save it as this bean's recipe",
+			change: recipe === undefined ? "Keep it, and save it as this bean's recipe" : "Keep it",
 			why: "It tasted good. Change one thing at a time from here, and only to chase something you miss.",
 		};
 	if (fast) return { change: `Grind ${finer}`, why: `Fast.${timeLine}` };

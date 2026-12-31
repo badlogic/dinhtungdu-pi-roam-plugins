@@ -76,7 +76,10 @@ const photos = new Map<string, Promise<string | undefined>>();
 function usePhoto(id: string): string | undefined {
 	const [url, setUrl] = useState<string>();
 	useEffect(() => {
-		if (id === "") return setUrl(undefined);
+		if (id === "") {
+			setUrl(undefined);
+			return;
+		}
 		let kept = photos.get(id);
 		if (kept === undefined) {
 			kept = fetch(`${PHOTO_PATH}/${id}`, { headers: signedIn() })
@@ -123,7 +126,9 @@ export function CoffeeAppView(_props: AppProps) {
 	const inBar = useNarrowViewport() && !shared;
 	const top = useRef<HTMLDivElement>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each new view starts at its top
-	useEffect(() => top.current?.scrollIntoView({ block: "start" }), [view]);
+	useEffect(() => {
+		top.current?.scrollIntoView({ block: "start" });
+	}, [view]);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const home = (tab: Tab = "beans") => setView({ kind: "home", tab });
@@ -549,7 +554,9 @@ function Field({
 	readonly area?: boolean;
 }) {
 	const [text, setText] = useState(value);
-	useEffect(() => setText(value), [value]);
+	useEffect(() => {
+		setText(value);
+	}, [value]);
 	const leave = () => text !== value && onSave(text.trim());
 	return (
 		// biome-ignore lint/a11y/noLabelWithoutControl: its field is one of the two below
@@ -676,20 +683,22 @@ function LogForm({
 					</button>
 				))}
 			</div>
-			<Chips label="Bean">
-				{shelf.map((each) => (
-					<Chip
-						key={each.id}
-						on={bean === each.id}
-						onPress={() => {
-							const next = bean === each.id ? "" : each.id;
-							setBean(next);
-							if (editing === undefined && recipe === "") setDraft(draftOf(last(next, method)));
-						}}
-						text={beanName(each)}
-					/>
-				))}
-			</Chips>
+			{shelf.length === 0 ? null : (
+				<Chips label="Bean">
+					{shelf.map((each) => (
+						<Chip
+							key={each.id}
+							on={bean === each.id}
+							onPress={() => {
+								const next = bean === each.id ? "" : each.id;
+								setBean(next);
+								if (editing === undefined && recipe === "") setDraft(draftOf(last(next, method)));
+							}}
+							text={beanName(each)}
+						/>
+					))}
+				</Chips>
+			)}
 			{recipes.some((each) => each.method === method) ? (
 				<Chips label="Recipe">
 					{recipes

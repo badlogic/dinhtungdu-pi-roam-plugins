@@ -55,11 +55,14 @@ button {
 
 .tabs {
 	display: flex;
-	flex: 1;
 	gap: 2px;
 	padding: 2px;
 	border-radius: var(--semantic-dimension-radius-medium, 8px);
 	background: var(--semantic-color-background-fill-secondary);
+}
+
+.head .tabs {
+	flex: 1;
 }
 
 .tab {
