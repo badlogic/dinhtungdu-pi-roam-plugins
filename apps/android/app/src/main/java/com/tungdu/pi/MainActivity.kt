@@ -48,6 +48,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Crashes.start(this)
         web = WebView(this)
         // Pi draws edge to edge, under the status and navigation bars, in its own colours: it keeps its header and tab bar
         // clear of them by --safe-area-inset-* and its header by --titlebar-area-y, which the app sets. Only the keyboard pads the frame (a WebView ignores

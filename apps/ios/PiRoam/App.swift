@@ -1,7 +1,12 @@
 import UIKit
 
 @main
-final class App: UIResponder, UIApplicationDelegate {}
+final class App: UIResponder, UIApplicationDelegate {
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Crashes.shared.start()
+        return true
+    }
+}
 
 /// The one window, with Pi in it. Links (`piroam://`) and the icon's long-press actions go to the page.
 final class Scene: UIResponder, UIWindowSceneDelegate {
@@ -27,7 +32,10 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
         done(true)
     }
 
-    func sceneDidBecomeActive(_: UIScene) { page.becameActive() }
+    func sceneDidBecomeActive(_: UIScene) {
+        page.becameActive()
+        Crashes.shared.send()
+    }
 
     func sceneWillResignActive(_: UIScene) { page.keepSignIn() }
 }

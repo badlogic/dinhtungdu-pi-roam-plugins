@@ -26,6 +26,9 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
   Paste pill work. iOS asks before each read of what another app copied; set **Settings › Apps › Pi Roam › Paste from Other
   Apps** to **Allow** and it never asks.
 - A swipe from the left edge goes back in the page (to Home after opening something from it), as Android's Back does.
+- A crash of the app reaches Scratch on Pi as **Pi Roam crash ….json** (`Crashes.swift`): iOS hands its report (MetricKit)
+  to the app on the next start, and the app sends it, signed in as the page is, keeping it until Pi took it. Its stacks
+  are addresses; match them with the build's dSYM on the Mac that installed it.
 - Links to other hosts open in their own app. File uploads use iOS's picker, several files at once.
 - Pi draws under the status bar and home indicator; the app gives it their size as `--safe-area-inset-*` and
   `--titlebar-area-y`, as Android's does.
