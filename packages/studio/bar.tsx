@@ -1,5 +1,5 @@
 // The title bar's end, the same on every page: who needs the person, the apps by their icons, what is no app's (`globals.ts`)
-// and the account. Pi's own bar draws the rest. A phone has the apps at its foot (`dock.tsx`).
+// and the account. Pi's own bar draws the rest. A phone has the apps at its foot (`dock.tsx`), and the Inbox and the person at its head.
 import { useCommand, useLinkHref, useLinks, useMessages, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import {
 	type TitleBarEntry,
@@ -46,6 +46,7 @@ export function StudioBar(model: TitleBarViewProps) {
 							<BeforePage page={page} />
 							<NeedsYou narrow />
 							<Items of={model.items.filter(isPageAct)} />
+							<PhoneInbox />
 							<PersonMenu />
 						</>
 					}
@@ -96,6 +97,34 @@ function PageName() {
 		};
 	}, [of]);
 	return name === undefined ? null : <TitleBarTitle title={<span className={styles.page}>{name.title}</span>} />;
+}
+
+/** More than this is many. */
+const MANY = 99;
+
+/** The Inbox at a phone's head, with how many wait in it: the dock under the thumb keeps an assistant instead. */
+function PhoneInbox() {
+	const inbox = useGlobals().find((each) => each.id === "inbox");
+	const href = useLinkHref();
+	if (inbox === undefined) return null;
+	const { label, title, waiting, Icon, path, now } = inbox;
+	return (
+		<a
+			aria-current={now ? "page" : undefined}
+			aria-label={label}
+			className={styles.inbox}
+			data-studio-global="inbox"
+			href={href(path)}
+			title={title}
+		>
+			<Icon />
+			{waiting > 0 ? (
+				<span aria-hidden="true" className={styles.count} data-studio-waiting={waiting}>
+					{waiting > MANY ? `${MANY}+` : waiting}
+				</span>
+			) : null}
+		</a>
+	);
 }
 
 function AppTabs() {

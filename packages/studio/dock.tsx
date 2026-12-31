@@ -1,13 +1,13 @@
-// A phone's bar at its foot, for going quickly between what matters: Home under the Pi mark, the apps, and the Inbox with
-// how many wait in it. Each by a thin icon alone and low, as it is under every page. The ends stay; between them the apps go
-// along under the finger once there are more than fit. What is seldom needed is the person's menu at the head (`bar.tsx`).
+// A phone's bar at its foot, for going quickly between what matters: Home under the Pi mark, the apps, and what other plugins
+// have on every page (an assistant). Each by a thin icon alone and low, as it is under every page. The ends stay, one on
+// each side, so the apps sit in the middle; between them they go along under the finger once there are more than fit. The
+// Inbox and the person's menu are at the head (`bar.tsx`): Tung goes to an assistant more often than to the Inbox.
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { homePath, navigate, useCommand, useLinkHref, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { homePath, navigate, useCommand, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { TitleBarEntry } from "@earendil-works/pi-roam/v1/web/chrome";
 import { type ComponentType, type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
 import { GoHome } from "./commands.ts";
 import styles from "./dock.module.css";
-import { useGlobals } from "./globals.ts";
 import { messages } from "./messages.ts";
 import { StudioHome } from "./plugin.ts";
 import { useSwitch } from "./switch.ts";
@@ -15,7 +15,6 @@ import { useSwitch } from "./switch.ts";
 type Place = {
 	readonly id: string;
 	readonly label: string;
-	readonly waiting?: number;
 	readonly Icon: ComponentType;
 	readonly href: string;
 	readonly now: boolean;
@@ -28,8 +27,6 @@ type Place = {
 export function Dock({ stands }: { readonly stands: readonly TitleBarEntry[] }) {
 	const { t } = useMessages(messages);
 	const { apps, toggle } = useSwitch();
-	const href = useLinkHref();
-	const inbox = useGlobals().find((each) => each.id === "inbox");
 	const list = useRef<HTMLDivElement>(null);
 	const lit = useLit();
 	useCommand(GoHome, toggle);
@@ -55,7 +52,7 @@ export function Dock({ stands }: { readonly stands: readonly TitleBarEntry[] }) 
 		const middle = cell.offsetLeft + cell.offsetWidth / 2 - root.clientWidth / 2;
 		root.scrollTo({ left: middle, behavior: still ? "auto" : "smooth" });
 	}, [now, between.length]);
-	const cells: CSSProperties & Record<`--${string}`, number> = { "--places": between.length + 2 + stands.length };
+	const cells: CSSProperties & Record<`--${string}`, number> = { "--places": between.length + 1 + stands.length };
 	return (
 		<nav aria-label={t("goTo")} className={styles.dock} data-studio-dock="" style={cells}>
 			{home === undefined ? null : <Tab lit={lit} place={home} />}
@@ -64,12 +61,6 @@ export function Dock({ stands }: { readonly stands: readonly TitleBarEntry[] }) 
 					<Tab key={place.id} lit={lit} place={place} />
 				))}
 			</div>
-			{inbox === undefined ? null : (
-				<Tab
-					lit={lit}
-					place={{ ...inbox, href: href(inbox.path), mark: { "data-studio-global": inbox.id }, again: toTop }}
-				/>
-			)}
 			{stands.map(({ id, node }) => (
 				<div className={styles.stands} key={id}>
 					{node}
@@ -123,11 +114,8 @@ function useLit(): Lit {
 	};
 }
 
-/** More than this is many. */
-const MANY = 99;
-
 function Tab({ lit, place }: { readonly lit: Lit; readonly place: Place }) {
-	const { label, waiting = 0, Icon, href, now, mark, again } = place;
+	const { label, Icon, href, now, mark, again } = place;
 	const press = (event: MouseEvent) => {
 		lit.click();
 		if (!now) return;
@@ -156,11 +144,6 @@ function Tab({ lit, place }: { readonly lit: Lit; readonly place: Place }) {
 			onPointerUp={lit.up}
 		>
 			<Icon />
-			{waiting > 0 ? (
-				<span aria-hidden="true" className={styles.count} data-studio-waiting={waiting}>
-					{waiting > MANY ? `${MANY}+` : waiting}
-				</span>
-			) : null}
 		</a>
 	);
 }

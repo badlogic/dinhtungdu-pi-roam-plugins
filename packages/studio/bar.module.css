@@ -87,6 +87,49 @@
 	box-shadow: 0 0 0 2px var(--studio-ground);
 }
 
+/* The Inbox at a phone's head, beside the person, with how many wait in it. */
+.inbox {
+	position: relative;
+	display: grid;
+	place-items: center;
+	inline-size: 44px;
+	block-size: 44px;
+	color: var(--semantic-color-icon-secondary);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.inbox > svg {
+	inline-size: 22px;
+	block-size: 22px;
+}
+
+.inbox[aria-current] {
+	color: var(--studio-ink);
+}
+
+.inbox:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+	border-radius: var(--studio-corner);
+}
+
+.count {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-start: calc(50% + 3px);
+	box-sizing: border-box;
+	min-inline-size: 18px;
+	block-size: 18px;
+	padding-inline: 4px;
+	border-radius: 9px;
+	background: var(--studio-coral);
+	box-shadow: 0 0 0 2px var(--studio-ground);
+	color: #161615;
+	font: 600 var(--studio-small) / 18px var(--semantic-font-family-ui);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
 .person[class] {
 	inline-size: 44px;
 	block-size: 44px;

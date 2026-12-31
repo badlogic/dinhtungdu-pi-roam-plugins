@@ -44,7 +44,7 @@ scrolled to the end, with Studio and once without.
 - [ ] **Home:** message box; Needs you, Working, Next, Earlier, with much, little and nothing (`packages/studio/test/home.test.ts` makes them); the project,
       model and folder menus
 - [ ] **Desktop bar:** Home, Coding, Tutor, Inbox, Settings, his name; "Needs you"; "1 plugin changed"
-- [ ] **Phone's bottom bar:** Pi mark, apps (scrolls sideways), Inbox with count, an assistant at the edge. Top right: his initial, with Profile and Settings
+- [ ] **Phone's bottom bar:** Pi mark, apps (scrolls sideways), an assistant at the edge. Top right: Inbox with count, his initial with Profile and Settings
 - [ ] **Sidebar:** New session and its "+", Search, Pinned, folded and open projects, the "…" of a session and a project, Archive, the layers switch in all
       three states, hidden (slim column); the drawer on a phone
 - [ ] **A project's page:** empty and with sessions

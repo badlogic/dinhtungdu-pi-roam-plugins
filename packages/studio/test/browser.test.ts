@@ -520,7 +520,7 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 	};
 	/** Whether the list of sessions is what a finger meets at the page's start: it lies ready under the page also while that is closed. */
 	const list = `document.elementFromPoint(40, innerHeight / 2)?.closest("[data-coding-drawer-kept], [data-coding-drawer]") != null`;
-	const count = `document.querySelector('[data-studio-dock] [data-studio-global="inbox"] [data-studio-waiting]')?.textContent ?? null`;
+	const count = `document.querySelector('header [data-studio-global="inbox"] [data-studio-waiting]')?.textContent ?? null`;
 	/** Each of its icons, 24 and in the middle, and which of them is in ink. */
 	const icons = `[...document.querySelectorAll("[data-studio-dock] a")].map((each) => {
 		const [link, icon] = [each, each.querySelector("svg")].map((one) => one.getBoundingClientRect());
@@ -530,8 +530,8 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 	try {
 		await browser.wait(`document.querySelector("[data-transcript]").textContent.includes("merchant id")`);
 		await stands("Coding");
-		await browser.wait(`${icons}.length >= 4 && ${icons}.every((each) => each === "24,24,true,true")`);
-		// Home first, the apps, the Inbox last, by their icons alone; none of an app's own: Coding's sessions are in its list.
+		await browser.wait(`${icons}.length >= 3 && ${icons}.every((each) => each === "24,24,true,true")`);
+		// Home first, then the apps, by their icons alone; none of an app's own: Coding's sessions are in its list. The Inbox is at the head.
 		assert.deepEqual(
 			await browser.evaluate(
 				`[...document.querySelectorAll("[data-studio-dock] a")].map((each) => [each.getAttribute("aria-label"), each.textContent])`,
@@ -540,7 +540,6 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 				["Home", ""],
 				["Coding", ""],
 				["Tutor", ""],
-				["Inbox", ""],
 			],
 		);
 		assert.equal(
@@ -550,13 +549,17 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 		for (const [to, name] of [
 			[app(StudioHome), "Home"],
 			[app(TUTOR), "Tutor"],
-			['[data-studio-global="inbox"]', "Inbox"],
+			['[data-studio-global="inbox"]', null],
 			[app(CodingApp), "Coding"],
 		] as const) {
-			await browser.click(`[data-studio-dock] ${to}`);
+			await browser.click(name === null ? `header ${to}` : `[data-studio-dock] ${to}`);
 			await stands(name);
 			// The person is at the head of each.
-			assert.equal(await browser.evaluate(`document.querySelector("[data-studio-person]") !== null`), true, name);
+			assert.equal(
+				await browser.evaluate(`document.querySelector("[data-studio-person]") !== null`),
+				true,
+				`${name}`,
+			);
 		}
 		// Coding is where it was left; pressed again, it opens its list, from which another session is a press away.
 		await shows(page, made.asks);
@@ -564,7 +567,7 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 		await browser.click(`[data-studio-dock] ${app(CodingApp)}`);
 		await browser.wait(list);
 
-		// An agent's question waits in the Inbox, and the dock says how many do, wherever the person is.
+		// An agent's question waits in the Inbox, and the head says how many do, wherever the person is.
 		await browser.wait(`${count} === null`);
 		const asker = await server.host.root(async (ctx) => {
 			const things = await ctx.get(Things, {});
@@ -590,15 +593,15 @@ it("goes anywhere from a phone's foot, in one press", { skip: BROWSER_SKIP }, as
 		assert.equal(await browser.evaluate(count), "1");
 		if (process.env.STUDIO_SHOTS !== undefined) await browser.screenshot(`${process.env.STUDIO_SHOTS}/dock.png`);
 
-		// More apps than fit go along between the ends, which stay; the page is no wider for it.
+		// More apps than fit go along after Home, which stays; the page is no wider for it.
 		const along = await browser.evaluate<{ scrolls: boolean; ends: number[]; wide: boolean }>(`(() => {
 			const apps = document.querySelector("[data-studio-dock-apps]");
-			const ends = () => ['[data-studio-app="${StudioHome}"]', '[data-studio-global="inbox"]'].map((at) => Math.round(document.querySelector("[data-studio-dock] " + at).getBoundingClientRect().width));
+			const ends = () => ['[data-studio-app="${StudioHome}"]'].map((at) => Math.round(document.querySelector("[data-studio-dock] " + at).getBoundingClientRect().width));
 			for (let more = 0; more < 6; more++) apps.append(apps.lastElementChild.cloneNode(true));
 			document.querySelector("[data-studio-dock]").style.setProperty("--places", "10");
 			return { scrolls: apps.scrollWidth > apps.clientWidth, ends: ends(), wide: document.documentElement.scrollWidth > innerWidth };
 		})()`);
-		assert.deepEqual(along, { scrolls: true, ends: [64, 64], wide: false });
+		assert.deepEqual(along, { scrolls: true, ends: [64], wide: false });
 		assert.deepEqual(browser.errors, []);
 	} finally {
 		await page.close(context);
