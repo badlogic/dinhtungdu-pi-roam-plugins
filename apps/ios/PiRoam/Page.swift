@@ -20,6 +20,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
         let content = config.userContentController
         content.add(self, name: "took")
         content.addScriptMessageHandler(self, contentWorld: .page, name: "microphone")
+        content.addScriptMessageHandler(self, contentWorld: .page, name: "paste")
         microphone.heard = { [weak self] sound in self?.web.evaluateJavaScript("__piRoam.heard('\(sound)')") }
         web = WKWebView(frame: .zero, configuration: config)
         hideFormBar()
@@ -67,6 +68,10 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
             self?.keyboard = false
             self?.scripts()
         }
+        // The page looks again when something is copied while the app is in front, or when it comes back to the front.
+        for name in [UIPasteboard.changedNotification, UIApplication.didBecomeActiveNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.tellClip() }
+        }
         // After a link the app was opened with, which goes first.
         DispatchQueue.main.async {
             guard self.web.url == nil, !self.web.isLoading else { return }
@@ -95,9 +100,34 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
         // What was shared last, as it may hold any word.
         let start = Self.bridge
             .replacingOccurrences(of: "INSETS", with: json(insets))
+            .replacingOccurrences(of: "CLIP", with: json(clip))
             .replacingOccurrences(of: "SHARED", with: json(shared))
         content.addUserScript(WKUserScript(source: start, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web.evaluateJavaScript("window.__piRoam && __piRoam.insets(\(json(insets)))")
+    }
+
+    /// What is copied, by its kind and its change count, without reading it: iOS asks only for a read, as Android's `clip`.
+    private var clip: String {
+        let board = UIPasteboard.general
+        let kind: String? = board.hasImages ? "image" : board.hasStrings || board.hasURLs ? "text" : nil
+        return kind.map { "\($0):\(board.changeCount)" } ?? ""
+    }
+
+    private func tellClip() {
+        web.evaluateJavaScript("window.__piRoam && __piRoam.clip(\(json(clip)))")
+    }
+
+    /// What is copied, as Android's `paste` gives it: its text, and a copied picture as a PNG in base64. iOS asks before it
+    /// reads what another app copied, unless Settings › Pi Roam › Paste from Other Apps is Allow.
+    private func paste() -> String {
+        let board = UIPasteboard.general
+        var files: [[String: String]] = []
+        if board.hasImages, let png = board.image?.pngData() {
+            files.append(["name": "Pasted.png", "mime": "image/png", "data": png.base64EncodedString()])
+        }
+        let text = files.isEmpty ? board.string ?? board.url?.absoluteString ?? "" : ""
+        let data = try? JSONSerialization.data(withJSONObject: ["text": text, "files": files] as [String: Any])
+        return data.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
 
     private func json(_ text: String?) -> String {
@@ -261,6 +291,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
     }
 
     func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
+        if message.name == "paste" { return reply(paste(), nil) }
         listen(message.body as? [String: Any], reply)
     }
 
@@ -275,15 +306,18 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
         }
     }
 
-    // The page's bridge: `PiRoamApp.shared()` as in Android's app, the bars' sizes, and the microphone. No `clip` or `paste`:
-    // iOS asks before every read of what another app copied, so Studio leaves pasting to the page, as in Safari.
+    // The page's bridge: `PiRoamApp.shared()`, `clip()` and `paste()` as in Android's app (`paste` gives a promise here, as
+    // WebKit answers the page only later), the bars' sizes, and the microphone.
     private static let bridge = """
     (() => {
       if (window.PiRoamApp) return
       let shared = SHARED
+      let clip = CLIP
       const post = (name, body) => webkit.messageHandlers[name].postMessage(body)
       window.PiRoamApp = {
         shared() { const s = shared; shared = null; if (s) post("took", ""); return s || "" },
+        clip() { return clip },
+        paste() { return webkit.messageHandlers.paste.postMessage("") },
       }
       const insets = (all) => {
         const s = document.documentElement.style
@@ -307,6 +341,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
       for (const kind of ["touchstart", "mousedown", "focusin"]) addEventListener(kind, (event) => plain(event.target), true)
       window.__piRoam = {
         share(json) { shared = json; dispatchEvent(new Event("piroamshare")) },
+        clip(now) { clip = now; dispatchEvent(new Event("piroamclipboard")) },
         insets,
       }
       if (document.documentElement) insets(INSETS)

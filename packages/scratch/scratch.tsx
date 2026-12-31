@@ -29,9 +29,9 @@ const DEVICE = (() => {
 	return "Computer";
 })();
 
-/** The Android app's (`apps/android`, `PiRoamApp.paste`): what is copied, read without the web view's leave. */
+/** The phone apps' (`apps/android`, `apps/ios`, `PiRoamApp.paste`): what is copied, read without the web view's leave. */
 type Pasted = { text?: string; files?: { name: string; mime: string; data: string }[] };
-const app = () => (globalThis as { PiRoamApp?: { paste?(): string } }).PiRoamApp;
+const app = () => (globalThis as { PiRoamApp?: { paste?(): string | Promise<string> } }).PiRoamApp;
 
 /** The page's sign-in, for what goes by `fetch`: Pi keeps it in storage, not in a cookie. */
 const signedIn = (): HeadersInit => {
@@ -88,8 +88,8 @@ export function ScratchAppView(_props: AppProps) {
 		if (answer?.ok !== true) return setError(t("sendFailed"));
 		setNote({ text: t("pasted") });
 	};
-	// Each way of reading what is copied on its own, the first that gives something winning: the Android app's (no leave
-	// asked), then the browser's text (Chrome asks once; Safari shows its Paste bubble), then its pictures.
+	// Each way of reading what is copied on its own, the first that gives something winning: the phone app's (Android
+	// asks nothing, the iPhone as Settings says), then the browser's text (Chrome asks once; Safari shows its Paste bubble), then its pictures.
 	const paste = async () => {
 		setError(undefined);
 		const got = (await attempt(readApp)) ?? (await attempt(readText)) ?? (await attempt(readFiles));
@@ -286,10 +286,10 @@ async function attempt(read: () => Got | undefined | Promise<Got | undefined>): 
 	}
 }
 
-function readApp(): Got | undefined {
+async function readApp(): Promise<Got | undefined> {
 	const read = app()?.paste;
 	if (typeof read !== "function") return undefined;
-	const pasted = JSON.parse(read.call(app()) || "{}") as Pasted;
+	const pasted = JSON.parse((await read.call(app())) || "{}") as Pasted;
 	const files = (pasted.files ?? []).map(
 		({ name, mime, data }) => new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type: mime }),
 	);

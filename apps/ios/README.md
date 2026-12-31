@@ -22,6 +22,9 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
   has an entry of its own. Long-press the app's icon for **Scratch** to open the list.
 - The keyboard comes without WebKit's form bar (previous, next, done) and, as Pi's fields have no autocorrect, without
   iOS's row of suggested words.
+- What is copied is pasted by the app (`PiRoamApp.clip()` and `paste()`, as on Android), so Scratch's **Paste** and Replies'
+  Paste pill work. iOS asks before each read of what another app copied; set **Settings › Apps › Pi Roam › Paste from Other
+  Apps** to **Allow** and it never asks.
 - A swipe from the left edge goes back in the page (to Home after opening something from it), as Android's Back does.
 - Links to other hosts open in their own app. File uploads use iOS's picker, several files at once.
 - Pi draws under the status bar and home indicator; the app gives it their size as `--safe-area-inset-*` and
@@ -35,8 +38,6 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
 - **Pi's notifications (Notify).** A web view in an app has no Web Push. Remote notifications need Apple's push service, which
   needs the paid Apple Developer Program. Keep Pi on the Home Screen from Safari for them.
 - **Updating itself from a download.** iOS installs apps only from Xcode, TestFlight, the App Store or a sideloading app.
-- **Paste as the first reply pill.** iOS asks before every read of what another app copied, and refuses it from the web view,
-  so Replies leaves pasting to the page, as in Safari.
 - **Alfred in the share sheet's first row.** Move **Pi Roam** to the front of the app row with **Edit**.
 
 ## Build

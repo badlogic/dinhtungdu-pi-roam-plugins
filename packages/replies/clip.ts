@@ -1,11 +1,12 @@
-// What was copied and not yet pasted, for Paste, the first pill (`pills.tsx`). The Android app says it (`PiRoamApp` in
-// `apps/android`), without reading it until it is pasted; a browser reads it once allowed to, which it is asked the first
+// What was copied and not yet pasted, for Paste, the first pill (`pills.tsx`). The phone apps say it (`PiRoamApp` in
+// `apps/android` and `apps/ios`), without reading it until it is pasted; a browser reads it once allowed to, which it is asked the first
 // time something is pasted on the page by hand. Safari asks at every read, so there nothing is looked at.
 
-/** The Android app's: `clip` names what is copied ("image:1767100000000") or nothing; `paste` gives it, as `Pasted`. */
+/** The phone apps': `clip` names what is copied ("image:1767100000000") or nothing; `paste` gives it, as `Pasted` (the
+ * iPhone's by a promise). */
 interface App {
 	clip?(): string;
-	paste?(): string;
+	paste?(): string | Promise<string>;
 }
 interface Pasted {
 	text?: string;
@@ -111,7 +112,7 @@ async function done(): Promise<void> {
 async function take(): Promise<DataTransfer | undefined> {
 	const data = new DataTransfer();
 	if (hasApp()) {
-		const pasted = JSON.parse(app()?.paste?.() || "{}") as Pasted;
+		const pasted = JSON.parse((await app()?.paste?.()) || "{}") as Pasted;
 		if (pasted.text) data.setData("text/plain", pasted.text);
 		for (const file of pasted.files ?? []) {
 			const bytes = Uint8Array.from(atob(file.data), (char) => char.charCodeAt(0));
