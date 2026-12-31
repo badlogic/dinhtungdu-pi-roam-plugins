@@ -3,7 +3,7 @@
 // The swipe starts inside the page, as Coding's does: the phone's own edge stays its Back. Back, a tap beside it or a
 // swipe left closes it.
 import { Drawer } from "@earendil-works/elanor-react";
-import { ChoiceRow, RowList, useMessages, useNarrowViewport, useSheet } from "@earendil-works/pi-roam/v1/web";
+import { useMessages, useNarrowViewport, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect } from "react";
 import styles from "./home-apps.module.css";
 import { messages } from "./messages.ts";
@@ -47,19 +47,29 @@ function AppsList({ close }: { readonly close: () => void }) {
 	return (
 		<>
 			<Drawer.Title className={styles.title}>{t("apps")}</Drawer.Title>
-			<div className={styles.list}>
-				<RowList>
-					{apps.map(({ id, title, Icon, href, now }) => {
-						const row = { current: now, data: { "data-studio-home-app": id }, Icon, name: title };
-						// Home is here already.
-						return now ? (
-							<ChoiceRow {...row} key={id} onChoose={close} />
-						) : (
-							<ChoiceRow {...row} href={href} key={id} />
-						);
-					})}
-				</RowList>
-			</div>
+			<ul className={styles.list}>
+				{apps.map(({ id, title, Icon, href, now }) => (
+					<li key={id}>
+						<a
+							aria-current={now ? "page" : undefined}
+							className={styles.app}
+							data-studio-home-app={id}
+							href={href}
+							onClick={(event) => {
+								// Home is here already.
+								if (!now) return;
+								event.preventDefault();
+								close();
+							}}
+						>
+							<span className={styles.tile}>
+								<Icon />
+							</span>
+							<span className={styles.name}>{title}</span>
+						</a>
+					</li>
+				))}
+			</ul>
 		</>
 	);
 }

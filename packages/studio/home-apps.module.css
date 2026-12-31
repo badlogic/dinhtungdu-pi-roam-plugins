@@ -1,23 +1,82 @@
-/* The apps swiped in on Home (home-apps.tsx): Elanor's drawer from the left, clear of the phone's own bars. */
+/* The apps swiped in on Home (home-apps.tsx), as a phone's own list of apps: Elanor's drawer from the left, each app a
+ * large rounded tile and its name, a hairline from the name on. */
 .drawer {
 	display: flex;
 	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-small);
-	padding-block-start: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-top, 0px));
-	padding-block-end: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-bottom, 0px));
-	padding-inline: max(var(--semantic-dimension-space-padding-small), var(--safe-area-inset-left, 0px))
-		var(--semantic-dimension-space-padding-small);
+	gap: 8px;
+	padding-block-start: max(16px, var(--safe-area-inset-top, 0px));
+	padding-block-end: max(16px, var(--safe-area-inset-bottom, 0px));
+	padding-inline-start: max(20px, var(--safe-area-inset-left, 0px));
+	padding-inline-end: 0;
 }
 
 .title {
 	margin: 0;
-	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
-	font: var(--semantic-typography-heading-small, inherit);
+	padding-block: 8px;
+	color: var(--semantic-color-text-primary);
+	font-size: 28px;
 	font-weight: 600;
+	line-height: 34px;
 }
 
 .list {
 	flex: 1;
 	min-block-size: 0;
+	margin: 0;
+	padding: 0;
 	overflow: auto;
+	list-style: none;
+}
+
+.app {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-block-size: 72px;
+	color: var(--semantic-color-text-primary);
+	text-decoration: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.tile {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 52px;
+	block-size: 52px;
+	border-radius: 13px;
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-icon-primary);
+	transition: scale 120ms ease;
+}
+
+.tile > svg {
+	inline-size: 28px;
+	block-size: 28px;
+}
+
+.app:active .tile {
+	scale: 0.94;
+}
+
+.name {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	align-self: stretch;
+	padding-inline-end: 20px;
+	font-size: 19px;
+	line-height: 24px;
+}
+
+li + li .name {
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.app:focus-visible {
+	outline: none;
+}
+
+.app:focus-visible .tile {
+	box-shadow: 0 0 0 2px var(--semantic-color-focus-ring);
 }
