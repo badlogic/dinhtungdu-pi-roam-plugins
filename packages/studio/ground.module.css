@@ -17,7 +17,7 @@
 		background: var(--studio-pane);
 	}
 
-	:root :is([data-coding-drawer-kept], [data-studio-slide-list]) {
+	:root [data-coding-drawer-kept] {
 		background: var(--studio-ground);
 	}
 }

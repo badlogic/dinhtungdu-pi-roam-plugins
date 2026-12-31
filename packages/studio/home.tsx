@@ -12,7 +12,6 @@ import { agenda, type Entry, fewOf, GROUPS, type Group } from "./agenda.ts";
 import { moodOf, type SessionRow, useAwake } from "./awake.ts";
 import { AskingKept, useAsking } from "./globals.ts";
 import styles from "./home.module.css";
-import { HomeApps } from "./home-apps.tsx";
 import { GivenSources, useGiven } from "./home-given.tsx";
 import { type Known, Row } from "./home-row.tsx";
 import { useStill } from "./home-still.ts";
@@ -52,7 +51,6 @@ export function HomeView() {
 				{root === undefined ? null : <StartComposer onStarted={started} place={root} />}
 			</div>
 			{list.view}
-			<HomeApps />
 		</div>
 	);
 }

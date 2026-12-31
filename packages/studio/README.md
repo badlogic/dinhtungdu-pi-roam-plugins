@@ -12,7 +12,6 @@ Makes Pi simpler to get around and calmer to look at.
 - **Settings** of anything have **‹ Back** in the bar, to where you were. An app's button never leads to Settings.
 - **Phone:** a bar at the bottom has Home, your apps and the Inbox with its count. Profile and Settings are under your
   initial at the top. Press Coding while it is open to show its list.
-- **Swipe right on Home on a phone** for all your apps: Home slides off them as Coding slides off its sessions, rows alike.
 - **The list of sessions on a phone** lies still between the top and bottom bars: swipe right or press its button and the
   page's pane slides off it to the right, following your thumb, as a desktop's sidebar opens beside it. Swipe left anywhere or tap the pane to close it.
 - **Home** has the message box, then what needs you, what is running, what is due today and what you used last. It covers
@@ -81,7 +80,7 @@ Studio replaces or restyles Pi's own parts. It names no other plugin.
 | Phone bar | `dock.tsx`, drawn beside Pi's title bar |
 | Phone chat row | Pi's own message box, made small (`chat-foot.tsx`, `chat-foot.module.css`). Its preference is in `line-switch.tsx` |
 | Keeping Coding loaded on a phone | `page-kept.tsx` replaces Pi's page component. It copies two Pi files by hand; `test/names.test.ts` checks them |
-| Home | `home.tsx` is an app around Pi's start composer; `home-apps.tsx` is the list of apps a phone's swipe slides it off (`slide.ts`, which does Coding's too). `agenda.ts` builds the list, `home-rows.ts` takes rows from other plugins, `home-still.ts` holds the list still while you point or scroll |
+| Home | `home.tsx` is an app around Pi's start composer. `agenda.ts` builds the list, `home-rows.ts` takes rows from other plugins, `home-still.ts` holds the list still while you point or scroll |
 | Quiet chat | `quiet.tsx` replaces Pi's sender line. `quiet-rules.ts` decides what to hide, from what `quiet-rows.ts` reads on the page. `detail.ts` copies Pi's Detail level, which Pi doesn't export; a test compares them |
 | Scroll position in Safari | `kept-row.ts` holds the row you are reading while older rows load above it |
 | Phone's list of sessions | `slide.ts` holds Pi's drawer still between the bars and moves the pane instead: under the thumb, once a frame, on a layer of its own |
