@@ -1,0 +1,23 @@
+/* The apps swiped in on Home (home-apps.tsx): Elanor's drawer from the left, clear of the phone's own bars. */
+.drawer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-start: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-top, 0px));
+	padding-block-end: max(var(--semantic-dimension-space-padding-medium), var(--safe-area-inset-bottom, 0px));
+	padding-inline: max(var(--semantic-dimension-space-padding-small), var(--safe-area-inset-left, 0px))
+		var(--semantic-dimension-space-padding-small);
+}
+
+.title {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	font: var(--semantic-typography-heading-small, inherit);
+	font-weight: 600;
+}
+
+.list {
+	flex: 1;
+	min-block-size: 0;
+	overflow: auto;
+}
