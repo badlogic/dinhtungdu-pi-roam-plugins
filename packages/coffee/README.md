@@ -2,7 +2,7 @@
 
 Home coffee: beans with their photos, espresso and pour-over recipes, every brew logged, and what to change next.
 
-For Tung's hobby at home, not Corner Café. Open **Coffee** in the apps.
+For Tung's hobby at home. Open **Coffee** in the apps.
 
 - **Beans** is a gallery of the bags. **Photo of the bag** takes a picture (the camera on a phone); the bean is saved at once
   and the bag is read for its name, roaster, origin, process, roast date and tasting notes, which fill in a few seconds later.
