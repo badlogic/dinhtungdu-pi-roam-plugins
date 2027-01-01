@@ -37,7 +37,8 @@ official app may want it; a shot it couldn't watch is logged afterwards from the
 is [LitaLite](https://github.com/dallonby/LitaLite)'s, reverse-engineered on a LITA-BA.
 
 Install it once with `lita/install.sh`: it builds the app into `~/Applications`, starts it at login and logs to
-`~/Library/Logs/Lita Bridge.log`. macOS asks once to allow it Bluetooth. `Lita Bridge --scan` lists what it sees; `--once`
+`~/Library/Logs/Lita Bridge.log`. macOS asks once to allow it Bluetooth, and keeps the answer across builds: it is signed with a
+certificate made for it on the Mac, kept in a keychain of its own under `~/Library/Application Support/Coffee Lita Bridge/signing`. `Lita Bridge --scan` lists what it sees; `--once`
 prints the machine's live values, each profile slot's registers raw, and the profiles.
 
 ## Where the data is
