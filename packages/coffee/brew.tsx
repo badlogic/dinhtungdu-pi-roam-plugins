@@ -30,6 +30,16 @@ import {
 } from "./parts.tsx";
 import { bagFlavors, flavorsOf, Wheel } from "./wheel.tsx";
 
+/** Whether a shot's trace ends with grams from a scale. */
+function weighedOut(trace: string): boolean {
+	try {
+		const points = JSON.parse(trace) as number[][];
+		return (points.at(-1)?.[4] ?? -1) >= 0;
+	} catch {
+		return false;
+	}
+}
+
 /** How near the middle a cup is for the wheel to open: a cup far off needs a direction, not flavours. */
 const NEAR = 0.45;
 
@@ -114,7 +124,8 @@ export function BrewFlow({
 					bean: draft.bean,
 					recipe: recipe?.id ?? (draft.recipe || logged.recipe),
 					dose: draft.dose,
-					out: draft.out,
+					// What the scale weighed wins over what was typed.
+					out: weighedOut(fromLita.trace) ? logged.out : draft.out,
 					grind: draft.grind,
 					temp: draft.temp || numberText(fromLita.temp),
 				},

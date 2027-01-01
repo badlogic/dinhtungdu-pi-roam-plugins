@@ -177,13 +177,22 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 		await shot("ready");
 
 		// The shot streams in: readouts, curve, and Stop.
-		const points = Array.from({ length: 40 }, (_, i) => [i * 0.5, i < 14 ? 2 : 8.4, i < 14 ? 2 : 1, i * 1.5]);
+		const points = Array.from({ length: 40 }, (_, i) => [
+			i * 0.5,
+			i < 14 ? 2 : 8.4,
+			i < 14 ? 2 : 1,
+			i * 1.5,
+			Math.max(0, (i - 12) * 1.4),
+		]);
 		const started = Date.now() - 20_000;
 		await status();
 		await writeFile(join(folder, "live.json"), JSON.stringify({ active: true, started, points }));
 		await browser.wait(press("Stop"));
 		await until(async () => (await commandOf("stop")) !== undefined);
 		await browser.wait(says("8.4"));
+		// The scale: named in the machine's line, its grams a reading of their own.
+		await browser.wait(says("0.2 g"));
+		await browser.wait(says("37.8G"));
 		await shot("pulling");
 
 		// It ends: the shot's file becomes a brew, and Taste opens it.
@@ -191,7 +200,14 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 		await mkdir(join(folder, "shots"), { recursive: true });
 		await writeFile(
 			join(folder, "shots", "9.json"),
-			JSON.stringify({ at: new Date(started).toISOString(), source: "live", seconds: 19.5, volume: 58, points }),
+			JSON.stringify({
+				at: new Date(started).toISOString(),
+				source: "live",
+				seconds: 19.5,
+				volume: 58,
+				weight: 37.8,
+				points,
+			}),
 		);
 		await writeFile(join(folder, "live.json"), JSON.stringify({ active: false, last: "9.json", started, points }));
 		// While pulling, and until its brew is saved, Taste waits; then it opens the machine's brew.
@@ -204,6 +220,8 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 		await browser.wait(tapCompass(-0.6, 0));
 		await browser.wait(press("Save cup"));
 		await browser.wait(says("58 ml"));
+		// Weighed, the cup's yield is the scale's grams.
+		await browser.wait(says("37.8 g"));
 		await browser.wait(says("as the Lita measured the shot"));
 
 		// The key's profile: change a stage and send it.

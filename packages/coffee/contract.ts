@@ -93,7 +93,7 @@ const BREW = {
 	flavors: str(),
 	/** Water through the puck in mL, as the machine measured it; 0 when nothing measured it. */
 	volume: num(),
-	/** The shot as the machine reported it: JSON of [seconds, bar, mL/s, mL] points; "" for none. */
+	/** The shot as the machine reported it: JSON of [seconds, bar, mL/s, mL, grams or -1] points; "" for none. */
 	trace: str(),
 	/** Where it came from: "" by hand, "lita" logged by the machine itself. */
 	source: str(),
@@ -131,7 +131,8 @@ export const Part = oneOf("bean", "recipe", "brew");
 
 /**
  * The Lita now, as Lita Bridge reports it: when it last reached the machine (`seen`, epoch ms; 0 never), the boilers, the
- * running shot's samples ([seconds, bar, mL/s, mL]), the last shot's file name, and the last command's answer.
+ * running shot's samples ([seconds, bar, mL/s, mL, grams or -1]), the last shot's file name, the last command's answer, and
+ * the scale.
  */
 export const LitaNow = obj({
 	seen: num(),
@@ -144,6 +145,9 @@ export const LitaNow = obj({
 	result: str(),
 	resultOk: bool(),
 	resultAt: num(),
+	/** The scale weighing now (its name; "" none), and its weight in grams. */
+	scale: str(),
+	weight: num(),
 });
 export type LitaNow = Static<typeof LitaNow>;
 

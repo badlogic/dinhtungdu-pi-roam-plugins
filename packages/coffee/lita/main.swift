@@ -23,6 +23,7 @@
 //   Lita Bridge            watch, forever (the login agent runs this)
 //   Lita Bridge --scan     list the Bluetooth devices it sees for ten seconds
 //   Lita Bridge --once     connect, print the live block, the slots raw and the profiles, and quit
+//   Lita Bridge --scale    connect to the Acaia scale and print its weight for twenty seconds
 import CoreBluetooth
 import Foundation
 
@@ -179,6 +180,11 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var holdUntil = Date.distantPast
 	/** The shot clock at the last look: a clock that moved is a shot running, even at no pressure. */
 	var lastElapsed = -1.0
+	/** The scale, held while a Brew screen is open or a shot runs, and half a minute after. */
+	let scale = Scale()
+	var scaleUntil = Date.distantPast
+	/** The scale was tared for a start Coffee asked for. */
+	var taredForStart = false
 
 	init(mode: Mode) {
 		self.mode = mode
@@ -208,6 +214,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			guard let self else { return }
 			self.takeCommands()
 			if !self.queue.isEmpty || self.held() { self.look() }
+			if self.held() || self.started != nil { self.scaleUntil = Date().addingTimeInterval(30) }
+			self.scale.want(Date() < self.scaleUntil)
 		}
 	}
 
@@ -218,11 +226,22 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		return Date().timeIntervalSince1970 * 1000 < until
 	}
 
-	/** Connects, unless it is at it already. */
+	/** Connects, unless it is at it already. A connection not made in ten seconds is given up: CoreBluetooth never gives up
+	 * by itself, and a pending one kept Lita Bridge from the machine for hours. */
 	func look() {
 		guard !busy, central.state == .poweredOn else { return }
 		busy = true
-		if let known = peripheral { return central.connect(known) }
+		if let known = peripheral {
+			central.connect(known)
+			Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+				guard let self, known.state != .connected, self.channel == nil else { return }
+				self.central.cancelPeripheralConnection(known)
+				self.busy = false
+				self.working = false
+				say("no connection in ten seconds; again at the next look")
+			}
+			return
+		}
 		central.scanForPeripherals(withServices: nil)
 		Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in
 			guard let self, self.peripheral == nil else { return }
@@ -380,7 +399,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	func status(_ live: Live) {
 		writeJSON(["at": Date().timeIntervalSince1970 * 1000, "brewTemp": live.brewTemp, "steamTemp": live.steamTemp,
-			"pressure": Double(live.pressure) / 10], to: statusFile)
+			"pressure": Double(live.pressure) / 10, "scale": scale.weighing ? scale.name : "",
+			"weight": scale.weighing ? (scale.weight * 10).rounded() / 10 : -1], to: statusFile)
 	}
 
 	/** Samples a running shot until the pressure has been 0 and the volume still for SETTLED seconds, streaming it. */
@@ -393,8 +413,13 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			lastVolume = live.volume
 			volumeSince = Date()
 			say("shot running")
+			// A shot started on the machine's own button: the cup is on the scale, nothing in it yet.
+			if scale.weighing && !taredForStart { scale.tare() }
+			taredForStart = false
 		}
-		points.append([live.elapsed, Double(live.pressure) / 10, Double(live.flow), Double(live.volume)])
+		// The fifth value is grams in the cup, -1 with no scale weighing.
+		points.append([live.elapsed, Double(live.pressure) / 10, Double(live.flow), Double(live.volume),
+			scale.weighing ? (scale.weight * 10).rounded() / 10 : -1])
 		peak = max(peak, live.pressure)
 		if live.volume != lastVolume {
 			lastVolume = live.volume
@@ -437,9 +462,11 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			if channel != nil { session() } else { working = false }
 			return
 		}
+		let grams = points.last.map { $0.count > 4 ? $0[4] : -1 } ?? -1
 		let shot: [String: Any] = [
 			"at": stamp.string(from: started),
 			"source": "live",
+			"weight": grams,
 			"seconds": seconds,
 			"volume": volume,
 			"peakPressure": Double(peak) / 10,
@@ -515,8 +542,17 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	/** Before a start with a profile: it is written to the working slot, as GeeFlow does. Without one, the machine runs its own. */
 	func prepare(_ command: Command, _ then: @escaping (Bool, String) -> Void) {
-		guard command.kind == "start", !command.profile.isEmpty else { return then(true, "") }
-		store(WORKING, command.profile) { ok, message in then(ok, ok ? "" : "not started: \(message)") }
+		guard command.kind == "start" else { return then(true, "") }
+		// The cup is on the scale before the pump runs: zero it now.
+		let tare = {
+			if self.scale.weighing {
+				self.scale.tare()
+				self.taredForStart = true
+			}
+			Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { _ in then(true, "") }
+		}
+		guard !command.profile.isEmpty else { return tare() }
+		store(WORKING, command.profile) { ok, message in ok ? tare() : then(false, "not started: \(message)") }
 	}
 
 	/** A profile bound to the button sets register 30 after its mode (GeeFlow, bindProfile). */
@@ -709,6 +745,197 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	}
 }
 
+// MARK: - The scale
+
+/**
+ * An Acaia scale: the first Lunar (micro-USB, named ACAIAL1…) and Pearl speak on one characteristic, 2A80; a Pyxis or a newer
+ * Lunar on a pair, 49535343-…. The protocol is pyacaia's (github.com/lucapinello/pyacaia): every message is EF DD, its
+ * type, its payload and two checksum bytes; after connecting it wants an ID and a notification request, then streams its
+ * weight as long as a heartbeat comes every few seconds. It is held only while it is wanted, to spare its battery.
+ */
+final class Scale: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
+	static let prefixes = ["ACAIA", "LUNAR", "PEARL", "PROCH", "PYXIS"]
+	static let oldStyle = CBUUID(string: "2A80")
+	static let newCommand = CBUUID(string: "49535343-8841-43F4-A8D4-ECBE34729BB3")
+	static let newWeight = CBUUID(string: "49535343-1E4D-4BD9-BA61-23C647249616")
+
+	var central: CBCentralManager!
+	var peripheral: CBPeripheral?
+	var command: CBCharacteristic?
+	var newStyle = false
+	var wanted = false
+	var connecting = false
+	var buffer = [UInt8]()
+	/** The last weight in grams, and when it came. */
+	private(set) var weight = 0.0
+	private(set) var weightAt = Date.distantPast
+	private(set) var name = ""
+	var heartbeat: Timer?
+
+	override init() {
+		super.init()
+		central = CBCentralManager(delegate: self, queue: nil)
+	}
+
+	/** Connected and weighing: a weight came within the last two seconds. */
+	var weighing: Bool { Date().timeIntervalSince(weightAt) < 2 }
+
+	/** Connects while wanted, lets go when not. */
+	func want(_ yes: Bool) {
+		wanted = yes
+		guard central.state == .poweredOn else { return }
+		if yes, peripheral?.state != .connected, !connecting {
+			connecting = true
+			if let known = peripheral {
+				central.connect(known)
+				Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+					guard let self, known.state != .connected else { return }
+					self.central.cancelPeripheralConnection(known)
+					self.connecting = false
+				}
+				return
+			}
+			central.scanForPeripherals(withServices: nil)
+			Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in
+				guard let self, self.connecting, self.peripheral == nil else { return }
+				self.central.stopScan()
+				self.connecting = false
+			}
+		} else if !yes, let peripheral, peripheral.state == .connected {
+			central.cancelPeripheralConnection(peripheral)
+		}
+	}
+
+	func tare() {
+		send(encode(4, [0]))
+		say("scale tared")
+	}
+
+	func centralManagerDidUpdateState(_ central: CBCentralManager) {
+		if central.state == .poweredOn && wanted { want(true) }
+	}
+
+	func centralManager(_ central: CBCentralManager, didDiscover found: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
+		let seen = found.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? ""
+		guard peripheral == nil, Scale.prefixes.contains(where: { seen.uppercased().hasPrefix($0) }) else { return }
+		say("found scale \(seen)")
+		name = seen
+		central.stopScan()
+		peripheral = found
+		found.delegate = self
+		central.connect(found)
+	}
+
+	func centralManager(_ central: CBCentralManager, didConnect connected: CBPeripheral) {
+		connected.discoverServices(nil)
+	}
+
+	func centralManager(_ central: CBCentralManager, didFailToConnect failed: CBPeripheral, error: Error?) {
+		connecting = false
+	}
+
+	func centralManager(_ central: CBCentralManager, didDisconnectPeripheral gone: CBPeripheral, error: Error?) {
+		connecting = false
+		command = nil
+		heartbeat?.invalidate()
+		weightAt = .distantPast
+		say("scale let go")
+	}
+
+	func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+		for service in peripheral.services ?? [] { peripheral.discoverCharacteristics(nil, for: service) }
+	}
+
+	func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+		for characteristic in service.characteristics ?? [] {
+			switch characteristic.uuid {
+			case Scale.oldStyle:
+				command = characteristic
+				peripheral.setNotifyValue(true, for: characteristic)
+			case Scale.newCommand:
+				command = characteristic
+				newStyle = true
+			case Scale.newWeight:
+				peripheral.setNotifyValue(true, for: characteristic)
+			default:
+				break
+			}
+		}
+	}
+
+	/** Once it notifies: the ID, the notification request (weight, battery, timer, keys, settings), and the heartbeat. */
+	func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+		guard characteristic.isNotifying else { return }
+		Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { _ in
+			self.send(encode(11, self.newStyle ? Array("012345678901234".utf8) : Array(repeating: 0x2D, count: 15)))
+			self.send(encode(12, [9, 0, 1, 1, 2, 2, 5, 3, 4]))
+			self.connecting = false
+			say("scale ready: \(self.name)")
+			self.heartbeat?.invalidate()
+			self.heartbeat = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { _ in self.send(encode(0, [2, 0])) }
+		}
+	}
+
+	func send(_ bytes: [UInt8]) {
+		guard let peripheral, let command, peripheral.state == .connected else { return }
+		peripheral.writeValue(Data(bytes), for: command, type: .withoutResponse)
+	}
+
+	/** Gathers messages: EF DD, the command, its length (with itself), the payload, two checksum bytes. */
+	func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+		guard let value = characteristic.value else { return }
+		buffer += [UInt8](value)
+		while true {
+			guard let start = (0..<max(0, buffer.count - 1)).first(where: { buffer[$0] == 0xEF && buffer[$0 + 1] == 0xDD }) else {
+				if buffer.count > 64 { buffer.removeAll() }
+				return
+			}
+			if start > 0 { buffer.removeFirst(start) }
+			guard buffer.count >= 6 else { return }
+			let end = Int(buffer[3]) + 5
+			guard buffer.count >= end else { return }
+			let message = Array(buffer[0..<end])
+			buffer.removeFirst(end)
+			read(message)
+		}
+	}
+
+	/** Event messages (command 12): a weight (type 5), a heartbeat's answer that may carry one (11), a key with one (8). */
+	func read(_ message: [UInt8]) {
+		guard message.count > 5, message[2] == 12 else { return }
+		let type = message[4]
+		let payload = Array(message[5..<(message.count - 2)])
+		var grams: Double?
+		if type == 5 { grams = decodeWeight(payload) }
+		if type == 11, payload.count > 3, payload[2] == 5 { grams = decodeWeight(Array(payload[3...])) }
+		if type == 8, payload.count > 2, payload[1] == 5 { grams = decodeWeight(Array(payload[2...])) }
+		if let grams {
+			weight = grams
+			weightAt = Date()
+		}
+	}
+}
+
+/** An Acaia message: EF DD, the type, the payload, and the sums of its even and its odd bytes. */
+func encode(_ type: UInt8, _ payload: [UInt8]) -> [UInt8] {
+	var even = 0
+	var odd = 0
+	for (index, byte) in payload.enumerated() {
+		if index % 2 == 0 { even += Int(byte) } else { odd += Int(byte) }
+	}
+	return [0xEF, 0xDD, type] + payload + [UInt8(even & 0xFF), UInt8(odd & 0xFF)]
+}
+
+/** A weight: a 16-bit value, its decimals in byte 4, its sign in byte 5. */
+func decodeWeight(_ p: [UInt8]) -> Double? {
+	guard p.count >= 6 else { return nil }
+	let value = Double(Int(p[1]) << 8 | Int(p[0]))
+	let decimals = Int(p[4])
+	guard (1...4).contains(decimals) else { return nil }
+	let grams = value / pow(10, Double(decimals))
+	return p[5] & 0x02 != 0 ? -grams : grams
+}
+
 /** A profile slot: its 7-register header, then its stages (PROTOCOL.md, "Per-quick-key craft data"). */
 func decode(_ key: Int, _ r: [Int]) -> [String: Any]? {
 	guard r.count >= 16, r[0..<7].contains(where: { $0 != 0 }) else { return nil }
@@ -766,6 +993,16 @@ func encode(_ p: [String: Any]) -> (header: [Int], stages: [[Int]], mode: Int)? 
 }
 
 let args = CommandLine.arguments
+if args.contains("--scale") {
+	// Lita Bridge --scale: connect to the scale, print its weight twice a second for twenty seconds, and quit.
+	let scale = Scale()
+	scale.wanted = true
+	Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+		say(scale.weighing ? String(format: "%.1f g", scale.weight) : "no weight yet")
+	}
+	Timer.scheduledTimer(withTimeInterval: 20, repeats: false) { _ in exit(0) }
+	RunLoop.main.run()
+}
 let bridge = Bridge(mode: args.contains("--scan") ? .scan : args.contains("--once") ? .once : .watch)
 _ = bridge
 RunLoop.main.run()

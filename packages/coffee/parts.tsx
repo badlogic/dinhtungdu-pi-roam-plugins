@@ -63,7 +63,13 @@ export const day = (at: number) => new Date(at).toLocaleDateString(undefined, { 
 /** A brew's numbers in a line: "18 → 36 g · 28 s · 3.3". */
 export function numbersLine(brew: Pick<Brew, "dose" | "out" | "time" | "grind" | "temp">): string {
 	const amounts =
-		brew.dose > 0 && brew.out > 0 ? `${brew.dose} → ${grams(brew.out)}` : brew.dose > 0 ? grams(brew.dose) : "";
+		brew.dose > 0 && brew.out > 0
+			? `${brew.dose} → ${grams(brew.out)}`
+			: brew.dose > 0
+				? grams(brew.dose)
+				: brew.out > 0
+					? `→ ${grams(brew.out)}`
+					: "";
 	return [amounts, brew.time > 0 ? seconds(brew.time) : "", brew.grind, brew.temp > 0 ? `${brew.temp}°` : ""]
 		.filter(Boolean)
 		.join(" · ");

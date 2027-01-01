@@ -837,7 +837,9 @@
 
 .telemetry {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	gap: 0 var(--semantic-dimension-space-gap-small);
 	margin: 0;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-code-secondary);
@@ -875,14 +877,14 @@
 
 .readouts {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(4, 1fr);
 	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .readout {
 	display: flex;
 	flex-direction: column;
-	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+	padding: var(--semantic-dimension-space-padding-medium);
 	border-radius: var(--semantic-dimension-radius-large);
 	background: var(--semantic-color-background-fill-secondary);
 }
@@ -895,6 +897,10 @@
 
 .readout[data-flow] strong {
 	color: var(--semantic-color-icon-information);
+}
+
+.readout[data-weight] strong {
+	color: var(--semantic-color-icon-warning);
 }
 
 .readout span {
@@ -989,6 +995,13 @@
 .chartFlow {
 	stroke: var(--semantic-color-icon-information);
 	stroke-width: 1.75;
+}
+
+.chartWeight {
+	fill: none;
+	stroke: var(--semantic-color-icon-warning);
+	stroke-width: 1.75;
+	stroke-linejoin: round;
 }
 
 .chartCursor {

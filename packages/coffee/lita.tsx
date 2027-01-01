@@ -62,6 +62,13 @@ export function ShotChart({
 	const yFlow = (f: number) => bottom - (Math.min(f, FLOW) / FLOW) * (bottom - top);
 	const line = (y: (value: number) => number, at: number) =>
 		points.map((p, i) => `${i === 0 ? "M" : "L"}${x(p[0] ?? 0).toFixed(1)} ${y(p[at] ?? 0).toFixed(1)}`).join(" ");
+	// Grams, when a scale weighed, on a scale of their own: up to the stop, or what was poured, whichever is more.
+	const weighed = points.filter((p) => (p[4] ?? -1) >= 0);
+	const most = Math.max(40, target?.weightMode ? target.totalWeight : 0, ...weighed.map((p) => (p[4] ?? 0) + 5));
+	const yGram = (g: number) => bottom - (Math.max(0, Math.min(g, most)) / most) * (bottom - top);
+	const gramLine = weighed
+		.map((p, i) => `${i === 0 ? "M" : "L"}${x(p[0] ?? 0).toFixed(1)} ${yGram(p[4] ?? 0).toFixed(1)}`)
+		.join(" ");
 	const segments = target === undefined ? [] : targetOf(target);
 	const split = extractionStart(points, target);
 	const dots: { cx: number; cy: number }[] = [];
@@ -115,9 +122,15 @@ export function ShotChart({
 			})}
 			{points.length > 1 ? (
 				<>
+					{weighed.length > 1 ? <path className={styles.chartWeight} d={gramLine} /> : null}
 					<path className={styles.chartFlow} d={line(yFlow, 2)} />
 					<path className={styles.chartPressure} d={line(yBar, 1)} />
 				</>
+			) : null}
+			{weighed.length > 1 ? (
+				<text className={styles.chartWord} fontSize={8} textAnchor="end" x={W - 8} y={top + 10}>
+					{`${Math.round(most)} g`}
+				</text>
 			) : null}
 			{live && last !== undefined ? (
 				<>
@@ -174,9 +187,11 @@ export function PhaseTable({ points, target }: { readonly points: readonly numbe
 		const volume = (last[3] ?? 0) - (from === 0 ? 0 : (first[3] ?? 0));
 		const peak = Math.max(...inside.map((p) => p[1] ?? 0));
 		const flow = inside.reduce((total, p) => total + (p[2] ?? 0), 0) / inside.length;
-		return { seconds, volume, peak, flow };
+		const grams = (last[4] ?? -1) >= 0 ? (last[4] ?? 0) - (from === 0 ? 0 : Math.max(0, first[4] ?? 0)) : undefined;
+		return { seconds, volume, peak, flow, grams };
 	};
 	const end = points.at(-1)?.[0] ?? 0;
+	const weighed = (points.at(-1)?.[4] ?? -1) >= 0;
 	const rows: [string, ReturnType<typeof row>][] = [
 		["Preinfuse", split > 0 ? row(0, split) : undefined],
 		["Extract", row(split, end)],
@@ -189,6 +204,7 @@ export function PhaseTable({ points, target }: { readonly points: readonly numbe
 					<th />
 					<th>s</th>
 					<th>ml</th>
+					{weighed ? <th>g</th> : null}
 					<th>peak bar</th>
 					<th>ml/s</th>
 				</tr>
@@ -200,6 +216,7 @@ export function PhaseTable({ points, target }: { readonly points: readonly numbe
 							<th>{name}</th>
 							<td>{values.seconds.toFixed(1)}</td>
 							<td>{Math.round(values.volume)}</td>
+							{weighed ? <td>{values.grams === undefined ? "–" : values.grams.toFixed(1)}</td> : null}
 							<td>{values.peak.toFixed(1)}</td>
 							<td>{values.flow.toFixed(1)}</td>
 						</tr>
@@ -271,6 +288,9 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 					<span>
 						STOP <b>{stop > 0 ? `${stop} ${target?.weightMode ? "g" : "ml"}` : "—"}</b>
 					</span>
+					<span>
+						SCALE <b>{lita.scale === "" || lita.weight < 0 ? "—" : `${lita.weight.toFixed(1)} g`}</b>
+					</span>
 				</p>
 				<div className={styles.clock}>
 					<strong>{now === undefined ? "0.0" : (now[0] ?? 0).toFixed(1)}</strong>
@@ -288,6 +308,17 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 			<div className={styles.readouts}>
 				<Readout label="BAR" value={now === undefined ? "–" : (now[1] ?? 0).toFixed(1)} />
 				<Readout flow label="ML/S" value={now === undefined ? "–" : (now[2] ?? 0).toFixed(1)} />
+				<Readout
+					label="G"
+					value={
+						now !== undefined && (now[4] ?? -1) >= 0
+							? (now[4] ?? 0).toFixed(1)
+							: lita.scale !== "" && lita.weight >= 0
+								? lita.weight.toFixed(1)
+								: "–"
+					}
+					weight
+				/>
 				<Readout
 					label={stop > 0 && !target?.weightMode ? `ML · /${stop}` : "ML"}
 					value={now === undefined ? "–" : String(now[3] ?? 0)}
@@ -329,9 +360,19 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 	);
 }
 
-function Readout({ label, value, flow }: { readonly label: string; readonly value: string; readonly flow?: boolean }) {
+function Readout({
+	label,
+	value,
+	flow,
+	weight,
+}: {
+	readonly label: string;
+	readonly value: string;
+	readonly flow?: boolean;
+	readonly weight?: boolean;
+}) {
 	return (
-		<span className={styles.readout} data-flow={flow || undefined}>
+		<span className={styles.readout} data-flow={flow || undefined} data-weight={weight || undefined}>
 			<strong>{value}</strong>
 			<span>{label}</span>
 		</span>

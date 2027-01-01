@@ -3,7 +3,7 @@
 // Taken in, a few times a second while the plugin runs: the running shot (`live.json`) and the machine's state
 // (`status.json`) into the record `lita/now`, which the page follows live; each command's answer (`results/`). Every few
 // seconds: each new shot (`shots/`) becomes a brew of the bag on the bar, with the numbers the Bar offered and what the
-// machine measured, waiting for a taste; the four profiles (`profiles.json`) become the recipes "Lita key 1" to 4.
+// machine measured (and the scale weighed), waiting for a taste; the profile on the machine's button becomes "Lita button".
 //
 // Left for it: commands (`commands/`: start, stop, write) and `hold.json`, which keeps it connected while a Brew screen is
 // open. Only the server writes them, for a person's request: no agent reaches `shot` or `sendProfile` (server.ts).
@@ -47,6 +47,8 @@ type Shot = {
 	peakPressure?: number;
 	brewTemp?: number;
 	points?: number[][];
+	/** Grams in the cup at the end, from the scale; -1 or absent without one. */
+	weight?: number;
 };
 
 /** A request for Lita Bridge. It drops one older than 15 seconds. */
@@ -126,9 +128,17 @@ async function look(
 	const status = await changedAt(join(bridge(), "status.json"));
 	if (status > seen.status) {
 		seen.status = status;
-		const now = await json<{ at?: number; brewTemp?: number; steamTemp?: number }>(join(bridge(), "status.json"));
+		const now = await json<{ at?: number; brewTemp?: number; steamTemp?: number; scale?: string; weight?: number }>(
+			join(bridge(), "status.json"),
+		);
 		if (now !== undefined)
-			Object.assign(change, { seen: now.at ?? 0, brewTemp: now.brewTemp ?? 0, steamTemp: now.steamTemp ?? 0 });
+			Object.assign(change, {
+				seen: now.at ?? 0,
+				brewTemp: now.brewTemp ?? 0,
+				steamTemp: now.steamTemp ?? 0,
+				scale: now.scale ?? "",
+				weight: now.weight ?? -1,
+			});
 	}
 	for (const name of (await readdir(join(bridge(), "results")).catch(() => [] as string[])).filter((each) =>
 		each.endsWith(".json"),
@@ -208,7 +218,8 @@ async function logShot(store: Held, shot: Shot, ctx: Ctx): Promise<void> {
 			bean: bean?.id ?? "",
 			recipe: last?.recipe ?? "",
 			dose: plan.dose ?? last?.dose ?? 0,
-			out: plan.out ?? last?.out ?? 0,
+			// Weighed, the yield is what the scale saw; else the plan's.
+			out: shot.weight !== undefined && shot.weight > 0 ? shot.weight : (plan.out ?? last?.out ?? 0),
 			grind: plan.grind ?? last?.grind ?? "",
 			profile: last?.profile ?? "",
 			temp: Math.round(shot.brewTemp ?? 0) || (plan.temp ?? last?.temp ?? 0),
