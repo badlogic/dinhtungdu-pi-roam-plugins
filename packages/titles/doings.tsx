@@ -20,16 +20,32 @@ const NO_READ = [] as const;
 
 type Chat = { readonly session: SessionId; readonly conversation: ConversationKey };
 
+/** The session `transcript` is of. */
+function sessionOf(transcript: HTMLElement): SessionId | undefined {
+	const at = transcript.closest<HTMLElement>(SESSION)?.dataset;
+	return (at?.transcriptSession || at?.codingSession || undefined) as SessionId | undefined;
+}
+
 /** The conversations on the page. */
 function chatsShown(): Chat[] {
 	const chats = new Map<string, Chat>();
 	for (const element of document.querySelectorAll<HTMLElement>(TRANSCRIPT)) {
-		const at = element.closest<HTMLElement>(SESSION)?.dataset;
-		const session = (at?.transcriptSession || at?.codingSession) as SessionId | undefined;
+		const session = sessionOf(element);
 		const conversation = element.dataset.transcript as ConversationKey | undefined;
 		if (session && conversation) chats.set(`${session}/${conversation}`, { session, conversation });
 	}
 	return [...chats.values()];
+}
+
+/**
+ * The run rows of `session`'s `conversation`. Only its own: conversation keys repeat from session to session (each one's
+ * first is "1"), and two chats on the page (a panel over a session) taking each other's rows took each other's lines
+ * off again and again, the line fading in anew each time.
+ */
+function rowsOf(session: SessionId, conversation: ConversationKey): HTMLElement[] {
+	return [...document.querySelectorAll<HTMLElement>(`[data-transcript="${CSS.escape(conversation)}"]`)]
+		.filter((transcript) => sessionOf(transcript) === session)
+		.flatMap((transcript) => [...transcript.querySelectorAll<HTMLElement>(RUN)]);
 }
 
 /** Calls `look` soon after the page changes or scrolls, also while it goes on changing. */
@@ -81,9 +97,7 @@ function InChat({ session, conversation }: Chat) {
 		let ended = false;
 		let asking = false;
 		const look = async () => {
-			const rows = [
-				...document.querySelectorAll<HTMLElement>(`[data-transcript="${CSS.escape(conversation)}"] ${RUN}`),
-			];
+			const rows = rowsOf(session, conversation);
 			const runOf = (row: HTMLElement): RunAsked => {
 				const run = { last: lastOf(row), before: entryAfter(row) };
 				if (!whole) return run;
@@ -113,7 +127,7 @@ function InChat({ session, conversation }: Chat) {
 			ended = true;
 			stop();
 		};
-	}, [ask, conversation, lines, whole]);
+	}, [ask, session, conversation, lines, whole]);
 	return null;
 }
 
