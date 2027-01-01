@@ -230,7 +230,7 @@ async function takeProfiles(store: Held, keys: readonly Machine[], ctx: Ctx): Pr
 		// Before it was known which slot is the button's, this was "Lita key 2".
 		const mine =
 			recipes.find((recipe) => recipe.name === name) ?? recipes.find((recipe) => recipe.name === "Lita key 2");
-		if (mine !== undefined && mine.machine === machine) continue;
+		if (mine !== undefined && mine.machine === machine && mine.name === name) continue;
 		const time = lengthOf(key);
 		await saved(
 			store,
