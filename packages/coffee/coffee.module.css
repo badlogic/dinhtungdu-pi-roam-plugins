@@ -52,7 +52,9 @@
 	block-size: var(--coffee-icon);
 }
 
-button {
+/* Coffee's own buttons only: a bare `button` here outranked Pi's, whose styles are layered, and gave every solid button on
+ * the page the ink around it for its label, black on black. */
+.page button {
 	-webkit-tap-highlight-color: transparent;
 	touch-action: manipulation;
 	font: inherit;
