@@ -21,7 +21,7 @@ import {
 } from "./names.ts";
 import { lendMicrophone, takeMicrophone } from "./one-microphone.ts";
 import type { LogBatch } from "./protocol.ts";
-import { forgetTalk, isTalk } from "./talking.ts";
+import { forgetTalk, isTalk, leaveTalk, takeLeft } from "./talking.ts";
 
 const SETUP = ["setup"] as const;
 const NOTHING = [] as const;
@@ -95,7 +95,7 @@ export function useVoice(session: SessionId | undefined, conversation: Conversat
 	const start = useEffectEvent(() => {
 		if (engine.running) return;
 		takeMicrophone();
-		void engine.start();
+		void engine.start(takeLeft(key));
 	});
 	const end = () => {
 		engine.stop();
@@ -104,7 +104,17 @@ export function useVoice(session: SessionId | undefined, conversation: Conversat
 		forgetTalk(key);
 		changed();
 	};
-	useEffect(() => () => engine.stop(), [engine]);
+	// Taken off the page while on (the plugin reloaded under it, or the page going): how it was left is kept for the
+	// next engine, which goes on by itself. Ended on purpose, it is off by now and nothing is kept.
+	useEffect(() => {
+		const leave = () => leaveTalk(key, engine.left());
+		addEventListener("pagehide", leave);
+		return () => {
+			removeEventListener("pagehide", leave);
+			leave();
+			engine.stop(true);
+		};
+	}, [engine, key]);
 	// Back where it was on, or ready after a wait. A turn later: a mount that is taken back at once starts none.
 	useEffect(() => {
 		if (!ready) return;

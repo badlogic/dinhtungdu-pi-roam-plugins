@@ -120,3 +120,36 @@ it("lets go of the microphone where it isn't seen, and leaves it to a dictation"
 		await it.close();
 	}
 });
+
+it("goes on by itself after the page is loaded again, and not once it was ended", options, async (t) => {
+	const it = await chat(DESKTOP, t.signal);
+	const { browser } = it;
+	try {
+		await it.press(it.MIC, 600);
+		await it.until('document.querySelector("[data-tung-voice-accept]") !== null');
+		await browser.click("[data-tung-voice-accept]");
+		await it.until(ON);
+		await it.said(HEARD, 1);
+
+		// Loaded again, as a reload of the plugin or the page does: no hold, and it hears again.
+		await browser.evaluate("location.reload()");
+		await it.until(`document.querySelector(${JSON.stringify(it.MIC)}) !== null || ${ON}`);
+		await it.until(ON);
+		// The browser's microphone starts its sentence anew with the page, and may lose its first words.
+		await it.said(/chạy lại các bài kiểm tra/, 2);
+
+		// Ended on purpose, a reload leaves it off. (While it reads, a press only stops the reading.)
+		await it.until('document.querySelector("[data-tung-voice=listening]") !== null');
+		await it.press("[data-tung-voice]", 60);
+		await it.until(`document.querySelector(${JSON.stringify(it.MIC)}) !== null`);
+		await browser.evaluate("location.reload()");
+		await it.until(`document.querySelector(${JSON.stringify(it.MIC)}) !== null`);
+		await it.rest(2500);
+		assert.equal(await browser.evaluate(ON), false);
+	} catch (error) {
+		await it.shoot("desktop-reload-failed");
+		throw error;
+	} finally {
+		await it.close();
+	}
+});

@@ -45,6 +45,9 @@ quiet. A rising chime says it is on, a falling one that it is off, also when it 
 - **It goes on wherever you go:** other sessions, other apps, Alfred's popup closed. It stays with the chat you began it in,
   and a pill at the top of the page says with whom: press it to go back, or its cross to end it. While it is on, holding the
   microphone in another chat says so instead of starting. Starting a dictation ends it.
+- **It goes on after a reload** of a plugin or of the page, by itself, with the rest of the answer it was reading. Only
+  within two minutes, in the same tab: after that the microphone doesn't open by itself. On an iPhone you may have to tap
+  once before you hear it.
 - **The first time**, you accept the voices' licence, once for this Pi. Then it downloads 1.1 GB of models, or reuses the ones
   from Mario's plugin.
 - **Preferences > Voice mode** has the voice, speed and pause length.
@@ -53,7 +56,7 @@ quiet. A rising chime says it is on, a falling one that it is off, also when it 
 
 | | |
 | --- | --- |
-| iPhone (Safari) | Dictation goes on in the background. Voice mode doesn't: locked or in another app, iOS pauses the page, so it hears and reads nothing until you come back, then goes on by itself |
+| iPhone (Safari) | Dictation goes on in the background. Voice mode asks iOS to play and record together, so the microphone opening doesn't cut an answer. Locked or in another app, iOS still pauses the page: it hears and reads nothing until you come back, then goes on by itself |
 | Android (Chrome) | Recording should go on, with a notification |
 | Both | The screen stays on while you speak. Needs an https address or localhost |
 

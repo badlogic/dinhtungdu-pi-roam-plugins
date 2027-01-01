@@ -186,6 +186,20 @@ export function microphoneError(error: unknown): string {
 /** What was there when voice mode started (never read): answers up to this entry, and the one streaming then. */
 type Baseline = { entry: number; live: string | undefined };
 
+/** How an engine was left, for the next one of its conversation after a reload: which answers it had read, and how far. */
+export type Left = {
+	/** When (ms): only what was left a moment ago is gone on with. */
+	readonly at: number;
+	readonly baseline: Baseline | undefined;
+	/** The answers read to their end, or not to be read. */
+	readonly read: readonly string[];
+	/** The answers begun, each with how many of its sentences were heard whole. */
+	readonly begun: readonly (readonly [answer: string, sentences: number])[];
+};
+
+/** How long after it was left an answer is gone on with. */
+const LEFT_MS = 60_000;
+
 function baselineOf(view: ConversationView): Baseline {
 	let entry = -1;
 	for (const record of view.entries) entry = Math.max(entry, record.id);
@@ -294,6 +308,12 @@ export class VoiceEngine {
 	readonly #silenced = new Set<string>();
 	/** The next sentence number per answer (the owner's utterance IDs). */
 	readonly #sentenceIndex = new Map<string, number>();
+	/** The sentences of an answer the engine before a reload had read already: left out. */
+	readonly #before = new Map<string, number>();
+	/** Going on after a reload: answers wait for the room, which drops sentences asked for before it is open. */
+	#resuming = false;
+	/** Gives the phone's sound back, once voice mode asked it to play and record together. */
+	#duplex: (() => void) | undefined;
 	/** This person's pause before an utterance ends (seconds), sent to the room. */
 	#pause: number | undefined;
 	readonly #playback = new SpeechPlayback({
@@ -403,8 +423,11 @@ export class VoiceEngine {
 		return this.#transcripts.waiting;
 	}
 
-	/** Starts listening; call from a user gesture (microphone permission, audio playback). */
-	async start(): Promise<void> {
+	/**
+	 * Starts listening; call from a user gesture (microphone permission, audio playback). `left`: how the engine before a
+	 * reload was left, gone on with when it is fresh: what it had read stays unread, the rest of an answer is read.
+	 */
+	async start(left?: Left): Promise<void> {
 		if (this.#running) return;
 		this.#running = true;
 		this.error = undefined;
@@ -413,8 +436,20 @@ export class VoiceEngine {
 		this.#set("connecting");
 		this.#baseline = undefined;
 		this.#skip.clear();
+		this.#before.clear();
+		this.#resuming = false;
+		// Before the microphone opens: an iPhone then keeps playing the answers while it records, also in the background.
+		this.#duplex = playAndRecord();
 		const view = this.#currentView();
-		if (view) this.#prime(view, "at start");
+		if (left?.baseline !== undefined && Date.now() - left.at < LEFT_MS) {
+			this.#baseline = left.baseline;
+			this.#resuming = true;
+			for (const answer of left.read) remember(this.#skip, answer);
+			for (const [answer, sentences] of left.begun) this.#before.set(answer, sentences);
+			this.#log(
+				`goes on where it was left: ${left.begun.map(([a, n]) => `${a} after ${n}`).join(", ") || "nothing begun"}`,
+			);
+		} else if (view) this.#prime(view, "at start");
 		this.#log(`start: view ${view ? "present" : "absent"}`);
 		addEventListener("pagehide", this.#onHide);
 		addEventListener("piroammicrophone", this.#onAppMicrophone);
@@ -466,11 +501,35 @@ export class VoiceEngine {
 		this.#checkContext(this.#micAudioContext);
 	}
 
-	stop(): void {
+	/** How it is left now, for the engine after a reload (`start`); nothing while it is off. */
+	left(): Left | undefined {
+		if (!this.#running) return undefined;
+		const answerOf = (id: string) => id.slice(0, id.lastIndexOf("-"));
+		const begun = new Map<string, number>();
+		// What waits or still sounds is read again, from its first such sentence.
+		const open = [...this.#outstanding.keys(), ...this.#unsent.map(({ id }) => id)];
+		for (const answer of [...open.map(answerOf), ...this.#chunkers.keys()])
+			if (!this.#silenced.has(answer))
+				begun.set(answer, this.#sentenceIndex.get(answer) ?? Number.POSITIVE_INFINITY);
+		for (const id of open) {
+			const answer = answerOf(id);
+			const index = Number(id.slice(id.lastIndexOf("-") + 1));
+			if (begun.has(answer)) begun.set(answer, Math.min(begun.get(answer) ?? index, index));
+		}
+		return {
+			at: Date.now(),
+			baseline: this.#baseline,
+			read: [...this.#skip].filter((answer) => !begun.has(answer)),
+			begun: [...begun].filter(([, sentences]) => Number.isFinite(sentences)),
+		};
+	}
+
+	/** Ends it; `quietly`, without the falling chime (the plugin is reloaded under the page, and it goes on). */
+	stop(quietly = false): void {
 		if (!this.#running) return;
-		this.#log("stop");
+		this.#log(quietly ? "stop for a reload" : "stop");
 		this.#running = false;
-		chime("off");
+		if (!quietly) chime("off");
 		this.#transcripts.clear();
 		this.#release();
 		this.error = undefined;
@@ -557,7 +616,11 @@ export class VoiceEngine {
 		this.#chunkers.clear();
 		this.#silenced.clear();
 		this.#sentenceIndex.clear();
+		this.#before.clear();
+		this.#resuming = false;
 		this.#baseline = undefined;
+		this.#duplex?.();
+		this.#duplex = undefined;
 		this.#userSpeaking = false;
 		this.#busy = false;
 		this.#bargeInDetector.resetStreaming();
@@ -745,6 +808,10 @@ export class VoiceEngine {
 			this.#clearError();
 			this.#sendPause();
 			this.#sendConfig();
+			if (this.#resuming) {
+				this.#resuming = false;
+				this.#onView(this.#currentView());
+			}
 			// Joined mid-utterance: its remaining audio follows.
 			if (event.current) this.#onSpeechStart(event.current.id, event.current.sampleRate);
 		} else if (event.type === "config") this.#log(`room voice ${event.voice} ${event.speed}`);
@@ -937,6 +1004,11 @@ export class VoiceEngine {
 		this.#working = (live?.tools ?? []).some((slot) => slot.result === undefined);
 		// Only answers that start after voice mode did are read.
 		if (!this.#baseline) this.#prime(view, "on the first view");
+		// After a reload, the rest of an answer waits until the room can take its sentences (its welcome).
+		if (this.#resuming) {
+			this.#update();
+			return;
+		}
 		const baseline = this.#baseline;
 		for (const answer of responses(view)) {
 			if (this.#skip.has(answer.key)) continue;
@@ -954,6 +1026,12 @@ export class VoiceEngine {
 				this.#log(`answer ${answer.key}: new${answer.entry === undefined ? "" : ` (entry ${answer.entry})`}`);
 			}
 			const sentences = chunker.push(answer.text, answer.done || answer.closed);
+			const before = this.#before.get(answer.key) ?? 0;
+			if (before > 0) {
+				const gone = sentences.splice(0, before).length;
+				this.#before.set(answer.key, before - gone);
+				this.#sentenceIndex.set(answer.key, (this.#sentenceIndex.get(answer.key) ?? 0) + gone);
+			}
 			for (const sentence of sentences) this.#enqueue(answer.key, sentence);
 			if (sentences.length > 0 || answer.done)
 				this.#log(`answer ${answer.key}: ${sentences.length} sentences queued${answer.done ? ", done" : ""}`);
@@ -1281,4 +1359,27 @@ export class VoiceEngine {
 		if (phase !== "speaking" && phase !== "preparing") this.saying = undefined;
 		this.#onChange();
 	}
+}
+
+/**
+ * Asks an iPhone to play and record together (`navigator.audioSession`, Safari 17 and later), so an answer isn't cut
+ * when the microphone opens or the page goes to the back. As @anulman's pi-roam-voice pull request 6 does. Answers what
+ * gives the sound back (`auto`), where it was taken; nothing where there is no such thing or it is in use otherwise.
+ */
+function playAndRecord(): (() => void) | undefined {
+	const session = (navigator as { audioSession?: { type: string; state?: string } }).audioSession;
+	try {
+		if (session === undefined || session.type !== "auto" || session.state === "interrupted") return undefined;
+		session.type = "play-and-record";
+		if (session.type !== "play-and-record") return undefined;
+	} catch {
+		return undefined;
+	}
+	return () => {
+		try {
+			if (session.type === "play-and-record") session.type = "auto";
+		} catch {
+			// An older phone: it does as it does.
+		}
+	};
 }
