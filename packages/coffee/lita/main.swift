@@ -63,6 +63,8 @@ let statusFile = folder.appendingPathComponent("status.json")
 let holdFile = folder.appendingPathComponent("hold.json")
 
 let stamp = ISO8601DateFormatter()
+/** LITA_DEBUG=1 logs every frame sent and every notification received. */
+let DEBUG = ProcessInfo.processInfo.environment["LITA_DEBUG"] == "1"
 func say(_ text: String) {
 	print("\(stamp.string(from: Date())) \(text)")
 	fflush(stdout)
@@ -155,6 +157,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var profilesAt = Date.distantPast
 	var seen = [String: Int]()
 	var queue = [Command]()
+	/** Every command taken in this run: one is never carried out twice, also while its file still lies there. */
+	var taken = Set<String>()
 	/** Stay connected until then: a command asked for it. */
 	var holdUntil = Date.distantPast
 
@@ -264,6 +268,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	/** Gathers a reply: a read's length is in its third byte; a write's echo is 8 bytes, an error 5. */
 	func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
 		guard characteristic.uuid == MODBUS, let value = characteristic.value else { return }
+		if DEBUG { say("got \(value.map { String(format: "%02x", $0) }.joined(separator: " "))") }
 		buffer += [UInt8](value)
 		guard buffer.count >= 3, buffer[0] == 1 else {
 			if buffer.count >= 3 { buffer.removeAll() }
@@ -282,13 +287,23 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		done?(good ? frame : nil)
 	}
 
-	/** Sends one frame and waits for its reply (nil: none, or an error). */
+	/**
+	 * Sends one frame and waits for its reply (nil: none, or an error). A write's reply can take a few seconds while the
+	 * machine saves it, so writes wait longer than reads.
+	 */
 	func send(_ frame: Data, _ then: @escaping ([UInt8]?) -> Void) {
+		let patience = frame[1] == 3 ? 2.0 : 3.0
 		guard let peripheral, let channel else { return then(nil) }
+		// macOS drops a write without response, silently, when its queue isn't ready: wait until it is.
+		guard peripheral.canSendWriteWithoutResponse else {
+			Timer.scheduledTimer(withTimeInterval: 0.05, repeats: false) { _ in self.send(frame, then) }
+			return
+		}
 		buffer.removeAll()
 		waiting = then
+		if DEBUG { say("sent \(frame.map { String(format: "%02x", $0) }.joined(separator: " "))") }
 		peripheral.writeValue(frame, for: channel, type: .withoutResponse)
-		timeout = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+		timeout = Timer.scheduledTimer(withTimeInterval: patience, repeats: false) { [weak self] _ in
 			guard let self, let waiting = self.waiting else { return }
 			self.waiting = nil
 			waiting(nil)
@@ -442,7 +457,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 				try? FileManager.default.removeItem(at: file)
 				continue
 			}
-			if queue.contains(where: { $0.id == id }) { continue }
+			if taken.contains(id) { continue }
+			taken.insert(id)
 			let at = (body["at"] as? Double) ?? 0
 			if Date().timeIntervalSince1970 * 1000 - at > COMMAND_AGE * 1000 {
 				answer(Command(id: id, kind: kind, key: 0, profile: [:], file: file), false, "too old, not carried out")
@@ -582,29 +598,58 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			let base = KEYS[command.key - 1]
 			var writes: [(Int, [Int])] = [(base, plan.header)]
 			for (index, stage) in plan.stages.enumerated() { writes.append((base + 8 + index * 9, stage)) }
-			func next(_ index: Int) {
-				guard index < writes.count else {
-					self.send(registerFrame(MODE_REGISTER, plan.mode)) { _ in
-						self.readSlot(command.key) { after in
-							let same = after.map { Array($0[0..<7]) == plan.header } ?? false
-							self.answer(command, same, same ? "written to key \(command.key)" : "written, but reading it back differs")
-							self.profilesAt = .distantPast
-							then()
-						}
+			self.writeAll(writes) { ok in
+				guard ok else {
+					// Part may be written: the key goes back as it was, from the backup.
+					var restore: [(Int, [Int])] = [(base, Array(before[0..<7]))]
+					for index in 0..<10 where 8 + index * 9 + 6 <= before.count {
+						restore.append((base + 8 + index * 9, Array(before[(8 + index * 9)..<(8 + index * 9 + 6)])))
+					}
+					self.writeAll(restore) { restored in
+						self.answer(command, false, restored
+							? "the machine stopped answering; key \(command.key) is back as it was"
+							: "the machine stopped answering and the old profile couldn't be put back; it is in \(backup.lastPathComponent)")
+						self.profilesAt = .distantPast
+						then()
 					}
 					return
 				}
-				let (address, values) = writes[index]
-				self.send(registersFrame(address, values)) { echo in
-					guard echo != nil else {
-						self.answer(command, false, "the machine refused part of it; the backup is in \(backup.lastPathComponent)")
-						return then()
+				self.send(registerFrame(MODE_REGISTER, plan.mode)) { _ in
+					self.readSlot(command.key) { after in
+						let same = after.map { after in
+							Array(after[0..<7]) == plan.header
+								&& plan.stages.enumerated().allSatisfy { Array(after[(8 + $0.offset * 9)..<(8 + $0.offset * 9 + 6)]) == $0.element }
+						} ?? false
+						self.answer(command, same, same ? "written to key \(command.key)" : "written, but reading it back differs")
+						self.profilesAt = .distantPast
+						then()
 					}
-					next(index + 1)
 				}
 			}
-			next(0)
 		}
+	}
+
+	/**
+	 * Writes each block in turn, a pause between (the official app leaves about 50 ms). The machine now and then drops a
+	 * write without a word; each is tried up to four times more, pausing longer each time: writing the same values again
+	 * changes nothing.
+	 */
+	func writeAll(_ writes: [(Int, [Int])], _ done: @escaping (Bool) -> Void) {
+		func next(_ index: Int, _ tries: Int) {
+			guard index < writes.count else { return done(true) }
+			let (address, values) = writes[index]
+			Timer.scheduledTimer(withTimeInterval: tries == 0 ? 0.08 : Double(tries), repeats: false) { _ in
+				self.send(registersFrame(address, values)) { echo in
+					if echo != nil { return next(index + 1, 0) }
+					if tries < 4 {
+						say("no answer to a write at \(address); again")
+						return next(index, tries + 1)
+					}
+					done(false)
+				}
+			}
+		}
+		next(0, 0)
 	}
 }
 
