@@ -1,6 +1,6 @@
 // The extraction compass: sour to bitter across, weak to strong up. A cup is a point on it; a bean's cups in order are
 // its walk to the middle. Pressed or dragged, it sets the point (Taste); otherwise it only draws (the Bean page, a cup).
-import type { PointerEvent } from "react";
+import { type PointerEvent, useRef } from "react";
 import { pointOf } from "./advice.ts";
 import styles from "./coffee.module.css";
 import type { Brew } from "./contract.ts";
@@ -16,16 +16,20 @@ const at = (x: number, y: number) => ({ cx: x * R, cy: -y * R });
 export function Compass({
 	point,
 	onPick,
+	onSettle,
 	cups = [],
 	label,
 }: {
 	/** The cup being tasted, or the one shown. */
 	readonly point?: { x: number; y: number };
 	readonly onPick?: (point: { x: number; y: number }) => void;
+	/** The point where the finger was lifted: what depends on where it landed waits for this, not for the drag. */
+	readonly onSettle?: (point: { x: number; y: number }) => void;
 	/** Earlier cups, oldest first: drawn as the walk, each with its grind. */
 	readonly cups?: readonly Brew[];
 	readonly label?: string;
 }) {
+	const last = useRef<{ x: number; y: number }>(undefined);
 	const pick = (event: PointerEvent<SVGSVGElement>) => {
 		if (onPick === undefined) return;
 		const box = event.currentTarget.getBoundingClientRect();
@@ -37,7 +41,8 @@ export function Compass({
 			x /= far;
 			y /= far;
 		}
-		onPick({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 });
+		last.current = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+		onPick(last.current);
 	};
 	const walk = cups.map((cup) => ({ cup, ...pointOf(cup) })).filter((each) => each.known);
 	const path = walk.map(({ x, y }) => `${at(x, y).cx},${at(x, y).cy}`).join(" ");
@@ -55,6 +60,8 @@ export function Compass({
 				pick(event);
 			}}
 			onPointerMove={(event) => event.buttons > 0 && pick(event)}
+			onPointerUp={() => last.current !== undefined && onSettle?.(last.current)}
+			onPointerCancel={() => last.current !== undefined && onSettle?.(last.current)}
 			role={onPick === undefined ? "img" : "slider"}
 			viewBox={`${-(R + M)} ${-(R + M)} ${2 * (R + M)} ${2 * (R + M)}`}
 		>

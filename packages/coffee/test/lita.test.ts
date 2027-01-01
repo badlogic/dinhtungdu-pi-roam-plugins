@@ -15,7 +15,7 @@ const press = (text: string) =>
 const says = (text: string) =>
 	`document.querySelector("[data-tung-coffee]")?.textContent.includes(${JSON.stringify(text)})`;
 const tapCompass = (x: number, y: number) =>
-	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; s.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width / 2 + ${x} * k, clientY: r.top + r.height / 2 - ${y} * k, pointerId: 1, buttons: 1, bubbles: true })); return true; })()`;
+	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; const at = { clientX: r.left + r.width / 2 + ${x} * k, clientY: r.top + r.height / 2 - ${y} * k, pointerId: 1, buttons: 1, bubbles: true }; s.dispatchEvent(new PointerEvent("pointerdown", at)); s.dispatchEvent(new PointerEvent("pointerup", at)); return true; })()`;
 
 it("takes a shot and the profiles from Lita Bridge, on a phone", { skip: BROWSER_SKIP }, async () => {
 	const folder = await mkdtemp(join(tmpdir(), "coffee-lita-"));

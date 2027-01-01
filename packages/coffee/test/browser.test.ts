@@ -21,7 +21,11 @@ const says = (text: string) =>
 	`document.querySelector("[data-tung-coffee]")?.textContent.includes(${JSON.stringify(text)})`;
 /** A tap on the compass at (x, y), each -1 to 1. */
 const tapCompass = (x: number, y: number) =>
-	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; const at = { clientX: r.left + r.width / 2 + ${x} * k, clientY: r.top + r.height / 2 - ${y} * k, pointerId: 1, buttons: 1, bubbles: true }; s.dispatchEvent(new PointerEvent("pointerdown", at)); return true; })()`;
+	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; const at = { clientX: r.left + r.width / 2 + ${x} * k, clientY: r.top + r.height / 2 - ${y} * k, pointerId: 1, buttons: 1, bubbles: true }; s.dispatchEvent(new PointerEvent("pointerdown", at)); s.dispatchEvent(new PointerEvent("pointerup", at)); return true; })()`;
+
+/** A finger put down at (x, y), moved to each point in `through`, and lifted only when `lift`. */
+const dragCompass = (x: number, y: number, through: [number, number][], lift: boolean) =>
+	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; const at = (x, y) => ({ clientX: r.left + r.width / 2 + x * k, clientY: r.top + r.height / 2 - y * k, pointerId: 1, buttons: 1, bubbles: true }); s.dispatchEvent(new PointerEvent("pointerdown", at(${x}, ${y}))); for (const [x, y] of ${JSON.stringify(through)}) s.dispatchEvent(new PointerEvent("pointermove", at(x, y))); if (${lift}) s.dispatchEvent(new PointerEvent("pointerup", at(${JSON.stringify(through.at(-1) ?? [x, y])}[0], ${JSON.stringify(through.at(-1) ?? [x, y])}[1]))); return true; })()`;
 
 for (const [name, viewport, scheme] of [
 	["desktop", DESKTOP, "light"],
@@ -80,7 +84,22 @@ for (const [name, viewport, scheme] of [
 				`[...document.querySelectorAll("[data-tung-coffee] input")].some((i) => i.value === "3.1")`,
 			);
 			await browser.wait(press("Taste"));
-			await browser.wait(tapCompass(0.1, 0.05));
+			// A drag through the middle opens nothing while the finger is down (it flickered: the wheel opened, scrolled the
+			// compass under the finger, closed, many times a second). Lifted near the middle, it opens.
+			await browser.wait(
+				dragCompass(
+					0.7,
+					0,
+					[
+						[0.3, 0],
+						[0.1, 0.05],
+						[0.05, 0.05],
+					],
+					false,
+				),
+			);
+			assert.equal(await browser.evaluate<boolean>(says("what do you taste?")), false);
+			await browser.wait(dragCompass(0.05, 0.05, [[0.1, 0.05]], true));
 			await browser.wait(says("what do you taste?"));
 			await browser.wait(pressLabel("Dark chocolate", "g"));
 			await browser.wait(pressLabel("Brown sugar", "g"));

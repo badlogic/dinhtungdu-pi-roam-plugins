@@ -294,7 +294,9 @@ export function Taste({
 	const note = useRef<HTMLInputElement>(null);
 	const picked = flavorsOf(draft.flavors);
 	const bag = bagFlavors(bean?.notes ?? "");
-	const near = draft.tasted && Math.hypot(draft.x, draft.y) < NEAR;
+	// The wheel opens or closes when the finger is lifted near the middle or away from it, never during the drag: opening it
+	// scrolls the page, which moved the compass under a dragging finger, which closed it again, many times a second.
+	const [near, setNear] = useState(start.tasted && Math.hypot(start.x, start.y) < NEAR);
 	// The wheel opens below the compass: bring it up to the thumb once, when it opens.
 	const wheel = useRef<HTMLElement>(null);
 	useEffect(() => {
@@ -339,6 +341,7 @@ export function Taste({
 				cups={cups}
 				label="Tap where the cup landed"
 				onPick={(point) => setDraft({ ...draft, ...point, tasted: true })}
+				onSettle={(point) => setNear(Math.hypot(point.x, point.y) < NEAR)}
 				point={draft.tasted ? draft : undefined}
 			/>
 			{near ? (
