@@ -38,7 +38,7 @@ is [LitaLite](https://github.com/dallonby/LitaLite)'s, reverse-engineered on a L
 
 Install it once with `lita/install.sh`: it builds the app into `~/Applications`, starts it at login and logs to
 `~/Library/Logs/Lita Bridge.log`. macOS asks once to allow it Bluetooth. `Lita Bridge --scan` lists what it sees; `--once`
-prints the machine's live values and profiles.
+prints the machine's live values, each profile slot's registers raw, and the profiles.
 
 ## Where the data is
 

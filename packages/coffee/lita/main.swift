@@ -238,7 +238,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			let live = Live(regs: regs)
 			if self.mode == .once {
 				say("live: time \(live.elapsed) s, pressure \(Double(live.pressure) / 10) bar, volume \(live.volume) ml, shot \(live.shotSeconds) s, brew boiler \(live.brewTemp) °C")
-				return self.readProfiles { self.letGo() }
+				return self.dump { self.readProfiles { self.letGo() } }
 			}
 			if live.pressure >= PRESSURE_START { return self.follow(live) }
 			self.checkLast(live)
@@ -321,6 +321,20 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	}
 
 	// MARK: Profiles
+
+	/** `--once` also prints each slot's first registers and the key registers, raw, to see what a slot holds. */
+	func dump(_ then: @escaping () -> Void) {
+		let places = KEYS.map { ($0, 24) } + [(79, 10), (87, 1), (350, 24), (1500, 24)]
+		func next(_ index: Int) {
+			guard index < places.count else { return then() }
+			let (address, count) = places[index]
+			read(address, count) { regs in
+				say("raw \(address): \(regs.map { $0.map(String.init).joined(separator: " ") } ?? "no answer")")
+				next(index + 1)
+			}
+		}
+		next(0)
+	}
 
 	/** Reads the four profile slots and the active mode into profiles.json. */
 	func readProfiles(_ then: @escaping () -> Void) {
