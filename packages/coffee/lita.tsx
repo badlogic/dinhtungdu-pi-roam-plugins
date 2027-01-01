@@ -239,6 +239,16 @@ export function LiveShot({ held, target }: { readonly held: Held; readonly targe
 		setHolding(false);
 	};
 	const answer = lita.resultAt > pressed && pressed > 0 ? lita.result : "";
+	// After a start, the shot takes a moment to show: meanwhile the button waits, so a second hold can't press the machine's
+	// button again, which stops the shot it toggles.
+	const starting =
+		pressed > 0 && !lita.active && Date.now() - pressed < 8000 && !(lita.resultAt > pressed && !lita.resultOk);
+	const [, tick] = useState(0);
+	useEffect(() => {
+		if (!starting) return;
+		const again = setTimeout(() => tick((n) => n + 1), 1000);
+		return () => clearTimeout(again);
+	});
 	const state = lita.active ? "extracting" : points.length > 0 ? "done" : "ready";
 	const stop = target === undefined ? 0 : target.weightMode ? target.totalWeight : target.totalFlow;
 	return (
@@ -305,9 +315,10 @@ export function LiveShot({ held, target }: { readonly held: Held; readonly targe
 					}}
 					onPointerLeave={letGo}
 					onPointerUp={letGo}
+					disabled={starting}
 					pending={action.pending}
 				>
-					{holding ? "Keep holding" : "Hold to start"}
+					{starting ? "Starting…" : holding ? "Keep holding" : "Hold to start"}
 				</Button>
 			)}
 			{answer === "" ? null : <p className={styles.quietLine}>{lita.resultOk ? answer : `Not done: ${answer}`}</p>}

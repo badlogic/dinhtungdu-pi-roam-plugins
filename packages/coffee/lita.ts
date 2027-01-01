@@ -32,6 +32,8 @@ const bridge = () =>
 const LOOK = 400;
 const SLOW = 12;
 const RECIPE_NAME = (key: number) => `Lita key ${key}`;
+/** A machine brew shorter than this, never tasted, is a flush or a start let go, not a shot (Lita Bridge skips them too). */
+const SHORTEST = 5;
 const NOW = "now";
 
 type Shot = {
@@ -142,6 +144,7 @@ async function look(
 	}
 	if (!slow) return;
 	await takeShots(store, ctx);
+	await dropFlushes(store, ctx);
 	const profiles = await changedAt(join(bridge(), "profiles.json"));
 	if (profiles > seen.profiles) {
 		seen.profiles = profiles;
@@ -150,13 +153,20 @@ async function look(
 	}
 }
 
+/** Drops the machine's brews too short to be shots that nobody tasted: flushes, starts let go at once. */
+async function dropFlushes(store: Held, ctx: Ctx): Promise<void> {
+	for (const brew of (await allOf(store, "brew", ctx)) as Brew[])
+		if (brew.source === "lita" && !brew.tasted && brew.rating === 0 && brew.time < SHORTEST)
+			await store.drop({ part: "brew", id: brew.id }, ctx);
+}
+
 async function takeShots(store: Held, ctx: Ctx): Promise<void> {
 	const shots = join(bridge(), "shots");
 	const files = (await readdir(shots).catch(() => [] as string[])).filter((name) => name.endsWith(".json")).sort();
 	if (files.length > 0) await mkdir(join(shots, "done"), { recursive: true });
 	for (const name of files) {
 		const shot = await json<Shot>(join(shots, name));
-		if (shot !== undefined) await logShot(store, shot, ctx);
+		if (shot !== undefined && shot.seconds >= SHORTEST && shot.volume >= SHORTEST) await logShot(store, shot, ctx);
 		await rename(join(shots, name), join(shots, "done", name));
 	}
 }

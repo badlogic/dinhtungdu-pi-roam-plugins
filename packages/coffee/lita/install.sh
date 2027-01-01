@@ -65,6 +65,7 @@ cat > "$agent" <<PLIST
 	<key>KeepAlive</key><true/>
 	<key>StandardOutPath</key><string>$logs</string>
 	<key>StandardErrorPath</key><string>$logs</string>
+	<key>EnvironmentVariables</key><dict><key>LITA_DEBUG</key><string>${LITA_DEBUG:-0}</string></dict>
 </dict>
 </plist>
 PLIST

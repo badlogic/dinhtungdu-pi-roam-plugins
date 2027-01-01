@@ -36,6 +36,8 @@ let SAMPLE = 0.3
 /** A shot starts when the pressure passes this (bar × 10), and ends when it is 0 and the volume has stood this long. */
 let PRESSURE_START = 5
 let SETTLED = 12.0
+/** Shorter than this, or less water, is a flush or a start let go at once, not a shot. */
+let SHORTEST = 5
 /** Profiles are read again after this many seconds. */
 let PROFILES_EVERY = 3600.0
 /** A command older than this is dropped, never carried out late. */
@@ -123,6 +125,8 @@ struct Live {
 	var flow: Int { at(1422) }
 	var brewTemp: Double { Double(at(1409)) / 10 }
 	var steamTemp: Double { Double(at(1408)) / 10 }
+	/** Water moving or pressure up: a flow preinfusion runs at next to no pressure. */
+	var pumping: Bool { pressure >= PRESSURE_START || flow > 0 }
 }
 
 /** A command from Coffee. */
@@ -161,6 +165,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var taken = Set<String>()
 	/** Stay connected until then: a command asked for it. */
 	var holdUntil = Date.distantPast
+	/** The shot clock at the last look: a clock that moved is a shot running, even at no pressure. */
+	var lastElapsed = -1.0
 
 	init(mode: Mode) {
 		self.mode = mode
@@ -340,12 +346,14 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			guard let self else { return }
 			guard let regs else { return self.letGo() }
 			let live = Live(regs: regs)
+			let moving = self.lastElapsed >= 0 && live.elapsed > 0 && live.elapsed != self.lastElapsed
+			self.lastElapsed = live.elapsed
 			self.status(live)
 			if self.mode == .once {
 				say("live: time \(live.elapsed) s, pressure \(Double(live.pressure) / 10) bar, volume \(live.volume) ml, shot \(live.shotSeconds) s, brew boiler \(live.brewTemp) °C")
 				return self.dump { self.readProfiles { self.letGo() } }
 			}
-			if live.pressure >= PRESSURE_START || self.started != nil { return self.follow(live) }
+			if live.pumping || moving || self.started != nil { return self.follow(live) }
 			self.checkLast(live)
 			let then = {
 				if self.held() || !self.queue.isEmpty {
@@ -382,7 +390,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		}
 		writeJSON(["active": true, "started": (started?.timeIntervalSince1970 ?? 0) * 1000, "points": points,
 			"brewTemp": startTemp], to: liveFile)
-		if live.pressure == 0 && Date().timeIntervalSince(volumeSince) >= SETTLED { return finishShot(live) }
+		if !live.pumping && Date().timeIntervalSince(volumeSince) >= SETTLED { return finishShot(live) }
 		Timer.scheduledTimer(withTimeInterval: SAMPLE, repeats: false) { [weak self] _ in
 			guard let self else { return }
 			// A stop asked for mid-shot is carried out between samples.
@@ -397,7 +405,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	func sampleAgain() {
 		read(LIVE_BASE, LIVE_COUNT) { regs in
 			guard let regs else { return self.finishShot(nil) }
-			self.follow(Live(regs: regs))
+			let live = Live(regs: regs)
+			self.lastElapsed = live.elapsed
+			self.follow(live)
 		}
 	}
 
@@ -406,6 +416,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		let seconds = max(points.last?[0] ?? 0, Double(live?.shotSeconds ?? 0))
 		let volume = live?.volume ?? Int(points.last?[3] ?? 0)
 		let name = "\(Int(started.timeIntervalSince1970)).json"
+		guard seconds >= Double(SHORTEST), volume >= SHORTEST else {
+			say("too short for a shot: \(seconds) s, \(volume) ml")
+			writeJSON(["active": false], to: liveFile)
+			if let live { remember(live) }
+			self.started = nil
+			points = []
+			if channel != nil { session() } else { working = false }
+			return
+		}
 		let shot: [String: Any] = [
 			"at": stamp.string(from: started),
 			"source": "live",
@@ -430,7 +449,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		let known = seen["shot"]
 		let mark = live.shotSeconds * 10000 + live.volume
 		defer { remember(live) }
-		guard let known, known != mark, live.shotSeconds > 0 else { return }
+		guard let known, known != mark, live.shotSeconds >= SHORTEST, live.volume >= SHORTEST else { return }
 		let shot: [String: Any] = [
 			"at": stamp.string(from: Date()),
 			"source": "after",
@@ -482,6 +501,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		queue.removeAll()
 	}
 
+	/** Writes register 87 back with its own value before a start, as the official app does; nothing before a stop. */
+	func activate(_ starting: Bool, _ then: @escaping () -> Void) {
+		guard starting else { return then() }
+		read(MODE_REGISTER, 1) { mode in
+			guard let mode = mode?.first else { return then() }
+			self.send(registerFrame(MODE_REGISTER, mode)) { _ in then() }
+		}
+	}
+
 	/** Presses the brew button: on, then off, as the official app does. */
 	func pressBrew(_ then: @escaping (Bool) -> Void) {
 		send(coilFrame(BREW_COIL, true)) { on in
@@ -498,7 +526,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 					self.answer(command, false, "the machine didn't answer")
 					return then()
 				}
-				let running = Live(regs: regs).pressure >= PRESSURE_START || self.started != nil
+				let running = Live(regs: regs).pumping || self.started != nil
 				if command.kind == "start" && running {
 					self.answer(command, false, "a shot is already running")
 					return then()
@@ -507,11 +535,13 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 					self.answer(command, false, "no shot is running")
 					return then()
 				}
-				self.pressBrew { ok in
+				// The official app writes the active mode before it presses (PROTOCOL.md, "Activation sequence"): the same here,
+				// with the mode the machine has. A stop just presses.
+				self.activate(command.kind == "start") { self.pressBrew { ok in
 					self.answer(command, ok, ok ? (command.kind == "start" ? "started" : "stopped") : "the machine didn't take it")
 					if ok && command.kind == "start" { self.holdUntil = Date().addingTimeInterval(120) }
 					then()
-				}
+				} }
 			}
 		case "write":
 			writeProfile(command, then)

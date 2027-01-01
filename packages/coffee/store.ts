@@ -146,6 +146,7 @@ export type Part = keyof typeof DEFAULTS;
 /** What of the store the server's code uses, held by a remote, a route or a timer. */
 export type Held = {
 	put(row: Row, ctx: Ctx): Promise<unknown>;
+	drop(args: { part: string; id: string }, ctx: Ctx): Promise<unknown>;
 	rows: {
 		one: { page(args: { part: string; id: string }, n: number, ctx: Ctx): Promise<{ items: readonly Row[] }> };
 		of: { page(args: { part: string }, n: number, ctx: Ctx): Promise<{ items: readonly Row[] }> };
