@@ -71,7 +71,8 @@
 	--semantic-color-background-fill-primary: light-dark(#1c1c1a, #f3f3f1);
 	--semantic-color-background-fill-primary-hover: light-dark(#33332f, #ffffff);
 	--semantic-color-background-fill-primary-active: light-dark(#000000, #d9d9d5);
-	--semantic-color-text-on-primary-fill: light-dark(#ffffff, #161615);
+	/* Plain, by the theme below: Safari on iOS 18 drew this `light-dark()` dark on the light fill, black on black. */
+	--semantic-color-text-on-primary-fill: #ffffff;
 	--semantic-color-background-fill-selected: light-dark(#2f6fe4, #4c86f5);
 	--semantic-color-background-fill-selected-hover: light-dark(#2a64d0, #5d92f7);
 	--semantic-color-background-fill-selected-active: light-dark(#2459bb, #3f78e4);
@@ -133,6 +134,16 @@
 	--semantic-typography-heading-app-6-font-size: 1rem;
 
 	--primitive-font-family-mono: ui-monospace, "SF Mono", "Niphra Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root:root:root[data-color-scheme="dark"] {
+	--semantic-color-text-on-primary-fill: #161615;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:root:root:not([data-color-scheme]) {
+		--semantic-color-text-on-primary-fill: #161615;
+	}
 }
 
 /*
