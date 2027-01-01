@@ -91,6 +91,11 @@ export function useBox(key: string): void {
 
 export function startTalk(session: SessionId, conversation: ConversationKey): void {
 	const key = keyOf(session, conversation);
+	// Held again where it failed (the microphone wasn't allowed): it tries again.
+	if (talk?.key === key && voice !== undefined && !voice.on) {
+		voice.again();
+		return;
+	}
 	if (talk !== undefined) return;
 	talk = { session, conversation, key };
 	left = undefined;

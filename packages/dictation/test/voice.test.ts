@@ -67,7 +67,7 @@ for (const [device, viewport] of [
 		}
 	});
 
-it("lets go of the microphone where it isn't seen, and leaves it to a dictation", options, async (t) => {
+it("keeps the microphone while you are elsewhere, and leaves it to a dictation", options, async (t) => {
 	const it = await chat(DESKTOP, t.signal, ["selection"]);
 	const { browser } = it;
 	const tracks = (state: string) => `window.given.at(-1).getTracks().every((each) => each.readyState === "${state}")`;
@@ -88,13 +88,15 @@ it("lets go of the microphone where it isn't seen, and leaves it to a dictation"
 		await it.said(HEARD, 1);
 		await it.said(/làm ngay/, 1);
 
-		// Elsewhere it is off; back again it goes on.
+		// Elsewhere it goes on, the pill at the top saying so; back again, the waveform is in its message box.
 		await it.go("other");
-		await it.until(tracks("ended"));
+		await it.until('document.querySelector("[data-tung-voice-pill]") !== null');
 		assert.equal(await browser.evaluate(ON), false);
+		assert.equal(await browser.evaluate(tracks("live")), true);
 		await it.go("first");
 		await it.until(ON);
-		await it.until(tracks("live"));
+		await it.until('document.querySelector("[data-tung-voice-pill]") === null');
+		assert.equal(await browser.evaluate(tracks("live")), true);
 
 		// "Reply with dictation" at selected words: one microphone, and it is the dictation's.
 		await browser.evaluate(

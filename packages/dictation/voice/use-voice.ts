@@ -33,6 +33,8 @@ export type Voice = {
 	/** It begins by itself once it is set up. */
 	readonly waits: boolean;
 	readonly end: () => void;
+	/** Tries again after it failed (the microphone wasn't allowed); from the hold, a user gesture. */
+	readonly again: () => void;
 	readonly accept: () => void;
 };
 
@@ -155,6 +157,12 @@ export function useVoice(session: SessionId | undefined, conversation: Conversat
 		on,
 		waits: isTalk(key) && !on,
 		end,
+		again: () => {
+			if (engine.running) return;
+			engine.error = undefined;
+			takeMicrophone();
+			void engine.start();
+		},
 		accept: () => void ask((ctx) => held.plain.setUp(ctx)),
 	};
 }

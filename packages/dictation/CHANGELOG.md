@@ -2,6 +2,7 @@
 
 ## [0.1.0]
 
+- Holding the microphone again after voice mode wasn't allowed to use it tries again. It did nothing until the page was loaded anew.
 - Voice mode goes on by itself after a plugin or the page was loaded again, with the rest of the answer it was reading (after Mario Zechner's pi-roam-voice 0.4.0). On an iPhone it asks to play and record together, so an answer isn't cut when the microphone opens (after @anulman's pull request to it).
 - Voice mode no longer goes deaf after talking over the agent: speech is sent again without turning it off and on, and the microphone is opened again when the phone took it away while you were gone.
 - Undo beside Discarded, and beside what is being written down, is in ink, apart from the grey words.
