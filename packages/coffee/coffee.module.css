@@ -933,3 +933,151 @@ button {
 	outline: 2px solid var(--semantic-color-focus-ring);
 	outline-offset: 2px;
 }
+
+/* ---- Rest bars on the Shelf ---- */
+.first {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 16px;
+	border: 0;
+	border-radius: 14px;
+	background: color-mix(in oklab, var(--coffee-good) 12%, var(--semantic-color-background-fill-secondary));
+	text-align: start;
+	cursor: pointer;
+}
+
+.restBar {
+	position: relative;
+	display: block;
+	block-size: 6px;
+	margin-block: 2px 4px;
+}
+
+.restZone {
+	position: absolute;
+	inset-block: 1px;
+	border-radius: 999px;
+}
+
+.restZone[data-zone="resting"] {
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.restZone[data-zone="best"] {
+	background: color-mix(in oklab, var(--coffee-good) 55%, transparent);
+}
+
+.restZone[data-zone="good"] {
+	background: color-mix(in oklab, var(--coffee-good) 22%, transparent);
+}
+
+.restZone[data-zone="past"] {
+	background: color-mix(in oklab, var(--coffee-crema) 20%, transparent);
+}
+
+/* The dot sits on the day, its middle on the line. */
+.restDot {
+	position: absolute;
+	inset-block-start: -2px;
+	inline-size: 10px;
+	block-size: 10px;
+	margin-inline-start: -5px;
+	border: 2px solid var(--semantic-color-background-canvas);
+	border-radius: 999px;
+	background: var(--semantic-color-text-primary);
+	box-sizing: border-box;
+}
+
+/* ---- The tasting wheel ---- */
+.flavors,
+.flavorSum {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wheel {
+	display: block;
+	inline-size: 100%;
+	max-inline-size: 24rem;
+	margin-inline: auto;
+	user-select: none;
+}
+
+.wheelFamily {
+	fill: #fff;
+	font-size: 7.5px;
+	font-weight: 600;
+	pointer-events: none;
+}
+
+.wheelFlavor {
+	cursor: pointer;
+	outline: none;
+}
+
+.wheelFlavor path {
+	stroke: var(--semantic-color-background-canvas);
+	stroke-width: 1;
+	transition: opacity 160ms ease;
+}
+
+.wheelFlavor path[data-bag] {
+	stroke: var(--semantic-color-text-primary);
+	stroke-dasharray: 2 2;
+	stroke-width: 1.2;
+}
+
+.wheelFlavor:focus-visible path {
+	stroke: var(--semantic-color-focus-ring);
+	stroke-width: 2;
+}
+
+.wheelWord {
+	fill: var(--semantic-color-text-secondary);
+	font-size: 7px;
+	pointer-events: none;
+}
+
+.wheelWord[data-on] {
+	fill: #fff;
+	font-weight: 600;
+}
+
+.wheelHub {
+	fill: var(--semantic-color-background-canvas);
+}
+
+.wheelCount {
+	fill: var(--semantic-color-text-secondary);
+	font-size: 10px;
+	font-weight: 600;
+}
+
+.flavorChip {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 32px;
+	padding: 0 12px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: var(--semantic-color-background-fill-secondary);
+	font-size: 0.875rem;
+}
+
+.flavorChip[data-bag] {
+	border: 1px dashed var(--semantic-color-text-secondary);
+}
+
+.times {
+	color: var(--semantic-color-text-secondary);
+	font-family: var(--coffee-mono);
+	font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wheelFlavor path {
+		transition: none;
+	}
+}

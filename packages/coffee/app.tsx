@@ -265,6 +265,7 @@ function Shelf({ held, go }: { readonly held: Held; readonly go: Go }) {
 		return (
 			<button className={styles.card} key={bean.id} onClick={() => go({ kind: "bean", id: bean.id })} type="button">
 				<Cover bean={bean} />
+				{rest === undefined || bean.finished ? null : <RestBar days={rest.days} />}
 				<span className={styles.cardName}>{beanName(bean)}</span>
 				<span className={styles.quiet}>
 					{rest === undefined
@@ -274,8 +275,18 @@ function Shelf({ held, go }: { readonly held: Held; readonly go: Go }) {
 			</button>
 		);
 	};
+	const first = drinkFirst(open);
 	return (
 		<>
+			{first === undefined ? null : (
+				<button className={styles.first} onClick={() => go({ kind: "bean", id: first.bean.id })} type="button">
+					<span className={styles.label}>Drink first</span>
+					<span>
+						<strong>{beanName(first.bean)}</strong>
+						{` · ${first.why}`}
+					</span>
+				</button>
+			)}
 			<div className={styles.gallery}>
 				<button className={styles.addCard} disabled={sending} onClick={() => picker.current?.click()} type="button">
 					<Icon name="camera" />
@@ -321,6 +332,57 @@ function Shelf({ held, go }: { readonly held: Held; readonly go: Go }) {
 				</>
 			)}
 		</>
+	);
+}
+
+/** The bag to drink first: the one nearest to fading among those at their best or good; else the first to be ready. */
+function drinkFirst(open: readonly Bean[]): { bean: Bean; why: string } | undefined {
+	const rested = open.flatMap((bean) => {
+		const rest = restOf(bean);
+		return rest === undefined ? [] : [{ bean, days: rest.days }];
+	});
+	const ready = rested.filter(({ days }) => days > 5 && days <= 30).sort((a, b) => b.days - a.days)[0];
+	if (ready !== undefined) {
+		const left = 30 - ready.days;
+		return {
+			bean: ready.bean,
+			why:
+				left <= 7
+					? `${left} ${left === 1 ? "day" : "days"} before it fades`
+					: `day ${ready.days}, ${ready.days <= 14 ? "at its best" : "good"}`,
+		};
+	}
+	const resting = rested.filter(({ days }) => days <= 5).sort((a, b) => b.days - a.days)[0];
+	if (resting !== undefined) {
+		const wait = 6 - resting.days;
+		return { bean: resting.bean, why: `ready in ${wait} ${wait === 1 ? "day" : "days"}` };
+	}
+	return undefined;
+}
+
+/** Days off roast on his resting windows, 0 to 40: resting, best, good, past; a dot where the bag is today. */
+function RestBar({ days }: { readonly days: number }) {
+	const at = (day: number) => `${(Math.min(day, 40) / 40) * 100}%`;
+	return (
+		<span aria-label={`Day ${days} off roast`} className={styles.restBar} role="img">
+			<span className={styles.restZone} data-zone="resting" style={{ insetInlineStart: 0, inlineSize: at(6) }} />
+			<span
+				className={styles.restZone}
+				data-zone="best"
+				style={{ insetInlineStart: at(6), inlineSize: `calc(${at(15)} - ${at(6)})` }}
+			/>
+			<span
+				className={styles.restZone}
+				data-zone="good"
+				style={{ insetInlineStart: at(15), inlineSize: `calc(${at(31)} - ${at(15)})` }}
+			/>
+			<span
+				className={styles.restZone}
+				data-zone="past"
+				style={{ insetInlineStart: at(31), inlineSize: `calc(100% - ${at(31)})` }}
+			/>
+			<span className={styles.restDot} style={{ insetInlineStart: at(days) }} />
+		</span>
 	);
 }
 

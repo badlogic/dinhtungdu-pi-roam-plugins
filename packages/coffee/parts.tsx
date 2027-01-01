@@ -28,6 +28,7 @@ export type Draft = {
 	x: number;
 	y: number;
 	tasted: boolean;
+	flavors: string;
 };
 export type View =
 	| { kind: "home"; tab: "bar" | "shelf" | "recipes" }
@@ -114,6 +115,7 @@ export function nextDraft(
 			x: 0,
 			y: 0,
 			tasted: false,
+			flavors: "",
 		},
 	};
 }
@@ -136,6 +138,7 @@ export const draftOfBrew = (brew: Brew): Draft => ({
 	x: brew.x,
 	y: brew.y,
 	tasted: brew.tasted,
+	flavors: brew.flavors,
 });
 
 /** A recipe's numbers over a draft. */

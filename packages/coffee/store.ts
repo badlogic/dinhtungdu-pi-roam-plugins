@@ -104,6 +104,7 @@ export const NEW_BREW: Omit<Brew, "id" | "at"> = {
 	x: 0,
 	y: 0,
 	tasted: false,
+	flavors: "",
 	rating: 0,
 	note: "",
 };

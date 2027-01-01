@@ -87,6 +87,8 @@ const BREW = {
 	y: num({ min: -1, max: 1 }),
 	/** Whether x and y were given. */
 	tasted: bool(),
+	/** The flavours picked on the wheel, by commas: "Cocoa, Brown sugar". */
+	flavors: str(),
 	/** 1 to 5; 0 unrated. */
 	rating: int({ min: 0, max: 5 }),
 	note: str(),

@@ -12,8 +12,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const APP = "/?app=tung.coffee.app";
 const press = (text: string) =>
 	`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined; })()`;
-const pressLabel = (label: string) =>
-	`(() => { const b = document.querySelector('[data-tung-coffee] button[aria-label=${JSON.stringify(label)}]'); b?.click(); return b !== null; })()`;
+const pressLabel = (label: string, tag = "button") =>
+	`(() => { const b = document.querySelector('[data-tung-coffee] ${tag}[aria-label=${JSON.stringify(label)}]'); b?.dispatchEvent(new MouseEvent("click", { bubbles: true })); return b !== null; })()`;
 /** Types into the field or tile whose label reads `label`, and leaves it, as a finger does. */
 const typeInto = (label: string, value: string) =>
 	`(() => { const l = [...document.querySelectorAll("[data-tung-coffee] label")].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}) || l.textContent.trim().endsWith(${JSON.stringify(label)})); const i = l?.querySelector("input, textarea"); if (!i) return false; i.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), "value").set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return true; })()`;
@@ -47,6 +47,7 @@ for (const [name, viewport, scheme] of [
 			await browser.wait(
 				typeInto("Roasted (YYYY-MM-DD)", new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10)),
 			);
+			await browser.wait(typeInto("Tasting notes", "dark chocolate, dried berries"));
 			await browser.wait(says("day 9, at its best"));
 			await browser.wait(press("Shelf"));
 			await browser.wait(press("Bar"));
@@ -78,14 +79,27 @@ for (const [name, viewport, scheme] of [
 			await browser.wait(
 				`[...document.querySelectorAll("[data-tung-coffee] input")].some((i) => i.value === "3.1")`,
 			);
-			await browser.wait(press("Cancel"));
-			await browser.wait(says("Brew the next one"));
+			await browser.wait(press("Taste"));
+			await browser.wait(tapCompass(0.1, 0.05));
+			await browser.wait(says("what do you taste?"));
+			await browser.wait(pressLabel("Dark chocolate", "g"));
+			await browser.wait(pressLabel("Brown sugar", "g"));
+			await browser.wait(says("Dark chocolate, Brown sugar"));
+			await browser.wait(
+				`(() => { const r = document.querySelector('[aria-label="Tasting wheel"]').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 3; })()`,
+			);
+			await shot("wheel");
+			await browser.wait(press("Save cup"));
+			await browser.wait(says("Keep it"));
 			await browser.wait(press("Kenya Kiambu"));
-			await browser.wait(says("The walk to the middle"));
+			await browser.wait(says("You taste"));
+			await browser.wait(says("1 of the bag's 2 notes found"));
 			await shot("bean");
 			await browser.wait(press("Shelf"));
+			await browser.wait(says("Drink first"));
+			await shot("shelf");
 			await browser.wait(press("Bar"));
-			await browser.wait(says("Grind 3.1 (finer)."));
+			await browser.wait(says("Keep it"));
 			await shot("bar-next");
 		} finally {
 			await page.close(context);

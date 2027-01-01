@@ -23,6 +23,10 @@ import {
 	secondsOf,
 	withRecipe,
 } from "./parts.tsx";
+import { bagFlavors, flavorsOf, Wheel } from "./wheel.tsx";
+
+/** How near the middle a cup is for the wheel to open: a cup far off needs a direction, not flavours. */
+const NEAR = 0.45;
 
 /** A stopwatch: started, stopped, and how far it is, a tenth at a time while it runs. */
 function useWatch() {
@@ -287,6 +291,14 @@ export function Taste({
 		.slice(0, 12)
 		.reverse();
 	const note = useRef<HTMLInputElement>(null);
+	const picked = flavorsOf(draft.flavors);
+	const bag = bagFlavors(bean?.notes ?? "");
+	const near = draft.tasted && Math.hypot(draft.x, draft.y) < NEAR;
+	// The wheel opens below the compass: bring it up to the thumb once, when it opens.
+	const wheel = useRef<HTMLElement>(null);
+	useEffect(() => {
+		if (near) wheel.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+	}, [near]);
 	const save = async (tasted: boolean) => {
 		const change: BrewChange = {
 			...(draft.id === undefined ? {} : { id: draft.id }),
@@ -302,6 +314,7 @@ export function Taste({
 			steps: draft.steps.trim(),
 			note: (note.current?.value ?? draft.note).trim(),
 			rating: draft.rating,
+			flavors: draft.flavors,
 			x: tasted ? draft.x : 0,
 			y: tasted ? draft.y : 0,
 			tasted,
@@ -325,6 +338,31 @@ export function Taste({
 				onPick={(point) => setDraft({ ...draft, ...point, tasted: true })}
 				point={draft.tasted ? draft : undefined}
 			/>
+			{near ? (
+				<section className={styles.flavors} ref={wheel}>
+					<h2 className={styles.groupName}>Close to the middle: what do you taste?</h2>
+					<p className={styles.quietLine}>
+						{picked.length > 0
+							? picked.join(", ")
+							: bag.size > 0
+								? "The bag's notes are outlined."
+								: "Tap the flavours you find."}
+					</p>
+					<Wheel
+						bag={bag}
+						onToggle={(flavor) =>
+							setDraft({
+								...draft,
+								flavors: (picked.includes(flavor)
+									? picked.filter((each) => each !== flavor)
+									: [...picked, flavor]
+								).join(", "),
+							})
+						}
+						picked={picked}
+					/>
+				</section>
+			) : null}
 			<Stars onChange={(rating) => setDraft({ ...draft, rating })} value={draft.rating} />
 			<input className={styles.input} defaultValue={draft.note} placeholder="Note" ref={note} />
 			<ErrorLine text={action.error} />

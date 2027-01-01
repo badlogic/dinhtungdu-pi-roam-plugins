@@ -25,6 +25,7 @@ import {
 	restOf,
 	sendPhoto,
 } from "./parts.tsx";
+import { bagFlavors, flavorsOf } from "./wheel.tsx";
 
 /** The change for the next brew, with its reason. */
 export function NextCard({
@@ -111,6 +112,7 @@ export function BeanPage({
 					<Compass cups={walk} label={`${tasted.length} cups of ${beanName(bean)} on the compass`} />
 				</section>
 			)}
+			<Flavors bean={bean} brews={brews} />
 			<h2 className={styles.groupName}>
 				{mine.length === 0 ? "No cups yet" : `${mine.length} ${mine.length === 1 ? "cup" : "cups"}`}
 			</h2>
@@ -121,6 +123,37 @@ export function BeanPage({
 			</button>
 			{details ? <BeanDetails back={back} bean={bean} held={held} /> : null}
 		</>
+	);
+}
+
+/** What he tasted in this bag, most often first, beside what the bag says. */
+function Flavors({ bean, brews }: { readonly bean: Bean; readonly brews: readonly Brew[] }) {
+	const counts = new Map<string, number>();
+	for (const brew of brews)
+		for (const flavor of flavorsOf(brew.flavors)) counts.set(flavor, (counts.get(flavor) ?? 0) + 1);
+	const bag = bagFlavors(bean.notes);
+	if (counts.size === 0) return null;
+	const mine = [...counts].sort((a, b) => b[1] - a[1]);
+	const agreed = mine.filter(([flavor]) => bag.has(flavor)).length;
+	return (
+		<section className={styles.flavorSum}>
+			<h2 className={styles.groupName}>You taste</h2>
+			<div className={styles.chips}>
+				{mine.map(([flavor, times]) => (
+					<span className={styles.flavorChip} data-bag={bag.has(flavor) || undefined} key={flavor}>
+						{flavor}
+						{times > 1 ? <span className={styles.times}>{` ×${times}`}</span> : null}
+					</span>
+				))}
+			</div>
+			{bag.size === 0 ? null : (
+				<p className={styles.quietLine}>
+					{agreed === 0
+						? `The bag says ${[...bag].join(", ").toLowerCase()}; you haven't found it yet.`
+						: `${agreed} of the bag's ${bag.size} notes found, outlined.`}
+				</p>
+			)}
+		</section>
 	);
 }
 
@@ -142,7 +175,12 @@ export function Cups({
 					<span className={styles.rowText}>
 						<span className={styles.rowName}>{name?.(brew) ?? (numbersLine(brew) || METHOD[brew.method])}</span>
 						<span className={styles.quiet}>
-							{[name === undefined ? "" : numbersLine(brew), brew.tasted ? wordsOf(brew) : brew.taste, brew.note]
+							{[
+								name === undefined ? "" : numbersLine(brew),
+								brew.tasted ? wordsOf(brew) : brew.taste,
+								brew.flavors,
+								brew.note,
+							]
 								.filter(Boolean)
 								.join(" · ") || "not tasted"}
 						</span>
@@ -291,7 +329,7 @@ export function CupPage({
 			{point.known ? (
 				<div className={styles.cupCompass}>
 					<Compass label={`Landed ${wordsOf(point)}`} point={point} />
-					<p className={styles.notes}>{[wordsOf(point), brew.note].filter(Boolean).join(" — ")}</p>
+					<p className={styles.notes}>{[wordsOf(point), brew.flavors, brew.note].filter(Boolean).join(" — ")}</p>
 				</div>
 			) : brew.note === "" ? null : (
 				<p className={styles.notes}>{brew.note}</p>

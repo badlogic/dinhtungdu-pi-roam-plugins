@@ -12,11 +12,14 @@ One loop: pick a bag, brew, taste with one tap, get one change for the next cup.
 - **Brew** is a shot timer against the recipe's window (the whole dial starts and stops it), or the pour coach stepping through
   the recipe's pours ("0:45 60g" lines). Dose, yield, grind and temperature are tiles to change in place; the timer fills in the time.
 - **Taste** is one tap on the extraction compass: sour to bitter across, weak to strong up, with the bag's earlier cups faint
-  under it. Stars and a note if wanted.
+  under it. Near the middle the **tasting wheel** opens (`wheel.tsx`): tap the flavours you find; the bag's notes are outlined.
+  Stars and a note if wanted.
 - The cup then shows **Next shot**: one change and why (`advice.ts`). Extraction first, by grind while the time allows, else ratio,
   else heat; strength by ratio or dose. Smaller steps near the middle, and half way back when the last cup was on the other side.
-- A bean's page has the **walk to the middle**: its cups on the compass in order, the grind beside each, and its history.
-- **Shelf** is the bags: **Photo of the bag** saves it and reads the bag for its name, roaster, origin, process, roast date and
+- A bean's page has the **walk to the middle**: its cups on the compass in order, the grind beside each; what you taste,
+  most often first, against the bag's notes; and its history.
+- **Shelf** is the bags, each with a **rest bar** (its day on the resting windows) and **Drink first** on top: the bag nearest to
+  fading among those ready, else the next to be ready. **Photo of the bag** saves it and reads the bag for its name, roaster, origin, process, roast date and
   notes, filled in a few seconds later; **Add without a photo** too. **Recipes** keeps espresso profiles and pour-over pours.
 
 ## Where the data is

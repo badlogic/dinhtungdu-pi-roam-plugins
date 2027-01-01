@@ -59,7 +59,7 @@ const tools = [
 		name: name("log_brew"),
 		description:
 			"Logs a shot or pour over (without id), or changes one. taste is words by commas (sour, bitter, thin, strong, " +
-			"harsh, sweet, balanced); or x (-1 sour to 1 bitter) and y (-1 weak to 1 strong) with tasted: true, as the app's compass gives them; rating 1–5. `at` (epoch ms) dates an old one. Answers the id and the one change " +
+			"harsh, sweet, balanced); or x (-1 sour to 1 bitter) and y (-1 weak to 1 strong) with tasted: true, as the app's compass gives them; flavors by commas from the tasting wheel (Berry, Cocoa, Brown sugar…); rating 1–5. `at` (epoch ms) dates an old one. Answers the id and the one change " +
 			"for the next brew, with why, as the app shows it.",
 		parameters: BrewChange,
 		structuredOutputSchema: Logged,
