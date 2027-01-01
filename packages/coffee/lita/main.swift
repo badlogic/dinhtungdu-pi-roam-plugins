@@ -29,6 +29,11 @@ let PROFILES_EVERY = 3600.0
 let LIVE_BASE = 1404
 let LIVE_COUNT = 22
 let KEYS = [2048, 2560, 3048, 3560]
+/**
+ * A slot is read in two halves of this many registers: the header, a gap and up to ten stages of nine (PROTOCOL.md). A
+ * reply has to fit one notification; on this Mac 64 registers did and 89 didn't, so each half stays well under.
+ */
+let HALF = 50
 
 let home = FileManager.default.homeDirectoryForCurrentUser
 let folder = home.appendingPathComponent("Library/Application Support/Coffee Lita Bridge")
@@ -320,8 +325,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	/** Reads the four profile slots and the active mode into profiles.json. */
 	func readProfiles(_ then: @escaping () -> Void) {
 		var keys = [[String: Any]]()
+		var answered = 0
 		func next(_ index: Int) {
 			guard index < KEYS.count else {
+				// Nothing answered: keep the profiles known rather than write none.
+				guard answered > 0 else {
+					say("profiles: no answer; again in five minutes")
+					self.profilesAt = Date().addingTimeInterval(300 - PROFILES_EVERY)
+					return then()
+				}
 				read(87, 1) { mode in
 					writeJSON(["at": ISO8601DateFormatter().string(from: Date()), "mode": mode?.first ?? -1, "keys": keys],
 						to: folder.appendingPathComponent("profiles.json"))
@@ -331,9 +343,14 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 				}
 				return
 			}
-			read(KEYS[index], 64) { regs in
-				if let regs, let key = decode(index + 1, regs) { keys.append(key) }
-				next(index + 1)
+			read(KEYS[index], HALF) { first in
+				self.read(KEYS[index] + HALF, HALF) { second in
+					if let first, let second {
+						answered += 1
+						if let key = decode(index + 1, first + second) { keys.append(key) }
+					}
+					next(index + 1)
+				}
 			}
 		}
 		next(0)
@@ -342,13 +359,13 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 /** A profile slot: its 7-register header, then its stages (PROTOCOL.md, "Per-quick-key craft data"). */
 func decode(_ key: Int, _ r: [Int]) -> [String: Any]? {
-	guard r.count >= 64, r[0..<7].contains(where: { $0 != 0 }) else { return nil }
+	guard r.count >= 16, r[0..<7].contains(where: { $0 != 0 }) else { return nil }
 	let weightMode = r[0] == 0
 	let multi = r[2] == 1
 	var stages = [[String: Any]]()
 	if multi {
 		var at = 8
-		for _ in 0..<6 {
+		for _ in 0..<10 {
 			guard at + 6 <= r.count else { break }
 			let s = Array(r[at..<(at + 6)])
 			stages.append(["seconds": s[0], "pressure": Double(s[1]) / 10, "flow": Double(s[2]) / 10, "wait": s[3], "byFlow": s[5] == 1])
