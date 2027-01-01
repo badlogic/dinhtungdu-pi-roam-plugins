@@ -131,6 +131,10 @@ export default defineFacet((host) => {
 					await hold();
 					return null;
 				},
+				tare: async () => {
+					await command("tare");
+					return null;
+				},
 			};
 		},
 		{

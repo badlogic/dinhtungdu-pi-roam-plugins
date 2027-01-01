@@ -145,9 +145,10 @@ export const LitaNow = obj({
 	result: str(),
 	resultOk: bool(),
 	resultAt: num(),
-	/** The scale weighing now (its name; "" none), and its weight in grams. */
+	/** The scale weighing now (its name; "" none), its weight in grams, and when it last said so (epoch ms). */
 	scale: str(),
 	weight: num(),
+	scaleAt: num(),
 });
 export type LitaNow = Static<typeof LitaNow>;
 
@@ -173,8 +174,10 @@ export const Coffee = coffeePlugin.remote("coffee", {
 		shot: method(obj({ action: oneOf("start", "stop"), recipe: opt(str()) })),
 		/** Sets a recipe's machine profile on the Lita's own button. A person's alone. */
 		sendProfile: method(obj({ recipe: str() })),
-		/** Keeps Lita Bridge connected for the next half minute: the Brew screen calls it while open. */
+		/** Keeps Lita Bridge connected, to the Lita and the scale, for the next half minute: a Brew screen calls it while open. */
 		hold: method(obj({})),
+		/** Zeroes the scale. */
+		tare: method(obj({})),
 	},
 });
 

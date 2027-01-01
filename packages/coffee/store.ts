@@ -140,6 +140,7 @@ export const NEW_LITA: LitaNow = {
 	resultAt: 0,
 	scale: "",
 	weight: -1,
+	scaleAt: 0,
 };
 
 export const DEFAULTS = { bean: NEW_BEAN, recipe: NEW_RECIPE, brew: NEW_BREW, lita: NEW_LITA };

@@ -8,7 +8,7 @@ import { seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { Compass, wordsOf } from "./compass.tsx";
 import type { BrewChange } from "./contract.ts";
-import { LiveShot, litaNear, machineRecipe } from "./lita.tsx";
+import { LiveShot, litaNear, machineRecipe, ScaleLine, scaleWeight } from "./lita.tsx";
 import { machineOf } from "./machine.ts";
 import {
 	Back,
@@ -108,9 +108,24 @@ export function BrewFlow({
 			)
 		: undefined;
 	const waiting = near && fromLita === undefined && lita.last !== "" && (watched > 0 || lita.started >= opened - 5000);
+	// Lita Bridge stays connected while a Brew screen is open: to the Lita, and to the scale on its own.
+	const keeper = useAction(held.plain);
+	useEffect(() => {
+		const keep = () => void keeper.overlap((ctx) => held.plain.hold({}, ctx));
+		keep();
+		const every = setInterval(keep, 10_000);
+		return () => clearInterval(every);
+	}, [held, keeper]);
+	const grams = scaleWeight(held);
+	// Without the Lita, the timer tares the scale as it starts and takes the yield (or the water) from it as it stops.
 	const press = () => {
-		if (watch.running) setDraft({ ...draft, time: String(Math.round(watch.stop() * 10) / 10) });
-		else watch.start();
+		if (watch.running) {
+			const time = String(Math.round(watch.stop() * 10) / 10);
+			setDraft({ ...draft, time, ...(grams === undefined ? {} : { out: String(Math.round(grams * 10) / 10) }) });
+		} else {
+			if (grams !== undefined) void keeper.overlap((ctx) => held.plain.tare({}, ctx));
+			watch.start();
+		}
 	};
 	const shown = watch.running || watch.elapsed > 0 ? watch.elapsed : secondsOf(draft.time);
 	const taste = () => {
@@ -132,7 +147,8 @@ export function BrewFlow({
 			});
 		}
 		const time = watch.running ? String(Math.round(watch.stop() * 10) / 10) : draft.time;
-		go({ kind: "taste", draft: { ...draft, time } });
+		const out = watch.running && grams !== undefined ? String(Math.round(grams * 10) / 10) : draft.out;
+		go({ kind: "taste", draft: { ...draft, time, out } });
 	};
 	return (
 		<div className={styles.flow}>
@@ -156,6 +172,7 @@ export function BrewFlow({
 					))}
 				</Chips>
 			) : null}
+			{!near && grams !== undefined ? <ScaleLine grams={grams} held={held} /> : null}
 			{near ? (
 				<LiveShot held={held} recipe={recipe?.id ?? ""} />
 			) : espresso ? (
@@ -163,6 +180,7 @@ export function BrewFlow({
 			) : (
 				<PourCoach
 					elapsed={shown}
+					grams={grams}
 					onPress={press}
 					out={numberOf(draft.out)}
 					running={watch.running}
@@ -272,12 +290,15 @@ function PourCoach({
 	out,
 	elapsed,
 	running,
+	grams,
 	onPress,
 }: {
 	readonly steps: string;
 	readonly out: number;
 	readonly elapsed: number;
 	readonly running: boolean;
+	/** The scale's grams, when it weighs: the water poured so far. */
+	readonly grams?: number;
 	readonly onPress: () => void;
 }) {
 	const pours = poursOf(steps, out);
@@ -308,7 +329,9 @@ function PourCoach({
 					: running
 						? next === undefined
 							? "Last pour done: let it draw down"
-							: `Next pour in ${seconds(Math.max(0, next.at - elapsed))}, to ${next.to} g`
+							: `Next pour in ${seconds(Math.max(0, next.at - elapsed))}, to ${next.to} g${
+									grams === undefined ? "" : ` · now ${Math.round(grams)} g`
+								}`
 						: elapsed > 0
 							? "Tap to start again"
 							: `Tap to start · first pour to ${pours[0]?.to ?? 0} g`}

@@ -11,6 +11,12 @@ import { type Held, Icon, Num, numberOf } from "./parts.tsx";
 /** Lita Bridge reached the machine lately. */
 export const litaNear = (held: Held) => held.data.lita.seen > Date.now() - 30_000;
 
+/** The scale weighs now: it needs no Lita. Its weight in grams, or undefined. */
+export const scaleWeight = (held: Held): number | undefined =>
+	held.data.lita.scale !== "" && held.data.lita.weight >= 0 && held.data.lita.scaleAt > Date.now() - 5000
+		? held.data.lita.weight
+		: undefined;
+
 /** The recipe a shot runs: the brew's own when it has a machine profile, else the first Lita key recipe. */
 export function machineRecipe(held: Held, recipe: string): Recipe | undefined {
 	const mine = held.data.recipes.find((each) => each.id === recipe);
@@ -233,18 +239,10 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 	const target = machineOf(running?.machine ?? "");
 	const lita = held.data.lita;
 	const action = useAction(held.plain);
-	const keeper = useAction(held.plain);
 	const [pressed, setPressed] = useState(0);
 	const [holding, setHolding] = useState(false);
 	const [opened] = useState(Date.now());
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	// While this screen is open, Lita Bridge stays connected: a shot started on the machine draws from its first second.
-	useEffect(() => {
-		const keep = () => void keeper.overlap((ctx) => held.plain.hold({}, ctx));
-		keep();
-		const every = setInterval(keep, 10_000);
-		return () => clearInterval(every);
-	}, [held, keeper]);
 	// The running shot, or the last one while it is fresh (this screen saw it, or it ended in the last minute).
 	const points = lita.active || lita.started > opened - 60_000 ? lita.points : [];
 	const now = points.at(-1);
@@ -289,7 +287,7 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 						STOP <b>{stop > 0 ? `${stop} ${target?.weightMode ? "g" : "ml"}` : "—"}</b>
 					</span>
 					<span>
-						SCALE <b>{lita.scale === "" || lita.weight < 0 ? "—" : `${lita.weight.toFixed(1)} g`}</b>
+						SCALE <b>{scaleWeight(held) === undefined ? "—" : `${scaleWeight(held)?.toFixed(1)} g`}</b>
 					</span>
 				</p>
 				<div className={styles.clock}>
@@ -313,9 +311,7 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 					value={
 						now !== undefined && (now[4] ?? -1) >= 0
 							? (now[4] ?? 0).toFixed(1)
-							: lita.scale !== "" && lita.weight >= 0
-								? lita.weight.toFixed(1)
-								: "–"
+							: (scaleWeight(held)?.toFixed(1) ?? "–")
 					}
 					weight
 				/>
@@ -522,5 +518,25 @@ export function ProfileEditor({ held, recipe }: { readonly held: Held; readonly 
 						: "The Lita isn't in reach: save it now, set it when it is."}
 			</p>
 		</section>
+	);
+}
+
+/** The scale on a Brew screen without the Lita: its grams, large, and Tare. */
+export function ScaleLine({ held, grams }: { readonly held: Held; readonly grams: number }) {
+	const action = useAction(held.plain);
+	return (
+		<div className={styles.scaleLine}>
+			<span className={styles.scaleGrams}>
+				<strong>{grams.toFixed(1)}</strong>
+				<span>{`g · ${held.data.lita.scale}`}</span>
+			</span>
+			<Button
+				hierarchy="tertiary"
+				onClick={() => void action.overlap((ctx) => held.plain.tare({}, ctx))}
+				pending={action.pending}
+			>
+				Tare
+			</Button>
+		</div>
 	);
 }

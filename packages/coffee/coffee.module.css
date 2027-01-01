@@ -1045,3 +1045,31 @@
 	font: var(--semantic-typography-code-secondary);
 	text-align: center;
 }
+
+/* The scale on a Brew screen without the Lita. */
+.scaleLine {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.scaleGrams {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.scaleGrams strong {
+	color: var(--semantic-color-icon-warning);
+	font: var(--semantic-typography-code-primary);
+	font-size: var(--semantic-typography-heading-app-3-font-size);
+	font-weight: 600;
+}
+
+.scaleGrams span {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-code-secondary);
+}

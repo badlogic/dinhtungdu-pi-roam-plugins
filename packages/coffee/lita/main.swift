@@ -14,6 +14,7 @@
 //   shots/<time>.json      each shot, for Coffee to turn into a brew
 //   live.json              the running shot, rewritten each sample; `active: false` when none runs
 //   status.json            when it last reached the machine, and its boilers
+//   scale.json             the scale on its own, Lita or not: { at, name, weight } ("" and -1 when none weighs)
 //   profiles.json          the four profile slots
 //   hold.json              { until }: stay connected until then (Coffee's Brew screen is open)
 //   commands/<id>.json     { id, at, kind: start | stop | write, key?, profile? } from Coffee; older than 15 s is dropped
@@ -76,6 +77,7 @@ let stateFile = folder.appendingPathComponent("state.json")
 let liveFile = folder.appendingPathComponent("live.json")
 let statusFile = folder.appendingPathComponent("status.json")
 let holdFile = folder.appendingPathComponent("hold.json")
+let scaleFile = folder.appendingPathComponent("scale.json")
 
 let stamp = ISO8601DateFormatter()
 /** LITA_DEBUG=1 logs every frame sent and every notification received. */
@@ -216,6 +218,20 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			if !self.queue.isEmpty || self.held() { self.look() }
 			if self.held() || self.started != nil { self.scaleUntil = Date().addingTimeInterval(30) }
 			self.scale.want(Date() < self.scaleUntil)
+			self.reportScale()
+		}
+	}
+
+	/** The scale's weight for Coffee, twice a second while it weighs, and once when it stops: it needs no Lita. */
+	var scaleReported = false
+	func reportScale() {
+		if scale.weighing {
+			writeJSON(["at": Date().timeIntervalSince1970 * 1000, "name": scale.name,
+				"weight": (scale.weight * 10).rounded() / 10], to: scaleFile)
+			scaleReported = true
+		} else if scaleReported {
+			writeJSON(["at": Date().timeIntervalSince1970 * 1000, "name": "", "weight": -1], to: scaleFile)
+			scaleReported = false
 		}
 	}
 
@@ -399,8 +415,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	func status(_ live: Live) {
 		writeJSON(["at": Date().timeIntervalSince1970 * 1000, "brewTemp": live.brewTemp, "steamTemp": live.steamTemp,
-			"pressure": Double(live.pressure) / 10, "scale": scale.weighing ? scale.name : "",
-			"weight": scale.weighing ? (scale.weight * 10).rounded() / 10 : -1], to: statusFile)
+			"pressure": Double(live.pressure) / 10], to: statusFile)
 	}
 
 	/** Samples a running shot until the pressure has been 0 and the volume still for SETTLED seconds, streaming it. */
@@ -517,6 +532,17 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			}
 			if taken.contains(id) { continue }
 			taken.insert(id)
+			// A tare is the scale's alone: done at once, Lita or not.
+			if kind == "tare" {
+				let command = Command(id: id, kind: kind, key: 0, profile: [:], file: file)
+				if scale.weighing {
+					scale.tare()
+					answer(command, true, "tared")
+				} else {
+					answer(command, false, "no scale weighing")
+				}
+				continue
+			}
 			let at = (body["at"] as? Double) ?? 0
 			if Date().timeIntervalSince1970 * 1000 - at > COMMAND_AGE * 1000 {
 				answer(Command(id: id, kind: kind, key: 0, profile: [:], file: file), false, "too old, not carried out")

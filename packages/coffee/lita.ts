@@ -53,7 +53,7 @@ type Shot = {
 
 /** A request for Lita Bridge. It drops one older than 15 seconds. */
 export async function command(
-	kind: "start" | "stop" | "write",
+	kind: "start" | "stop" | "write" | "tare",
 	extra: { key?: number; profile?: Machine } = {},
 ): Promise<string> {
 	const id = uuidv7();
@@ -75,7 +75,7 @@ export function serveLita(host: FacetHost<PiRoamPrincipal>): void {
 		self.onLive(async (ctx) => {
 			let looking = false;
 			let turn = 0;
-			const seen = { live: 0, status: 0, profiles: 0 };
+			const seen = { live: 0, status: 0, scale: 0, profiles: 0 };
 			const timer = setInterval(() => {
 				if (looking) return;
 				looking = true;
@@ -107,7 +107,7 @@ const json = async <T>(file: string): Promise<T | undefined> => {
 
 async function look(
 	ctx: Ctx<PiRoamPrincipal>,
-	seen: { live: number; status: number; profiles: number },
+	seen: { live: number; status: number; scale: number; profiles: number },
 	slow: boolean,
 ): Promise<void> {
 	const store = (await ctx.get(Store, {})) as unknown as Held;
@@ -128,17 +128,17 @@ async function look(
 	const status = await changedAt(join(bridge(), "status.json"));
 	if (status > seen.status) {
 		seen.status = status;
-		const now = await json<{ at?: number; brewTemp?: number; steamTemp?: number; scale?: string; weight?: number }>(
-			join(bridge(), "status.json"),
-		);
+		const now = await json<{ at?: number; brewTemp?: number; steamTemp?: number }>(join(bridge(), "status.json"));
 		if (now !== undefined)
-			Object.assign(change, {
-				seen: now.at ?? 0,
-				brewTemp: now.brewTemp ?? 0,
-				steamTemp: now.steamTemp ?? 0,
-				scale: now.scale ?? "",
-				weight: now.weight ?? -1,
-			});
+			Object.assign(change, { seen: now.at ?? 0, brewTemp: now.brewTemp ?? 0, steamTemp: now.steamTemp ?? 0 });
+	}
+	// The scale on its own: it weighs with the Lita off too.
+	const scale = await changedAt(join(bridge(), "scale.json"));
+	if (scale > seen.scale) {
+		seen.scale = scale;
+		const now = await json<{ at?: number; name?: string; weight?: number }>(join(bridge(), "scale.json"));
+		if (now !== undefined)
+			Object.assign(change, { scale: now.name ?? "", weight: now.weight ?? -1, scaleAt: now.at ?? 0 });
 	}
 	for (const name of (await readdir(join(bridge(), "results")).catch(() => [] as string[])).filter((each) =>
 		each.endsWith(".json"),

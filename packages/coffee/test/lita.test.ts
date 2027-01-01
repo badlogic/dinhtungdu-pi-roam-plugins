@@ -112,7 +112,9 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 	const status = () =>
 		writeFile(
 			join(folder, "status.json"),
-			JSON.stringify({ at: Date.now(), brewTemp: 93.8, steamTemp: 124, pressure: 0, scale: "ACAIAL1", weight: 0.2 }),
+			JSON.stringify({ at: Date.now(), brewTemp: 93.8, steamTemp: 124, pressure: 0 }),
+		).then(() =>
+			writeFile(join(folder, "scale.json"), JSON.stringify({ at: Date.now(), name: "ACAIAL1", weight: 0.2 })),
 		);
 	const commands = async () =>
 		(await readdir(join(folder, "commands")).catch(() => [] as string[])).map((name) => name.replace(/\.json$/, ""));
@@ -243,6 +245,64 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 			throw new Error(`wrong write ${JSON.stringify(write)}`);
 		await shot("editor");
 		void commands;
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("weighs with the scale alone, the Lita off, on a phone", { skip: BROWSER_SKIP }, async () => {
+	const folder = await mkdtemp(join(tmpdir(), "coffee-scale-"));
+	process.env.COFFEE_LITA_DIR = folder;
+	const page = await openPage(
+		{ plugins: [ROOT], leaveOut: ["onboarding"], as: owner, viewport: PHONE, colorScheme: "dark" },
+		context,
+	);
+	const { browser } = page;
+	const weigh = (grams: number) =>
+		writeFile(join(folder, "scale.json"), JSON.stringify({ at: Date.now(), name: "ACAIAL12294", weight: grams }));
+	const tares = async () => {
+		let n = 0;
+		for (const name of (await readdir(join(folder, "commands")).catch(() => [] as string[])).filter((each) =>
+			each.endsWith(".json"),
+		))
+			if ((JSON.parse(await readFile(join(folder, "commands", name), "utf8")) as { kind: string }).kind === "tare")
+				n++;
+		return n;
+	};
+	const until = async (check: () => Promise<boolean>) => {
+		for (let i = 0; i < 100; i++) {
+			if (await check()) return;
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+		throw new Error("waited too long");
+	};
+	try {
+		await page.open("/?app=tung.coffee.app");
+		await browser.wait(press("Add a bag"));
+		await browser.wait(press("Add without a photo"));
+		await browser.wait(says("Details"));
+		await browser.wait(press("Shelf"));
+		await browser.wait(press("Bar"));
+		await browser.wait(press("Pull a shot"));
+		// No Lita: the plain timer, and the scale's grams above it with Tare.
+		await weigh(0.4);
+		await browser.wait(says("0.4g · ACAIAL12294"));
+		await browser.wait(says("Tap to start"));
+		await browser.wait(press("Tare"));
+		await until(async () => (await tares()) === 1);
+		if (process.env.COFFEE_SHOTS !== undefined)
+			await browser.screenshot(join(process.env.COFFEE_SHOTS, "scale-alone.png"));
+		// Starting the timer tares; stopping it takes the yield from the scale.
+		await browser.wait(
+			`(() => { const b = document.querySelector('[data-tung-coffee] button[aria-label="Start the shot"]'); b?.click(); return b !== null; })()`,
+		);
+		await until(async () => (await tares()) === 2);
+		await weigh(36.4);
+		await browser.wait(says("36.4g"));
+		await browser.wait(
+			`(() => { const b = document.querySelector('[data-tung-coffee] button[aria-label="Stop the shot"]'); b?.click(); return b !== null; })()`,
+		);
+		await browser.wait(`[...document.querySelectorAll("[data-tung-coffee] input")].some((i) => i.value === "36.4")`);
 	} finally {
 		await page.close(context);
 	}
