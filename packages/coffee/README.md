@@ -44,6 +44,11 @@ button's stays as it is. A machine recipe opens in an editor: stages of pressure
 the button** binds it to the machine's button, backed up first (`backups/` in the folder) and read back. An agent can shape a recipe's
 `machine` profile with `save_recipe`; sending it is yours.
 
+**The scale.** An Acaia scale (the first Lunar and Pearl on pyacaia's protocol; a Pyxis or newer Lunar too) weighs each shot: Lita
+Bridge holds it while a Brew screen is open or a shot runs, and half a minute after, tares it as the shot starts, and adds grams to
+every sample. The instrument draws the weight and reads it out, the phase table counts grams, and the cup's yield is what the
+scale weighed. `Lita Bridge --scale` prints what it weighs.
+
 Otherwise Lita Bridge holds the machine only while a shot runs, as the official app may want it; a shot it couldn't watch is
 logged afterwards from the time and volume the machine keeps. The protocol
 is [LitaLite](https://github.com/dallonby/LitaLite)'s, reverse-engineered on a LITA-BA.

@@ -112,7 +112,7 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 	const status = () =>
 		writeFile(
 			join(folder, "status.json"),
-			JSON.stringify({ at: Date.now(), brewTemp: 93.8, steamTemp: 124, pressure: 0 }),
+			JSON.stringify({ at: Date.now(), brewTemp: 93.8, steamTemp: 124, pressure: 0, scale: "ACAIAL1", weight: 0.2 }),
 		);
 	const commands = async () =>
 		(await readdir(join(folder, "commands")).catch(() => [] as string[])).map((name) => name.replace(/\.json$/, ""));
