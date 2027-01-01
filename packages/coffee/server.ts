@@ -32,45 +32,31 @@ import {
 	type Recipe,
 	SWITCHES,
 } from "./contract.ts";
+import { serveLita } from "./lita.ts";
 import { coffeePlugin } from "./plugin.ts";
-import { NEW_BEAN, NEW_BREW, NEW_RECIPE, type Row, recordOf, Store, serveStore } from "./store.ts";
+import {
+	DEFAULTS,
+	type Held,
+	NEW_BEAN,
+	NEW_BREW,
+	NEW_RECIPE,
+	oneOf,
+	type Part,
+	recordOf,
+	Store,
+	saved,
+	serveStore,
+} from "./store.ts";
 
 const Switches = coffeePlugin.thingValue(CoffeeToolsKind, "switches", switchesValue(SWITCHES));
-const DEFAULTS = { bean: NEW_BEAN, recipe: NEW_RECIPE, brew: NEW_BREW };
-type Part = keyof typeof DEFAULTS;
 /** As many of each as anyone looks through. */
 const MOST = 2000;
-
-/** What of the store these functions use, held in the remote or in a route's scope. */
-type Held = {
-	put(row: Row, ctx: Ctx): Promise<unknown>;
-	rows: {
-		one: { page(args: { part: string; id: string }, n: number, ctx: Ctx): Promise<{ items: readonly Row[] }> };
-		of: { page(args: { part: string }, n: number, ctx: Ctx): Promise<{ items: readonly Row[] }> };
-	};
-};
-
-async function oneOf<P extends Part>(store: Held, part: P, id: string, ctx: Ctx) {
-	const row = (await store.rows.one.page({ part, id }, 1, ctx)).items[0];
-	return row === undefined ? undefined : recordOf(row, DEFAULTS[part]);
-}
-
-/** Saves `change` over the record `id` names (a new one without it), and answers its id. */
-async function saved(store: Held, part: Part, change: Record<string, unknown>, ctx: Ctx): Promise<string> {
-	const { id: given, at: when, ...fields } = change as { id?: string; at?: number };
-	const before = given === undefined ? undefined : await oneOf(store, part, given, ctx);
-	const id = before?.id ?? given ?? uuidv7();
-	const at = typeof when === "number" ? when : (before?.at ?? Date.now());
-	const { id: _id, at: _at, ...kept } = before ?? { ...DEFAULTS[part], id, at };
-	const data = { ...kept, ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) };
-	await store.put({ part, id, at, data: JSON.stringify(data) }, ctx);
-	return id;
-}
 
 export default defineFacet((host) => {
 	serveStore(host);
 	serveToolSwitches(host, CoffeeToolsKind, SWITCHES, Switches);
 	serveRoutes(host);
+	serveLita(host);
 	host.serve(
 		Coffee,
 		(_params, _principal, _admitted, self) => {

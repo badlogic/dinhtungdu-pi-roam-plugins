@@ -216,6 +216,16 @@
 	text-align: center;
 }
 
+/* A shot the machine logged, waiting for a taste: the Bar's first thing. */
+.fresh {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-x-large);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary-information);
+}
+
 /* ---- The Shelf ---- */
 .first {
 	display: flex;
@@ -797,4 +807,40 @@
 :is(.first, .card, .addCard, .row, .star, .hero, .dial, .coach):focus-visible {
 	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 	outline-offset: var(--semantic-dimension-space-gap-xx-small);
+}
+
+/* ---- A shot's trace, in its own units ---- */
+.trace {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+}
+
+.trace svg {
+	display: block;
+	inline-size: 100%;
+}
+
+.traceGrid {
+	stroke: var(--semantic-color-border-secondary);
+	stroke-dasharray: 3 4;
+}
+
+.tracePressure {
+	fill: none;
+	stroke: var(--semantic-color-text-primary);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.traceFlow {
+	fill: none;
+	stroke: var(--semantic-color-icon-information);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.traceWord {
+	fill: var(--semantic-color-text-secondary);
 }

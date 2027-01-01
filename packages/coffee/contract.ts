@@ -89,6 +89,12 @@ const BREW = {
 	tasted: bool(),
 	/** The flavours picked on the wheel, by commas: "Cocoa, Brown sugar". */
 	flavors: str(),
+	/** Water through the puck in mL, as the machine measured it; 0 when nothing measured it. */
+	volume: num(),
+	/** The shot as the machine reported it: JSON of [seconds, bar, mL/s, mL] points; "" for none. */
+	trace: str(),
+	/** Where it came from: "" by hand, "lita" logged by the machine itself. */
+	source: str(),
 	/** 1 to 5; 0 unrated. */
 	rating: int({ min: 0, max: 5 }),
 	note: str(),

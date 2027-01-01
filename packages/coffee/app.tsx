@@ -17,6 +17,7 @@ import {
 	Chips,
 	Cover,
 	type Draft,
+	draftOfBrew,
 	Field,
 	type Go,
 	type Held,
@@ -134,6 +135,10 @@ function BarView({ held, go }: { readonly held: Held; readonly go: Go }) {
 			</div>
 		);
 	const { draft, advice, last } = nextDraft(held, bean.id, using);
+	// A shot the machine logged by itself in the last hour, not yet tasted: tasting it is the one thing left to do.
+	const fresh = held.data.brews.find(
+		(brew) => brew.source === "lita" && !brew.tasted && Date.now() - brew.at < 3600_000,
+	);
 	const rest = restOf(bean);
 	const plan = numbersLine({
 		dose: numberOf(draft.dose),
@@ -144,6 +149,23 @@ function BarView({ held, go }: { readonly held: Held; readonly go: Go }) {
 	});
 	return (
 		<>
+			{fresh === undefined ? null : (
+				<section className={styles.fresh}>
+					<span className={styles.label}>Shot from the Lita</span>
+					<strong className={styles.planLine}>
+						{[`${fresh.time} s`, fresh.volume > 0 ? `${fresh.volume} ml` : "", fresh.grind]
+							.filter(Boolean)
+							.join(" · ")}
+					</strong>
+					<Button
+						className={styles.wide}
+						hierarchy="primary"
+						onClick={() => go({ kind: "taste", draft: draftOfBrew(fresh) })}
+					>
+						Taste it
+					</Button>
+				</section>
+			)}
 			<button className={styles.hero} onClick={() => go({ kind: "bean", id: bean.id })} type="button">
 				<Cover bean={bean} className={styles.heroFill} />
 				<span className={styles.heroShade} />

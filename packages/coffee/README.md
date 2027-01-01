@@ -22,6 +22,24 @@ One loop: pick a bag, brew, taste with one tap, get one change for the next cup.
   fading among those ready, else the next to be ready. **Photo of the bag** saves it and reads the bag for its name, roaster, origin, process, roast date and
   notes, filled in a few seconds later; **Add without a photo** too. **Recipes** keeps espresso profiles and pour-over pours.
 
+## The Lita
+
+Shots pulled on a Wendougee Lita log themselves. **Lita Bridge** (`lita/`), a small app of its own on the Mac beside the machine,
+watches it over Bluetooth and drops each shot, and the machine's four profiles, into `~/Library/Application Support/Coffee
+Lita Bridge`. Coffee (`lita.ts`) takes them in every few seconds:
+
+- A shot becomes a brew of the bag on the bar, with the numbers the Bar offered for it and what the machine measured: time,
+  volume and the trace. The Bar shows **Shot from the Lita** with **Taste it**; the cup draws pressure and flow.
+- The profile slots become the recipes **Lita key 1** to **4**, in words ("7 s at 3 bar → 20 s at 9 bar · to 36 g").
+
+Lita Bridge only reads: it never presses a button or writes to the machine. It holds the machine only while a shot runs, as the
+official app may want it; a shot it couldn't watch is logged afterwards from the time and volume the machine keeps. The protocol
+is [LitaLite](https://github.com/dallonby/LitaLite)'s, reverse-engineered on a LITA-BA.
+
+Install it once with `lita/install.sh`: it builds the app into `~/Applications`, starts it at login and logs to
+`~/Library/Logs/Lita Bridge.log`. macOS asks once to allow it Bluetooth. `Lita Bridge --scan` lists what it sees; `--once`
+prints the machine's live values and profiles.
+
 ## Where the data is
 
 In Pi's data, never in this repository: the records in the plugin's store, photos in `<Pi's data folder>/tung.coffee/`. One
