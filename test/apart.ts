@@ -192,9 +192,26 @@ function topLevel(selector: string): string[] {
 	return [...parts, part.trim()];
 }
 
+/**
+ * Serif faces in `folder`'s CSS (Tung, 1 Jan 2027: "don't use serif"), and `ui-monospace` with nothing after it: Chromium
+ * lacks it and falls back to a serif.
+ */
+export function serifs(folder: string): string[] {
+	return filesIn(folder, /\.css$/).flatMap((path) =>
+		text(path)
+			.split("\n")
+			.flatMap((line, at) =>
+				/font(-family)?\s*:/.test(line) && (/(?<!sans-)\bserif\b|georgia|times new roman|ui-serif/i.test(line) || /ui-monospace\s*(;|$)/.test(line))
+					? [`${relative(folder, path)}:${at + 1} ${line.trim()}`]
+					: [],
+			),
+	);
+}
+
 /** Declares the tests, for the package whose `test` folder is `here`. */
 export function staysApart(here: string): void {
 	it("uses of our other plugins only what they offer", () => assert.deepEqual(reaches(dirname(here)), []));
 	it("keeps its spacing to the scale, or says why not", () => assert.deepEqual(strays(dirname(here)), []));
 	it("styles only its own classes, never a bare element", () => assert.deepEqual(globals(dirname(here)), []));
+	it("uses no serif face", () => assert.deepEqual(serifs(dirname(here)), []));
 }

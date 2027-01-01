@@ -75,6 +75,13 @@ The look comes from `packages/studio`, which sets Elanor's tokens. **Never copy 
 - So what is more than a quick answer is a page (an HTML widget), never a wall of text. The standard and the starter are the skill `page`
   (`~/.agents/skills/page`). Visuals' guide sends every session to it, Coordinator's prompt every thread.
 
+## Type
+
+- **Tung**, 1 Jan 2027: no serif. Studio's sans for words, a monospace (Elanor's code face) for numbers and readings, nothing
+  else, in screens and in the drafts drawn for them. Name fonts by Elanor's tokens: a font named directly may be missing and fall
+  back to a serif, as `ui-monospace` did in Chromium. `test/apart.ts` fails a serif in a plugin's CSS. Pages keep the look the
+  skill `page` gives them.
+
 ## Layout
 
 - **List:** group what belongs together, with more space before the next group. Put a control beside what it changes.
