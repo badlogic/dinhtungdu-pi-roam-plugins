@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { saidIn } from "../read.ts";
+import { saidIn } from "../history.ts";
 
 it("shows a call, its failed result and a failed answer, and leaves the system prompt out", () => {
 	const call = saidIn({
