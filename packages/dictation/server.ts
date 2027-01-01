@@ -2,6 +2,7 @@
 // written down. Voice mode is served from `voice/server.ts`, its words written down by the same ears.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pluginFile } from "@earendil-works/chord/plugins";
 import {
 	allow,
 	BACKGROUND_CONTEXT,
@@ -42,7 +43,12 @@ const IN = allow({});
 const OUT = deny("dictation: only a person's own");
 
 export default defineFacet((host) => {
-	const hearing = new Hearing(new NodeExecutionEnv({ cwd: tmpdir() }));
+	const hearing = new Hearing(
+		new NodeExecutionEnv({ cwd: tmpdir() }),
+		undefined,
+		undefined,
+		pluginFile("bin/pi-transcribe"),
+	);
 	const root = process.env.DICTATION_FOLDER ?? join(tmpdir(), "pi-dictation");
 	/** Whoever shows what is on its way. */
 	const shown = new Set<() => void>();

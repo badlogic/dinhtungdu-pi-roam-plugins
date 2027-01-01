@@ -40,12 +40,12 @@ it("takes the large model, the small one where that is all there is, and says wh
 	if (missing === "ffmpeg" || missing === "llama.cpp") return t.skip(`${missing} isn't installed`);
 	assert.equal(missing, null);
 	assert.equal(await hears.write(voice(1), context), "Yes.");
-	assert.equal(asked[0]?.files.text, join(folder, LARGE));
-	assert.equal(asked[0]?.files.sound, join(folder, `mmproj-${LARGE}`));
+	assert.equal(asked[0]?.files.llama?.text, join(folder, LARGE));
+	assert.equal(asked[0]?.files.llama?.sound, join(folder, `mmproj-${LARGE}`));
 
 	const small = await hearing([SMALL, `mmproj-${SMALL}`], () => "Yes.");
 	await small.hears.write(voice(1), context);
-	assert.equal(small.asked[0]?.files.sound, join(small.folder, `mmproj-${SMALL}`));
+	assert.equal(small.asked[0]?.files.llama?.sound, join(small.folder, `mmproj-${SMALL}`));
 
 	for (const models of [[], [LARGE]]) {
 		const none = await hearing(models, () => "Yes.");

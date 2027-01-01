@@ -1,6 +1,7 @@
 // What hears, on the machine Pi runs on: ffmpeg opens what a browser recorded, the model writes down what is said in it.
 // Nothing leaves the machine.
 import { homedir } from "node:os";
+import { basename, dirname } from "node:path";
 import { BACKGROUND_CONTEXT, type Context, reportError } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/server";
 import { type Files, Model } from "./model.ts";
@@ -11,6 +12,8 @@ const PROGRAMS = [...(process.env.PATH ?? "").split(":"), "/opt/homebrew/bin", "
 const MODELS = process.env.DICTATION_MODELS ?? `${homedir()}/.cache/cohere-transcribe`;
 /** The best the machine has, the first of these: the large one, or the small one for a machine with less memory. */
 const MODEL = ["cohere-transcribe-2.0-Q8_0.gguf", "cohere-transcribe-2.0-nano-Q8_0.gguf"];
+/** transcribe.blood's GGUFs, transcribe.cpp's kind, are other files under the same names: in a folder of their own. */
+const BLOOD_MODELS = "transcribe.cpp";
 
 /**
  * Where the language changes, the model may leave out all that was said in one of them, but hears each in a short piece.
@@ -43,12 +46,20 @@ export class Hearing {
 	readonly #env: ExecutionEnv;
 	readonly #model: Pick<Model, "say">;
 	readonly #models: string;
+	readonly #transcriber: string | undefined;
 	#warming: Promise<void> | undefined;
 
-	constructor(env: ExecutionEnv, model: Pick<Model, "say"> = new Model(env), models: string = MODELS) {
+	/** `transcriber`: where `bin/pi-transcribe` would be, built by `transcribe/build.sh`. */
+	constructor(
+		env: ExecutionEnv,
+		model: Pick<Model, "say"> = new Model(env),
+		models: string = MODELS,
+		transcriber?: string,
+	) {
 		this.#env = env;
 		this.#model = model;
 		this.#models = models;
+		this.#transcriber = transcriber;
 	}
 
 	/** What isn't installed and has to be, if anything. */
@@ -111,10 +122,27 @@ export class Hearing {
 			throw new SetupError(missing, `dictation: ${names[0]} isn't in ${places.at(-1)}`);
 		};
 		const ffmpeg = await find("ffmpeg", PROGRAMS, ["ffmpeg"]);
-		const server = await find("llama.cpp", PROGRAMS, ["llama-server"]);
-		const text = await find("Cohere Transcribe", [this.#models], MODEL);
-		const sound = await find("Cohere Transcribe", [this.#models], [`mmproj-${text.slice(this.#models.length + 1)}`]);
-		return { ffmpeg, server, text, sound };
+		const blood = await this.#blood(find).catch(() => undefined);
+		try {
+			const server = await find("llama.cpp", PROGRAMS, ["llama-server"]);
+			const text = await find("Cohere Transcribe", [this.#models], MODEL);
+			const sound = await find(
+				"Cohere Transcribe",
+				[this.#models],
+				[`mmproj-${text.slice(this.#models.length + 1)}`],
+			);
+			return { ffmpeg, blood, llama: { server, text, sound } };
+		} catch (error) {
+			if (blood === undefined) throw error;
+			return { ffmpeg, blood };
+		}
+	}
+
+	async #blood(find: (missing: string, places: readonly string[], names: readonly string[]) => Promise<string>) {
+		if (this.#transcriber === undefined) return undefined;
+		const server = await find("transcribe.blood", [dirname(this.#transcriber)], [basename(this.#transcriber)]);
+		const model = await find("Cohere Transcribe", [`${this.#models}/${BLOOD_MODELS}`], MODEL);
+		return { server, model };
 	}
 
 	async #run(argv: readonly string[], context: Context): Promise<void> {

@@ -1,0 +1,132 @@
+namespace pidictation
+
+// Dictation's speech server: loads Cohere Transcribe 2 once and writes down one WAV after another, over HTTP on a
+// socket file only this user reaches. It ends by itself when nobody has asked for `idle` seconds.
+// Usage: pi-transcribe MODEL.gguf SOCKET IDLE_SECONDS
+//   GET /health -> 200 "ok"
+//   POST /transcribe (body: a 16 kHz mono WAV) -> 200 the text, or 400/500 with what went wrong
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.sys.Threads.Live, compute.Api, std.tasks.PoolTasks, engine.Live, std.os.Libc } {
+        try {
+            serve()?
+            0
+        } catch {
+            transcribe.Error { message } => { std.sys.Stdio.eprintln("pi-transcribe: $message"); 1 }
+            std.os.Errno { code } => { std.sys.Stdio.eprintln("pi-transcribe: error $code"); 1 }
+            std.Malformed => { std.sys.Stdio.eprintln("pi-transcribe: usage: pi-transcribe MODEL SOCKET IDLE_SECONDS"); 2 }
+            std.Overflow => { std.sys.Stdio.eprintln("pi-transcribe: usage: pi-transcribe MODEL SOCKET IDLE_SECONDS"); 2 }
+        }
+    }
+}
+
+priv struct Request {
+    line: str
+    body: Vec<u8>
+}
+
+priv fn serve() needs { std.sys.Env, std.os.Libc, std.sys.Stdio, transcribe.Backend, std.sys.Fs, std.sys.Threads }
+    fails { transcribe.Error, std.os.Errno, std.Malformed, std.Overflow } {
+    let argv = std.os.args()
+    if argv.len() != 3 { fail std.Malformed { at: 0 } }
+    let idle_ms = std.num.parse_u64(argv[2])? * 1000
+    let model = transcribe.Model.open(argv[0])?
+    defer transcribe.Model.close(move model)
+    let session = model.session()?
+    defer transcribe.Session.close(move session)
+    std.os.unlink_bytes_quiet(std.bytes.of_str(argv[1]))
+    let listener = std.os.unix_listen_with_mode(argv[1], 8, 0o600)?
+    defer std.os.close_quiet(move listener)
+    std.sys.Stdio.eprintln("pi-transcribe: listening on ${argv[1]}")
+    loop {
+        if !readable(listener.borrow(), idle_ms) { break }
+        let conn = try { std.os.unix_accept(listener)? } catch { std.os.Errno { code } => continue }
+        let (status, text) = try {
+            let req = read_request(conn)?
+            answer(mut session, req)
+        } catch {
+            std.os.Errno { code } => (400u16, "unreadable request")
+            std.Malformed => (400u16, "malformed request")
+        }
+        let _ = try { respond(conn, status, text)? } catch { std.os.Errno { code } => () }
+        std.os.close_quiet(move conn)
+    }
+    std.os.unlink_bytes_quiet(std.bytes.of_str(argv[1]))
+    std.sys.Stdio.eprintln("pi-transcribe: idle, ending")
+}
+
+priv fn answer(mut session: transcribe.Session, req: Request) -> (u16, str) needs { transcribe.Backend, std.sys.Threads } {
+    if req.line.starts_with("GET /health ") { return (200u16, "ok") }
+    if !req.line.starts_with("POST /transcribe ") { return (404u16, "not found") }
+    try {
+        let wav = audio.decode_wav_mono(req.body)?
+        if wav.sample_rate != 16_000 || wav.samples.is_empty() { return (400u16, "expected a nonempty 16 kHz WAV") }
+        let said = session.transcribe(wav.samples, "auto")?
+        (200u16, said.text.clone())
+    } catch {
+        audio.Error { detail } => (400u16, detail)
+        transcribe.Error { message } => (500u16, message)
+    }
+}
+
+/// Waits until `fd` can be read, or `ms` have passed: false then.
+priv fn readable(fd: std.os.BorrowedFd, ms: u64) -> bool needs { std.os.Libc } {
+    let fds: std.os.PollBatch = std.os.poll_batch_fd(fd, std.os.POLLIN)
+    let deadline = std.perf.now_ns() + ms * 1_000_000
+    loop {
+        fds.items[0].revents = 0i16
+        let now = std.perf.now_ns()
+        if now >= deadline { return false }
+        let left = ((deadline - now) / 1_000_000 + 1).to_i32()
+        let rc: i32 = try {
+            std.os.Libc.poll(mut fds, std.ffi.CNfds.from_u64(1), left)?
+        } catch {
+            std.os.Errno { code } => if code == std.os.EINTR { -1i32 } else { return false }
+        }
+        if rc > 0i32 { return true }
+    }
+}
+
+priv fn read_request(conn: std.os.Fd) -> Request needs { std.os.Libc } fails { std.os.Errno, std.Malformed } {
+    let got = std.bytes.Bytes.new()
+    let chunk = Vec.filled<u8>(65536, 0)
+    let head_end: u64 = 0
+    loop {
+        let n = std.os.read(conn, mut chunk.items.slice_mut(0, 65536))?
+        if n == 0 { fail std.Malformed { at: got.len() } }
+        got.push_bytes(chunk[0..n])
+        if find_end(got.view_of()) is .Some(at) { head_end = at; break }
+        if got.len() > 65536 { fail std.Malformed { at: got.len() } }
+    }
+    let head = std.text.from_utf8_slice(got.view_of()[0..head_end])?
+    let lines = head.split("\r\n")
+    let length: u64 = 0
+    for l in lines {
+        let lower = std.text.ascii_lower_str(l)
+        if lower.starts_with("content-length:") { length = std.num.parse_u64(l[15..l.len()].trim()) catch { _ => fail std.Malformed { at: 0 } } }
+    }
+    let body_start = head_end + 4
+    while got.len() < body_start + length {
+        let n = std.os.read(conn, mut chunk.items.slice_mut(0, 65536))?
+        if n == 0 { fail std.Malformed { at: got.len() } }
+        got.push_bytes(chunk[0..n])
+    }
+    Request { line: lines[0].clone(), body: got.view_of()[body_start..body_start + length].to_vec() }
+}
+
+priv fn find_end(b: [u8]) -> Option<u64> {
+    if b.len() < 4 { return .None }
+    for i in 0..b.len() - 3 {
+        if b[i] == 13 && b[i + 1] == 10 && b[i + 2] == 13 && b[i + 3] == 10 { return .Some(i) }
+    }
+    .None
+}
+
+priv fn respond(conn: std.os.Fd, status: u16, text: str) needs { std.os.Libc } fails { std.os.Errno } {
+    let reason = if status == 200 { "OK" } else if status == 404 { "Not Found" } else if status == 400 { "Bad Request" } else { "Internal Server Error" }
+    let body = std.bytes.of_str(text)
+    let out = std.bytes.Bytes.new()
+    out.push_str("HTTP/1.1 $status $reason\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: ${body.len()}\r\nconnection: close\r\n\r\n")
+    out.push_bytes(body)
+    std.os.send_all(conn, out.view_of())?
+}

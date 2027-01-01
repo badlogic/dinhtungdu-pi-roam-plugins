@@ -47,7 +47,7 @@ async function fresh(t: TestContext) {
 		await rm(folder, { recursive: true, force: true });
 	});
 	const model = () => new Model(new NodeExecutionEnv({ cwd: folder }), folder);
-	return { folder, model, starts, stop, files: { server, text: "text.gguf", sound: "sound.gguf" } };
+	return { folder, model, starts, stop, files: { llama: { server, text: "text.gguf", sound: "sound.gguf" } } };
 }
 const SAMPLES = new Int16Array(8);
 
@@ -84,4 +84,34 @@ it("says why it doesn't start, and works once that is put right", async (t) => {
 	await writeFile(join(folder, "refuses"), "");
 	await assert.rejects(one.say(files, SAMPLES, context), /too long/);
 	assert.equal((await starts()).length, before);
+});
+
+const BLOOD = `const { appendFileSync } = require("node:fs");
+const [model, socket] = process.argv.slice(2);
+appendFileSync(__dirname + "/blood-starts", process.pid + "\\n");
+if (model === "broken.gguf") { console.error("not a transcribe.cpp model"); process.exit(1); }
+require("node:http").createServer((request, answer) => {
+	if (request.url === "/health") return answer.end("ok");
+	const chunks = [];
+	request.on("data", (chunk) => chunks.push(chunk)).on("end", () => answer.end(" Blood " + (Buffer.concat(chunks).length - 44) / 2 + " "));
+}).listen(socket);
+`;
+
+it("hears with transcribe.blood where it is, and with llama.cpp where it doesn't start", async (t) => {
+	const { folder, model, files } = await fresh(t);
+	const server = join(folder, "blood");
+	await writeFile(`${server}.cjs`, BLOOD);
+	await writeFile(server, `#!/bin/sh\nexec "${process.execPath}" "$0.cjs" "$@"\n`);
+	await chmod(server, 0o755);
+	t.after(async () => {
+		const pids = (await readFile(join(folder, "blood-starts"), "utf8").catch(() => "")).split("\n");
+		for (const pid of pids.flatMap((line) => Number(line) || []))
+			try {
+				process.kill(pid, "SIGKILL");
+			} catch {}
+	});
+	assert.equal(await model().say({ ...files, blood: { server, model: "good.gguf" } }, SAMPLES, context), "Blood 8");
+	const broken = { ...files, blood: { server, model: "broken.gguf" } };
+	assert.equal(await model().say(broken, SAMPLES, context), "Heard 8.");
+	await assert.rejects(model().say({ blood: broken.blood }, SAMPLES, context), /not a transcribe.cpp model/);
 });

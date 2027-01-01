@@ -1,5 +1,12 @@
 # Third-party notices
 
+Dictation's server `bin/pi-transcribe` is built by `transcribe/build.sh` from
+[transcribe.blood](https://github.com/chocochu/transcribe.blood), commit `7a130e2c8c95f652935ac4838e0daf13c18eb59a`,
+© 2026 the transcribe.blood authors, under the [MIT licence](licenses/transcribe-blood-MIT.txt). The build changes one line
+of it, for clean transcripts, and adds our server (`transcribe/main.blood`). Neither it nor the model is part of this
+package. The model, [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) by Cohere, is under
+Apache 2.0, downloaded by you as a GGUF from [handy-computer](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf).
+
 Voice mode (`voice/`, `speech/`) is Mario Zechner's [pi-roam-voice](https://github.com/badlogic/pi-roam-voice), commit `73ac44f`, changed here, under the
 [MIT licence](licenses/pi-roam-voice-MIT.txt). It covers none of what follows, which keeps its own licences.
 

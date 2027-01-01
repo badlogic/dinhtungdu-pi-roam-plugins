@@ -19,7 +19,8 @@ It also works in other long text fields, such as comments. There, Stop puts the 
 What to expect:
 
 - **Private and free.** Speech is turned into text on the machine Pi runs on, with
-  [Cohere Transcribe 2](https://cohere.com/blog/transcribe-2) and [llama.cpp](https://github.com/ggml-org/llama.cpp).
+  [Cohere Transcribe 2](https://cohere.com/blog/transcribe-2), run by [transcribe.blood](https://github.com/chocochu/transcribe.blood)
+  or else [llama.cpp](https://github.com/ggml-org/llama.cpp).
 - **14 languages:** English, Vietnamese, French, German, Italian, Spanish, Portuguese, Greek, Dutch, Polish, Chinese,
   Japanese, Korean and Arabic. It detects the language, and you can switch while speaking. "Um" and the like are left out.
 - **You can leave after Send.** "Writing down…" shows in the chat until the message is there, with an Undo. The server
@@ -65,7 +66,22 @@ where you made it.
 
 ## Set up
 
-For dictation, the machine Pi runs on needs ffmpeg, llama.cpp 1.2 or newer, and the model (2.3 GB):
+For dictation, the machine Pi runs on needs ffmpeg, and Cohere Transcribe 2 run by transcribe.blood (faster) or llama.cpp.
+
+**transcribe.blood** (Apple silicon, macOS 15 or newer). It needs [Blood](https://github.com/anomalyco/blood) in
+`~/.blood/bin`, and its model (2.35 GB), another file than llama.cpp's under the same name:
+
+```sh
+brew install ffmpeg
+packages/dictation/transcribe/build.sh
+mkdir -p ~/.cache/cohere-transcribe/transcribe.cpp && cd ~/.cache/cohere-transcribe/transcribe.cpp
+curl -LO https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf
+```
+
+`build.sh` takes transcribe.blood at a fixed commit into `~/.cache/pi-dictation/` and makes `bin/pi-transcribe` (not in Git),
+our small server around it (`transcribe/main.blood`) in a few minutes.
+
+**llama.cpp**, used where transcribe.blood isn't set up or doesn't start (2.3 GB):
 
 ```sh
 brew install ffmpeg llama.cpp
@@ -73,6 +89,8 @@ mkdir -p ~/.cache/cohere-transcribe && cd ~/.cache/cohere-transcribe
 curl -LO https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2.0-Q8_0.gguf
 curl -LO https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-Q8_0.gguf
 ```
+
+To go back to llama.cpp, delete `bin/pi-transcribe`; Pi takes llama.cpp at the next word.
 
 If memory is short, use the small model (0.5 GB): replace `2.0` with `2.0-nano` in the address and both file names. If both
 are there, the large one is used. `DICTATION_MODELS` sets another model folder, `DICTATION_FOLDER` sets where recordings go.
@@ -86,8 +104,9 @@ packages/dictation/speech/build.sh
 
 This makes `bin/pi-speech` (5 MB, not in Git). Run it again after changing `speech/`.
 
-The model takes about 4 seconds to load when you press the microphone, and unloads after ten idle minutes. The llama.cpp
-server stays running, using about 60 MB. It listens on a local socket file, not the network.
+The model loads when you press the microphone, in under a second with transcribe.blood and about 4 with llama.cpp, and
+unloads after ten idle minutes: transcribe.blood's server ends then, llama.cpp's stays running with about 60 MB. Both listen
+on a local socket file, not the network.
 
 ## Why this model
 
@@ -124,6 +143,13 @@ each side. On a different set of recordings, wrong words per hundred:
 
 A sentence can still be lost when the rest is spoken very fast.
 
+**Why transcribe.blood.** Six engines ran the same model on the same 168 recordings on a busy M1. All wrote the same words;
+they differed in time for a sentence (median, slowest tenth): transcribe.blood 0.45 and 0.73 s, CrispASR 0.55 and 0.88 s,
+transcribe.cpp 0.58 and 0.91 s, mlx-audio 0.76 and 1.21 s, llama.cpp 0.76 and 1.28 s, FluidAudio on the Neural Engine
+1.29 and 1.47 s. Through dictation itself, with the second look in pieces, 94 recordings came out word for word the same as
+with llama.cpp, in about half the time: 0.43 s instead of 0.68 for an English sentence, 0.56 s instead of 1.05 for a
+Vietnamese one, 0.96 s instead of 2.16 for one in both languages.
+
 ## How it works
 
 | File | Job |
@@ -132,7 +158,8 @@ A sentence can still be lost when the rest is spoken very fast.
 | `route.ts` | Plain HTTP between page and server, because a locked phone drops its live connection |
 | `recordings.ts` | Stores the pieces and decides when to write them down |
 | `hearing.ts`, `sound.ts` | Run ffmpeg and the model, spot missing words, choose where to cut |
-| `model.ts` | Starts, finds and restarts the llama.cpp server |
+| `model.ts` | Starts, finds and restarts the server: transcribe.blood's, else llama.cpp's |
+| `transcribe/` | Our server around transcribe.blood, `build.sh` to build it |
 | `outbox.ts` | Queues messages to send, or returns them with a reason |
 | `dictate.tsx` | The button |
 | `bar.tsx`, `wave.tsx` | The recording row |

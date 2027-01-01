@@ -2,6 +2,7 @@
 
 ## [0.1.0]
 
+- Dictation writes down in about half the time, with the same words: Cohere Transcribe 2 is run by transcribe.blood where it is built (see Set up in the README), and by llama.cpp where it isn't or doesn't start.
 - Dictation and voice mode no longer set the phone's audio in the iPhone app, which records itself: that interrupted its microphone, and dictation heard only silence.
 - A dictation whose recorder began again before it gave any sound (a phone's microphone restarting) is written down. It failed with "Invalid data" each time it was tried.
 - Holding the microphone again after voice mode wasn't allowed to use it tries again. It did nothing until the page was loaded anew.
