@@ -7,6 +7,7 @@
 //
 // Left for it: commands (`commands/`: start, stop, write) and `hold.json`, which keeps it connected while a Brew screen is
 // open. Only the server writes them, for a person's request: no agent reaches `shot` or `sendProfile` (server.ts).
+import { watch } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -74,19 +75,42 @@ export function serveLita(host: FacetHost<PiRoamPrincipal>): void {
 	contribute(host, coffeePlugin.id("lita"), (self) => {
 		self.onLive(async (ctx) => {
 			let looking = false;
+			let again = false;
 			let turn = 0;
 			const seen = { live: 0, status: 0, scale: 0, profiles: 0 };
-			const timer = setInterval(() => {
-				if (looking) return;
+			const run = (slow: boolean) => {
+				// A look asked for while one runs runs right after it: a change is never waited on for a whole turn.
+				if (looking) {
+					again = true;
+					return;
+				}
 				looking = true;
-				turn++;
-				void look(ctx, seen, turn % SLOW === 0)
+				void look(ctx, seen, slow)
 					.catch((error: unknown) => reportError("coffee: the Lita's files", error))
 					.finally(() => {
 						looking = false;
+						if (again) {
+							again = false;
+							run(false);
+						}
 					});
+			};
+			// The live files are taken the moment they change (macOS says so); the timer catches what a notice missed, and
+			// takes the shots and profiles every few seconds.
+			await mkdir(bridge(), { recursive: true });
+			const watcher = watch(bridge(), (_event, name) => {
+				// Lita Bridge writes through a temporary file: either name announces the change.
+				if (name !== null && /^(live|scale|status)\.json/.test(name)) run(false);
+			});
+			watcher.on("error", () => undefined);
+			const timer = setInterval(() => {
+				turn++;
+				run(turn % SLOW === 0);
 			}, LOOK);
-			await untilAborted(ctx).finally(() => clearInterval(timer));
+			await untilAborted(ctx).finally(() => {
+				clearInterval(timer);
+				watcher.close();
+			});
 		});
 		return {};
 	});

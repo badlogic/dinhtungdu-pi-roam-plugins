@@ -33,8 +33,8 @@ let MODBUS = CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D2B10")
 let NAME_PREFIX = "WDG_Data"
 /** Seconds between looks while idle. */
 let POLL = 10.0
-/** Seconds between samples during a shot or while held. */
-let SAMPLE = 0.3
+/** Seconds between samples during a shot or while held: a Modbus read answers in well under this. */
+let SAMPLE = 0.2
 /** A shot starts when the pressure passes this (bar × 10), and ends when it is 0 and the volume has stood this long. */
 let PRESSURE_START = 5
 let SETTLED = 12.0
@@ -193,6 +193,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		super.init()
 		seen = (readJSON(stateFile) as? [String: Int]) ?? [:]
 		central = CBCentralManager(delegate: self, queue: nil)
+		scale.onWeight = { [weak self] in self?.reportScale(soon: true) }
 	}
 
 	// MARK: Bluetooth
@@ -222,9 +223,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		}
 	}
 
-	/** The scale's weight for Coffee, twice a second while it weighs, and once when it stops: it needs no Lita. */
+	/**
+	 * The scale's weight for Coffee as it comes, at most every 80 ms, and once when it stops: it needs no Lita. Written the
+	 * moment it changes, as the display shows it; every half second as well, so a still weight keeps being fresh.
+	 */
 	var scaleReported = false
-	func reportScale() {
+	var scaleWrittenAt = Date.distantPast
+	func reportScale(soon: Bool = false) {
+		if soon && Date().timeIntervalSince(scaleWrittenAt) < 0.08 { return }
+		scaleWrittenAt = Date()
 		if scale.weighing {
 			writeJSON(["at": Date().timeIntervalSince1970 * 1000, "name": scale.name,
 				"weight": (scale.weight * 10).rounded() / 10], to: scaleFile)
@@ -797,6 +804,8 @@ final class Scale: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	private(set) var weightAt = Date.distantPast
 	private(set) var name = ""
 	var heartbeat: Timer?
+	/** Called with each weight as it comes. */
+	var onWeight: (() -> Void)?
 
 	override init() {
 		super.init()
@@ -938,6 +947,7 @@ final class Scale: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		if let grams {
 			weight = grams
 			weightAt = Date()
+			onWeight?()
 		}
 	}
 }
