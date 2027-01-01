@@ -501,12 +501,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		queue.removeAll()
 	}
 
-	/** Writes register 87 back with its own value before a start, as the official app does; nothing before a stop. */
-	func activate(_ starting: Bool, _ then: @escaping () -> Void) {
-		guard starting else { return then() }
+	/** Before a start: the profile written to its key (which sets the mode too), or else the mode written back. */
+	func prepare(_ command: Command, _ then: @escaping (Bool, String) -> Void) {
+		guard command.kind == "start" else { return then(true, "") }
+		if (1...4).contains(command.key), !command.profile.isEmpty {
+			return store(command.key, command.profile) { ok, message in then(ok, ok ? "" : "not started: \(message)") }
+		}
 		read(MODE_REGISTER, 1) { mode in
-			guard let mode = mode?.first else { return then() }
-			self.send(registerFrame(MODE_REGISTER, mode)) { _ in then() }
+			guard let mode = mode?.first else { return then(true, "") }
+			self.send(registerFrame(MODE_REGISTER, mode)) { _ in then(true, "") }
 		}
 	}
 
@@ -535,9 +538,15 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 					self.answer(command, false, "no shot is running")
 					return then()
 				}
-				// The official app writes the active mode before it presses (PROTOCOL.md, "Activation sequence"): the same here,
-				// with the mode the machine has. A stop just presses.
-				self.activate(command.kind == "start") { self.pressBrew { ok in
+				// The official app writes the profile to its key and the mode before every shot, then presses (PROTOCOL.md,
+				// "Full live-confirmed sequence"); pressed alone, the Lita ran a 3-second default. So a start with a profile
+				// writes it first; one without writes the mode back. A stop just presses.
+				self.prepare(command) { ready, why in
+					guard ready else {
+						self.answer(command, false, why)
+						return then()
+					}
+					self.pressBrew { ok in
 					self.answer(command, ok, ok ? (command.kind == "start" ? "started" : "stopped") : "the machine didn't take it")
 					if ok && command.kind == "start" { self.holdUntil = Date().addingTimeInterval(120) }
 					then()
@@ -614,18 +623,20 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	 * stage's 6 registers 9 apart, then the mode to register 87. The slot is backed up first, and read back after.
 	 */
 	func writeProfile(_ command: Command, _ then: @escaping () -> Void) {
-		guard (1...4).contains(command.key), let plan = encode(command.profile) else {
-			answer(command, false, "not a profile the machine takes")
-			return then()
+		store(command.key, command.profile) { ok, message in
+			self.answer(command, ok, message)
+			then()
 		}
-		readSlot(command.key) { before in
-			guard let before else {
-				self.answer(command, false, "couldn't read the key to back it up; nothing written")
-				return then()
-			}
-			let backup = backups.appendingPathComponent("key\(command.key)-\(Int(Date().timeIntervalSince1970)).json")
-			writeJSON(["key": command.key, "registers": before, "profile": decode(command.key, before) ?? [:]], to: backup)
-			let base = KEYS[command.key - 1]
+	}
+
+	/** Writes a profile to a key: backed up first, put back if the write fails, checked stage by stage after. */
+	func store(_ key: Int, _ profile: [String: Any], _ done: @escaping (Bool, String) -> Void) {
+		guard (1...4).contains(key), let plan = encode(profile) else { return done(false, "not a profile the machine takes") }
+		readSlot(key) { before in
+			guard let before else { return done(false, "couldn't read the key to back it up; nothing written") }
+			let backup = backups.appendingPathComponent("key\(key)-\(Int(Date().timeIntervalSince1970)).json")
+			writeJSON(["key": key, "registers": before, "profile": decode(key, before) ?? [:]], to: backup)
+			let base = KEYS[key - 1]
 			var writes: [(Int, [Int])] = [(base, plan.header)]
 			for (index, stage) in plan.stages.enumerated() { writes.append((base + 8 + index * 9, stage)) }
 			self.writeAll(writes) { ok in
@@ -636,23 +647,21 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 						restore.append((base + 8 + index * 9, Array(before[(8 + index * 9)..<(8 + index * 9 + 6)])))
 					}
 					self.writeAll(restore) { restored in
-						self.answer(command, false, restored
-							? "the machine stopped answering; key \(command.key) is back as it was"
-							: "the machine stopped answering and the old profile couldn't be put back; it is in \(backup.lastPathComponent)")
 						self.profilesAt = .distantPast
-						then()
+						done(false, restored
+							? "the machine stopped answering; key \(key) is back as it was"
+							: "the machine stopped answering and the old profile couldn't be put back; it is in \(backup.lastPathComponent)")
 					}
 					return
 				}
 				self.send(registerFrame(MODE_REGISTER, plan.mode)) { _ in
-					self.readSlot(command.key) { after in
+					self.readSlot(key) { after in
 						let same = after.map { after in
 							Array(after[0..<7]) == plan.header
 								&& plan.stages.enumerated().allSatisfy { Array(after[(8 + $0.offset * 9)..<(8 + $0.offset * 9 + 6)]) == $0.element }
 						} ?? false
-						self.answer(command, same, same ? "written to key \(command.key)" : "written, but reading it back differs")
 						self.profilesAt = .distantPast
-						then()
+						done(same, same ? "written to key \(key)" : "written, but reading it back differs")
 					}
 				}
 			}

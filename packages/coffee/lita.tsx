@@ -11,13 +11,12 @@ import { type Held, Icon, Num, numberOf } from "./parts.tsx";
 /** Lita Bridge reached the machine lately. */
 export const litaNear = (held: Held) => held.data.lita.seen > Date.now() - 30_000;
 
-/** The profile the chart aims at: the recipe's own, else the machine profile of a Lita key recipe. */
-export function targetFor(held: Held, recipe: string): Machine | undefined {
+/** The recipe a shot runs: the brew's own when it has a machine profile, else the first Lita key recipe. */
+export function machineRecipe(held: Held, recipe: string): Recipe | undefined {
 	const mine = held.data.recipes.find((each) => each.id === recipe);
-	return (
-		machineOf(mine?.machine ?? "") ??
-		held.data.recipes.map((each) => machineOf(each.machine)).find((each) => each !== undefined)
-	);
+	return machineOf(mine?.machine ?? "") !== undefined
+		? mine
+		: held.data.recipes.find((each) => machineOf(each.machine) !== undefined);
 }
 
 const W = 340;
@@ -212,7 +211,9 @@ export function PhaseTable({ points, target }: { readonly points: readonly numbe
 }
 
 /** The shot live, as an instrument: the machine's line, the time, the curve, the numbers; then the one button. */
-export function LiveShot({ held, target }: { readonly held: Held; readonly target?: Machine }) {
+export function LiveShot({ held, recipe }: { readonly held: Held; readonly recipe: string }) {
+	const running = machineRecipe(held, recipe);
+	const target = machineOf(running?.machine ?? "");
 	const lita = held.data.lita;
 	const action = useAction(held.plain);
 	const keeper = useAction(held.plain);
@@ -232,7 +233,12 @@ export function LiveShot({ held, target }: { readonly held: Held; readonly targe
 	const now = points.at(-1);
 	const send = (what: "start" | "stop") => {
 		setPressed(Date.now());
-		void action.overlap((ctx) => held.plain.shot({ action: what }, ctx));
+		void action.overlap((ctx) =>
+			held.plain.shot(
+				what === "start" && running !== undefined ? { action: what, recipe: running.id } : { action: what },
+				ctx,
+			),
+		);
 	};
 	const letGo = () => {
 		clearTimeout(timer.current);

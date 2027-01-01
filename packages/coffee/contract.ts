@@ -162,8 +162,11 @@ export const Coffee = coffeePlugin.remote("coffee", {
 		remove: method(obj({ part: Part, id: str() })),
 		/** Reads the bean's photo again, filling the fields that are still empty. */
 		readBag: method(obj({ id: str() })),
-		/** Starts or stops a shot on the Lita. A person's alone: agents are refused. */
-		shot: method(obj({ action: oneOf("start", "stop") })),
+		/**
+		 * Starts or stops a shot on the Lita. A person's alone: agents are refused. A start with a `recipe` that has a machine
+		 * profile writes it to its key first, as the official app does before every shot.
+		 */
+		shot: method(obj({ action: oneOf("start", "stop"), recipe: opt(str()) })),
 		/** Sends a recipe's machine profile to its key on the Lita. A person's alone. */
 		sendProfile: method(obj({ recipe: str(), key: int({ min: 1, max: 4 }) })),
 		/** Keeps Lita Bridge connected for the next half minute: the Brew screen calls it while open. */

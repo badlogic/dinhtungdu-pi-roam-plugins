@@ -8,7 +8,7 @@ import { seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { Compass, wordsOf } from "./compass.tsx";
 import type { BrewChange } from "./contract.ts";
-import { LiveShot, litaNear, targetFor } from "./lita.tsx";
+import { LiveShot, litaNear } from "./lita.tsx";
 import {
 	Back,
 	beanName,
@@ -142,7 +142,7 @@ export function BrewFlow({
 				</Chips>
 			) : null}
 			{near ? (
-				<LiveShot held={held} target={targetFor(held, draft.recipe)} />
+				<LiveShot held={held} recipe={draft.recipe} />
 			) : espresso ? (
 				<ShotDial elapsed={shown} onPress={press} running={watch.running} target={recipe?.time ?? 0} />
 			) : (

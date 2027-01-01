@@ -103,9 +103,15 @@ export default defineFacet((host) => {
 					if (bean !== undefined && bean.photo !== "") readLater(runtime.value, id, bean.photo);
 					return null;
 				},
-				shot: async ({ action }) => {
+				shot: async ({ action, recipe }, ctx) => {
 					person();
-					await command(action);
+					const machine =
+						action === "start" && recipe !== undefined
+							? machineOf((await oneOf(store, "recipe", recipe, ctx))?.machine ?? "")
+							: undefined;
+					if (machine !== undefined && problemOf(machine) !== undefined)
+						throw invalid("args", `coffee: ${problemOf(machine)}`);
+					await command(action, machine === undefined ? {} : { key: machine.key, profile: machine });
 					return null;
 				},
 				sendProfile: async ({ recipe, key }, ctx) => {
