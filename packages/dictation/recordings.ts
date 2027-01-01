@@ -185,6 +185,8 @@ export class Recordings {
 			const { ended } = job;
 			const pieces = await piecesOf(folder);
 			const latest = pieces.at(-1)?.part ?? -1;
+			// A go of the recorder that gave nothing before the next began (a phone's microphone restarting) has no file to open.
+			job.part = Math.max(job.part, pieces.find(({ part }) => part >= job.part)?.part ?? job.part);
 			if (job.part > latest) {
 				if (!ended) return;
 				const text = job.text.filter((each) => each !== "").join(" ");

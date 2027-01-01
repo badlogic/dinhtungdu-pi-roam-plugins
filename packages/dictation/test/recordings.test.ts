@@ -49,6 +49,21 @@ it("writes down every part in order, whatever arrived twice", async () => {
 	assert.deepEqual(await readdir(join(root, "ann")), []);
 });
 
+it("passes over a part that gave nothing, as the recorder began again at once", async () => {
+	const hears = hearing();
+	// As ffmpeg does with an empty file.
+	const open: typeof hears.open = async (from, seconds) => {
+		const samples = await hears.open(from, seconds);
+		if (samples.length === 0) throw new Error("Invalid data found when processing input");
+		return samples;
+	};
+	const { recordings } = await fresh({ ...hears, open });
+	await recordings.begin("ann", ID, "here");
+	await recordings.put("ann", ID, 1, 0, "here", bytes(1, 2));
+	await recordings.put("ann", ID, 3, 0, "here", bytes(3));
+	assert.deepEqual(await recordings.finish("ann", ID, 5000), { kind: "written", text: "12 3" });
+});
+
 it("writes down a long one while it goes on, cut where nobody speaks", async () => {
 	const hears = hearing();
 	const { recordings } = await fresh(hears);
