@@ -132,7 +132,9 @@ before(async () => {
 		"Painted, but the back is still grey.",
 		"Now all of it is blue.",
 	]);
-	mill = await beside("The mill", ["Corn is ground.", "You are welcome."]);
+	// It may answer him: his work came through Pi's agent to agent.
+	const list = callAnswer("codemode", { code: "return await tools.pi__agent_to_agent__messages__list({});" });
+	mill = await beside("The mill", [list, "Corn is ground.", "You are welcome."]);
 	mine = await beside("The mine", ["Never."], true);
 	quiet = await beside("Quiet", ["Hm."]);
 	const send = `return await tools.pi__agent_to_agent__messages__send({ session: "${quiet}", message: "Hi" });`;
@@ -176,6 +178,7 @@ it("stays out of what a person says there", async () => {
 	await say(session, "Have the corn ground.");
 	await heard(session, "All ground.");
 	assert.deepEqual(await cares(), [mill]);
+	assert.ok((await heard(mill, "Corn is ground.")).includes(`\\"may\\":\\"reply\\",\\"session\\":\\"${session}\\"`));
 	await say(mill, "Thanks!");
 	await heard(mill, "You are welcome.");
 	await sleep(1_500, context);

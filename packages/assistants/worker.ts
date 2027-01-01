@@ -27,7 +27,13 @@ import {
 	WorkerRuntime,
 	withRequestInvocation,
 } from "@earendil-works/pi-roam/v1/worker";
-import { HarnessPlugins, SessionHarness, SessionSettings, shownText } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	HarnessPlugins,
+	HeldThings,
+	SessionHarness,
+	SessionSettings,
+	shownText,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import { mentionExpander } from "@earendil-works/pi-roam/v1/worker/mentions";
 import { type Ability, type May, needOf } from "./abilities.ts";
 import { caringTools, personWroteAt } from "./caring-tools.ts";
@@ -51,6 +57,7 @@ export default defineFacet((host, own) => {
 		const settings = self.registry(SessionSettings);
 		const runtime = self.registry(WorkerRuntime);
 		const harness = self.registry(SessionHarness);
+		const held = self.registry(HeldThings);
 		const whose = (context: Context) =>
 			chord(async (ctx) => (await ctx.get(Whose, { session: runtime.value.session })).now({}, ctx), context);
 		/** `text` of whose it is, for the main conversation: a subagent of his is not him. */
@@ -139,6 +146,7 @@ export default defineFacet((host, own) => {
 					caringTools(
 						() => runtime.value.session,
 						() => harness.value,
+						held,
 					),
 				]);
 		};

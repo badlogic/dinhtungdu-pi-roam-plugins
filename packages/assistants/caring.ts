@@ -50,9 +50,9 @@ export async function caresOf(by: SessionId, ctx: Server): Promise<Care[]> {
 
 export async function handOver(
 	by: SessionId,
-	{ session, message, told, id }: { session: SessionId; message: string; told: boolean; id: string },
+	{ session, message, told }: { session: SessionId; message: string; told: boolean },
 	ctx: Server,
-): Promise<{ name: string; rounds: number }> {
+): Promise<{ name: string; rounds: number; text: string; fresh: boolean }> {
 	const houses = await ctx.get(Houses, {});
 	const [house] = (await houses.rows.at.page({ session: by }, 1, ctx)).items;
 	const him = characterOf(house?.character ?? "");
@@ -77,30 +77,13 @@ export async function handOver(
 		seen: before?.seen ?? Date.now(),
 		asking: false,
 	};
-	// Before the send, so that a quick end finds it.
+	// Before the send, which his own tool makes through Pi's agent to agent, so that a quick end finds it.
 	await houses.care(care, ctx);
-	// He writes here by himself, not by Pi's agent to agent, so the agent there has no reply to send him, which it would
-	// otherwise try: he hears each run's end and reads its answer.
-	const replies = `(${him.name} looks after this session and reads your final answer by himself: don't send him one with pi__agent_to_agent__messages__send.)`;
+	const replies = `(${him.name} reads your final answer by himself once your run ends: no need to send it to him.)`;
 	const text = before?.asking
 		? `${message}\n\n(This answers what you asked by a card. Take the card back with pi__things__workspace__withdraw, so that nobody else is asked.)\n\n${replies}`
 		: `${message}\n\n${replies}`;
-	try {
-		await (await ctx.get(SessionControl, { session })).send(
-			{
-				text,
-				author: { kind: "agent", session: by, name: him.name },
-				requestId: `assistants:${id}`,
-				whenBusy: "followUp",
-			},
-			ctx,
-		);
-	} catch (error) {
-		if (before === undefined) await houses.letGo({ session }, ctx);
-		else await houses.care(before, ctx);
-		throw error;
-	}
-	return { name: await nameOf(session, ctx), rounds };
+	return { name: await nameOf(session, ctx), rounds, text, fresh: before === undefined };
 }
 
 /** Tells whoever looks after `session` how its last run went, once; nobody does of most. */

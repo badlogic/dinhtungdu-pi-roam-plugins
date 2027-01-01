@@ -1,16 +1,27 @@
-// His tools to look after other sessions: give one work, and let it go. The server does it (`caring.ts`).
+// His tools to look after other sessions: give one work, and let it go. The server keeps whom he looks after (`caring.ts`);
+// the work itself goes as his message through Pi's agent to agent, as any agent's does, so the session may answer him.
+
 import {
 	bool,
 	type Context,
+	forbidden,
+	idOf,
 	int,
 	obj,
 	type SessionId,
 	SessionId as SessionIdText,
 	str,
 } from "@earendil-works/pi-roam/v1";
+import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { chord, defineExtension, type Extension } from "@earendil-works/pi-roam/v1/worker";
-import { answered, defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	answered,
+	defineTool,
+	getThingWith,
+	type Holding,
+	type OpenHarness,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import { ROUNDS_MAX, TASK_MAX, Whose } from "./contract.ts";
 import { assistantsPlugin } from "./plugin.ts";
 import { Found, Read, ReadFrom, SearchFor } from "./recall.ts";
@@ -19,7 +30,11 @@ const SPACE = "tung__assistants__sessions";
 /** How many entries are looked through for who spoke last. */
 const BACK = 100;
 
-export function caringTools(session: () => SessionId, harness: () => OpenHarness | undefined): Extension {
+export function caringTools(
+	session: () => SessionId,
+	harness: () => OpenHarness | undefined,
+	held: { readonly value: Holding | undefined | null },
+): Extension {
 	const FROM = "`session` from pi__sessions__session__make's answer or pi__things__workspace__workspaces";
 	return defineExtension({
 		name: assistantsPlugin.id("caring"),
@@ -63,17 +78,22 @@ export function caringTools(session: () => SessionId, harness: () => OpenHarness
 				scope: "main",
 				parameters: obj({ session: SessionIdText, message: str({ min: 1, max: TASK_MAX }) }),
 				structuredOutputSchema: obj({ name: str(), rounds: int() }),
+				// Not replay safe, as agent to agent's send isn't: the call's task places the message once.
 				execute: async ({ session: other, message }, api, context) => {
 					const told = await personSpokeLast(harness(), api.conversationId, context);
 					return answered(
-						await chord(
-							async (ctx) =>
-								(await ctx.get(Whose, { session: session() })).handOver(
-									{ session: other, message, told, id: String(api.taskId) },
-									ctx,
-								),
-							context,
-						),
+						await chord(async (ctx) => {
+							const whose = await ctx.get(Whose, { session: session() });
+							const { name, rounds, text, fresh } = await whose.handOver({ session: other, message, told }, ctx);
+							try {
+								const messenger = await getThingWith(MessagesKind, inEffect(held), "use", ctx);
+								await messenger.send({ session: other, message: text, call: String(api.taskId) }, ctx);
+							} catch (error) {
+								if (fresh) await whose.letGo({ session: other }, ctx);
+								throw error;
+							}
+							return { name, rounds };
+						}, context),
 					);
 				},
 			}),
@@ -94,6 +114,14 @@ export function caringTools(session: () => SessionId, harness: () => OpenHarness
 			}),
 		],
 	});
+}
+
+/** Pi's agent to agent in effect at his session, which carries his messages; refused while there is none. */
+function inEffect(held: { readonly value: Holding | undefined | null }) {
+	const nearest = held.value?.things.get(MessagesKind.name)?.at(-1);
+	const thing = nearest === undefined ? undefined : idOf(MessagesKind, nearest);
+	if (thing === undefined) throw forbidden("assistants: Agent to agent is off here, and his work goes through it");
+	return thing;
 }
 
 /** Whether what he acts on now was said by a person, and not by a session or a clock. */

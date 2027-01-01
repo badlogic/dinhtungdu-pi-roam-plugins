@@ -74,10 +74,13 @@ export const Whose = assistantsPlugin.remote("whose", {
 			obj({}),
 			obj({ character: str(), looking: nullable(Looking), may: May, memory: str(), cares: arr(Care) }),
 		),
-		/** He gives `session` work, and looks after it from then on; `told`: the person spoke to him last. Answers its name. */
+		/**
+		 * He will give `session` work, and looks after it from then on; `told`: the person spoke to him last. Answers its name,
+		 * the count, the words to send it through Pi's agent to agent, and whether he looked after it only now (`fresh`).
+		 */
 		handOver: method(
-			obj({ session: SessionId, message: str({ min: 1, max: TASK_MAX }), told: bool(), id: str() }),
-			obj({ name: str(), rounds: int() }),
+			obj({ session: SessionId, message: str({ min: 1, max: TASK_MAX }), told: bool() }),
+			obj({ name: str(), rounds: int(), text: str(), fresh: bool() }),
 		),
 		letGo: method(obj({ session: SessionId }), bool()),
 		/** What was said in the person's other sessions, and around one of its messages: as the person, in his session alone. */

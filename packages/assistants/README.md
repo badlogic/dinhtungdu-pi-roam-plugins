@@ -15,7 +15,9 @@ Personal assistants you can call from any page. For now there is one: Alfred, a 
 - **He helps with what you are at.** With a topic of the Tutor open he reads your goal, progress and latest answers, and helps at your level.
   The tutor still does the teaching and grading.
 - **He looks after sessions.** Ask for something and he gives a session the job, checks the result and tells you when it is done or
-  needs you. He sends work back at most three times by himself. He stays out of what you write there.
+  needs you. He sends work back at most three times by himself. He stays out of what you write there. The work goes
+  as his message through Pi's Agent to agent, as any agent's does, so the session may answer him; with Agent to agent off he can't hand
+  out work.
 - **He recalls other sessions.** Ask "do you remember when we built X?" and he searches and reads what was said in your sessions, in
   every project, as you may read them. Only he can: other agents see no session but their own. **Read other sessions** in Permissions
   switches it.
