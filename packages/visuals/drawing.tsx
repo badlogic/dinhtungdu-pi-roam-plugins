@@ -1,7 +1,7 @@
 // A drawing in the agent's answer: OpenUI's library over the block's text, and the person's presses sent as
 // their message.
 import { Button } from "@earendil-works/elanor-react";
-import { type SessionId, type ThingId, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { reportError, type SessionId, type ThingId, uuidv7, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
@@ -22,8 +22,58 @@ import styles from "./visuals.module.css";
 export function Drawings() {
 	const places = usePlaces();
 	const mode = useSyncExternalStore(followScheme, schemeNow);
+	useLayoutEffect(() => {
+		// TEMPORARY: what an iPhone's Safari computes for a drawing's main button.
+		if (probed) return;
+		const timer = setTimeout(() => {
+			const button = document.querySelector<HTMLElement>(
+				'[data-tung-drawing] [data-tung-button][data-hierarchy="primary"]',
+			);
+			if (button === null || probed) return;
+			probed = true;
+			const of = (e: Element | null) => {
+				if (e === null) return null;
+				const s = getComputedStyle(e);
+				return {
+					color: s.color,
+					bg: s.backgroundColor,
+					scheme: s.colorScheme,
+					op: s.opacity,
+					fill: s.getPropertyValue("-webkit-text-fill-color"),
+					onFill: s.getPropertyValue("--semantic-color-text-on-primary-fill"),
+					buttonFill: s.getPropertyValue("--button-fill"),
+				};
+			};
+			const chain: unknown[] = [];
+			for (let e: Element | null = button; e !== null && chain.length < 12; e = e.parentElement)
+				chain.push([
+					e.tagName,
+					e.className.toString().slice(0, 40),
+					getComputedStyle(e).colorScheme,
+					getComputedStyle(e).color,
+				]);
+			reportError(
+				"tung.visuals probe v2",
+				new Error(
+					JSON.stringify({
+						ua: navigator.userAgent,
+						mode,
+						page: document.documentElement.dataset.colorScheme ?? null,
+						device: dark().matches,
+						button: of(button),
+						label: of(button.firstElementChild),
+						html: button.outerHTML.slice(0, 300),
+						chain,
+					}),
+				),
+			);
+		}, 3000);
+		return () => clearTimeout(timer);
+	});
 	return places.map((place) => createPortal(<Drawing mode={mode} place={place} />, place.host, String(place.key)));
 }
+
+let probed = false;
 
 const NO_READ = [] as const;
 
