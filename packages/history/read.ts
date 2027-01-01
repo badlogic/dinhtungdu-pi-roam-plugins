@@ -104,13 +104,14 @@ export function saidIn(record: Recorded): Said[] {
 		const data = record.data === undefined ? "" : cut(json(record.data), 400);
 		return [{ entry: record.id, kind: record.kind, text: data }];
 	}
-	return record.model.map((message) => {
+	return record.model.flatMap((message) => {
 		const parts = partsOf(message.content);
 		if (message.role === "toolResult")
 			parts.unshift(`← ${message.toolName ?? "tool"}${message.isError ? " [error]" : ""}`);
 		if (message.stopReason === "error" || message.stopReason === "aborted")
 			parts.push(`[${message.stopReason}${message.errorMessage ? `: ${cut(message.errorMessage, 1000)}` : ""}]`);
-		return { entry: record.id, kind: message.role, text: parts.join("\n") };
+		const text = parts.join("\n");
+		return text === "" ? [] : [{ entry: record.id, kind: message.role, text }];
 	});
 }
 
@@ -156,7 +157,7 @@ export function readTool() {
 						const half = Math.ceil(limit / 2);
 						const older = await it.entries({ maxEntry: entry as never, order: "descending", limit: half }, ctx);
 						const newer = await page({ minEntry: (entry + 1) as never, order: "ascending", limit: limit - half });
-						records = [...(older.items as Recorded[]).reverse(), ...newer];
+						records = [...(older.items as Recorded[]), ...newer];
 						more = older.more;
 					} else {
 						const got = await it.entries(
@@ -167,10 +168,11 @@ export function readTool() {
 							},
 							ctx,
 						);
-						records = (got.items as Recorded[]).reverse();
+						records = got.items as Recorded[];
 						more = got.more;
 					}
-					const all = records.flatMap(saidIn);
+					// Oldest first, whichever way a page came.
+					const all = [...records].sort((a, b) => a.id - b.id).flatMap(saidIn);
 					const entries = fitting(all);
 					const first = entries[0]?.entry;
 					return {
