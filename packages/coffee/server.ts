@@ -15,6 +15,8 @@ import {
 	defineFacet,
 	deny,
 	type FacetHost,
+	forbidden,
+	invalid,
 	type PiRoamPrincipal,
 	uuidv7,
 } from "@earendil-works/pi-roam/v1";
@@ -32,13 +34,15 @@ import {
 	type Recipe,
 	SWITCHES,
 } from "./contract.ts";
-import { serveLita } from "./lita.ts";
+import { command, hold, serveLita } from "./lita.ts";
+import { machineOf, problemOf } from "./machine.ts";
 import { coffeePlugin } from "./plugin.ts";
 import {
 	DEFAULTS,
 	type Held,
 	NEW_BEAN,
 	NEW_BREW,
+	NEW_LITA,
 	NEW_RECIPE,
 	oneOf,
 	type Part,
@@ -59,8 +63,12 @@ export default defineFacet((host) => {
 	serveLita(host);
 	host.serve(
 		Coffee,
-		(_params, _principal, _admitted, self) => {
+		(_params, principal, _admitted, self) => {
 			const store = self.get(Store, {});
+			// Starting, stopping and sending to the machine are a person's alone: an agent may shape a recipe, never run the machine.
+			const person = () => {
+				if (principal.kind !== "person") throw forbidden("coffee: only a person runs the Lita");
+			};
 			const runtime = self.registry(ServerRuntime);
 			const live = (part: Part) => self.liveQuery(store.rows.of, { part }, { first: MOST });
 			const everything = async (ctx: Ctx): Promise<Collection> => {
@@ -78,6 +86,10 @@ export default defineFacet((host) => {
 					rows.map((row) => recordOf(row, NEW_RECIPE) as Recipe),
 				),
 				brews: self.derive([live("brew")], ([{ rows }]) => rows.map((row) => recordOf(row, NEW_BREW) as Brew)),
+				lita: self.derive([live("lita")], ([{ rows }]) => {
+					const row = rows[0];
+					return row === undefined ? NEW_LITA : (({ id: _id, at: _at, ...now }) => now)(recordOf(row, NEW_LITA));
+				}),
 				everything: (_args, ctx) => everything(ctx),
 				saveBean: async (change, ctx) => ({ id: await saved(store, "bean", change, ctx) }),
 				saveRecipe: async (change, ctx) => ({ id: await saved(store, "recipe", change, ctx) }),
@@ -89,6 +101,25 @@ export default defineFacet((host) => {
 				readBag: async ({ id }, ctx) => {
 					const bean = await oneOf(store, "bean", id, ctx);
 					if (bean !== undefined && bean.photo !== "") readLater(runtime.value, id, bean.photo);
+					return null;
+				},
+				shot: async ({ action }) => {
+					person();
+					await command(action);
+					return null;
+				},
+				sendProfile: async ({ recipe, key }, ctx) => {
+					person();
+					const found = await oneOf(store, "recipe", recipe, ctx);
+					const machine = machineOf(found?.machine ?? "");
+					if (machine === undefined) throw invalid("args", "coffee: this recipe has no machine profile");
+					const problem = problemOf(machine);
+					if (problem !== undefined) throw invalid("args", `coffee: ${problem}`);
+					await command("write", { key, profile: { ...machine, key } });
+					return null;
+				},
+				hold: async () => {
+					await hold();
 					return null;
 				},
 			};

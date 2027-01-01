@@ -65,6 +65,8 @@ const RECIPE = {
 	/** A pour over's pours, one a line: "0:00 60g". */
 	steps: str(),
 	note: str(),
+	/** A Lita key's profile as JSON (`machine.ts`): what the machine holds, or what to send it. "" for none. */
+	machine: str(),
 };
 const BREW = {
 	method: BrewMethod,
@@ -127,13 +129,31 @@ export type Collection = Static<typeof Collection>;
 
 export const Part = oneOf("bean", "recipe", "brew");
 
+/**
+ * The Lita now, as Lita Bridge reports it: when it last reached the machine (`seen`, epoch ms; 0 never), the boilers, the
+ * running shot's samples ([seconds, bar, mL/s, mL]), the last shot's file name, and the last command's answer.
+ */
+export const LitaNow = obj({
+	seen: num(),
+	brewTemp: num(),
+	steamTemp: num(),
+	active: bool(),
+	started: num(),
+	points: arr(arr(num())),
+	last: str(),
+	result: str(),
+	resultOk: bool(),
+	resultAt: num(),
+});
+export type LitaNow = Static<typeof LitaNow>;
+
 /** Everything, newest first; the page and a session's worker alike. */
 export const Coffee = coffeePlugin.remote("coffee", {
 	version: 1,
 	params: {},
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { beans: arr(Bean), recipes: arr(Recipe), brews: arr(Brew) },
+	state: { beans: arr(Bean), recipes: arr(Recipe), brews: arr(Brew), lita: LitaNow },
 	methods: {
 		everything: method(obj({}), Collection),
 		saveBean: method(BeanChange, obj({ id: str() })),
@@ -142,6 +162,12 @@ export const Coffee = coffeePlugin.remote("coffee", {
 		remove: method(obj({ part: Part, id: str() })),
 		/** Reads the bean's photo again, filling the fields that are still empty. */
 		readBag: method(obj({ id: str() })),
+		/** Starts or stops a shot on the Lita. A person's alone: agents are refused. */
+		shot: method(obj({ action: oneOf("start", "stop") })),
+		/** Sends a recipe's machine profile to its key on the Lita. A person's alone. */
+		sendProfile: method(obj({ recipe: str(), key: int({ min: 1, max: 4 }) })),
+		/** Keeps Lita Bridge connected for the next half minute: the Brew screen calls it while open. */
+		hold: method(obj({})),
 	},
 });
 

@@ -8,17 +8,20 @@ import { seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { Compass, wordsOf } from "./compass.tsx";
 import type { BrewChange } from "./contract.ts";
+import { LiveShot, litaNear, targetFor } from "./lita.tsx";
 import {
 	Back,
 	beanName,
 	Chip,
 	Chips,
 	type Draft,
+	draftOfBrew,
 	type Go,
 	type Held,
 	METHOD,
 	Num,
 	numberOf,
+	numberText,
 	ratioOf,
 	Stars,
 	secondsOf,
@@ -74,12 +77,45 @@ export function BrewFlow({
 	const recipe = recipes.find((each) => each.id === draft.recipe);
 	const set = (field: keyof Draft) => (value: string) => setDraft({ ...draft, [field]: value });
 	const espresso = draft.method === "espresso";
+	// With the Lita in reach the machine times the shot and draws it live; its brew arrives a few seconds after the shot.
+	const near = espresso && litaNear(held);
+	const [opened] = useState(Date.now());
+	// The shot this screen watched, also one already running when it opened; its brew is the one whose start matches.
+	const [watched, setWatched] = useState(0);
+	const lita = held.data.lita;
+	useEffect(() => {
+		if (near && lita.active && lita.started > 0) setWatched(lita.started);
+	}, [near, lita.active, lita.started]);
+	const fromLita = near
+		? held.data.brews.find(
+				(brew) =>
+					brew.source === "lita" &&
+					((watched > 0 && Math.abs(brew.at - watched) < 3000) || brew.at >= opened - 5000),
+			)
+		: undefined;
+	const waiting = near && fromLita === undefined && lita.last !== "" && (watched > 0 || lita.started >= opened - 5000);
 	const press = () => {
 		if (watch.running) setDraft({ ...draft, time: String(Math.round(watch.stop() * 10) / 10) });
 		else watch.start();
 	};
 	const shown = watch.running || watch.elapsed > 0 ? watch.elapsed : secondsOf(draft.time);
 	const taste = () => {
+		if (fromLita !== undefined) {
+			// The machine's brew, with the numbers set here: tasting it saves over it, keeping its trace.
+			const logged = draftOfBrew(fromLita);
+			return go({
+				kind: "taste",
+				draft: {
+					...logged,
+					bean: draft.bean,
+					recipe: draft.recipe || logged.recipe,
+					dose: draft.dose,
+					out: draft.out,
+					grind: draft.grind,
+					temp: draft.temp || numberText(fromLita.temp),
+				},
+			});
+		}
 		const time = watch.running ? String(Math.round(watch.stop() * 10) / 10) : draft.time;
 		go({ kind: "taste", draft: { ...draft, time } });
 	};
@@ -105,7 +141,9 @@ export function BrewFlow({
 					))}
 				</Chips>
 			) : null}
-			{espresso ? (
+			{near ? (
+				<LiveShot held={held} target={targetFor(held, draft.recipe)} />
+			) : espresso ? (
 				<ShotDial elapsed={shown} onPress={press} running={watch.running} target={recipe?.time ?? 0} />
 			) : (
 				<PourCoach
@@ -125,8 +163,19 @@ export function BrewFlow({
 				<Num label="ratio" value={ratioOf({ dose: numberOf(draft.dose), out: numberOf(draft.out) }) ?? ""} />
 			</div>
 			<div className={styles.flowFoot}>
-				<Button hierarchy="primary" className={styles.wide} onClick={taste}>
-					{watch.running ? "Stop and taste" : "Taste"}
+				<Button
+					className={styles.wide}
+					disabled={waiting || (near && lita.active)}
+					hierarchy={near && fromLita === undefined ? "secondary" : "primary"}
+					onClick={taste}
+				>
+					{near && lita.active
+						? "Pulling…"
+						: waiting
+							? "Saving the shot…"
+							: watch.running
+								? "Stop and taste"
+								: "Taste"}
 				</Button>
 			</div>
 		</div>

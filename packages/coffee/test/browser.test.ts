@@ -2,6 +2,8 @@
 // and the change it gives coming back as the next shot's grind. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // COFFEE_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -9,6 +11,8 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, PHONE, type Viewport } from "@earendil-works/pi-roam/v1/testing";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+// Never the real Lita Bridge folder: a test Pi would take in the machine's shots, and see it in reach.
+process.env.COFFEE_LITA_DIR = mkdtempSync(join(tmpdir(), "coffee-lita-none-"));
 const APP = "/?app=tung.coffee.app";
 const press = (text: string) =>
 	`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined; })()`;

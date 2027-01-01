@@ -13,7 +13,7 @@ import {
 	str,
 	uuidv7,
 } from "@earendil-works/pi-roam/v1";
-import type { Bean, Brew, Recipe } from "./contract.ts";
+import type { Bean, Brew, LitaNow, Recipe } from "./contract.ts";
 import { coffeePlugin } from "./plugin.ts";
 
 const COLUMNS = { part: str(), id: str(), at: int(), data: str() };
@@ -90,6 +90,7 @@ export const NEW_RECIPE: Omit<Recipe, "id" | "at"> = {
 	profile: "",
 	steps: "",
 	note: "",
+	machine: "",
 };
 export const NEW_BREW: Omit<Brew, "id" | "at"> = {
 	method: "espresso",
@@ -126,7 +127,20 @@ export function recordOf<T extends object>(row: Row, defaults: T): T & { id: str
 	return { ...(record as T), id: row.id, at: row.at };
 }
 
-export const DEFAULTS = { bean: NEW_BEAN, recipe: NEW_RECIPE, brew: NEW_BREW };
+export const NEW_LITA: LitaNow = {
+	seen: 0,
+	brewTemp: 0,
+	steamTemp: 0,
+	active: false,
+	started: 0,
+	points: [],
+	last: "",
+	result: "",
+	resultOk: false,
+	resultAt: 0,
+};
+
+export const DEFAULTS = { bean: NEW_BEAN, recipe: NEW_RECIPE, brew: NEW_BREW, lita: NEW_LITA };
 export type Part = keyof typeof DEFAULTS;
 
 /** What of the store the server's code uses, held by a remote, a route or a timer. */

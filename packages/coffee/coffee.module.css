@@ -844,3 +844,103 @@
 .traceWord {
 	fill: var(--semantic-color-text-secondary);
 }
+
+/* ---- The Lita: the live shot and the profile editor ---- */
+.live,
+.editor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.readouts {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.readout {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.readout strong {
+	font: var(--semantic-typography-code-primary);
+	font-size: var(--semantic-typography-heading-app-4-font-size);
+	font-weight: 600;
+}
+
+.chart {
+	display: block;
+	inline-size: 100%;
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+/* In the chart's own units, as the compass's. */
+.chartGrid {
+	stroke: var(--semantic-color-border-secondary);
+	stroke-dasharray: 2 4;
+}
+
+.chartWord {
+	fill: var(--semantic-color-text-secondary);
+}
+
+.chartTarget,
+.chartTargetFlow {
+	stroke-dasharray: 5 4;
+	stroke-linecap: round;
+	stroke-width: 2;
+}
+
+.chartTarget {
+	stroke: var(--semantic-color-text-secondary);
+}
+
+.chartTargetFlow {
+	stroke: var(--semantic-color-icon-information);
+}
+
+.chartPressure,
+.chartFlow {
+	fill: none;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.chartPressure {
+	stroke: var(--semantic-color-text-primary);
+	stroke-width: 2.5;
+}
+
+.chartFlow {
+	stroke: var(--semantic-color-icon-information);
+	stroke-width: 1.75;
+}
+
+.editorHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* A stage: its number, seconds, the value it aims at, pressure or flow, and remove. */
+.stage {
+	display: grid;
+	grid-template-columns: auto 1fr 1fr auto auto;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.stageNumber {
+	inline-size: var(--semantic-dimension-size-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-code-secondary);
+	text-align: center;
+}

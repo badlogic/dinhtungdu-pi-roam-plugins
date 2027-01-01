@@ -49,7 +49,10 @@ const tools = [
 		name: name("save_recipe"),
 		description:
 			"Adds a recipe (without id) or changes one: an espresso profile (dose, out, time, temp, grind, profile) or a " +
-			"pour over (dose, out, time, temp, grind, steps one pour a line).",
+			"pour over (dose, out, time, temp, grind, steps one pour a line). `machine` is a Lita key's profile as JSON, as read() " +
+			"shows the 'Lita key' recipes: { key, weightMode, variablePressure, totalFlow, totalWeight, stages: [{ seconds, " +
+			"pressure, flow, wait, byFlow }] }, up to 10 stages, 12 bar, 10 mL/s. Saving it changes only Coffee: Tung sends it " +
+			"to the machine himself.",
 		parameters: RecipeChange,
 		structuredOutputSchema: Saved,
 		execute: async (change, _api, context) =>

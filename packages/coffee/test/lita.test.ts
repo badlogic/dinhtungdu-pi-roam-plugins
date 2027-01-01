@@ -1,7 +1,7 @@
 // The Lita's files becoming Coffee's: a shot Lita Bridge dropped waits on the Bar to be tasted, its cup shows what the
 // machine measured, and the machine's profiles are recipes. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
 // COFFEE_SHOTS=<folder> keeps screenshots.
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -92,6 +92,135 @@ it("takes a shot and the profiles from Lita Bridge, on a phone", { skip: BROWSER
 		await browser.wait(says("Lita key 1"));
 		await browser.wait(says("7 s at 3 bar → 20 s at 9 bar · to 36 g"));
 		await shot("recipes");
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, async () => {
+	const folder = await mkdtemp(join(tmpdir(), "coffee-lita-live-"));
+	process.env.COFFEE_LITA_DIR = folder;
+	const page = await openPage(
+		{ plugins: [ROOT], leaveOut: ["onboarding"], as: owner, viewport: PHONE, colorScheme: "light" },
+		context,
+	);
+	const { browser } = page;
+	const shot = async (what: string) => {
+		if (process.env.COFFEE_SHOTS !== undefined)
+			await browser.screenshot(join(process.env.COFFEE_SHOTS, `live-${what}.png`));
+	};
+	const status = () =>
+		writeFile(
+			join(folder, "status.json"),
+			JSON.stringify({ at: Date.now(), brewTemp: 93.8, steamTemp: 124, pressure: 0 }),
+		);
+	const commands = async () =>
+		(await readdir(join(folder, "commands")).catch(() => [] as string[])).map((name) => name.replace(/\.json$/, ""));
+	const commandOf = async (kind: string) => {
+		for (const name of (await readdir(join(folder, "commands")).catch(() => [] as string[])).filter((each) =>
+			each.endsWith(".json"),
+		)) {
+			const body = JSON.parse(await readFile(join(folder, "commands", name), "utf8")) as { kind: string };
+			if (body.kind === kind) return body;
+		}
+		return undefined;
+	};
+	const until = async (check: () => Promise<boolean>) => {
+		for (let i = 0; i < 100; i++) {
+			if (await check()) return;
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+		throw new Error("waited too long");
+	};
+	try {
+		await status();
+		await writeFile(
+			join(folder, "profiles.json"),
+			JSON.stringify({
+				mode: 2,
+				keys: [
+					{
+						key: 2,
+						header: [1, 1, 1, 1, 70, 0, 0],
+						weightMode: false,
+						variablePressure: true,
+						totalFlow: 70,
+						totalWeight: 0,
+						stages: [
+							{ seconds: 12, pressure: 0, flow: 2, wait: 0, byFlow: true },
+							{ seconds: 25, pressure: 8.5, flow: 0, wait: 0, byFlow: false },
+						],
+					},
+				],
+			}),
+		);
+		await page.open("/?app=tung.coffee.app");
+		await browser.wait(press("Add a bag"));
+		await browser.wait(press("Add without a photo"));
+		await browser.wait(says("Details"));
+		await browser.wait(press("Shelf"));
+		await browser.wait(press("Bar"));
+		await status();
+		await browser.wait(press("Pull a shot"));
+		await browser.wait(says("Hold to start"));
+		await until(async () => (await readFile(join(folder, "hold.json"), "utf8").catch(() => "")) !== "");
+
+		// Held, it asks Lita Bridge to start; a tap alone would not.
+		await browser.evaluate(
+			`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.trim() === "Hold to start"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); })()`,
+		);
+		await until(async () => (await commandOf("start")) !== undefined);
+		await shot("ready");
+
+		// The shot streams in: readouts, curve, and Stop.
+		const points = Array.from({ length: 40 }, (_, i) => [i * 0.5, i < 14 ? 2 : 8.4, i < 14 ? 2 : 1, i * 1.5]);
+		const started = Date.now() - 20_000;
+		await status();
+		await writeFile(join(folder, "live.json"), JSON.stringify({ active: true, started, points }));
+		await browser.wait(press("Stop"));
+		await until(async () => (await commandOf("stop")) !== undefined);
+		await browser.wait(says("8.4"));
+		await shot("pulling");
+
+		// It ends: the shot's file becomes a brew, and Taste opens it.
+		await status();
+		await mkdir(join(folder, "shots"), { recursive: true });
+		await writeFile(
+			join(folder, "shots", "9.json"),
+			JSON.stringify({ at: new Date(started).toISOString(), source: "live", seconds: 19.5, volume: 58, points }),
+		);
+		await writeFile(join(folder, "live.json"), JSON.stringify({ active: false, last: "9.json", started, points }));
+		// While pulling, and until its brew is saved, Taste waits; then it opens the machine's brew.
+		await browser.wait(says("Saving the shot…"));
+		await browser.wait(
+			`[...document.querySelectorAll("[data-tung-coffee] button")].some((b) => b.textContent.trim() === "Taste" && !b.disabled)`,
+		);
+		await browser.wait(press("Taste"));
+		await browser.wait(says("How did it taste?"));
+		await browser.wait(tapCompass(-0.6, 0));
+		await browser.wait(press("Save cup"));
+		await browser.wait(says("58 ml"));
+		await browser.wait(says("as the Lita measured the shot"));
+
+		// The key's profile: change a stage and send it.
+		await browser.wait(press("New bean"));
+		await browser.wait(press("Shelf"));
+		await browser.wait(press("Recipes"));
+		await browser.wait(
+			`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.startsWith("Lita key 2")); b?.click(); return b !== undefined; })()`,
+		);
+		await browser.wait(says("Key on the Lita"));
+		await status();
+		await browser.wait(press("Send to key 2"));
+		await until(async () => (await commandOf("write")) !== undefined);
+		const write = (await commandOf("write")) as unknown as {
+			key: number;
+			profile: { stages: unknown[]; totalFlow: number };
+		};
+		if (write.key !== 2 || write.profile.stages.length !== 2 || write.profile.totalFlow !== 70)
+			throw new Error(`wrong write ${JSON.stringify(write)}`);
+		await shot("editor");
+		void commands;
 	} finally {
 		await page.close(context);
 	}

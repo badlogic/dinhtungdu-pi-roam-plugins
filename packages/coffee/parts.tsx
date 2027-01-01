@@ -8,7 +8,7 @@ import { adviceFor, type Plan, seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { type Bean, type Brew, type BrewMethod, type Coffee, PHOTO_PATH, type Recipe } from "./contract.ts";
 
-export const READ = ["beans", "recipes", "brews"] as const;
+export const READ = ["beans", "recipes", "brews", "lita"] as const;
 export type Held = Extract<ReturnType<typeof useHeld<typeof Coffee, typeof READ>>, { kind: "ready" }>["held"];
 
 /** Where the app is. A brew in the making carries its numbers from Brew to Taste. */

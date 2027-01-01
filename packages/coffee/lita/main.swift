@@ -1,16 +1,28 @@
-// Lita Bridge: watches a Wendougee Lita over Bluetooth and drops each shot, and the machine's four profiles, as JSON files
-// for the Coffee plugin to pick up. It only reads (Modbus 0x03): it never presses a coil or writes a register.
+// Lita Bridge: the Coffee plugin's link to a Wendougee Lita over Bluetooth. It drops each shot and the machine's profiles
+// as JSON for Coffee to pick up, streams a running shot live, and carries out what Coffee asks: start or stop a shot, write
+// a profile to a key.
 //
 // The protocol is LitaLite's (github.com/dallonby/LitaLite, PROTOCOL.md): Modbus RTU over BLE, service …1910, the Modbus
-// characteristic …2b10, live telemetry at holding registers 1404–1425, profiles at 2048/2560/3048/3560.
+// characteristic …2b10, live telemetry at holding registers 1404–1425, profiles at 2048/2560/3048/3560, the brew button as
+// coil 150 (a toggle: the same press starts and stops), the active mode in register 87.
 //
-// It never holds the machine: the official app may want it. Every POLL seconds it connects, reads the live block and lets
-// go, unless a shot is running; then it stays and samples until the shot is over. A shot it couldn't watch (the app had the
-// machine) is still logged afterwards from the shot time and volume the machine keeps until its next shot.
+// It holds the machine only when it must: the official app may want it. Every POLL seconds it connects, reads and lets go;
+// it stays while a shot runs, while Coffee's Brew screen is open (`hold.json`), and while a command is carried out. A shot
+// it couldn't watch is logged afterwards from the time and volume the machine keeps until its next shot.
+//
+// The folder, `~/Library/Application Support/Coffee Lita Bridge` (the same path in ../lita.ts):
+//   shots/<time>.json      each shot, for Coffee to turn into a brew
+//   live.json              the running shot, rewritten each sample; `active: false` when none runs
+//   status.json            when it last reached the machine, and its boilers
+//   profiles.json          the four profile slots
+//   hold.json              { until }: stay connected until then (Coffee's Brew screen is open)
+//   commands/<id>.json     { id, at, kind: start | stop | write, key?, profile? } from Coffee; older than 15 s is dropped
+//   results/<id>.json      { ok, message } for each command
+//   backups/               each slot as it was before a write
 //
 //   Lita Bridge            watch, forever (the login agent runs this)
 //   Lita Bridge --scan     list the Bluetooth devices it sees for ten seconds
-//   Lita Bridge --once     connect, print the live block and the profiles, and quit
+//   Lita Bridge --once     connect, print the live block, the slots raw and the profiles, and quit
 import CoreBluetooth
 import Foundation
 
@@ -19,16 +31,20 @@ let MODBUS = CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D2B10")
 let NAME_PREFIX = "WDG_Data"
 /** Seconds between looks while idle. */
 let POLL = 10.0
-/** Seconds between samples during a shot. */
+/** Seconds between samples during a shot or while held. */
 let SAMPLE = 0.3
 /** A shot starts when the pressure passes this (bar × 10), and ends when it is 0 and the volume has stood this long. */
 let PRESSURE_START = 5
 let SETTLED = 12.0
 /** Profiles are read again after this many seconds. */
 let PROFILES_EVERY = 3600.0
+/** A command older than this is dropped, never carried out late. */
+let COMMAND_AGE = 15.0
 let LIVE_BASE = 1404
 let LIVE_COUNT = 22
 let KEYS = [2048, 2560, 3048, 3560]
+let BREW_COIL = 150
+let MODE_REGISTER = 87
 /**
  * A slot is read in two halves of this many registers: the header, a gap and up to ten stages of nine (PROTOCOL.md). A
  * reply has to fit one notification; on this Mac 64 registers did and 89 didn't, so each half stays well under.
@@ -38,11 +54,17 @@ let HALF = 50
 let home = FileManager.default.homeDirectoryForCurrentUser
 let folder = home.appendingPathComponent("Library/Application Support/Coffee Lita Bridge")
 let shots = folder.appendingPathComponent("shots")
+let commands = folder.appendingPathComponent("commands")
+let results = folder.appendingPathComponent("results")
+let backups = folder.appendingPathComponent("backups")
 let stateFile = folder.appendingPathComponent("state.json")
+let liveFile = folder.appendingPathComponent("live.json")
+let statusFile = folder.appendingPathComponent("status.json")
+let holdFile = folder.appendingPathComponent("hold.json")
 
+let stamp = ISO8601DateFormatter()
 func say(_ text: String) {
-	let stamp = ISO8601DateFormatter().string(from: Date())
-	print("\(stamp) \(text)")
+	print("\(stamp.string(from: Date())) \(text)")
 	fflush(stdout)
 }
 
@@ -55,20 +77,37 @@ func crc16(_ bytes: [UInt8]) -> UInt16 {
 	return crc
 }
 
-func readFrame(_ address: Int, _ count: Int) -> Data {
-	var frame: [UInt8] = [1, 3, UInt8(address >> 8), UInt8(address & 0xFF), UInt8(count >> 8), UInt8(count & 0xFF)]
-	let crc = crc16(frame)
-	frame += [UInt8(crc & 0xFF), UInt8(crc >> 8)]
-	return Data(frame)
+func framed(_ body: [UInt8]) -> Data {
+	let crc = crc16(body)
+	return Data(body + [UInt8(crc & 0xFF), UInt8(crc >> 8)])
+}
+
+func hi(_ value: Int) -> UInt8 { UInt8((value >> 8) & 0xFF) }
+func lo(_ value: Int) -> UInt8 { UInt8(value & 0xFF) }
+
+func readFrame(_ address: Int, _ count: Int) -> Data { framed([1, 3, hi(address), lo(address), hi(count), lo(count)]) }
+func coilFrame(_ address: Int, _ on: Bool) -> Data { framed([1, 5, hi(address), lo(address), on ? 0xFF : 0, 0]) }
+func registerFrame(_ address: Int, _ value: Int) -> Data { framed([1, 6, hi(address), lo(address), hi(value), lo(value)]) }
+func registersFrame(_ address: Int, _ values: [Int]) -> Data {
+	framed([1, 0x10, hi(address), lo(address), hi(values.count), lo(values.count), UInt8(values.count * 2)]
+		+ values.flatMap { [hi($0), lo($0)] })
 }
 
 func writeJSON(_ value: Any, to url: URL) {
 	try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-	guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) else { return }
+	guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) else { return }
 	let temp = url.appendingPathExtension("part")
 	try? data.write(to: temp)
-	_ = try? FileManager.default.replaceItemAt(url, withItemAt: temp)
-	if !FileManager.default.fileExists(atPath: url.path) { try? FileManager.default.moveItem(at: temp, to: url) }
+	if FileManager.default.fileExists(atPath: url.path) {
+		_ = try? FileManager.default.replaceItemAt(url, withItemAt: temp)
+	} else {
+		try? FileManager.default.moveItem(at: temp, to: url)
+	}
+}
+
+func readJSON(_ url: URL) -> [String: Any]? {
+	guard let data = try? Data(contentsOf: url) else { return nil }
+	return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
 }
 
 /** What the live block says. */
@@ -81,6 +120,16 @@ struct Live {
 	var shotSeconds: Int { at(1417) }
 	var flow: Int { at(1422) }
 	var brewTemp: Double { Double(at(1409)) / 10 }
+	var steamTemp: Double { Double(at(1408)) / 10 }
+}
+
+/** A command from Coffee. */
+struct Command {
+	let id: String
+	let kind: String
+	let key: Int
+	let profile: [String: Any]
+	let file: URL
 }
 
 final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
@@ -90,9 +139,11 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var peripheral: CBPeripheral?
 	var channel: CBCharacteristic?
 	var busy = false
-	/** The reply being gathered, and what to do with its registers. */
+	/** A session runs: reads and writes one at a time. */
+	var working = false
+	/** The reply being gathered, and what to do with its frame. */
 	var buffer = [UInt8]()
-	var waiting: (([Int]?) -> Void)?
+	var waiting: (([UInt8]?) -> Void)?
 	var timeout: Timer?
 	/** The shot being recorded. */
 	var points = [[Double]]()
@@ -103,10 +154,14 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var startTemp = 0.0
 	var profilesAt = Date.distantPast
 	var seen = [String: Int]()
+	var queue = [Command]()
+	/** Stay connected until then: a command asked for it. */
+	var holdUntil = Date.distantPast
 
 	init(mode: Mode) {
 		self.mode = mode
 		super.init()
+		seen = (readJSON(stateFile) as? [String: Int]) ?? [:]
 		central = CBCentralManager(delegate: self, queue: nil)
 	}
 
@@ -123,7 +178,22 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			return
 		}
 		look()
-		if mode == .watch { Timer.scheduledTimer(withTimeInterval: POLL, repeats: true) { [weak self] _ in self?.look() } }
+		guard mode == .watch else { return }
+		writeJSON(["active": false], to: liveFile)
+		Timer.scheduledTimer(withTimeInterval: POLL, repeats: true) { [weak self] _ in self?.look() }
+		// Commands are looked for often; one that arrives while idle connects at once. So does an open Brew screen.
+		Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+			guard let self else { return }
+			self.takeCommands()
+			if !self.queue.isEmpty || self.held() { self.look() }
+		}
+	}
+
+	/** Whether something wants the machine held: Coffee's open Brew screen, or a command. */
+	func held() -> Bool {
+		if Date() < holdUntil { return true }
+		guard let until = readJSON(holdFile)?["until"] as? Double else { return false }
+		return Date().timeIntervalSince1970 * 1000 < until
 	}
 
 	/** Connects, unless it is at it already. */
@@ -136,6 +206,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			guard let self, self.peripheral == nil else { return }
 			self.central.stopScan()
 			self.busy = false
+			self.failQueue("the machine isn't in reach")
 			if self.mode == .once {
 				say("no Lita found")
 				exit(1)
@@ -163,11 +234,13 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	func centralManager(_ central: CBCentralManager, didFailToConnect failed: CBPeripheral, error: Error?) {
 		busy = false
+		failQueue("couldn't connect: the Wendougee app may have the machine")
 	}
 
 	func centralManager(_ central: CBCentralManager, didDisconnectPeripheral gone: CBPeripheral, error: Error?) {
 		channel = nil
 		busy = false
+		working = false
 		// A shot cut off by a lost connection is written as far as it got.
 		if started != nil { finishShot(nil) }
 	}
@@ -188,33 +261,33 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		session()
 	}
 
+	/** Gathers a reply: a read's length is in its third byte; a write's echo is 8 bytes, an error 5. */
 	func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
 		guard characteristic.uuid == MODBUS, let value = characteristic.value else { return }
 		buffer += [UInt8](value)
-		guard buffer.count >= 3, buffer[0] == 1, buffer[1] == 3 else {
+		guard buffer.count >= 3, buffer[0] == 1 else {
 			if buffer.count >= 3 { buffer.removeAll() }
 			return
 		}
-		let length = 3 + Int(buffer[2]) + 2
+		let function = buffer[1]
+		let length = function & 0x80 != 0 ? 5 : function == 3 ? 3 + Int(buffer[2]) + 2 : 8
 		guard buffer.count >= length else { return }
 		let frame = Array(buffer[0..<length])
 		buffer.removeAll()
 		let crc = crc16(Array(frame[0..<(length - 2)]))
-		let good = UInt8(crc & 0xFF) == frame[length - 2] && UInt8(crc >> 8) == frame[length - 1]
-		var regs = [Int]()
-		if good { for i in stride(from: 3, to: length - 2, by: 2) { regs.append(Int(frame[i]) << 8 | Int(frame[i + 1])) } }
+		let good = UInt8(crc & 0xFF) == frame[length - 2] && UInt8(crc >> 8) == frame[length - 1] && function & 0x80 == 0
 		let done = waiting
 		waiting = nil
 		timeout?.invalidate()
-		done?(good ? regs : nil)
+		done?(good ? frame : nil)
 	}
 
-	/** Reads `count` holding registers from `address`. */
-	func read(_ address: Int, _ count: Int, _ then: @escaping ([Int]?) -> Void) {
+	/** Sends one frame and waits for its reply (nil: none, or an error). */
+	func send(_ frame: Data, _ then: @escaping ([UInt8]?) -> Void) {
 		guard let peripheral, let channel else { return then(nil) }
 		buffer.removeAll()
 		waiting = then
-		peripheral.writeValue(readFrame(address, count), for: channel, type: .withoutResponse)
+		peripheral.writeValue(frame, for: channel, type: .withoutResponse)
 		timeout = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
 			guard let self, let waiting = self.waiting else { return }
 			self.waiting = nil
@@ -222,35 +295,60 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		}
 	}
 
+	/** Reads `count` holding registers from `address`. */
+	func read(_ address: Int, _ count: Int, _ then: @escaping ([Int]?) -> Void) {
+		send(readFrame(address, count)) { frame in
+			guard let frame, frame[1] == 3 else { return then(nil) }
+			var regs = [Int]()
+			for i in stride(from: 3, to: frame.count - 2, by: 2) { regs.append(Int(frame[i]) << 8 | Int(frame[i + 1])) }
+			then(regs.count == count ? regs : nil)
+		}
+	}
+
 	func letGo() {
 		if let peripheral { central.cancelPeripheralConnection(peripheral) }
 		busy = false
+		working = false
 		if mode == .once { exit(0) }
 	}
 
-	// MARK: Shots
+	// MARK: Sessions
 
-	/** One look: a shot running is followed to its end; otherwise the last shot is checked and the machine let go. */
+	/** One turn while connected: commands first, then the live block; a shot is followed; held, it looks again soon. */
 	func session() {
+		working = true
+		if let command = queue.first {
+			queue.removeFirst()
+			return carry(command) { self.session() }
+		}
 		read(LIVE_BASE, LIVE_COUNT) { [weak self] regs in
 			guard let self else { return }
-			guard let regs, regs.count == LIVE_COUNT else { return self.letGo() }
+			guard let regs else { return self.letGo() }
 			let live = Live(regs: regs)
+			self.status(live)
 			if self.mode == .once {
 				say("live: time \(live.elapsed) s, pressure \(Double(live.pressure) / 10) bar, volume \(live.volume) ml, shot \(live.shotSeconds) s, brew boiler \(live.brewTemp) °C")
 				return self.dump { self.readProfiles { self.letGo() } }
 			}
-			if live.pressure >= PRESSURE_START { return self.follow(live) }
+			if live.pressure >= PRESSURE_START || self.started != nil { return self.follow(live) }
 			self.checkLast(live)
-			if Date().timeIntervalSince(self.profilesAt) > PROFILES_EVERY {
-				self.readProfiles { self.letGo() }
-			} else {
-				self.letGo()
+			let then = {
+				if self.held() || !self.queue.isEmpty {
+					Timer.scheduledTimer(withTimeInterval: SAMPLE, repeats: false) { _ in self.session() }
+				} else {
+					self.letGo()
+				}
 			}
+			if Date().timeIntervalSince(self.profilesAt) > PROFILES_EVERY { self.readProfiles(then) } else { then() }
 		}
 	}
 
-	/** Samples a running shot until the pressure has been 0 and the volume still for SETTLED seconds. */
+	func status(_ live: Live) {
+		writeJSON(["at": Date().timeIntervalSince1970 * 1000, "brewTemp": live.brewTemp, "steamTemp": live.steamTemp,
+			"pressure": Double(live.pressure) / 10], to: statusFile)
+	}
+
+	/** Samples a running shot until the pressure has been 0 and the volume still for SETTLED seconds, streaming it. */
 	func follow(_ live: Live) {
 		if started == nil {
 			started = Date().addingTimeInterval(-live.elapsed)
@@ -267,13 +365,24 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			lastVolume = live.volume
 			volumeSince = Date()
 		}
+		writeJSON(["active": true, "started": (started?.timeIntervalSince1970 ?? 0) * 1000, "points": points,
+			"brewTemp": startTemp], to: liveFile)
 		if live.pressure == 0 && Date().timeIntervalSince(volumeSince) >= SETTLED { return finishShot(live) }
 		Timer.scheduledTimer(withTimeInterval: SAMPLE, repeats: false) { [weak self] _ in
-			self?.read(LIVE_BASE, LIVE_COUNT) { regs in
-				guard let self else { return }
-				guard let regs, regs.count == LIVE_COUNT else { return self.finishShot(nil) }
-				self.follow(Live(regs: regs))
+			guard let self else { return }
+			// A stop asked for mid-shot is carried out between samples.
+			if let command = self.queue.first {
+				self.queue.removeFirst()
+				return self.carry(command) { self.sampleAgain() }
 			}
+			self.sampleAgain()
+		}
+	}
+
+	func sampleAgain() {
+		read(LIVE_BASE, LIVE_COUNT) { regs in
+			guard let regs else { return self.finishShot(nil) }
+			self.follow(Live(regs: regs))
 		}
 	}
 
@@ -281,8 +390,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		guard let started else { return }
 		let seconds = max(points.last?[0] ?? 0, Double(live?.shotSeconds ?? 0))
 		let volume = live?.volume ?? Int(points.last?[3] ?? 0)
+		let name = "\(Int(started.timeIntervalSince1970)).json"
 		let shot: [String: Any] = [
-			"at": ISO8601DateFormatter().string(from: started),
+			"at": stamp.string(from: started),
 			"source": "live",
 			"seconds": seconds,
 			"volume": volume,
@@ -290,12 +400,14 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			"brewTemp": startTemp,
 			"points": points,
 		]
-		writeJSON(shot, to: shots.appendingPathComponent("\(Int(started.timeIntervalSince1970)).json"))
+		writeJSON(shot, to: shots.appendingPathComponent(name))
+		writeJSON(["active": false, "last": name, "started": started.timeIntervalSince1970 * 1000, "points": points],
+			to: liveFile)
 		say("shot written: \(seconds) s, \(volume) ml")
 		if let live { remember(live) }
 		self.started = nil
 		points = []
-		letGo()
+		if channel != nil { session() } else { working = false }
 	}
 
 	/** The machine keeps its last shot's time and volume: a new pair is a shot nobody watched. */
@@ -305,7 +417,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		defer { remember(live) }
 		guard let known, known != mark, live.shotSeconds > 0 else { return }
 		let shot: [String: Any] = [
-			"at": ISO8601DateFormatter().string(from: Date()),
+			"at": stamp.string(from: Date()),
 			"source": "after",
 			"seconds": max(Double(live.shotSeconds), live.elapsed),
 			"volume": live.volume,
@@ -320,11 +432,84 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		writeJSON(seen, to: stateFile)
 	}
 
+	// MARK: Commands
+
+	/** Queues the commands Coffee left; one too old is answered and dropped, never carried out late. */
+	func takeCommands() {
+		let files = (try? FileManager.default.contentsOfDirectory(at: commands, includingPropertiesForKeys: nil)) ?? []
+		for file in files where file.pathExtension == "json" {
+			guard let body = readJSON(file), let id = body["id"] as? String, let kind = body["kind"] as? String else {
+				try? FileManager.default.removeItem(at: file)
+				continue
+			}
+			if queue.contains(where: { $0.id == id }) { continue }
+			let at = (body["at"] as? Double) ?? 0
+			if Date().timeIntervalSince1970 * 1000 - at > COMMAND_AGE * 1000 {
+				answer(Command(id: id, kind: kind, key: 0, profile: [:], file: file), false, "too old, not carried out")
+				continue
+			}
+			queue.append(Command(id: id, kind: kind, key: (body["key"] as? Int) ?? 0,
+				profile: (body["profile"] as? [String: Any]) ?? [:], file: file))
+			holdUntil = Date().addingTimeInterval(30)
+		}
+	}
+
+	func answer(_ command: Command, _ ok: Bool, _ message: String) {
+		writeJSON(["id": command.id, "kind": command.kind, "ok": ok, "message": message,
+			"at": Date().timeIntervalSince1970 * 1000], to: results.appendingPathComponent("\(command.id).json"))
+		try? FileManager.default.removeItem(at: command.file)
+		say("\(command.kind): \(message)")
+	}
+
+	func failQueue(_ why: String) {
+		for command in queue { answer(command, false, why) }
+		queue.removeAll()
+	}
+
+	/** Presses the brew button: on, then off, as the official app does. */
+	func pressBrew(_ then: @escaping (Bool) -> Void) {
+		send(coilFrame(BREW_COIL, true)) { on in
+			self.send(coilFrame(BREW_COIL, false)) { off in then(on != nil && off != nil) }
+		}
+	}
+
+	func carry(_ command: Command, _ then: @escaping () -> Void) {
+		switch command.kind {
+		case "start", "stop":
+			// The button is a toggle: a start only when no shot runs, a stop only when one does, judged by the machine now.
+			read(LIVE_BASE, LIVE_COUNT) { regs in
+				guard let regs else {
+					self.answer(command, false, "the machine didn't answer")
+					return then()
+				}
+				let running = Live(regs: regs).pressure >= PRESSURE_START || self.started != nil
+				if command.kind == "start" && running {
+					self.answer(command, false, "a shot is already running")
+					return then()
+				}
+				if command.kind == "stop" && !running {
+					self.answer(command, false, "no shot is running")
+					return then()
+				}
+				self.pressBrew { ok in
+					self.answer(command, ok, ok ? (command.kind == "start" ? "started" : "stopped") : "the machine didn't take it")
+					if ok && command.kind == "start" { self.holdUntil = Date().addingTimeInterval(120) }
+					then()
+				}
+			}
+		case "write":
+			writeProfile(command, then)
+		default:
+			answer(command, false, "unknown command")
+			then()
+		}
+	}
+
 	// MARK: Profiles
 
 	/** `--once` also prints each slot's first registers and the key registers, raw, to see what a slot holds. */
 	func dump(_ then: @escaping () -> Void) {
-		let places = KEYS.map { ($0, 24) } + [(79, 10), (87, 1), (350, 24), (1500, 24)]
+		let places = KEYS.map { ($0, 24) } + [(79, 10), (MODE_REGISTER, 1), (350, 24), (1500, 24)]
 		func next(_ index: Int) {
 			guard index < places.count else { return then() }
 			let (address, count) = places[index]
@@ -336,20 +521,30 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		next(0)
 	}
 
+	/** Reads a slot whole, in two halves. */
+	func readSlot(_ key: Int, _ then: @escaping ([Int]?) -> Void) {
+		read(KEYS[key - 1], HALF) { first in
+			self.read(KEYS[key - 1] + HALF, HALF) { second in
+				guard let first, let second else { return then(nil) }
+				then(first + second)
+			}
+		}
+	}
+
 	/** Reads the four profile slots and the active mode into profiles.json. */
 	func readProfiles(_ then: @escaping () -> Void) {
 		var keys = [[String: Any]]()
 		var answered = 0
-		func next(_ index: Int) {
-			guard index < KEYS.count else {
+		func next(_ key: Int) {
+			guard key <= KEYS.count else {
 				// Nothing answered: keep the profiles known rather than write none.
 				guard answered > 0 else {
 					say("profiles: no answer; again in five minutes")
-					self.profilesAt = Date().addingTimeInterval(300 - PROFILES_EVERY)
+					profilesAt = Date().addingTimeInterval(300 - PROFILES_EVERY)
 					return then()
 				}
-				read(87, 1) { mode in
-					writeJSON(["at": ISO8601DateFormatter().string(from: Date()), "mode": mode?.first ?? -1, "keys": keys],
+				read(MODE_REGISTER, 1) { mode in
+					writeJSON(["at": stamp.string(from: Date()), "mode": mode?.first ?? -1, "keys": keys],
 						to: folder.appendingPathComponent("profiles.json"))
 					self.profilesAt = Date()
 					say("profiles read: \(keys.count)")
@@ -357,17 +552,59 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 				}
 				return
 			}
-			read(KEYS[index], HALF) { first in
-				self.read(KEYS[index] + HALF, HALF) { second in
-					if let first, let second {
-						answered += 1
-						if let key = decode(index + 1, first + second) { keys.append(key) }
+			readSlot(key) { regs in
+				if let regs {
+					answered += 1
+					if let profile = decode(key, regs) { keys.append(profile) }
+				}
+				next(key + 1)
+			}
+		}
+		next(1)
+	}
+
+	/**
+	 * Writes a profile to a key, as the official app does (PROTOCOL.md, "Write protocol"): the 7-register header, then each
+	 * stage's 6 registers 9 apart, then the mode to register 87. The slot is backed up first, and read back after.
+	 */
+	func writeProfile(_ command: Command, _ then: @escaping () -> Void) {
+		guard (1...4).contains(command.key), let plan = encode(command.profile) else {
+			answer(command, false, "not a profile the machine takes")
+			return then()
+		}
+		readSlot(command.key) { before in
+			guard let before else {
+				self.answer(command, false, "couldn't read the key to back it up; nothing written")
+				return then()
+			}
+			let backup = backups.appendingPathComponent("key\(command.key)-\(Int(Date().timeIntervalSince1970)).json")
+			writeJSON(["key": command.key, "registers": before, "profile": decode(command.key, before) ?? [:]], to: backup)
+			let base = KEYS[command.key - 1]
+			var writes: [(Int, [Int])] = [(base, plan.header)]
+			for (index, stage) in plan.stages.enumerated() { writes.append((base + 8 + index * 9, stage)) }
+			func next(_ index: Int) {
+				guard index < writes.count else {
+					self.send(registerFrame(MODE_REGISTER, plan.mode)) { _ in
+						self.readSlot(command.key) { after in
+							let same = after.map { Array($0[0..<7]) == plan.header } ?? false
+							self.answer(command, same, same ? "written to key \(command.key)" : "written, but reading it back differs")
+							self.profilesAt = .distantPast
+							then()
+						}
+					}
+					return
+				}
+				let (address, values) = writes[index]
+				self.send(registersFrame(address, values)) { echo in
+					guard echo != nil else {
+						self.answer(command, false, "the machine refused part of it; the backup is in \(backup.lastPathComponent)")
+						return then()
 					}
 					next(index + 1)
 				}
 			}
+			next(0)
 		}
-		next(0)
 	}
 }
 
@@ -391,12 +628,40 @@ func decode(_ key: Int, _ r: [Int]) -> [String: Any]? {
 	}
 	return [
 		"key": key,
+		"header": Array(r[0..<7]),
 		"weightMode": weightMode,
 		"variablePressure": r[1] == 1,
 		"totalFlow": r[4],
 		"totalWeight": r[5],
 		"stages": stages,
 	]
+}
+
+/** A profile as the registers to write, within what a home machine should be asked: 1–10 stages, 12 bar, 10 mL/s, 120 s. */
+func encode(_ p: [String: Any]) -> (header: [Int], stages: [[Int]], mode: Int)? {
+	guard let stages = p["stages"] as? [[String: Any]], (1...10).contains(stages.count) else { return nil }
+	let weightMode = (p["weightMode"] as? Bool) ?? false
+	let variable = (p["variablePressure"] as? Bool) ?? true
+	let totalFlow = (p["totalFlow"] as? Int) ?? 0
+	let totalWeight = (p["totalWeight"] as? Int) ?? 0
+	guard (0...200).contains(totalFlow), (0...100).contains(totalWeight), weightMode ? totalWeight > 0 : totalFlow > 0 else { return nil }
+	let old = (p["header"] as? [Int]) ?? [1, 1, 1, 1, 0, 0, 0]
+	let byFlowAny = stages.contains { ($0["byFlow"] as? Bool) ?? false }
+	let header = [weightMode ? 0 : 1, variable ? 1 : 0, 1, byFlowAny ? 1 : (old.count > 3 ? old[3] : 0),
+		weightMode ? 0 : totalFlow, weightMode ? totalWeight : 0, old.count > 6 ? old[6] : 0]
+	var rows = [[Int]]()
+	for (index, stage) in stages.enumerated() {
+		let seconds = (stage["seconds"] as? Int) ?? Int((stage["seconds"] as? Double) ?? 0)
+		let pressure = (stage["pressure"] as? Double) ?? Double((stage["pressure"] as? Int) ?? 0)
+		let flow = (stage["flow"] as? Double) ?? Double((stage["flow"] as? Int) ?? 0)
+		let wait = (stage["wait"] as? Int) ?? 0
+		let byFlow = (stage["byFlow"] as? Bool) ?? false
+		guard (0...120).contains(seconds), (0...12).contains(pressure), (0...10).contains(flow), (0...30).contains(wait) else { return nil }
+		rows.append([seconds, byFlow ? 0 : Int((pressure * 10).rounded()), byFlow ? Int((flow * 10).rounded()) : 0,
+			index == stages.count - 1 ? 0 : wait, index == stages.count - 1 ? 1 : 0, byFlow ? 1 : 0])
+	}
+	let mode = weightMode ? (variable ? 3 : 1) : (variable ? 2 : 0)
+	return (header, rows, mode)
 }
 
 let args = CommandLine.arguments

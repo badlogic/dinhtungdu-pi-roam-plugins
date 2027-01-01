@@ -1,8 +1,13 @@
-// The Lita's shots and profiles, as Lita Bridge (`lita/`) drops them on this Mac. Every few seconds while the plugin runs:
-// each new shot becomes a brew of the bag on the bar, with the numbers its next brew was to have and what the machine
-// measured (time, volume, the trace), waiting for a taste; the machine's four profiles become the recipes "Lita key 1" to 4.
-// A shot's file moves to `shots/done` once it is a brew, so nothing is logged twice and nothing is lost.
-import { mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
+// The Lita, through Lita Bridge (`lita/`) on this Mac: its files taken in, and Coffee's requests left for it.
+//
+// Taken in, a few times a second while the plugin runs: the running shot (`live.json`) and the machine's state
+// (`status.json`) into the record `lita/now`, which the page follows live; each command's answer (`results/`). Every few
+// seconds: each new shot (`shots/`) becomes a brew of the bag on the bar, with the numbers the Bar offered and what the
+// machine measured, waiting for a taste; the four profiles (`profiles.json`) become the recipes "Lita key 1" to 4.
+//
+// Left for it: commands (`commands/`: start, stop, write) and `hold.json`, which keeps it connected while a Brew screen is
+// open. Only the server writes them, for a person's request: no agent reaches `shot` or `sendProfile` (server.ts).
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,17 +17,22 @@ import {
 	type PiRoamPrincipal,
 	reportError,
 	untilAborted,
+	uuidv7,
 } from "@earendil-works/pi-roam/v1";
 import { adviceFor } from "./advice.ts";
-import type { Bean, Brew, Recipe } from "./contract.ts";
+import type { Bean, Brew, LitaNow, Recipe } from "./contract.ts";
+import { describe, lengthOf, type Machine } from "./machine.ts";
 import { coffeePlugin } from "./plugin.ts";
 import { allOf, type Held, Store, saved } from "./store.ts";
 
-/** Where Lita Bridge writes: the same path in `lita/main.swift`. A test gives its own in `COFFEE_LITA_DIR`. */
+/** Where Lita Bridge works: the same path in `lita/main.swift`. A test gives its own in `COFFEE_LITA_DIR`. */
 const bridge = () =>
 	process.env.COFFEE_LITA_DIR ?? join(homedir(), "Library", "Application Support", "Coffee Lita Bridge");
-const LOOK = 5000;
+/** How often the live files are looked at, and every how many looks the shots and profiles. */
+const LOOK = 400;
+const SLOW = 12;
 const RECIPE_NAME = (key: number) => `Lita key ${key}`;
+const NOW = "now";
 
 type Shot = {
 	at: string;
@@ -33,28 +43,37 @@ type Shot = {
 	brewTemp?: number;
 	points?: number[][];
 };
-type Stage = { seconds: number; pressure: number; flow: number; wait: number; byFlow: boolean };
-type Key = {
-	key: number;
-	weightMode: boolean;
-	variablePressure: boolean;
-	totalFlow: number;
-	totalWeight: number;
-	stages: Stage[];
-};
+
+/** A request for Lita Bridge. It drops one older than 15 seconds. */
+export async function command(
+	kind: "start" | "stop" | "write",
+	extra: { key?: number; profile?: Machine } = {},
+): Promise<string> {
+	const id = uuidv7();
+	await mkdir(join(bridge(), "commands"), { recursive: true });
+	const file = join(bridge(), "commands", `${id}.json`);
+	await writeFile(`${file}.part`, JSON.stringify({ id, at: Date.now(), kind, ...extra }));
+	await rename(`${file}.part`, file);
+	return id;
+}
+
+/** Keeps Lita Bridge connected for the next 25 seconds. */
+export async function hold(): Promise<void> {
+	await mkdir(bridge(), { recursive: true });
+	await writeFile(join(bridge(), "hold.json"), JSON.stringify({ until: Date.now() + 25_000 }));
+}
 
 export function serveLita(host: FacetHost<PiRoamPrincipal>): void {
 	contribute(host, coffeePlugin.id("lita"), (self) => {
 		self.onLive(async (ctx) => {
 			let looking = false;
-			let profiles = 0;
+			let turn = 0;
+			const seen = { live: 0, status: 0, profiles: 0 };
 			const timer = setInterval(() => {
 				if (looking) return;
 				looking = true;
-				void look(ctx, profiles)
-					.then((seen) => {
-						profiles = seen;
-					})
+				turn++;
+				void look(ctx, seen, turn % SLOW === 0)
 					.catch((error: unknown) => reportError("coffee: the Lita's files", error))
 					.finally(() => {
 						looking = false;
@@ -66,27 +85,80 @@ export function serveLita(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-/** One look; answers when profiles.json was last taken in. */
-async function look(ctx: Ctx<PiRoamPrincipal>, profilesSeen: number): Promise<number> {
-	const shots = join(bridge(), "shots");
-	const files = (await readdir(shots).catch(() => [] as string[])).filter((name) => name.endsWith(".json")).sort();
-	const store = (await ctx.get(Store, {})) as unknown as Held;
-	if (files.length > 0) await mkdir(join(shots, "done"), { recursive: true });
-	for (const name of files) {
-		const shot = JSON.parse(await readFile(join(shots, name), "utf8")) as Shot;
-		await logShot(store, shot, ctx);
-		await rename(join(shots, name), join(shots, "done", name));
-	}
-	const file = join(bridge(), "profiles.json");
-	const changed = await stat(file).then(
+const changedAt = (file: string) =>
+	stat(file).then(
 		(found) => found.mtimeMs,
 		() => 0,
 	);
-	if (changed > profilesSeen) {
-		const { keys } = JSON.parse(await readFile(file, "utf8")) as { keys: Key[] };
-		await takeProfiles(store, keys, ctx);
+const json = async <T>(file: string): Promise<T | undefined> => {
+	try {
+		return JSON.parse(await readFile(file, "utf8")) as T;
+	} catch {
+		return undefined;
 	}
-	return Math.max(changed, profilesSeen);
+};
+
+async function look(
+	ctx: Ctx<PiRoamPrincipal>,
+	seen: { live: number; status: number; profiles: number },
+	slow: boolean,
+): Promise<void> {
+	const store = (await ctx.get(Store, {})) as unknown as Held;
+	const change: Partial<LitaNow> = {};
+	const live = await changedAt(join(bridge(), "live.json"));
+	if (live > seen.live) {
+		seen.live = live;
+		const now = await json<{ active?: boolean; started?: number; points?: number[][]; last?: string }>(
+			join(bridge(), "live.json"),
+		);
+		if (now !== undefined) {
+			change.active = now.active === true;
+			change.started = now.started ?? 0;
+			change.points = now.points ?? [];
+			if (now.last !== undefined) change.last = now.last;
+		}
+	}
+	const status = await changedAt(join(bridge(), "status.json"));
+	if (status > seen.status) {
+		seen.status = status;
+		const now = await json<{ at?: number; brewTemp?: number; steamTemp?: number }>(join(bridge(), "status.json"));
+		if (now !== undefined)
+			Object.assign(change, { seen: now.at ?? 0, brewTemp: now.brewTemp ?? 0, steamTemp: now.steamTemp ?? 0 });
+	}
+	for (const name of (await readdir(join(bridge(), "results")).catch(() => [] as string[])).filter((each) =>
+		each.endsWith(".json"),
+	)) {
+		const answer = await json<{ ok?: boolean; message?: string; at?: number }>(join(bridge(), "results", name));
+		await rm(join(bridge(), "results", name), { force: true });
+		if (answer !== undefined)
+			Object.assign(change, {
+				result: answer.message ?? "",
+				resultOk: answer.ok === true,
+				resultAt: answer.at ?? Date.now(),
+			});
+	}
+	if (Object.keys(change).length > 0) {
+		await saved(store, "lita", { id: NOW, ...change }, ctx);
+	}
+	if (!slow) return;
+	await takeShots(store, ctx);
+	const profiles = await changedAt(join(bridge(), "profiles.json"));
+	if (profiles > seen.profiles) {
+		seen.profiles = profiles;
+		const found = await json<{ keys: Machine[] }>(join(bridge(), "profiles.json"));
+		if (found !== undefined) await takeProfiles(store, found.keys, ctx);
+	}
+}
+
+async function takeShots(store: Held, ctx: Ctx): Promise<void> {
+	const shots = join(bridge(), "shots");
+	const files = (await readdir(shots).catch(() => [] as string[])).filter((name) => name.endsWith(".json")).sort();
+	if (files.length > 0) await mkdir(join(shots, "done"), { recursive: true });
+	for (const name of files) {
+		const shot = await json<Shot>(join(shots, name));
+		if (shot !== undefined) await logShot(store, shot, ctx);
+		await rename(join(shots, name), join(shots, "done", name));
+	}
 }
 
 /** The bag on the bar: the last one brewed while it is on the shelf, else the newest there (as the Bar has it). */
@@ -136,31 +208,14 @@ async function logShot(store: Held, shot: Shot, ctx: Ctx): Promise<void> {
 	);
 }
 
-/** A profile in words: "7 s at 6.1 bar → 3 s at 2.3 bar → 20 s at 1.7 mL/s · to 36 g". */
-function describe(key: Key): string {
-	const stages = key.stages.map((stage) => {
-		const what = stage.byFlow || stage.pressure === 0 ? `${stage.flow} mL/s` : `${stage.pressure} bar`;
-		const pause = stage.wait > 0 ? `, wait ${stage.wait} s` : "";
-		return stage.seconds > 0 ? `${stage.seconds} s at ${what}${pause}` : what;
-	});
-	const until = key.weightMode
-		? key.totalWeight > 0
-			? `to ${key.totalWeight} g`
-			: ""
-		: key.totalFlow > 0
-			? `to ${key.totalFlow} mL`
-			: "";
-	return [stages.join(" → "), until].filter(Boolean).join(" · ");
-}
-
-async function takeProfiles(store: Held, keys: readonly Key[], ctx: Ctx): Promise<void> {
+async function takeProfiles(store: Held, keys: readonly Machine[], ctx: Ctx): Promise<void> {
 	const recipes = (await allOf(store, "recipe", ctx)) as Recipe[];
 	for (const key of keys) {
 		const name = RECIPE_NAME(key.key);
-		const profile = describe(key);
-		const time = key.stages.reduce((total, stage) => total + stage.seconds + stage.wait, 0);
+		const machine = JSON.stringify(key);
 		const mine = recipes.find((recipe) => recipe.name === name);
-		if (mine !== undefined && mine.profile === profile) continue;
+		if (mine !== undefined && mine.machine === machine) continue;
+		const time = lengthOf(key);
 		await saved(
 			store,
 			"recipe",
@@ -168,7 +223,8 @@ async function takeProfiles(store: Held, keys: readonly Key[], ctx: Ctx): Promis
 				...(mine === undefined ? {} : { id: mine.id }),
 				method: "espresso",
 				name,
-				profile,
+				profile: describe(key),
+				machine,
 				out: key.weightMode && key.totalWeight > 0 ? key.totalWeight : (mine?.out ?? 0),
 				time: time > 0 ? time : (mine?.time ?? 0),
 				note: mine?.note || "Read from the machine by Lita Bridge.",

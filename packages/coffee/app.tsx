@@ -10,6 +10,7 @@ import { BeanPage, CupPage, Cups } from "./bean.tsx";
 import { BrewFlow, Taste } from "./brew.tsx";
 import styles from "./coffee.module.css";
 import { type Bean, type BrewMethod, Coffee, type Recipe, type RecipeChange } from "./contract.ts";
+import { ProfileEditor } from "./lita.tsx";
 import {
 	Back,
 	beanName,
@@ -487,6 +488,7 @@ function RecipeForm({
 	}));
 	const set = (field: keyof RecipeDraft) => (value: string) => setDraft({ ...draft, [field]: value });
 	const espresso = view.method === "espresso";
+	const [shaping, setShaping] = useState(false);
 	const save = async () => {
 		const change: RecipeChange = {
 			...(recipe === undefined ? {} : { id: recipe.id }),
@@ -518,13 +520,29 @@ function RecipeForm({
 				<Num label="grind" onChange={set("grind")} text value={draft.grind} />
 				<Num label="°C" onChange={set("temp")} value={draft.temp} />
 			</div>
+			{espresso && recipe !== undefined ? (
+				recipe.machine !== "" || shaping ? (
+					<ProfileEditor held={held} recipe={recipe} />
+				) : (
+					<Button
+						className={styles.fold}
+						hierarchy="tertiary"
+						iconStart={<Icon name="plus" />}
+						onClick={() => setShaping(true)}
+					>
+						Shape it for the Lita
+					</Button>
+				)
+			) : null}
 			{espresso ? (
-				<Field
-					area
-					label="Profile: pressure or flow, preinfusion, basket"
-					onSave={set("profile")}
-					value={draft.profile}
-				/>
+				recipe?.machine ? null : (
+					<Field
+						area
+						label="Profile: pressure or flow, preinfusion, basket"
+						onSave={set("profile")}
+						value={draft.profile}
+					/>
+				)
 			) : (
 				<Field area label="Pours, one a line (0:00 60g)" onSave={set("steps")} value={draft.steps} />
 			)}
