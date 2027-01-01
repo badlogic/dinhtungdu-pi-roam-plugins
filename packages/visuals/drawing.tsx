@@ -171,10 +171,20 @@ function Sent({ reply, revise }: { readonly reply: Reply; readonly revise: () =>
 
 const dark = () => matchMedia("(prefers-color-scheme: dark)");
 
-/** The page's light or dark: the person's theme, else the device's. */
+/**
+ * The page's light or dark as its styles have it: a `light-dark()` colour read where the drawing stands. The drawing
+ * sets its own `color-scheme`, and one worked out apart from the page's (the person's theme, else the device's) was dark
+ * on an iPhone whose page was light: Pi's button then had the light fill with the dark label, black on black.
+ */
+let probe: HTMLElement | undefined;
 function schemeNow(): "light" | "dark" {
-	const chosen = document.documentElement.dataset.colorScheme;
-	return chosen === "dark" || (chosen !== "light" && dark().matches) ? "dark" : "light";
+	if (probe === undefined || !probe.isConnected) {
+		probe = document.createElement("span");
+		probe.setAttribute("aria-hidden", "true");
+		probe.style.cssText = "display:none;color:light-dark(rgb(0, 0, 0), rgb(255, 255, 255))";
+		document.body.append(probe);
+	}
+	return getComputedStyle(probe).color === "rgb(255, 255, 255)" ? "dark" : "light";
 }
 
 function followScheme(changed: () => void): () => void {
