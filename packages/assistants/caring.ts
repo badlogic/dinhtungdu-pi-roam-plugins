@@ -79,9 +79,12 @@ export async function handOver(
 	};
 	// Before the send, so that a quick end finds it.
 	await houses.care(care, ctx);
+	// He writes here by himself, not by Pi's agent to agent, so the agent there has no reply to send him, which it would
+	// otherwise try: he hears each run's end and reads its answer.
+	const replies = `(${him.name} looks after this session and reads your final answer by himself: don't send him one with pi__agent_to_agent__messages__send.)`;
 	const text = before?.asking
-		? `${message}\n\n(This answers what you asked by a card. Take the card back with pi__things__workspace__withdraw, so that nobody else is asked.)`
-		: message;
+		? `${message}\n\n(This answers what you asked by a card. Take the card back with pi__things__workspace__withdraw, so that nobody else is asked.)\n\n${replies}`
+		: `${message}\n\n${replies}`;
 	try {
 		await (await ctx.get(SessionControl, { session })).send(
 			{
