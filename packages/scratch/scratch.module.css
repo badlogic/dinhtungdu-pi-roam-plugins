@@ -43,7 +43,7 @@
 	block-size: var(--scratch-icon);
 }
 
-button {
+.page button {
 	-webkit-tap-highlight-color: transparent;
 }
 

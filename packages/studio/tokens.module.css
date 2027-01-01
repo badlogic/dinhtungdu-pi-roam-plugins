@@ -141,6 +141,7 @@
  * beside, in a control of 28 or 32.
  */
 @media (width >= 48rem) {
+	/* Studio sets Pi's look: its desktop sizes for every page. */
 	:root:root:root {
 		--studio-text: 0.8125rem;
 		--studio-work: 0.9375rem;
@@ -158,12 +159,14 @@
 	}
 }
 
+/* Studio sets Pi's look: the letters of every page. */
 :root body {
 	letter-spacing: -0.006em;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
+/* Studio sets Pi's look: selected text on every page. */
 ::selection {
 	background: light-dark(rgb(58 123 240 / 0.2), rgb(107 157 255 / 0.35));
 }

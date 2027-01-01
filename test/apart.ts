@@ -158,8 +158,43 @@ export function strays(folder: string): string[] {
 	});
 }
 
+/**
+ * The rules in `folder`'s CSS that reach beyond the plugin: a selector without a class or attribute of its own, such as a
+ * bare `button`. A plugin's styles load into every page of Pi, so such a rule restyles Pi's parts and other plugins'
+ * (Tung, 1 Jan 2027: Coffee's `button { color: inherit }` darkened every solid button's label). One that must, as Studio's
+ * tokens on `:root`, has a comment right above it saying why.
+ */
+export function globals(folder: string): string[] {
+	return filesIn(folder, /\.css$/).flatMap((path) => {
+		// A comment right above a rule says why it reaches further; only what is inside comments is taken out.
+		const css = text(path).replace(/\/\*[\s\S]*?\*\//g, (comment) => `/*${"x".repeat(comment.length - 4)}*/`);
+		return [...css.matchAll(/(^|[{};]|\*\/)\s*([^{}@;/]+?)\s*\{/g)].flatMap(([, before, selector]) =>
+			(before === "*/" ? [] : topLevel(selector as string))
+				.filter((part) => part !== "" && !part.startsWith("&") && !/^(from|to|\d+%)$/.test(part) && !/[.[#]/.test(part))
+				.map((part) => `${relative(folder, path)}: ${part}`),
+		);
+	});
+}
+
+/** A selector list's parts, split at commas outside parentheses. */
+function topLevel(selector: string): string[] {
+	const parts: string[] = [];
+	let depth = 0;
+	let part = "";
+	for (const letter of selector) {
+		if (letter === "(") depth++;
+		if (letter === ")") depth--;
+		if (letter === "," && depth === 0) {
+			parts.push(part.trim());
+			part = "";
+		} else part += letter;
+	}
+	return [...parts, part.trim()];
+}
+
 /** Declares the tests, for the package whose `test` folder is `here`. */
 export function staysApart(here: string): void {
 	it("uses of our other plugins only what they offer", () => assert.deepEqual(reaches(dirname(here)), []));
 	it("keeps its spacing to the scale, or says why not", () => assert.deepEqual(strays(dirname(here)), []));
+	it("styles only its own classes, never a bare element", () => assert.deepEqual(globals(dirname(here)), []));
 }

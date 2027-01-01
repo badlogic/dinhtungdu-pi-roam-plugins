@@ -49,6 +49,7 @@
 }
 
 @media (width < 48rem) {
+	/* The drawings' own size, under a name of their own, as above. */
 	:root {
 		--tung-control: 36px;
 	}
