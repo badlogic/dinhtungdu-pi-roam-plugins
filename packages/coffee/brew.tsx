@@ -8,7 +8,8 @@ import { seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { Compass, wordsOf } from "./compass.tsx";
 import type { BrewChange } from "./contract.ts";
-import { LiveShot, litaNear } from "./lita.tsx";
+import { LiveShot, litaNear, machineRecipe } from "./lita.tsx";
+import { machineOf } from "./machine.ts";
 import {
 	Back,
 	beanName,
@@ -73,12 +74,15 @@ export function BrewFlow({
 	const [draft, setDraft] = useState(start);
 	const watch = useWatch();
 	const bean = held.data.beans.find((each) => each.id === draft.bean);
-	const recipes = held.data.recipes.filter((each) => each.method === draft.method);
-	const recipe = recipes.find((each) => each.id === draft.recipe);
-	const set = (field: keyof Draft) => (value: string) => setDraft({ ...draft, [field]: value });
 	const espresso = draft.method === "espresso";
 	// With the Lita in reach the machine times the shot and draws it live; its brew arrives a few seconds after the shot.
 	const near = espresso && litaNear(held);
+	// With the Lita in reach, the recipes offered are what it can run (its keys' profiles), and the one that runs is chosen.
+	const recipes = held.data.recipes.filter(
+		(each) => each.method === draft.method && (!near || machineOf(each.machine) !== undefined),
+	);
+	const recipe = near ? machineRecipe(held, draft.recipe) : recipes.find((each) => each.id === draft.recipe);
+	const set = (field: keyof Draft) => (value: string) => setDraft({ ...draft, [field]: value });
 	const [opened] = useState(Date.now());
 	// The shot this screen watched, also one already running when it opened; its brew is the one whose start matches.
 	const [watched, setWatched] = useState(0);
@@ -108,7 +112,7 @@ export function BrewFlow({
 				draft: {
 					...logged,
 					bean: draft.bean,
-					recipe: draft.recipe || logged.recipe,
+					recipe: recipe?.id ?? (draft.recipe || logged.recipe),
 					dose: draft.dose,
 					out: draft.out,
 					grind: draft.grind,
@@ -134,7 +138,7 @@ export function BrewFlow({
 					{recipes.map((each) => (
 						<Chip
 							key={each.id}
-							on={draft.recipe === each.id}
+							on={recipe?.id === each.id}
 							onPress={() => setDraft(withRecipe(draft, each))}
 							text={each.name || "Untitled"}
 						/>
@@ -142,7 +146,7 @@ export function BrewFlow({
 				</Chips>
 			) : null}
 			{near ? (
-				<LiveShot held={held} recipe={draft.recipe} />
+				<LiveShot held={held} recipe={recipe?.id ?? ""} />
 			) : espresso ? (
 				<ShotDial elapsed={shown} onPress={press} running={watch.running} target={recipe?.time ?? 0} />
 			) : (
