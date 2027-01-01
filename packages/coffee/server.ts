@@ -34,7 +34,7 @@ import {
 	type Recipe,
 	SWITCHES,
 } from "./contract.ts";
-import { command, hold, serveLita } from "./lita.ts";
+import { BUTTON, command, hold, serveLita, WORKING } from "./lita.ts";
 import { machineOf, problemOf } from "./machine.ts";
 import { coffeePlugin } from "./plugin.ts";
 import {
@@ -111,17 +111,20 @@ export default defineFacet((host) => {
 							: undefined;
 					if (machine !== undefined && problemOf(machine) !== undefined)
 						throw invalid("args", `coffee: ${problemOf(machine)}`);
-					await command(action, machine === undefined ? {} : { key: machine.key, profile: machine });
+					await command(
+						action,
+						machine === undefined ? {} : { key: WORKING, profile: { ...machine, key: WORKING } },
+					);
 					return null;
 				},
-				sendProfile: async ({ recipe, key }, ctx) => {
+				sendProfile: async ({ recipe }, ctx) => {
 					person();
 					const found = await oneOf(store, "recipe", recipe, ctx);
 					const machine = machineOf(found?.machine ?? "");
 					if (machine === undefined) throw invalid("args", "coffee: this recipe has no machine profile");
 					const problem = problemOf(machine);
 					if (problem !== undefined) throw invalid("args", `coffee: ${problem}`);
-					await command("write", { key, profile: { ...machine, key } });
+					await command("write", { key: BUTTON, profile: { ...machine, key: BUTTON } });
 					return null;
 				},
 				hold: async () => {

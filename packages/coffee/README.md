@@ -30,7 +30,7 @@ Lita Bridge`. Coffee (`lita.ts`) takes them in every few seconds:
 
 - A shot becomes a brew of the bag on the bar, with the numbers the Bar offered for it and what the machine measured: time,
   volume and the trace. The Bar shows **Shot from the Lita** with **Taste it**; the cup draws pressure and flow.
-- The profile slots become the recipes **Lita key 1** to **4**, in words ("7 s at 3 bar → 20 s at 9 bar · to 36 g").
+- The profile on the machine's own button becomes the recipe **Lita button**, in words ("7 s at 3 bar → 20 s at 9 bar · to 36 g").
 
 **Live, and at your hand.** With the Lita in reach, the Brew screen draws the shot as it pulls (pressure, flow, volume) over the
 profile's target, and keeps Lita Bridge connected while open. **Hold to start** asks the machine to pull; **Stop** ends it early.
@@ -38,8 +38,10 @@ Only a person can start, stop or send a profile: the server refuses agents (`ser
 a toggle, so Lita Bridge starts only when no shot runs and stops only when one does, judged by the machine at that moment, and drops
 a command older than 15 seconds.
 
-**Profiles.** A Lita key recipe opens in an editor: stages of pressure or flow, where the shot stops, a preview; **Send to key**
-writes it to the machine after backing the key up (`backups/` in the folder) and reads it back. An agent can shape a recipe's
+**Profiles.** The machine has a working slot, which a started shot runs, and the profile bound to its own button (as GeeFlow
+found them; LitaLite called all four slots "keys"). **Hold to start** writes the shot's profile to the working slot first, so the
+button's stays as it is. A machine recipe opens in an editor: stages of pressure or flow, where the shot stops, a preview; **Set on
+the button** binds it to the machine's button, backed up first (`backups/` in the folder) and read back. An agent can shape a recipe's
 `machine` profile with `save_recipe`; sending it is yours.
 
 Otherwise Lita Bridge holds the machine only while a shot runs, as the official app may want it; a shot it couldn't watch is

@@ -59,7 +59,7 @@ it("takes a shot and the profiles from Lita Bridge, on a phone", { skip: BROWSER
 				mode: 3,
 				keys: [
 					{
-						key: 1,
+						key: 2,
 						weightMode: true,
 						variablePressure: true,
 						totalFlow: 0,
@@ -89,7 +89,7 @@ it("takes a shot and the profiles from Lita Bridge, on a phone", { skip: BROWSER
 		await browser.wait(press("Bar"));
 		await browser.wait(`!(${says("Shot from the Lita")})`);
 		await browser.wait(press("Recipes"));
-		await browser.wait(says("Lita key 1"));
+		await browser.wait(says("Lita button"));
 		await browser.wait(says("7 s at 3 bar → 20 s at 9 bar · to 36 g"));
 		await shot("recipes");
 	} finally {
@@ -163,13 +163,17 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 		await status();
 		await browser.wait(press("Pull a shot"));
 		await browser.wait(says("Hold to start"));
+		// The button's profile has arrived: the instrument shows where it stops.
+		await browser.wait(says("70 ml"));
 		await until(async () => (await readFile(join(folder, "hold.json"), "utf8").catch(() => "")) !== "");
 
-		// Held, it asks Lita Bridge to start; a tap alone would not.
+		// Held, it asks Lita Bridge to start with the button's profile in the working slot; a tap alone would not.
 		await browser.evaluate(
 			`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.trim() === "Hold to start"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); })()`,
 		);
 		await until(async () => (await commandOf("start")) !== undefined);
+		const start = (await commandOf("start")) as unknown as { key: number; profile: { stages: unknown[] } };
+		if (start.key !== 1 || start.profile.stages.length !== 2) throw new Error(`wrong start ${JSON.stringify(start)}`);
 		await shot("ready");
 
 		// The shot streams in: readouts, curve, and Stop.
@@ -207,11 +211,11 @@ it("pulls a shot live and sends a profile, on a phone", { skip: BROWSER_SKIP }, 
 		await browser.wait(press("Shelf"));
 		await browser.wait(press("Recipes"));
 		await browser.wait(
-			`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.startsWith("Lita key 2")); b?.click(); return b !== undefined; })()`,
+			`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.startsWith("Lita button")); b?.click(); return b !== undefined; })()`,
 		);
-		await browser.wait(says("Key on the Lita"));
+		await browser.wait(says("Stops at"));
 		await status();
-		await browser.wait(press("Send to key 2"));
+		await browser.wait(press("Set on the button"));
 		await until(async () => (await commandOf("write")) !== undefined);
 		const write = (await commandOf("write")) as unknown as {
 			key: number;

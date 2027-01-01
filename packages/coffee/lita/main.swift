@@ -45,6 +45,18 @@ let COMMAND_AGE = 15.0
 let LIVE_BASE = 1404
 let LIVE_COUNT = 22
 let KEYS = [2048, 2560, 3048, 3560]
+/**
+ * Slot 1 (2048) is the working profile: what a shot started from an app runs. Slot 2 (2560) is the profile bound to the
+ * machine's own button. Each has its mode register, 87 and 88; a bound profile also sets register 30. From GeeFlow
+ * (github.com/drobekk/GeeFlow, WendougeeRegisters.kt, WendougeeStageProfileEncoder.kt), which drives Litas in the field;
+ * LitaLite called all four "keys". Started with the working slot empty, the Lita ran a 3-second default.
+ */
+let WORKING = 1
+let BUTTON = 2
+let BIND_REGISTER = 30
+let BUTTON_MODE_REGISTER = 88
+/** The mode a stage profile is written with, whether it stops by weight or volume (GeeFlow's NATIVE_STAGE_MODE). */
+let STAGE_MODE = 2
 let BREW_COIL = 150
 let MODE_REGISTER = 87
 /**
@@ -501,22 +513,24 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		queue.removeAll()
 	}
 
-	/** Before a start: the profile written to its key (which sets the mode too), or else the mode written back. */
+	/** Before a start with a profile: it is written to the working slot, as GeeFlow does. Without one, the machine runs its own. */
 	func prepare(_ command: Command, _ then: @escaping (Bool, String) -> Void) {
-		guard command.kind == "start" else { return then(true, "") }
-		if (1...4).contains(command.key), !command.profile.isEmpty {
-			return store(command.key, command.profile) { ok, message in then(ok, ok ? "" : "not started: \(message)") }
-		}
-		read(MODE_REGISTER, 1) { mode in
-			guard let mode = mode?.first else { return then(true, "") }
-			self.send(registerFrame(MODE_REGISTER, mode)) { _ in then(true, "") }
-		}
+		guard command.kind == "start", !command.profile.isEmpty else { return then(true, "") }
+		store(WORKING, command.profile) { ok, message in then(ok, ok ? "" : "not started: \(message)") }
 	}
 
-	/** Presses the brew button: on, then off, as the official app does. */
+	/** A profile bound to the button sets register 30 after its mode (GeeFlow, bindProfile). */
+	func bind(_ binding: Bool, _ then: @escaping () -> Void) {
+		guard binding else { return then() }
+		send(registerFrame(BIND_REGISTER, 1)) { _ in then() }
+	}
+
+	/** Presses the brew button: on, held 100 ms, then off, as GeeFlow's pulse does. */
 	func pressBrew(_ then: @escaping (Bool) -> Void) {
 		send(coilFrame(BREW_COIL, true)) { on in
-			self.send(coilFrame(BREW_COIL, false)) { off in then(on != nil && off != nil) }
+			Timer.scheduledTimer(withTimeInterval: 0.1, repeats: false) { _ in
+				self.send(coilFrame(BREW_COIL, false)) { off in then(on != nil && off != nil) }
+			}
 		}
 	}
 
@@ -564,7 +578,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	/** `--once` also prints each slot's first registers and the key registers, raw, to see what a slot holds. */
 	func dump(_ then: @escaping () -> Void) {
-		let places = KEYS.map { ($0, 24) } + [(79, 10), (MODE_REGISTER, 1), (350, 24), (1500, 24)]
+		let places = KEYS.map { ($0, 24) } + [(0, 37), (79, 10), (MODE_REGISTER, 1), (350, 24), (387, 16), (1500, 24)]
 		func next(_ index: Int) {
 			guard index < places.count else { return then() }
 			let (address, count) = places[index]
@@ -631,7 +645,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
 	/** Writes a profile to a key: backed up first, put back if the write fails, checked stage by stage after. */
 	func store(_ key: Int, _ profile: [String: Any], _ done: @escaping (Bool, String) -> Void) {
-		guard (1...4).contains(key), let plan = encode(profile) else { return done(false, "not a profile the machine takes") }
+		guard key == WORKING || key == BUTTON, let plan = encode(profile) else { return done(false, "not a profile the machine takes") }
 		readSlot(key) { before in
 			guard let before else { return done(false, "couldn't read the key to back it up; nothing written") }
 			let backup = backups.appendingPathComponent("key\(key)-\(Int(Date().timeIntervalSince1970)).json")
@@ -654,14 +668,17 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 					}
 					return
 				}
-				self.send(registerFrame(MODE_REGISTER, plan.mode)) { _ in
+				let modeRegister = key == BUTTON ? BUTTON_MODE_REGISTER : MODE_REGISTER
+				self.send(registerFrame(modeRegister, plan.mode)) { _ in
+					self.bind(key == BUTTON) {
 					self.readSlot(key) { after in
 						let same = after.map { after in
 							Array(after[0..<7]) == plan.header
 								&& plan.stages.enumerated().allSatisfy { Array(after[(8 + $0.offset * 9)..<(8 + $0.offset * 9 + 6)]) == $0.element }
 						} ?? false
 						self.profilesAt = .distantPast
-						done(same, same ? "written to key \(key)" : "written, but reading it back differs")
+						done(same, same ? (key == BUTTON ? "set on the machine's button" : "ready") : "written, but reading it back differs")
+					}
 					}
 				}
 			}
@@ -726,6 +743,7 @@ func encode(_ p: [String: Any]) -> (header: [Int], stages: [[Int]], mode: Int)? 
 	guard let stages = p["stages"] as? [[String: Any]], (1...10).contains(stages.count) else { return nil }
 	let weightMode = (p["weightMode"] as? Bool) ?? false
 	let variable = (p["variablePressure"] as? Bool) ?? true
+	_ = variable
 	let totalFlow = (p["totalFlow"] as? Int) ?? 0
 	let totalWeight = (p["totalWeight"] as? Int) ?? 0
 	guard (0...200).contains(totalFlow), (0...100).contains(totalWeight), weightMode ? totalWeight > 0 : totalFlow > 0 else { return nil }
@@ -744,8 +762,7 @@ func encode(_ p: [String: Any]) -> (header: [Int], stages: [[Int]], mode: Int)? 
 		rows.append([seconds, byFlow ? 0 : Int((pressure * 10).rounded()), byFlow ? Int((flow * 10).rounded()) : 0,
 			index == stages.count - 1 ? 0 : wait, index == stages.count - 1 ? 1 : 0, byFlow ? 1 : 0])
 	}
-	let mode = weightMode ? (variable ? 3 : 1) : (variable ? 2 : 0)
-	return (header, rows, mode)
+	return (header, rows, STAGE_MODE)
 }
 
 let args = CommandLine.arguments

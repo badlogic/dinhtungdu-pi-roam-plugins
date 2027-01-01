@@ -31,7 +31,10 @@ const bridge = () =>
 /** How often the live files are looked at, and every how many looks the shots and profiles. */
 const LOOK = 400;
 const SLOW = 12;
-const RECIPE_NAME = (key: number) => `Lita key ${key}`;
+/** The machine's slots: 1 the working profile a started shot runs, 2 the one on its own button (`lita/main.swift`). */
+export const WORKING = 1;
+export const BUTTON = 2;
+const BUTTON_NAME = "Lita button";
 /** A machine brew shorter than this, never tasted, is a flush or a start let go, not a shot (Lita Bridge skips them too). */
 const SHORTEST = 5;
 const NOW = "now";
@@ -220,10 +223,13 @@ async function logShot(store: Held, shot: Shot, ctx: Ctx): Promise<void> {
 
 async function takeProfiles(store: Held, keys: readonly Machine[], ctx: Ctx): Promise<void> {
 	const recipes = (await allOf(store, "recipe", ctx)) as Recipe[];
-	for (const key of keys) {
-		const name = RECIPE_NAME(key.key);
+	// Only the button's profile becomes a recipe: the working slot holds whatever was started last.
+	for (const key of keys.filter((each) => each.key === BUTTON)) {
+		const name = BUTTON_NAME;
 		const machine = JSON.stringify(key);
-		const mine = recipes.find((recipe) => recipe.name === name);
+		// Before it was known which slot is the button's, this was "Lita key 2".
+		const mine =
+			recipes.find((recipe) => recipe.name === name) ?? recipes.find((recipe) => recipe.name === "Lita key 2");
 		if (mine !== undefined && mine.machine === machine) continue;
 		const time = lengthOf(key);
 		await saved(

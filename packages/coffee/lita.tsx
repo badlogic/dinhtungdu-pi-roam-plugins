@@ -267,11 +267,7 @@ export function LiveShot({ held, recipe }: { readonly held: Held; readonly recip
 					<span>
 						STEAM <b>{`${Math.round(lita.steamTemp)}°`}</b>
 					</span>
-					{target === undefined ? null : (
-						<span>
-							KEY <b>{target.key}</b>
-						</span>
-					)}
+
 					<span>
 						STOP <b>{stop > 0 ? `${stop} ${target?.weightMode ? "g" : "ml"}` : "—"}</b>
 					</span>
@@ -354,7 +350,7 @@ const NEW_MACHINE: Machine = {
 	],
 };
 
-/** A key's profile: its stages, where it stops, a preview, and Send to key. Saving keeps it in Coffee; sending writes it. */
+/** A machine profile: its stages, where it stops, a preview. Saving keeps it in Coffee; Set on the button writes it to the Lita. */
 export function ProfileEditor({ held, recipe }: { readonly held: Held; readonly recipe: Recipe }) {
 	const action = useAction(held.plain);
 	const [machine, setMachine] = useState<Machine>(() => machineOf(recipe.machine) ?? NEW_MACHINE);
@@ -376,21 +372,6 @@ export function ProfileEditor({ held, recipe }: { readonly held: Held; readonly 
 	const answer = sentAt > 0 && lita.resultAt > sentAt ? lita.result : "";
 	return (
 		<section className={styles.editor}>
-			<div className={styles.editorHead}>
-				<span className={styles.label}>Key on the Lita</span>
-				<SegmentedControl.Root<string>
-					aria-label="Key"
-					density="compact"
-					onValueChange={([key]) => key !== undefined && setMachine({ ...machine, key: Number(key) })}
-					value={[String(machine.key)]}
-				>
-					{["1", "2", "3", "4"].map((key) => (
-						<SegmentedControl.Item key={key} value={key}>
-							{key}
-						</SegmentedControl.Item>
-					))}
-				</SegmentedControl.Root>
-			</div>
 			<ShotChart points={[]} target={machine} />
 			{machine.stages.map((stage, index) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: stages have no id of their own; their place is who they are
@@ -483,21 +464,21 @@ export function ProfileEditor({ held, recipe }: { readonly held: Held; readonly 
 					onClick={async () => {
 						if ((await save()).kind !== "done") return;
 						setSentAt(Date.now());
-						void action.overlap((ctx) => held.plain.sendProfile({ recipe: recipe.id, key: machine.key }, ctx));
+						void action.overlap((ctx) => held.plain.sendProfile({ recipe: recipe.id }, ctx));
 					}}
 					pending={action.pending}
 				>
-					{`Send to key ${machine.key}`}
+					Set on the button
 				</Button>
 			</div>
 			<p className={styles.quietLine}>
 				{answer !== ""
 					? lita.resultOk
-						? `${answer}. The old profile is backed up.`
+						? `${answer[0]?.toUpperCase() ?? ""}${answer.slice(1)}. The old one is backed up.`
 						: `Not sent: ${answer}`
 					: litaNear(held)
-						? "Sending backs up the key first, then reads it back."
-						: "The Lita isn't in reach: save it now, send it when it is."}
+						? "Hold to start runs it from Coffee as it is. Set on the button, the machine's own button runs it too."
+						: "The Lita isn't in reach: save it now, set it when it is."}
 			</p>
 		</section>
 	);

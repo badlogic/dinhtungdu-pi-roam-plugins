@@ -164,11 +164,11 @@ export const Coffee = coffeePlugin.remote("coffee", {
 		readBag: method(obj({ id: str() })),
 		/**
 		 * Starts or stops a shot on the Lita. A person's alone: agents are refused. A start with a `recipe` that has a machine
-		 * profile writes it to its key first, as the official app does before every shot.
+		 * profile writes it to the machine's working slot first, which is what a started shot runs.
 		 */
 		shot: method(obj({ action: oneOf("start", "stop"), recipe: opt(str()) })),
-		/** Sends a recipe's machine profile to its key on the Lita. A person's alone. */
-		sendProfile: method(obj({ recipe: str(), key: int({ min: 1, max: 4 }) })),
+		/** Sets a recipe's machine profile on the Lita's own button. A person's alone. */
+		sendProfile: method(obj({ recipe: str() })),
 		/** Keeps Lita Bridge connected for the next half minute: the Brew screen calls it while open. */
 		hold: method(obj({})),
 	},
