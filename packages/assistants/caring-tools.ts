@@ -84,12 +84,16 @@ export function caringTools(
 					return answered(
 						await chord(async (ctx) => {
 							const whose = await ctx.get(Whose, { session: session() });
-							const { name, rounds, text, fresh } = await whose.handOver({ session: other, message, told }, ctx);
+							const { name, rounds, text, before } = await whose.handOver(
+								{ session: other, message, told },
+								ctx,
+							);
 							try {
 								const messenger = await getThingWith(MessagesKind, inEffect(held), "use", ctx);
 								await messenger.send({ session: other, message: text, call: String(api.taskId) }, ctx);
 							} catch (error) {
-								if (fresh) await whose.letGo({ session: other }, ctx);
+								// A send that failed doesn't count: he looks after it as before.
+								await whose.unsent({ session: other, before }, ctx);
 								throw error;
 							}
 							return { name, rounds };

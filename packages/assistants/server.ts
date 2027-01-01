@@ -31,7 +31,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { AT_FIRST } from "./abilities.ts";
 import { ArchiveHolds } from "./archive-holds.ts";
 import { Awake } from "./awake.ts";
-import { caresOf, catchUp, handOver, heard } from "./caring.ts";
+import { caresOf, catchUp, handOver, heard, unsent } from "./caring.ts";
 import { CAST, characterOf } from "./cast.ts";
 import { type Character, memoryOf } from "./character.ts";
 import { MayI, MyAssistants, Whose } from "./contract.ts";
@@ -86,6 +86,7 @@ export default defineFacet((host, self) => {
 					}, ctx);
 				},
 				handOver: (given, ctx) => runtime.value.host.root((server) => handOver(session, given, server), ctx),
+				unsent: (given, ctx) => runtime.value.host.root((server) => unsent(session, given, server), ctx),
 				search: async (args, ctx) => search(as(ctx), await personAt(ctx), session, args),
 				read: async (args, ctx) => read(as(ctx), await personAt(ctx), args),
 				letGo: async ({ session: other }, ctx) => {

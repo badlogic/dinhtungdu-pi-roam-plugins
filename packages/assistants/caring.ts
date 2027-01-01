@@ -12,7 +12,7 @@ import {
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { characterOf } from "./cast.ts";
-import { type Care, type Ended, ROUNDS_MAX } from "./contract.ts";
+import { type Care, type Cared, type Ended, ROUNDS_MAX } from "./contract.ts";
 import { assistantsPlugin } from "./plugin.ts";
 import { type CareRow, Houses } from "./store.ts";
 
@@ -52,7 +52,7 @@ export async function handOver(
 	by: SessionId,
 	{ session, message, told }: { session: SessionId; message: string; told: boolean },
 	ctx: Server,
-): Promise<{ name: string; rounds: number; text: string; fresh: boolean }> {
+): Promise<{ name: string; rounds: number; text: string; before: Cared | null }> {
 	const houses = await ctx.get(Houses, {});
 	const [house] = (await houses.rows.at.page({ session: by }, 1, ctx)).items;
 	const him = characterOf(house?.character ?? "");
@@ -83,7 +83,25 @@ export async function handOver(
 	const text = before?.asking
 		? `${message}\n\n(This answers what you asked by a card. Take the card back with pi__things__workspace__withdraw, so that nobody else is asked.)\n\n${replies}`
 		: `${message}\n\n${replies}`;
-	return { name: await nameOf(session, ctx), rounds, text, fresh: before === undefined };
+	const was =
+		before === undefined
+			? null
+			: { task: before.task, rounds: before.rounds, seen: before.seen, asking: before.asking };
+	return { name: await nameOf(session, ctx), rounds, text, before: was };
+}
+
+/** Puts back how he whose session is `by` looked after `session` before a handOver whose send failed. */
+export async function unsent(
+	by: SessionId,
+	{ session, before }: { session: SessionId; before: Cared | null },
+	ctx: Server,
+): Promise<boolean> {
+	const houses = await ctx.get(Houses, {});
+	const [now] = (await houses.cares.one.page({ session }, 1, ctx)).items;
+	if (now?.by !== by) return false;
+	if (before === null) await houses.letGo({ session }, ctx);
+	else await houses.care({ session, by, ...before }, ctx);
+	return true;
 }
 
 /** Tells whoever looks after `session` how its last run went, once; nobody does of most. */

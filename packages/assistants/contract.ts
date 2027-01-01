@@ -62,6 +62,10 @@ export const ROUNDS_MAX = 3;
 export const TASK_MAX = 50_000;
 
 /** What a session's own worker asks and tells of the assistants: whose it is (`character` `""` in all but theirs), and how it went. */
+/** How he looks after a session, to put back when a send failed. */
+export const Cared = obj({ task: str(), rounds: int(), seen: int(), asking: bool() });
+export type Cared = Static<typeof Cared>;
+
 export const Whose = assistantsPlugin.remote("whose", {
 	version: 3,
 	params: { session: SessionId },
@@ -76,12 +80,14 @@ export const Whose = assistantsPlugin.remote("whose", {
 		),
 		/**
 		 * He will give `session` work, and looks after it from then on; `told`: the person spoke to him last. Answers its name,
-		 * the count, the words to send it through Pi's agent to agent, and whether he looked after it only now (`fresh`).
+		 * the count, the words to send it through Pi's agent to agent, and how he looked after it before (`null`: not).
 		 */
 		handOver: method(
 			obj({ session: SessionId, message: str({ min: 1, max: TASK_MAX }), told: bool() }),
-			obj({ name: str(), rounds: int(), text: str(), fresh: bool() }),
+			obj({ name: str(), rounds: int(), text: str(), before: nullable(Cared) }),
 		),
+		/** The send of a handOver failed: he looks after `session` as `before` again, so that it doesn't count. */
+		unsent: method(obj({ session: SessionId, before: nullable(Cared) }), bool()),
 		letGo: method(obj({ session: SessionId }), bool()),
 		/** What was said in the person's other sessions, and around one of its messages: as the person, in his session alone. */
 		search: method(SearchFor, Found),
