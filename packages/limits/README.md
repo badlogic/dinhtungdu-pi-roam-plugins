@@ -28,6 +28,8 @@ There are no settings.
 - Child processes are found by checking the process list now and then. One that detaches in its first moments, before it is seen, is
   left running.
 - Background processes have no limit.
+- A command is followed by a `# limit:` line, the same for the call's whole life, so a gate that asks you about a command and wakes it
+  after your answer sees what it asked about.
 - Pi restarts a worker after a second, and waits longer each time within the hour, up to 10 minutes.
 - Pi itself ends an agent's script that waits for nothing.
 - On Windows, Pi ends the command, but child processes aren't looked for.

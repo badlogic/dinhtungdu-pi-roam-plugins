@@ -19,6 +19,8 @@ import { Runs } from "./runs.ts";
 import { OVERTIME } from "./silence.ts";
 
 const BASH = "bash";
+/** The memo of a bash call's task holding its mark. */
+const MARK = limitsPlugin.id("mark");
 /** How Pi says that a command's time was up. */
 const TIMED_OUT = /^Command timed out after /;
 
@@ -83,7 +85,8 @@ export default defineFacet((host) => {
 							const verdict = verdictOn(call.arguments.timeout);
 							if (verdict.kind === "refused") return { block: verdict.why };
 							const { seconds } = verdict;
-							const mark = `limit:${crypto.randomUUID()}`;
+							// One mark for the call's whole life: a gate that parked it (a person asked) sees the same command on each wake.
+							const mark = await api.memo(MARK, `limit:${crypto.randomUUID()}`, context);
 							calls.set(String(api.taskId), { mark, seconds, from: Date.now() });
 							const env = envOf(api.conversationId, context).catch((error: unknown) => {
 								reportError("limits: reaching the machine", error);

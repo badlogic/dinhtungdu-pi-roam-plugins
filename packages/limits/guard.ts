@@ -41,6 +41,8 @@ export class Guard {
 				clearTimeout(timer);
 			},
 		};
+		// Watched again as the call wakes (it was parked): the earlier watch goes.
+		this.#forget(mark);
 		this.#all.set(mark, one);
 		const last = seconds * 1_000 - BEFORE;
 		const next = () => {

@@ -65,6 +65,14 @@ describe("a command without an end", { concurrency: 4 }, () => {
 		assert.deepEqual(await running(`${WORD}-script`), []);
 	});
 
+	it("parked by a gate and woken is the same call, and runs", { timeout: 45_000 }, async () => {
+		const session = await on.session("gated", [["bash", { command: "echo gated-$((40 + 2))" }]]);
+		await on.idle(session, AROUND);
+		const all = await on.all(session);
+		assert.doesNotMatch(all, /changed after|came before/);
+		assert.match(all, /gated-42/);
+	});
+
 	it("asked for longer than it may is refused, and says where it belongs", { timeout: 45_000 }, async () => {
 		const session = await on.session("long", [["bash", { command: "echo ran-anyhow", timeout: 86_400 }]]);
 		await on.idle(session, AROUND);
