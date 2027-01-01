@@ -33,8 +33,11 @@ let MODBUS = CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D2B10")
 let NAME_PREFIX = "WDG_Data"
 /** Seconds between looks while idle. */
 let POLL = 10.0
-/** Seconds between samples during a shot or while held: a Modbus read answers in well under this. */
-let SAMPLE = 0.2
+/**
+ * Seconds from one live read to the next during a shot or while held, counted from the last read's sending, not its answer:
+ * waiting a whole period after each answer made the samples 0.4–0.5 s apart. A machine slower than this is read back to back.
+ */
+let SAMPLE = 0.15
 /** A shot starts when the pressure passes this (bar × 10), and ends when it is 0 and the volume has stood this long. */
 let PRESSURE_START = 5
 let SETTLED = 12.0
@@ -182,6 +185,21 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	var holdUntil = Date.distantPast
 	/** The shot clock at the last look: a clock that moved is a shot running, even at no pressure. */
 	var lastElapsed = -1.0
+	/** When the last live read was sent: the next one is SAMPLE after it. */
+	var liveSentAt = Date.distantPast
+
+	/** Runs `then` SAMPLE after the last live read was sent, at once when that has passed. */
+	func nextSample(_ then: @escaping () -> Void) {
+		let wait = max(0, SAMPLE - Date().timeIntervalSince(liveSentAt))
+		if wait == 0 { return then() }
+		Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { _ in then() }
+	}
+
+	/** Reads the live block, noting when it was sent. */
+	func readLive(_ then: @escaping ([Int]?) -> Void) {
+		liveSentAt = Date()
+		read(LIVE_BASE, LIVE_COUNT, then)
+	}
 	/** The scale, held while a Brew screen is open or a shot runs, and half a minute after. */
 	let scale = Scale()
 	var scaleUntil = Date.distantPast
@@ -396,13 +414,25 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			queue.removeFirst()
 			return carry(command) { self.session() }
 		}
-		read(LIVE_BASE, LIVE_COUNT) { [weak self] regs in
+		readLive { [weak self] regs in
 			guard let self else { return }
 			guard let regs else { return self.letGo() }
 			let live = Live(regs: regs)
 			let moving = self.lastElapsed >= 0 && live.elapsed > 0 && live.elapsed != self.lastElapsed
 			self.lastElapsed = live.elapsed
 			self.status(live)
+			if self.mode == .once && args.contains("--bench") {
+				// --once --bench: forty live reads back to back, timed, to know how fast the machine answers.
+				let t0 = Date()
+				func again(_ n: Int) {
+					guard n > 0 else {
+						say(String(format: "40 reads in %.2f s: %.0f ms each", Date().timeIntervalSince(t0), Date().timeIntervalSince(t0) * 25))
+						return self.letGo()
+					}
+					self.read(LIVE_BASE, LIVE_COUNT) { _ in again(n - 1) }
+				}
+				return again(40)
+			}
 			if self.mode == .once {
 				say("live: time \(live.elapsed) s, pressure \(Double(live.pressure) / 10) bar, volume \(live.volume) ml, shot \(live.shotSeconds) s, brew boiler \(live.brewTemp) °C")
 				return self.dump { self.readProfiles { self.letGo() } }
@@ -411,7 +441,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 			self.checkLast(live)
 			let then = {
 				if self.held() || !self.queue.isEmpty {
-					Timer.scheduledTimer(withTimeInterval: SAMPLE, repeats: false) { _ in self.session() }
+					self.nextSample { self.session() }
 				} else {
 					self.letGo()
 				}
@@ -450,7 +480,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 		writeJSON(["active": true, "started": (started?.timeIntervalSince1970 ?? 0) * 1000, "points": points,
 			"brewTemp": startTemp], to: liveFile)
 		if !live.pumping && Date().timeIntervalSince(volumeSince) >= SETTLED { return finishShot(live) }
-		Timer.scheduledTimer(withTimeInterval: SAMPLE, repeats: false) { [weak self] _ in
+		nextSample { [weak self] in
 			guard let self else { return }
 			// A stop asked for mid-shot is carried out between samples.
 			if let command = self.queue.first {
@@ -462,7 +492,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 	}
 
 	func sampleAgain() {
-		read(LIVE_BASE, LIVE_COUNT) { regs in
+		readLive { regs in
 			guard let regs else { return self.finishShot(nil) }
 			let live = Live(regs: regs)
 			self.lastElapsed = live.elapsed
