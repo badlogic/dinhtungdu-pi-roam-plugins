@@ -16,8 +16,8 @@ Settings: **Settings → Agent tools → Session history** switches it off for a
 
 ## Who may read what
 
-Pi decides, not this plugin. The tool reads through Pi's own transcript read, as the asking session's agents, so it needs
-their own role on the other session: Read on its agent, which Viewer gives. A session's agents have that only in their own
+Pi decides, not this plugin. A session's worker can't reach another session's, so the server reads it through Pi's own
+transcript read, and only after asking Pi (`SessionAccess`) whether the asking agents may: it needs their own role on the other session: Read on its agent, which Viewer gives. A session's agents have that only in their own
 session. So for another session they ask with `pi__things__workspace__ask_elevation` for the project it is in: a card in the
 session and in the Inbox, you approve it for as long as you choose, and it ends by itself. The tool's words tell agents to
 ask instead of saying they can't.
