@@ -1,5 +1,6 @@
-// Coffee in a browser: the shelf, a brew logged by hand, and the change for the next one. Skipped without
-// PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN; COFFEE_SHOTS=<folder> keeps screenshots.
+// Coffee in a browser, the loop as Tung goes round it: a bag on the shelf, the Bar, a shot timed, a tap on the compass,
+// and the change it gives coming back as the next shot's grind. Skipped without PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN;
+// COFFEE_SHOTS=<folder> keeps screenshots.
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -11,16 +12,22 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const APP = "/?app=tung.coffee.app";
 const press = (text: string) =>
 	`(() => { const b = [...document.querySelectorAll("[data-tung-coffee] button")].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined; })()`;
+const pressLabel = (label: string) =>
+	`(() => { const b = document.querySelector('[data-tung-coffee] button[aria-label=${JSON.stringify(label)}]'); b?.click(); return b !== null; })()`;
+/** Types into the field or tile whose label reads `label`, and leaves it, as a finger does. */
 const typeInto = (label: string, value: string) =>
-	`(() => { const l = [...document.querySelectorAll("[data-tung-coffee] label")].find((l) => l.firstChild?.textContent === ${JSON.stringify(label)}); const i = l?.querySelector("input, textarea"); if (!i) return false; const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), "value").set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`;
+	`(() => { const l = [...document.querySelectorAll("[data-tung-coffee] label")].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}) || l.textContent.trim().endsWith(${JSON.stringify(label)})); const i = l?.querySelector("input, textarea"); if (!i) return false; i.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), "value").set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return true; })()`;
 const says = (text: string) =>
 	`document.querySelector("[data-tung-coffee]")?.textContent.includes(${JSON.stringify(text)})`;
+/** A tap on the compass at (x, y), each -1 to 1. */
+const tapCompass = (x: number, y: number) =>
+	`(() => { const s = document.querySelector('[data-tung-coffee] svg[data-picks]'); if (!s) return false; const r = s.getBoundingClientRect(); const k = 100 / 122 / 2 * r.width; const at = { clientX: r.left + r.width / 2 + ${x} * k, clientY: r.top + r.height / 2 - ${y} * k, pointerId: 1, buttons: 1, bubbles: true }; s.dispatchEvent(new PointerEvent("pointerdown", at)); return true; })()`;
 
 for (const [name, viewport, scheme] of [
 	["desktop", DESKTOP, "light"],
 	["phone", PHONE, "dark"],
 ] as [string, Viewport, "light" | "dark"][])
-	it(`logs a shot and says what to change, on a ${name}`, { skip: BROWSER_SKIP }, async () => {
+	it(`goes round the loop, on a ${name}`, { skip: BROWSER_SKIP }, async () => {
 		const page = await openPage(
 			{ plugins: [ROOT], leaveOut: ["onboarding"], as: owner, viewport, colorScheme: scheme },
 			context,
@@ -32,27 +39,54 @@ for (const [name, viewport, scheme] of [
 		};
 		try {
 			await page.open(APP);
-			await browser.wait(says("Photo of the bag"));
-			await shot("shelf");
-			await browser.wait(press("Log brew"));
-			await browser.wait(says("Save brew"));
+			await browser.wait(says("Add a bag"));
+			await shot("empty");
+			await browser.wait(press("Add a bag"));
+			await browser.wait(press("Add without a photo"));
+			await browser.wait(typeInto("Name", "Kenya Kiambu"));
+			await browser.wait(
+				typeInto("Roasted (YYYY-MM-DD)", new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10)),
+			);
+			await browser.wait(says("day 9, at its best"));
+			await browser.wait(press("Shelf"));
+			await browser.wait(press("Bar"));
+			await browser.wait(says("On the bar"));
+			await shot("bar");
+
+			await browser.wait(press("Pull a shot"));
+			await browser.wait(says("Tap to start"));
 			for (const [label, value] of [
-				["Dose g", "18"],
-				["Yield g", "36"],
-				["Time s", "22"],
-				["Grind", "3.3"],
+				["dose g", "18"],
+				["yield g", "36"],
+				["grind", "3.3"],
 			])
 				assert.ok(await browser.evaluate<boolean>(typeInto(label, value)));
-			await browser.wait(press("sour"));
-			await browser.wait(says("1:2.0"));
-			await shot("log");
-			await browser.wait(press("Save brew"));
-			await browser.wait(says("Next brew"));
-			assert.ok(await browser.evaluate<boolean>(says("Grind 3.1 (finer)")));
-			await shot("next");
-			await browser.wait(press("Brews"));
-			await browser.wait(says("18 → 36 g"));
-			await shot("brews");
+			await browser.wait(pressLabel("Start the shot"));
+			await browser.wait(says("Tap to stop"));
+			await browser.wait(pressLabel("Stop the shot"));
+			await shot("brew");
+			await browser.wait(press("Taste"));
+			await browser.wait(says("How did it taste?"));
+			await browser.wait(tapCompass(-0.7, 0));
+			await browser.wait(says("sour"));
+			await shot("taste");
+			await browser.wait(press("Save cup"));
+			await browser.wait(says("Grind 3.1 (finer)"));
+			await shot("cup");
+
+			await browser.wait(press("Brew the next one"));
+			await browser.wait(
+				`[...document.querySelectorAll("[data-tung-coffee] input")].some((i) => i.value === "3.1")`,
+			);
+			await browser.wait(press("Cancel"));
+			await browser.wait(says("Brew the next one"));
+			await browser.wait(press("Kenya Kiambu"));
+			await browser.wait(says("The walk to the middle"));
+			await shot("bean");
+			await browser.wait(press("Shelf"));
+			await browser.wait(press("Bar"));
+			await browser.wait(says("Grind 3.1 (finer)."));
+			await shot("bar-next");
 		} finally {
 			await page.close(context);
 		}

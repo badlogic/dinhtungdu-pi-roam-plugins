@@ -81,6 +81,12 @@ const BREW = {
 	steps: str(),
 	/** Words of the cup, by commas: "sour, thin". */
 	taste: str(),
+	/** Where the cup landed on the extraction compass: -1 sour (under) to 1 bitter (over). */
+	x: num({ min: -1, max: 1 }),
+	/** -1 weak to 1 strong. */
+	y: num({ min: -1, max: 1 }),
+	/** Whether x and y were given. */
+	tasted: bool(),
 	/** 1 to 5; 0 unrated. */
 	rating: int({ min: 0, max: 5 }),
 	note: str(),
