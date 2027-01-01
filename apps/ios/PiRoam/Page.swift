@@ -353,6 +353,9 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScript
       else document.addEventListener("readystatechange", () => insets(INSETS), { once: true })
 
       // The microphone comes from the app (`Microphone`), which iOS lets keep recording while the phone is locked.
+      // The app keeps the phone's audio itself: a page setting WebKit's own (`navigator.audioSession`, as Dictation does to
+      // play and record together) interrupts the app's recording, which then hears only silence.
+      try { Object.defineProperty(navigator, "audioSession", { value: undefined, configurable: true }) } catch {}
       const md = navigator.mediaDevices
       if (!md) return
       const get = md.getUserMedia.bind(md)

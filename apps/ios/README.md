@@ -44,6 +44,8 @@ hands the sound to the page as its `getUserMedia` stream. iOS shows its own micr
   an interruption (as it begins and as it ends), the engine stopping, headphones in or out, a reset of iOS's media services,
   or a second without sound (no buffers, or only exact zeros, which a real microphone never gives). iOS gives the app half a
   minute in the background to manage that.
+- The page gets no `navigator.audioSession`: set by a page, WebKit's own audio takes over and interrupts the app's recording,
+  which then hears only silence. Android's WebView has no such thing, so the Android app needs nothing for it.
 
 ## For other plugins
 
