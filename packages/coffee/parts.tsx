@@ -1,5 +1,6 @@
 // What the Coffee screens share: the collection as the page holds it, photos fetched signed in, words for numbers and
 // days, and the small parts (fields, chips, icons) every screen draws with.
+import { Button, Chip as ElanorChip, Field as ElanorField, Input, TextArea } from "@earendil-works/elanor-react";
 import { PAGE_SIGN_IN_STORAGE, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
 import type { useHeld } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useEffect, useState } from "react";
@@ -211,7 +212,7 @@ export async function sendPhoto(file: File, bean?: string): Promise<string | und
 export function Cover({ bean, className }: { readonly bean: Bean | undefined; readonly className?: string }) {
 	const url = usePhoto(bean?.photo ?? "");
 	return (
-		<span className={`${styles.cover} ${className ?? ""}`} data-roast={bean?.roast.toLowerCase() || undefined}>
+		<span className={`${styles.cover} ${className ?? ""}`}>
 			{url === undefined ? <span className={styles.initials}>{beanName(bean)}</span> : <img alt="" src={url} />}
 		</span>
 	);
@@ -219,10 +220,9 @@ export function Cover({ bean, className }: { readonly bean: Bean | undefined; re
 
 export function Back({ onPress, label }: { readonly onPress: () => void; readonly label: string }) {
 	return (
-		<button className={styles.back} onClick={onPress} type="button">
-			<Icon name="back" />
+		<Button className={styles.back} hierarchy="tertiary" iconStart={<Icon name="back" />} onClick={onPress}>
 			{label}
-		</button>
+		</Button>
 	);
 }
 
@@ -246,27 +246,19 @@ export function Field({
 	}, [value]);
 	const leave = () => text !== value && onSave(text.trim());
 	return (
-		// biome-ignore lint/a11y/noLabelWithoutControl: its field is one of the two below
-		<label className={styles.field}>
-			<span className={styles.label}>{label}</span>
+		<ElanorField.Root>
+			<ElanorField.Label>{label}</ElanorField.Label>
 			{area ? (
-				<textarea
-					className={styles.input}
-					onBlur={leave}
-					onChange={(event) => setText(event.target.value)}
-					rows={4}
-					value={text}
-				/>
+				<TextArea onBlur={leave} onValueChange={setText} rows={3} value={text} />
 			) : (
-				<input
-					className={styles.input}
+				<Input
 					inputMode={numeric ? "decimal" : undefined}
 					onBlur={leave}
-					onChange={(event) => setText(event.target.value)}
+					onChange={(event) => setText(event.currentTarget.value)}
 					value={text}
 				/>
 			)}
-		</label>
+		</ElanorField.Root>
 	);
 }
 
@@ -317,9 +309,12 @@ export function Chip({
 	readonly onPress: () => void;
 }) {
 	return (
-		<button aria-pressed={on} className={styles.chip} onClick={onPress} type="button">
-			{text}
-		</button>
+		<ElanorChip.Root
+			render={<button aria-pressed={on} onClick={onPress} type="button" />}
+			variant={on ? "soft" : "outline"}
+		>
+			<ElanorChip.Label>{text}</ElanorChip.Label>
+		</ElanorChip.Root>
 	);
 }
 

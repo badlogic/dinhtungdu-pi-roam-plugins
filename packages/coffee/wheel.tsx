@@ -2,17 +2,53 @@
 // press. Picked flavours stand out; the bag's own notes are outlined dashed, so where he and the roaster agree is plain.
 import styles from "./coffee.module.css";
 
-/** Each family with its colour and its flavours. The colours are the wheel's own, the same in light and dark. */
+/** Each family with its colour, one of Elanor's chart colours, and its flavours. */
 export const WHEEL: readonly { family: string; color: string; flavors: readonly string[] }[] = [
-	{ family: "Fruity", color: "#d2504a", flavors: ["Berry", "Dried fruit", "Citrus", "Stone fruit", "Tropical"] },
-	{ family: "Floral", color: "#c46a98", flavors: ["Jasmine", "Rose", "Black tea"] },
-	{ family: "Sweet", color: "#df8a3a", flavors: ["Brown sugar", "Caramel", "Honey", "Vanilla"] },
-	{ family: "Cocoa", color: "#6f4a32", flavors: ["Nutty", "Cocoa", "Dark chocolate"] },
-	{ family: "Spices", color: "#b0533a", flavors: ["Cinnamon", "Clove", "Pepper"] },
-	{ family: "Roasted", color: "#8a5a3a", flavors: ["Cereal", "Tobacco", "Burnt"] },
-	{ family: "Sour", color: "#d9a93a", flavors: ["Sour", "Winey", "Fermented"] },
-	{ family: "Green", color: "#6a9a4f", flavors: ["Herbal", "Vegetal", "Raw"] },
-	{ family: "Other", color: "#7fa0b0", flavors: ["Papery", "Rubbery", "Musty"] },
+	{
+		family: "Fruity",
+		color: "var(--semantic-color-background-fill-data-viz-300)",
+		flavors: ["Berry", "Dried fruit", "Citrus", "Stone fruit", "Tropical"],
+	},
+	{
+		family: "Floral",
+		color: "var(--semantic-color-background-fill-data-viz-700)",
+		flavors: ["Jasmine", "Rose", "Black tea"],
+	},
+	{
+		family: "Sweet",
+		color: "var(--semantic-color-background-fill-data-viz-200)",
+		flavors: ["Brown sugar", "Caramel", "Honey", "Vanilla"],
+	},
+	{
+		family: "Cocoa",
+		color: "var(--semantic-color-background-fill-data-viz-900)",
+		flavors: ["Nutty", "Cocoa", "Dark chocolate"],
+	},
+	{
+		family: "Spices",
+		color: "var(--semantic-color-background-fill-data-viz-800)",
+		flavors: ["Cinnamon", "Clove", "Pepper"],
+	},
+	{
+		family: "Roasted",
+		color: "var(--semantic-color-background-fill-data-viz-1000)",
+		flavors: ["Cereal", "Tobacco", "Burnt"],
+	},
+	{
+		family: "Sour",
+		color: "var(--semantic-color-background-fill-data-viz-600)",
+		flavors: ["Sour", "Winey", "Fermented"],
+	},
+	{
+		family: "Green",
+		color: "var(--semantic-color-background-fill-data-viz-500)",
+		flavors: ["Herbal", "Vegetal", "Raw"],
+	},
+	{
+		family: "Other",
+		color: "var(--semantic-color-background-fill-data-viz-100)",
+		flavors: ["Papery", "Rubbery", "Musty"],
+	},
 ];
 
 /** Bag words that mean a flavour of the wheel. */
@@ -99,7 +135,7 @@ export function Wheel({
 				const [lx, ly] = polar(52, mid);
 				return (
 					<g key={family}>
-						<path d={slice(32, 70, start, start + flavors.length * step)} fill={color} opacity={0.9} />
+						<path d={slice(32, 70, start, start + flavors.length * step)} style={{ fill: color }} />
 						<text className={styles.wheelFamily} dominantBaseline="middle" textAnchor="middle" x={lx} y={ly}>
 							{family}
 						</text>
@@ -131,8 +167,8 @@ export function Wheel({
 									<path
 										d={slice(72, on ? 128 : 122, a, a + step)}
 										data-bag={theirs || undefined}
-										fill={color}
-										opacity={on ? 1 : 0.22}
+										data-on={on || undefined}
+										style={on ? { fill: color } : undefined}
 									/>
 									<text
 										className={styles.wheelWord}

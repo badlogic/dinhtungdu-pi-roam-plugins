@@ -16,7 +16,7 @@ const pressLabel = (label: string, tag = "button") =>
 	`(() => { const b = document.querySelector('[data-tung-coffee] ${tag}[aria-label=${JSON.stringify(label)}]'); b?.dispatchEvent(new MouseEvent("click", { bubbles: true })); return b !== null; })()`;
 /** Types into the field or tile whose label reads `label`, and leaves it, as a finger does. */
 const typeInto = (label: string, value: string) =>
-	`(() => { const l = [...document.querySelectorAll("[data-tung-coffee] label")].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}) || l.textContent.trim().endsWith(${JSON.stringify(label)})); const i = l?.querySelector("input, textarea"); if (!i) return false; i.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), "value").set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return true; })()`;
+	`(() => { const l = [...document.querySelectorAll("[data-tung-coffee] label")].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)}) || l.textContent.trim().endsWith(${JSON.stringify(label)})); const i = l?.querySelector("input, textarea") ?? (l?.htmlFor ? document.getElementById(l.htmlFor) : l?.parentElement?.querySelector("input, textarea")); if (!i) return false; i.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(i), "value").set; set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return true; })()`;
 const says = (text: string) =>
 	`document.querySelector("[data-tung-coffee]")?.textContent.includes(${JSON.stringify(text)})`;
 /** A tap on the compass at (x, y), each -1 to 1. */
@@ -86,7 +86,7 @@ for (const [name, viewport, scheme] of [
 			await browser.wait(pressLabel("Brown sugar", "g"));
 			await browser.wait(says("Dark chocolate, Brown sugar"));
 			await browser.wait(
-				`(() => { const r = document.querySelector('[aria-label="Tasting wheel"]').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 3; })()`,
+				`(() => { const r = document.querySelector('[aria-label="Tasting wheel"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`,
 			);
 			await shot("wheel");
 			await browser.wait(press("Save cup"));

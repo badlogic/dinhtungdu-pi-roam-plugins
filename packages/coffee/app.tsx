@@ -2,6 +2,7 @@
 // numbers already in, and Brew. Brew and Taste are the flow a cup passes through (`brew.tsx`); each bean's page holds its
 // walk and history (`bean.tsx`). The Shelf is the bags, the Recipes the shots' and pours' plans. One view at a time, kept
 // in the component: Back returns.
+import { Button, Heading, SegmentedControl } from "@earendil-works/elanor-react";
 import { type AppProps, ErrorLine, useAction, useHeld, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarTitle, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useEffect, useRef, useState } from "react";
@@ -68,21 +69,22 @@ export function CoffeeAppView(_props: AppProps) {
 			{held === undefined ? null : view.kind === "home" ? (
 				<>
 					<div className={styles.head}>
-						{inBar ? null : <h1 className={styles.name}>Coffee</h1>}
-						<div className={styles.tabs} role="tablist">
+						{inBar ? null : (
+							<Heading level={1} size={2}>
+								Coffee
+							</Heading>
+						)}
+						<SegmentedControl.Root<Tab>
+							aria-label="Coffee"
+							onValueChange={([tab]) => tab !== undefined && home(tab)}
+							value={[view.tab]}
+						>
 							{TABS.map(([each, label]) => (
-								<button
-									aria-selected={each === view.tab}
-									className={styles.tab}
-									key={each}
-									onClick={() => home(each)}
-									role="tab"
-									type="button"
-								>
+								<SegmentedControl.Item key={each} value={each}>
 									{label}
-								</button>
+								</SegmentedControl.Item>
 							))}
-						</div>
+						</SegmentedControl.Root>
 					</div>
 					{view.tab === "bar" ? (
 						<BarView go={go} held={held} />
@@ -126,9 +128,9 @@ function BarView({ held, go }: { readonly held: Held; readonly go: Go }) {
 		return (
 			<div className={styles.emptyBar}>
 				<p>Your bags show here. Start with a photo of one.</p>
-				<button className={styles.mainWide} onClick={() => go({ kind: "home", tab: "shelf" })} type="button">
+				<Button hierarchy="primary" className={styles.wide} onClick={() => go({ kind: "home", tab: "shelf" })}>
 					Add a bag
-				</button>
+				</Button>
 			</div>
 		);
 	const { draft, advice, last } = nextDraft(held, bean.id, using);
@@ -171,28 +173,31 @@ function BarView({ held, go }: { readonly held: Held; readonly go: Go }) {
 						))}
 					</Chips>
 				) : (
-					<button className={styles.more} onClick={() => setPicking(true)} type="button">
-						<Icon name="right" />
+					<Button
+						hierarchy="tertiary"
+						iconStart={<Icon name="right" />}
+						className={styles.fold}
+						onClick={() => setPicking(true)}
+					>
 						Another bag
-					</button>
+					</Button>
 				)
 			) : null}
 			<section className={styles.next}>
 				<div className={styles.nextHead}>
 					<span className={styles.label}>{`Next ${using === "espresso" ? "shot" : "pour over"}`}</span>
-					<span className={styles.switch} role="tablist">
+					<SegmentedControl.Root<BrewMethod>
+						aria-label="Method"
+						density="compact"
+						onValueChange={([each]) => each !== undefined && setMethod(each)}
+						value={[using]}
+					>
 						{(["espresso", "pour"] as const).map((each) => (
-							<button
-								aria-selected={each === using}
-								key={each}
-								onClick={() => setMethod(each)}
-								role="tab"
-								type="button"
-							>
+							<SegmentedControl.Item key={each} value={each}>
 								{METHOD[each]}
-							</button>
+							</SegmentedControl.Item>
 						))}
-					</span>
+					</SegmentedControl.Root>
 				</div>
 				{plan === "" ? (
 					<span className={styles.planEmpty}>The numbers come from your first cup.</span>
@@ -205,9 +210,9 @@ function BarView({ held, go }: { readonly held: Held; readonly go: Go }) {
 					</span>
 				)}
 			</section>
-			<button className={styles.mainHuge} onClick={() => go({ kind: "brew", draft })} type="button">
+			<Button hierarchy="primary" className={styles.huge} onClick={() => go({ kind: "brew", draft })}>
 				{using === "espresso" ? "Pull a shot" : "Start a pour over"}
-			</button>
+			</Button>
 			{last === undefined ? null : (
 				<>
 					<h2 className={styles.groupName}>Last cup</h2>
@@ -306,24 +311,28 @@ function Shelf({ held, go }: { readonly held: Held; readonly go: Go }) {
 				ref={picker}
 				type="file"
 			/>
-			<button
-				className={styles.more}
+			<Button
+				hierarchy="tertiary"
+				iconStart={<Icon name="plus" />}
+				className={styles.fold}
 				onClick={async () => {
 					const done = await action.overlap((ctx) => held.plain.saveBean({}, ctx));
 					if (done.kind === "done") go({ kind: "bean", id: done.value.id });
 				}}
-				type="button"
 			>
-				<Icon name="plus" />
 				Add without a photo
-			</button>
+			</Button>
 			<ErrorLine text={error ?? action.error} />
 			{finished.length === 0 ? null : (
 				<>
-					<button className={styles.more} onClick={() => setShowFinished(!showFinished)} type="button">
-						<Icon name={showFinished ? "down" : "right"} />
+					<Button
+						hierarchy="tertiary"
+						iconStart={<Icon name={showFinished ? "down" : "right"} />}
+						className={styles.fold}
+						onClick={() => setShowFinished(!showFinished)}
+					>
 						{`Finished · ${finished.length}`}
-					</button>
+					</Button>
 					{showFinished ? (
 						<div className={styles.gallery} data-finished="">
 							{finished.map(card)}
@@ -393,10 +402,13 @@ function RecipeList({ recipes, go }: { readonly recipes: readonly Recipe[]; read
 				<section className={styles.group} key={method}>
 					<div className={styles.groupHead}>
 						<h2 className={styles.groupName}>{METHOD[method]}</h2>
-						<button className={styles.ghost} onClick={() => go({ kind: "recipe", method })} type="button">
-							<Icon name="plus" />
+						<Button
+							hierarchy="tertiary"
+							iconStart={<Icon name="plus" />}
+							onClick={() => go({ kind: "recipe", method })}
+						>
 							New
-						</button>
+						</Button>
 					</div>
 					<div className={styles.list}>
 						{recipes
@@ -473,9 +485,9 @@ function RecipeForm({
 	return (
 		<>
 			<Back label="Recipes" onPress={back} />
-			<h1 className={styles.title}>
+			<Heading level={1} size={3}>
 				{recipe === undefined ? `New ${METHOD[view.method].toLowerCase()} recipe` : recipe.name || "Untitled"}
-			</h1>
+			</Heading>
 			<Field label="Name" onSave={setName} value={name} />
 			<div className={styles.tiles}>
 				<Num label="dose g" onChange={set("dose")} value={draft.dose} />
@@ -496,23 +508,22 @@ function RecipeForm({
 			)}
 			<Field area label="Note" onSave={set("note")} value={draft.note} />
 			<ErrorLine text={action.error} />
-			<button className={styles.mainWide} disabled={action.pending} onClick={() => void save()} type="button">
+			<Button hierarchy="primary" className={styles.wide} disabled={action.pending} onClick={() => void save()}>
 				Save recipe
-			</button>
+			</Button>
 			{recipe === undefined ? null : (
 				<div className={styles.actions}>
-					<button
-						className={styles.ghost}
-						data-danger=""
+					<Button
+						hierarchy="tertiary"
+						semantic="negative"
+						iconStart={<Icon name="trash" />}
 						onClick={() => {
 							void action.overlap((ctx) => held.plain.remove({ part: "recipe", id: recipe.id }, ctx));
 							back();
 						}}
-						type="button"
 					>
-						<Icon name="trash" />
 						Delete
-					</button>
+					</Button>
 				</div>
 			)}
 		</>

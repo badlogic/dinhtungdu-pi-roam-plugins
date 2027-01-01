@@ -1,21 +1,16 @@
-/* Coffee: the bag on the bar large, the numbers as instruments (mono, tabular), the compass as the one picture of taste.
- * Ink and paper are Pi's tokens; the one colour of our own is crema, for the timer, the compass point and the rest ring. */
+/* Coffee on Elanor: its tokens for every size, space, radius, colour and type, its parts for buttons, tabs, chips, fields
+ * and cards (docs/look.md). What is Coffee's own is drawn: the bag, the shot dial, the pour coach, the compass, the wheel. */
 .page {
-	--coffee-control: 32px;
-	--coffee-icon: 16px;
-	--coffee-crema: color-mix(in oklab, #b8733a 82%, var(--semantic-color-text-primary));
-	--coffee-crema-soft: color-mix(in oklab, var(--coffee-crema) 16%, transparent);
-	--coffee-good: color-mix(in oklab, #4f8a55 80%, var(--semantic-color-text-primary));
-	--coffee-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--semantic-dimension-space-gap-small);
 	box-sizing: border-box;
 	inline-size: 100%;
-	max-inline-size: 36rem;
+	max-inline-size: var(--semantic-dimension-size-max-width-content-small);
 	min-block-size: 100%;
 	margin-inline: auto;
-	padding: 16px 24px 32px;
+	padding: var(--semantic-dimension-space-padding-x-large) var(--semantic-dimension-space-padding-xx-large)
+		var(--semantic-dimension-space-padding-xxx-large);
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-primary);
 }
@@ -26,146 +21,51 @@
 	flex: none;
 }
 
-/* A phone: 44 to press, icons of 20, 12 at both sides. */
+/* A phone: 12 at both sides (docs/look.md). */
 @media (width < 48rem) {
 	.page {
-		--coffee-control: 44px;
-		--coffee-icon: 20px;
-		padding: 8px 12px 32px;
+		padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large)
+			var(--semantic-dimension-space-padding-xxx-large);
 	}
-}
-
-.name {
-	margin: 0;
-	font-size: var(--semantic-typography-heading-app-2-font-size, 1.25rem);
-	font-weight: 600;
 }
 
 /* With the bar's own 4, its words begin where the page's do (as packages/tutor/page-head.module.css). */
 .inBar {
-	padding-inline-start: 8px;
+	padding-inline-start: var(--semantic-dimension-space-padding-medium);
 }
 
 .svg {
 	flex: none;
-	inline-size: var(--coffee-icon);
-	block-size: var(--coffee-icon);
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
 }
 
-/* Coffee's own buttons only: a bare `button` here outranked Pi's, whose styles are layered, and gave every solid button on
- * the page the ink around it for its label, black on black. */
 .page button {
 	-webkit-tap-highlight-color: transparent;
 	touch-action: manipulation;
-	font: inherit;
-	color: inherit;
 }
 
 .head {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
-.tabs {
-	display: flex;
-	gap: 2px;
-	padding: 2px;
-	border-radius: var(--semantic-dimension-radius-medium, 8px);
-	background: var(--semantic-color-background-fill-secondary);
-}
-
-.tab {
-	flex: 1;
-	min-block-size: calc(var(--coffee-control) - 4px);
-	padding: 0 8px;
-	border: 0;
-	/* Inside the 2 of the strip, 8 less 2. */
-	border-radius: 6px;
-	background: transparent;
-	color: var(--semantic-color-text-secondary);
-	font-weight: 500;
-	cursor: pointer;
-}
-
-.tab[aria-selected="true"] {
-	background: var(--semantic-color-background-canvas);
-	color: var(--semantic-color-text-primary);
-	box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
-}
-
-.mainWide,
-.mainHuge {
+.wide,
+.huge {
 	inline-size: 100%;
-	min-block-size: 44px;
-	padding: 0 16px;
-	border: 0;
-	border-radius: var(--semantic-dimension-radius-medium, 8px);
-	background: var(--semantic-color-background-fill-primary);
-	color: var(--semantic-color-text-on-primary-fill);
-	font-weight: 600;
-	cursor: pointer;
 }
 
-/* The Bar's one button: the most pressed in the app, the size of a thumb. */
-.mainHuge {
-	min-block-size: 56px;
-	border-radius: 14px;
-	font-size: 1.0625rem;
-}
-
-:is(.mainWide, .mainHuge):hover {
-	background: var(--semantic-color-background-fill-primary-hover);
-}
-
-:is(.mainWide, .mainHuge):disabled {
-	opacity: 0.45;
-	cursor: default;
-}
-
-.ghost,
+/* Back and the fold lines start where the text does: Elanor's tertiary button keeps its padding, the sign hangs into it. */
 .back,
-.more {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	min-block-size: var(--coffee-control);
-	padding: 0 8px;
-	border: 0;
-	border-radius: var(--semantic-dimension-radius-medium, 8px);
-	background: transparent;
-	font-weight: 500;
-	cursor: pointer;
-}
-
-:is(.ghost, .back, .more) .svg {
-	color: var(--semantic-color-icon-secondary, var(--semantic-color-text-secondary));
-}
-
-:is(.ghost, .back, .more):hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-}
-
-.ghost:disabled {
-	opacity: 0.5;
-}
-
-.ghost[data-danger] {
-	color: var(--semantic-color-text-danger, #c0362c);
-}
-
-/* Back and the fold lines start where the text does: their sign hangs in the room the page leaves. */
-.back,
-.more {
+.fold {
 	align-self: flex-start;
-	margin-inline-start: -8px;
-	color: var(--semantic-color-text-secondary);
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-control-padding-inline-small));
 }
 
 .label {
 	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
-	font-size: 0.75rem;
+	font: var(--semantic-typography-ui-tertiary);
 }
 
 .quiet {
@@ -174,13 +74,6 @@
 	font: var(--semantic-typography-ui-secondary);
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.title {
-	margin: 0;
-	font-size: 1.375rem;
-	font-weight: 600;
-	line-height: 1.25;
 }
 
 .quietLine {
@@ -196,9 +89,7 @@
 
 .numbersLine {
 	margin: 0;
-	font-family: var(--coffee-mono);
-	font-variant-numeric: tabular-nums;
-	font-weight: 500;
+	font: var(--semantic-typography-code-primary);
 }
 
 /* ---- The Bar ---- */
@@ -207,13 +98,13 @@
 	display: block;
 	overflow: hidden;
 	aspect-ratio: 4 / 3;
-	max-block-size: 42vh;
+	max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
 	padding: 0;
 	border: 0;
-	border-radius: 20px;
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
 	text-align: start;
 	cursor: pointer;
-	box-shadow: 0 18px 40px -24px rgb(60 30 10 / 55%);
 }
 
 .heroFill {
@@ -226,73 +117,69 @@
 
 .heroShade {
 	position: absolute;
-	inset: 40% 0 0;
-	background: linear-gradient(transparent, rgb(20 12 6 / 72%));
+	inset: 0;
+	background: linear-gradient(transparent 40%, var(--semantic-color-background-scrim));
 }
 
 .heroText {
 	position: absolute;
-	inset: auto 16px 16px;
+	inset: auto var(--semantic-dimension-space-padding-x-large) var(--semantic-dimension-space-padding-x-large);
 	display: flex;
 	flex-direction: column;
-	color: #fff;
+	color: var(--semantic-color-text-on-media);
 }
 
 .heroKicker {
-	font-size: 0.75rem;
-	opacity: 0.8;
+	font: var(--semantic-typography-ui-tertiary);
 }
 
 .heroName {
-	font-family: ui-serif, Georgia, serif;
-	font-size: 1.75rem;
-	font-weight: 600;
-	line-height: 1.15;
+	font: var(--semantic-typography-heading-app-1);
 }
 
 .heroLine {
-	font-size: 0.875rem;
-	opacity: 0.88;
+	font: var(--semantic-typography-ui-secondary);
 }
 
 .ring {
 	position: absolute;
-	inset: 12px 12px auto auto;
-	inline-size: 56px;
-	block-size: 56px;
+	inset: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-large) auto auto;
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-x-large);
+	color: var(--semantic-color-text-on-media);
 }
 
 .ringTrack {
-	fill: rgb(0 0 0 / 22%);
-	stroke: rgb(255 255 255 / 28%);
+	fill: var(--semantic-color-background-scrim);
+	stroke: var(--semantic-color-background-scrim);
 	stroke-width: 4;
 }
 
 .ringFill {
 	fill: none;
-	stroke: #fff;
+	stroke: currentColor;
 	stroke-width: 4;
 	stroke-linecap: round;
 }
 
 .ringDays {
-	fill: #fff;
-	font-size: 15px;
-	font-weight: 600;
+	fill: currentColor;
+	font: var(--semantic-typography-heading-app-6);
 }
 
 .ringWord {
-	fill: #fff;
-	font-size: 9px;
-	opacity: 0.85;
+	/* In the ring's own units. */
+	fill: currentColor;
+	font: var(--semantic-typography-ui-tertiary);
+	font-size: 0.5rem;
 }
 
 .next {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 12px 16px;
-	border-radius: 14px;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-x-large);
+	border-radius: var(--semantic-dimension-radius-large);
 	background: var(--semantic-color-background-fill-secondary);
 }
 
@@ -300,47 +187,16 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
-}
-
-/* Espresso or pour over, small in the card's corner. */
-.switch {
-	display: flex;
-	gap: 2px;
-}
-
-.switch button {
-	min-block-size: 28px;
-	padding: 0 8px;
-	border: 0;
-	border-radius: 999px;
-	background: transparent;
-	color: var(--semantic-color-text-secondary);
-	font-size: 0.8125rem;
-	cursor: pointer;
-}
-
-.switch button[aria-selected="true"] {
-	background: var(--semantic-color-background-canvas);
-	color: var(--semantic-color-text-primary);
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .planLine {
-	font-family: var(--coffee-mono);
-	font-size: 1.25rem;
-	font-variant-numeric: tabular-nums;
+	font: var(--semantic-typography-code-primary);
+	font-size: var(--semantic-typography-heading-app-4-font-size);
 	font-weight: 600;
 }
 
-.planEmpty {
-	color: var(--semantic-color-text-secondary);
-}
-
-.change {
-	font-size: 1.0625rem;
-	font-weight: 600;
-}
-
+.planEmpty,
 .why {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
@@ -354,38 +210,46 @@
 .emptyBar {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
-	margin-block-start: 32px;
+	gap: var(--semantic-dimension-space-gap-medium);
+	margin-block-start: var(--semantic-dimension-space-gap-x-large);
 	color: var(--semantic-color-text-secondary);
 	text-align: center;
 }
 
 /* ---- The Shelf ---- */
+.first {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-x-large);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-text-on-secondary-fill-positive);
+	text-align: start;
+	cursor: pointer;
+}
+
+.first:hover {
+	background: var(--semantic-color-background-fill-secondary-positive-hover);
+}
+
 .gallery {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-	gap: 16px 12px;
-}
-
-@media (width < 48rem) {
-	.gallery {
-		grid-template-columns: 1fr 1fr;
-	}
-}
-
-.gallery[data-finished] {
-	opacity: 0.7;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--semantic-dimension-space-gap-medium) var(--semantic-dimension-space-padding-large);
 }
 
 .card,
 .addCard {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: var(--semantic-dimension-space-gap-x-small);
 	min-inline-size: 0;
 	padding: 0;
 	border: 0;
 	background: transparent;
+	color: inherit;
 	text-align: start;
 	cursor: pointer;
 }
@@ -396,17 +260,8 @@
 	place-items: center;
 	overflow: hidden;
 	aspect-ratio: 4 / 5;
-	margin-block-end: 4px;
-	border-radius: 14px;
-	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #b08a5a 30%);
-}
-
-.cover[data-roast="light"] {
-	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #d9b98a 45%);
-}
-
-.cover[data-roast="dark"] {
-	background: color-mix(in oklab, var(--semantic-color-background-fill-secondary), #5a3a22 55%);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-fill-secondary);
 }
 
 .cover img {
@@ -416,11 +271,9 @@
 }
 
 .initials {
-	padding: 12px;
-	color: color-mix(in oklab, var(--semantic-color-text-primary) 70%, transparent);
-	font-family: ui-serif, Georgia, serif;
-	font-size: 1.375rem;
-	line-height: 1.15;
+	padding: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-heading-app-4);
 	text-align: center;
 }
 
@@ -428,46 +281,26 @@
 	display: none;
 }
 
-/* Without a photo, the bag is its roast's colour with a soft light from above, and the name stands once, on it. */
-.heroFill:not(:has(img)) {
-	background:
-		radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 18%), transparent 60%),
-		color-mix(in oklab, #8b5e3c 85%, #000);
-}
-
-.heroFill[data-roast="light"]:not(:has(img)) {
-	background: radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 22%), transparent 60%), #b58a5c;
-}
-
-.heroFill[data-roast="dark"]:not(:has(img)) {
-	background: radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 12%), transparent 60%), #4a3020;
-}
-
 .heroCover {
 	aspect-ratio: 4 / 3;
-	max-block-size: 40vh;
-	margin: 0;
+	max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
 }
 
 .addCard {
 	display: grid;
 	place-content: center;
 	justify-items: center;
-	gap: 8px;
+	gap: var(--semantic-dimension-space-gap-small);
 	aspect-ratio: 4 / 5;
-	border: 1px dashed var(--semantic-color-border-primary, var(--semantic-color-border-secondary));
-	border-radius: 14px;
+	border: var(--semantic-dimension-border-width-default) dashed var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-large);
 	color: var(--semantic-color-text-secondary);
 	text-align: center;
 }
 
-.addCard .svg {
-	inline-size: 28px;
-	block-size: 28px;
-}
-
-.addCard:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+.addCard:hover,
+.card:hover .cover {
+	background: var(--semantic-color-background-fill-secondary-hover);
 }
 
 .cardName {
@@ -477,28 +310,70 @@
 	white-space: nowrap;
 }
 
-/* ---- Rows: no borders, the sign under the page's text, the light 12 past it (docs/look.md, "Alignment") ---- */
+.restBar {
+	position: relative;
+	display: block;
+	block-size: var(--semantic-dimension-size-xx-small);
+	margin-block: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.restZone {
+	position: absolute;
+	inset-block: 0;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.restZone[data-zone="resting"] {
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.restZone[data-zone="best"] {
+	background: var(--semantic-color-background-fill-primary-positive);
+}
+
+.restZone[data-zone="good"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+}
+
+.restZone[data-zone="past"] {
+	background: var(--semantic-color-background-fill-secondary-warning);
+}
+
+/* The dot sits on the day, its middle on the line. */
+.restDot {
+	position: absolute;
+	inset-block-start: calc((var(--semantic-dimension-size-xx-small) - var(--semantic-dimension-size-icon-small)) / 2);
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	box-sizing: border-box;
+	margin-inline-start: calc(var(--semantic-dimension-size-icon-small) / -2);
+	border: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-background-canvas);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-text-primary);
+}
+
+/* ---- Rows: no borders, the sign under the page's text, the light past it (docs/look.md, "Alignment") ---- */
 .list {
 	display: flex;
 	flex-direction: column;
-	margin-inline: -12px;
+	margin-inline: calc(-1 * var(--semantic-dimension-space-padding-large));
 }
 
 .row {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	min-block-size: 52px;
-	padding: 8px 12px;
+	gap: var(--semantic-dimension-space-padding-large);
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
 	border: 0;
-	border-radius: var(--semantic-dimension-radius-medium, 8px);
+	border-radius: var(--semantic-dimension-radius-medium);
 	background: transparent;
+	color: inherit;
 	text-align: start;
 	cursor: pointer;
 }
 
 .row > .svg {
-	color: var(--semantic-color-icon-secondary, var(--semantic-color-text-secondary));
+	color: var(--semantic-color-icon-secondary);
 }
 
 .row:hover {
@@ -514,9 +389,7 @@
 
 .rowName {
 	overflow: hidden;
-	font-family: var(--coffee-mono);
-	font-size: 0.9375rem;
-	font-variant-numeric: tabular-nums;
+	font: var(--semantic-typography-code-primary);
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -527,19 +400,18 @@
 	flex-direction: column;
 	align-items: flex-end;
 	color: var(--semantic-color-text-secondary);
-	font-size: 0.75rem;
+	font: var(--semantic-typography-ui-tertiary);
 }
 
 .starsQuiet {
-	color: var(--coffee-crema);
-	letter-spacing: 1px;
+	color: var(--semantic-color-icon-warning);
 }
 
 .group {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	margin-block-end: 12px;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-block-end: var(--semantic-dimension-space-gap-small);
 }
 
 .groupHead {
@@ -549,7 +421,7 @@
 }
 
 .groupName {
-	margin: 12px 0 0;
+	margin: var(--semantic-dimension-space-gap-small) 0 0;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 500;
@@ -558,60 +430,35 @@
 .actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
-	margin-inline-start: -8px;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-inline-start: calc(-1 * var(--semantic-dimension-space-control-padding-inline-small));
 }
 
-/* ---- Fields ---- */
 .form {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	min-inline-size: 0;
-}
-
-/* 16 at least, or the iPhone zooms into the field. */
-.input {
-	box-sizing: border-box;
-	inline-size: 100%;
-	min-block-size: 44px;
-	padding: 8px 12px;
-	border: 1px solid var(--semantic-color-border-secondary);
-	border-radius: var(--semantic-dimension-radius-medium, 8px);
-	background: var(--semantic-color-background-canvas);
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-primary);
-	font-size: max(1rem, 16px);
-	resize: vertical;
-}
-
-.input:focus,
-.numInput:focus {
-	outline: 2px solid var(--semantic-color-focus-ring);
-	outline-offset: -1px;
-}
-
-/* The numbers as tiles: big, mono, the label under. */
+/* ---- The numbers, as instruments: each a tile, the figure in the code face, its name under it ---- */
 .tiles {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	gap: 8px;
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .num {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 2px;
-	padding: 8px 4px;
-	border-radius: 14px;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-large);
 	background: var(--semantic-color-background-fill-secondary);
+}
+
+.num:focus-within {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 }
 
 .numInput {
@@ -619,18 +466,16 @@
 	inline-size: 100%;
 	padding: 0;
 	border: 0;
-	border-radius: 6px;
+	outline: none;
 	background: transparent;
 	color: var(--semantic-color-text-primary);
-	font: 600 1.5rem / 1.2 var(--coffee-mono);
-	font-variant-numeric: tabular-nums;
+	font: var(--semantic-typography-code-primary);
+	font-size: var(--semantic-typography-heading-app-3-font-size);
+	font-weight: 600;
 	text-align: center;
 }
 
-.numInput::placeholder {
-	color: var(--semantic-color-text-secondary);
-}
-
+.numInput::placeholder,
 .numInput:read-only {
 	color: var(--semantic-color-text-secondary);
 }
@@ -638,60 +483,45 @@
 .chipsBlock {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: var(--semantic-dimension-space-gap-x-small);
 }
 
 .chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-}
-
-.chip {
-	min-block-size: 36px;
-	padding: 0 12px;
-	border: 1px solid var(--semantic-color-border-secondary);
-	border-radius: 999px;
-	background: transparent;
-	cursor: pointer;
-}
-
-.chip[aria-pressed="true"] {
-	border-color: var(--semantic-color-background-fill-primary);
-	background: var(--semantic-color-background-fill-primary);
-	color: var(--semantic-color-text-on-primary-fill);
+	gap: var(--semantic-dimension-space-gap-x-small);
 }
 
 .stars {
 	display: flex;
+	justify-content: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
 	min-inline-size: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
-	justify-content: center;
-	gap: 4px;
 }
 
 .star {
-	inline-size: 48px;
-	block-size: 48px;
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-x-large);
 	border: 0;
-	border-radius: 999px;
+	border-radius: var(--semantic-dimension-radius-full);
 	background: transparent;
-	color: var(--semantic-color-border-primary, var(--semantic-color-text-secondary));
-	font-size: 1.75rem;
+	color: var(--semantic-color-border-primary);
+	font: var(--semantic-typography-heading-app-2);
 	cursor: pointer;
 }
 
 .star[aria-pressed="true"] {
-	color: var(--coffee-crema);
+	color: var(--semantic-color-icon-warning);
 }
 
 /* ---- Brew and Taste: a flow with its one button at the foot ---- */
 .flow {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--semantic-dimension-space-gap-small);
 	min-block-size: 100%;
 }
 
@@ -703,7 +533,7 @@
 
 .flowBean {
 	margin: 0;
-	font-size: 1.0625rem;
+	font: var(--semantic-typography-heading-app-5);
 }
 
 .flowBean span {
@@ -716,32 +546,29 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 4px;
+	gap: var(--semantic-dimension-space-gap-x-small);
 	margin-block-start: auto;
-	padding-block: 12px;
-	background: linear-gradient(transparent, var(--semantic-color-background-canvas) 24%);
+	padding-block: var(--semantic-dimension-space-padding-large);
+	background: var(--semantic-color-background-canvas);
 }
 
-.flowFoot .mainWide {
-	min-block-size: 56px;
-	border-radius: 14px;
-	font-size: 1.0625rem;
-}
-
-.dial {
-	display: block;
+.dial,
+.coach {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
 	inline-size: 100%;
-	max-inline-size: 22rem;
-	margin-inline: auto;
 	padding: 0;
 	border: 0;
 	background: transparent;
+	color: inherit;
 	cursor: pointer;
 }
 
 .dial svg {
 	display: block;
 	inline-size: 100%;
+	max-inline-size: var(--semantic-dimension-size-max-width-image-grid);
 }
 
 .dialTrack,
@@ -757,54 +584,50 @@
 }
 
 .dialWindow {
-	stroke: color-mix(in oklab, var(--coffee-good) 35%, transparent);
+	stroke: var(--semantic-color-background-fill-secondary-positive);
 }
 
 .dialFill {
-	stroke: var(--coffee-crema);
+	stroke: var(--semantic-color-background-fill-primary);
 }
 
 .dialFill[data-state="on"] {
-	stroke: var(--coffee-good);
+	stroke: var(--semantic-color-background-fill-primary-positive);
 }
 
 .dialTime {
+	/* Inside the dial's own units, which scale with it; so are its strokes, the compass's and the wheel's. */
 	fill: currentColor;
-	font: 600 48px var(--coffee-mono);
-	font-variant-numeric: tabular-nums;
+	font-family: var(--semantic-typography-code-primary-font-family);
+	font-weight: 600;
 }
 
 .dialSub {
 	fill: var(--semantic-color-text-secondary);
-	font-size: 11px;
+	font-family: var(--semantic-typography-ui-tertiary-font-family, inherit);
 }
 
 .dialAct {
-	fill: var(--coffee-crema);
-	font-size: 12px;
+	fill: var(--semantic-color-text-link);
 	font-weight: 600;
 }
 
 .coach {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 4px;
-	padding: 12px;
-	border: 0;
-	border-radius: 14px;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-large);
+	border-radius: var(--semantic-dimension-radius-large);
 	background: var(--semantic-color-background-fill-secondary);
-	cursor: pointer;
 }
 
 .coachTime {
-	font: 600 3.25rem / 1 var(--coffee-mono);
-	font-variant-numeric: tabular-nums;
+	font: var(--semantic-typography-code-primary);
+	font-size: var(--semantic-typography-heading-app-1-font-size);
+	font-weight: 600;
 }
 
 .coachChart {
 	inline-size: 100%;
-	margin-block-start: 8px;
+	margin-block-start: var(--semantic-dimension-space-gap-small);
 }
 
 .coachPlan {
@@ -816,24 +639,22 @@
 
 .coachLabel {
 	fill: var(--semantic-color-text-secondary);
-	font: 10px var(--coffee-mono);
+	font: var(--semantic-typography-code-secondary);
 }
 
 .coachNow {
-	stroke: var(--coffee-crema);
+	stroke: var(--semantic-color-text-link);
 	stroke-width: 1.5;
 }
 
 .coachDot {
-	fill: var(--coffee-crema);
+	fill: var(--semantic-color-text-link);
 }
 
 /* ---- The compass ---- */
 .compass {
 	display: block;
 	inline-size: 100%;
-	max-inline-size: 22rem;
-	margin-inline: auto;
 	user-select: none;
 }
 
@@ -853,163 +674,74 @@
 }
 
 .compassMiddle {
-	fill: color-mix(in oklab, var(--coffee-good) 14%, transparent);
-	stroke: var(--coffee-good);
+	fill: var(--semantic-color-background-fill-secondary-positive);
+	stroke: var(--semantic-color-border-positive);
 	stroke-dasharray: 3 4;
 	stroke-width: 1;
 }
 
-.compassWord {
+/* In the compass's own units: it scales with the screen. */
+.compassWord,
+.compassHint,
+.compassGrind {
 	fill: var(--semantic-color-text-secondary);
-	font-size: 9px;
-	letter-spacing: 0.08em;
+	font: var(--semantic-typography-ui-tertiary);
+	font-size: 0.5625rem;
 }
 
-.compassHint {
-	fill: var(--semantic-color-text-secondary);
-	font-size: 9px;
-	opacity: 0.6;
+.compassGrind {
+	font-family: var(--semantic-typography-code-secondary-font-family);
 }
 
 .compassWalk {
 	fill: none;
-	stroke: var(--coffee-crema);
+	stroke: var(--semantic-color-icon-secondary);
 	stroke-dasharray: 3 4;
 	stroke-width: 1.5;
 }
 
 .compassCup {
-	fill: var(--coffee-crema);
-}
-
-.compassGrind {
-	fill: var(--semantic-color-text-secondary);
-	font: 9px var(--coffee-mono);
+	fill: var(--semantic-color-icon-secondary);
 }
 
 .compassHalo {
-	fill: var(--coffee-crema-soft);
+	fill: var(--semantic-color-background-fill-ghost-information-hover);
 }
 
 .compassPoint {
 	fill: var(--semantic-color-text-primary);
 }
 
-.walk {
+.walk,
+.cupCompass,
+.flavors,
+.flavorSum {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-}
-
-.cupCompass {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .cupCompass .compass {
-	max-inline-size: 14rem;
+	max-inline-size: var(--semantic-dimension-size-max-width-image-grid);
+	margin-inline: auto;
 }
 
 .cupCompass .notes {
 	text-align: center;
 }
 
-:is(
-		.tab,
-		.mainWide,
-		.mainHuge,
-		.ghost,
-		.back,
-		.more,
-		.card,
-		.addCard,
-		.row,
-		.chip,
-		.star,
-		.hero,
-		.dial,
-		.coach,
-		.switch button
-	):focus-visible {
-	outline: 2px solid var(--semantic-color-focus-ring);
-	outline-offset: 2px;
-}
-
-/* ---- Rest bars on the Shelf ---- */
-.first {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 12px 16px;
-	border: 0;
-	border-radius: 14px;
-	background: color-mix(in oklab, var(--coffee-good) 12%, var(--semantic-color-background-fill-secondary));
-	text-align: start;
-	cursor: pointer;
-}
-
-.restBar {
-	position: relative;
-	display: block;
-	block-size: 6px;
-	margin-block: 2px 4px;
-}
-
-.restZone {
-	position: absolute;
-	inset-block: 1px;
-	border-radius: 999px;
-}
-
-.restZone[data-zone="resting"] {
-	background: var(--semantic-color-background-fill-secondary);
-}
-
-.restZone[data-zone="best"] {
-	background: color-mix(in oklab, var(--coffee-good) 55%, transparent);
-}
-
-.restZone[data-zone="good"] {
-	background: color-mix(in oklab, var(--coffee-good) 22%, transparent);
-}
-
-.restZone[data-zone="past"] {
-	background: color-mix(in oklab, var(--coffee-crema) 20%, transparent);
-}
-
-/* The dot sits on the day, its middle on the line. */
-.restDot {
-	position: absolute;
-	inset-block-start: -2px;
-	inline-size: 10px;
-	block-size: 10px;
-	margin-inline-start: -5px;
-	border: 2px solid var(--semantic-color-background-canvas);
-	border-radius: 999px;
-	background: var(--semantic-color-text-primary);
-	box-sizing: border-box;
-}
-
-/* ---- The tasting wheel ---- */
-.flavors,
-.flavorSum {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
+/* ---- The tasting wheel: families in Elanor's chart colours; a picked flavour takes its family's ---- */
 .wheel {
 	display: block;
 	inline-size: 100%;
-	max-inline-size: 24rem;
-	margin-inline: auto;
 	user-select: none;
 }
 
 .wheelFamily {
-	fill: #fff;
-	font-size: 7.5px;
+	/* In the wheel's own units, as the compass's. */
+	fill: var(--semantic-color-text-on-media);
+	font: var(--semantic-typography-ui-tertiary);
+	font-size: 0.5rem;
 	font-weight: 600;
 	pointer-events: none;
 }
@@ -1020,9 +752,13 @@
 }
 
 .wheelFlavor path {
+	fill: var(--semantic-color-background-fill-secondary);
 	stroke: var(--semantic-color-background-canvas);
 	stroke-width: 1;
-	transition: opacity 160ms ease;
+}
+
+.wheelFlavor:hover path:not([data-on]) {
+	fill: var(--semantic-color-background-fill-secondary-hover);
 }
 
 .wheelFlavor path[data-bag] {
@@ -1038,12 +774,13 @@
 
 .wheelWord {
 	fill: var(--semantic-color-text-secondary);
-	font-size: 7px;
+	font: var(--semantic-typography-ui-tertiary);
+	font-size: 0.4375rem;
 	pointer-events: none;
 }
 
 .wheelWord[data-on] {
-	fill: #fff;
+	fill: var(--semantic-color-text-on-media);
 	font-weight: 600;
 }
 
@@ -1053,33 +790,11 @@
 
 .wheelCount {
 	fill: var(--semantic-color-text-secondary);
-	font-size: 10px;
+	font: var(--semantic-typography-ui-tertiary);
 	font-weight: 600;
 }
 
-.flavorChip {
-	display: inline-flex;
-	align-items: center;
-	min-block-size: 32px;
-	padding: 0 12px;
-	border: 1px solid transparent;
-	border-radius: 999px;
-	background: var(--semantic-color-background-fill-secondary);
-	font-size: 0.875rem;
-}
-
-.flavorChip[data-bag] {
-	border: 1px dashed var(--semantic-color-text-secondary);
-}
-
-.times {
-	color: var(--semantic-color-text-secondary);
-	font-family: var(--coffee-mono);
-	font-size: 0.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.wheelFlavor path {
-		transition: none;
-	}
+:is(.first, .card, .addCard, .row, .star, .hero, .dial, .coach):focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: var(--semantic-dimension-space-gap-xx-small);
 }

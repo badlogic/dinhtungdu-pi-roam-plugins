@@ -1,6 +1,7 @@
 // Brewing and tasting, one hand at the machine. Brew: a shot timer against its target window, or the pour coach stepping
 // through the recipe's pours; the numbers are the next brew's already, and the timer fills in the time. Taste: one tap on
 // the compass, with the bean's earlier cups under it; stars and a note if wanted. Saving opens the cup and its next change.
+import { Button, Heading, Input } from "@earendil-works/elanor-react";
 import { ErrorLine, useAction } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
 import { seconds } from "./advice.ts";
@@ -124,9 +125,9 @@ export function BrewFlow({
 				<Num label="ratio" value={ratioOf({ dose: numberOf(draft.dose), out: numberOf(draft.out) }) ?? ""} />
 			</div>
 			<div className={styles.flowFoot}>
-				<button className={styles.mainWide} onClick={taste} type="button">
+				<Button hierarchy="primary" className={styles.wide} onClick={taste}>
 					{watch.running ? "Stop and taste" : "Taste"}
-				</button>
+				</Button>
 			</div>
 		</div>
 	);
@@ -166,13 +167,13 @@ function ShotDial({
 				<path className={styles.dialTrack} d={arc(0, full)} />
 				<path className={styles.dialWindow} d={arc(low, high)} />
 				{elapsed > 0 ? <path className={styles.dialFill} d={arc(0, elapsed)} data-state={state} /> : null}
-				<text className={styles.dialTime} textAnchor="middle" x={0} y={8}>
+				<text className={styles.dialTime} fontSize={48} textAnchor="middle" x={0} y={8}>
 					{elapsed.toFixed(1)}
 				</text>
-				<text className={styles.dialSub} textAnchor="middle" x={0} y={32}>
+				<text className={styles.dialSub} fontSize={11} textAnchor="middle" x={0} y={32}>
 					{`seconds · target ${low}–${high}`}
 				</text>
-				<text className={styles.dialAct} textAnchor="middle" x={0} y={72}>
+				<text className={styles.dialAct} fontSize={12} textAnchor="middle" x={0} y={72}>
 					{running ? "Tap to stop" : elapsed > 0 ? "Tap to start again" : "Tap to start"}
 				</text>
 			</svg>
@@ -328,7 +329,9 @@ export function Taste({
 				<Back label="Brew" onPress={() => back(draft)} />
 				<span className={styles.quiet}>{beanName(bean)}</span>
 			</div>
-			<h1 className={styles.title}>How did it taste?</h1>
+			<Heading level={1} size={3}>
+				How did it taste?
+			</Heading>
 			<p className={styles.quietLine}>
 				{draft.tasted ? wordsOf(draft) : "Tap where it landed. Earlier cups of this bag are the faint dots."}
 			</p>
@@ -364,20 +367,20 @@ export function Taste({
 				</section>
 			) : null}
 			<Stars onChange={(rating) => setDraft({ ...draft, rating })} value={draft.rating} />
-			<input className={styles.input} defaultValue={draft.note} placeholder="Note" ref={note} />
+			<Input aria-label="Note" defaultValue={draft.note} placeholder="Note" ref={note} />
 			<ErrorLine text={action.error} />
 			<div className={styles.flowFoot}>
-				<button
-					className={styles.mainWide}
+				<Button
+					hierarchy="primary"
+					className={styles.wide}
 					disabled={action.pending || !draft.tasted}
 					onClick={() => void save(true)}
-					type="button"
 				>
 					Save cup
-				</button>
-				<button className={styles.ghost} disabled={action.pending} onClick={() => void save(false)} type="button">
+				</Button>
+				<Button hierarchy="tertiary" disabled={action.pending} onClick={() => void save(false)}>
 					Save without tasting
-				</button>
+				</Button>
 			</div>
 		</div>
 	);

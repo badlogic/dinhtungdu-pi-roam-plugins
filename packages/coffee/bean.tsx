@@ -1,6 +1,7 @@
 // A bean's page and a cup's. The bean: its bag, what it is, the next change, and its walk: every tasted cup on the
 // compass in order, the grind beside each, with the history under it. A cup: its numbers, where it landed, and the
 // change for the next one, with the button to brew it.
+import { Button, Card, Chip, Heading, SegmentedControl } from "@earendil-works/elanor-react";
 import { ErrorLine, useAction } from "@earendil-works/pi-roam/v1/web";
 import { useRef, useState } from "react";
 import { adviceFor, pointOf, seconds } from "./advice.ts";
@@ -37,13 +38,7 @@ export function NextCard({
 	readonly why: string;
 	readonly label: string;
 }) {
-	return (
-		<section className={styles.next}>
-			<span className={styles.label}>{label}</span>
-			<strong className={styles.change}>{change}</strong>
-			<span className={styles.why}>{why}</span>
-		</section>
-	);
+	return <Card className={styles.next} description={why} label={label} value={change} />;
 }
 
 export function BeanPage({
@@ -74,27 +69,26 @@ export function BeanPage({
 		<>
 			<Back label="Shelf" onPress={back} />
 			<Cover bean={bean} className={styles.heroCover} />
-			<h1 className={styles.title}>{beanName(bean)}</h1>
+			<Heading level={1} size={3}>
+				{beanName(bean)}
+			</Heading>
 			{facts === "" ? null : <p className={styles.quietLine}>{facts}</p>}
 			{rest === undefined ? null : (
 				<p className={styles.quietLine}>{`Roasted ${bean.roasted} · day ${rest.days}, ${rest.window}`}</p>
 			)}
 			{bean.notes === "" ? null : <p className={styles.notes}>{bean.notes}</p>}
 			{methods.length > 1 ? (
-				<div className={styles.tabs} role="tablist">
+				<SegmentedControl.Root<BrewMethod>
+					aria-label="Method"
+					onValueChange={([each]) => each !== undefined && setMethod(each)}
+					value={[method]}
+				>
 					{methods.map((each) => (
-						<button
-							aria-selected={each === method}
-							className={styles.tab}
-							key={each}
-							onClick={() => setMethod(each)}
-							role="tab"
-							type="button"
-						>
+						<SegmentedControl.Item key={each} value={each}>
 							{METHOD[each]}
-						</button>
+						</SegmentedControl.Item>
 					))}
-				</div>
+				</SegmentedControl.Root>
 			) : null}
 			{advice === undefined ? null : (
 				<NextCard
@@ -103,9 +97,9 @@ export function BeanPage({
 					why={advice.why}
 				/>
 			)}
-			<button className={styles.mainWide} onClick={() => go({ kind: "brew", draft })} type="button">
+			<Button hierarchy="primary" className={styles.wide} onClick={() => go({ kind: "brew", draft })}>
 				{method === "espresso" ? "Pull a shot" : "Start a pour over"}
-			</button>
+			</Button>
 			{tasted.length === 0 ? null : (
 				<section className={styles.walk}>
 					<h2 className={styles.groupName}>The walk to the middle</h2>
@@ -117,10 +111,14 @@ export function BeanPage({
 				{mine.length === 0 ? "No cups yet" : `${mine.length} ${mine.length === 1 ? "cup" : "cups"}`}
 			</h2>
 			<Cups brews={mine} go={go} />
-			<button className={styles.more} onClick={() => setDetails(!details)} type="button">
-				<Icon name={details ? "down" : "right"} />
+			<Button
+				hierarchy="tertiary"
+				iconStart={<Icon name={details ? "down" : "right"} />}
+				className={styles.fold}
+				onClick={() => setDetails(!details)}
+			>
 				Details
-			</button>
+			</Button>
 			{details ? <BeanDetails back={back} bean={bean} held={held} /> : null}
 		</>
 	);
@@ -140,10 +138,9 @@ function Flavors({ bean, brews }: { readonly bean: Bean; readonly brews: readonl
 			<h2 className={styles.groupName}>You taste</h2>
 			<div className={styles.chips}>
 				{mine.map(([flavor, times]) => (
-					<span className={styles.flavorChip} data-bag={bag.has(flavor) || undefined} key={flavor}>
-						{flavor}
-						{times > 1 ? <span className={styles.times}>{` ×${times}`}</span> : null}
-					</span>
+					<Chip.Root key={flavor} variant={bag.has(flavor) ? "outline" : "soft"}>
+						<Chip.Label>{times > 1 ? `${flavor} ×${times}` : flavor}</Chip.Label>
+					</Chip.Root>
 				))}
 			</div>
 			{bag.size === 0 ? null : (
@@ -226,38 +223,38 @@ function BeanDetails({ held, bean, back }: { readonly held: Held; readonly bean:
 			/>
 			<ErrorLine text={action.error} />
 			<div className={styles.actions}>
-				<button className={styles.ghost} onClick={() => picker.current?.click()} type="button">
-					<Icon name="camera" />
+				<Button hierarchy="tertiary" iconStart={<Icon name="camera" />} onClick={() => picker.current?.click()}>
 					{bean.photo === "" ? "Add photo" : "New photo"}
-				</button>
+				</Button>
 				{bean.photo === "" ? null : (
-					<button
-						className={styles.ghost}
+					<Button
+						hierarchy="tertiary"
+						iconStart={<Icon name="read" />}
 						disabled={bean.reading}
 						onClick={() => void action.overlap((ctx) => held.plain.readBag({ id }, ctx))}
-						type="button"
 					>
-						<Icon name="read" />
 						{bean.reading ? "Reading…" : "Read the bag"}
-					</button>
+					</Button>
 				)}
-				<button className={styles.ghost} onClick={() => save({ finished: !bean.finished })} type="button">
-					<Icon name="check" />
+				<Button
+					hierarchy="tertiary"
+					iconStart={<Icon name="check" />}
+					onClick={() => save({ finished: !bean.finished })}
+				>
 					{bean.finished ? "Back on the shelf" : "Finished"}
-				</button>
-				<button
-					className={styles.ghost}
-					data-danger=""
+				</Button>
+				<Button
+					hierarchy="tertiary"
+					semantic="negative"
+					iconStart={<Icon name="trash" />}
 					onClick={() => {
 						if (!confirm(`Delete ${beanName(bean)}? Its cups stay.`)) return;
 						void action.overlap((ctx) => held.plain.remove({ part: "bean", id }, ctx));
 						back();
 					}}
-					type="button"
 				>
-					<Icon name="trash" />
 					Delete
-				</button>
+				</Button>
 			</div>
 			<input
 				accept={PICTURES}
@@ -317,7 +314,9 @@ export function CupPage({
 				label={bean === undefined ? "Bar" : beanName(bean)}
 				onPress={() => (bean === undefined ? back() : go({ kind: "bean", id: bean.id }))}
 			/>
-			<h1 className={styles.title}>{beanName(bean)}</h1>
+			<Heading level={1} size={3}>
+				{beanName(bean)}
+			</Heading>
 			<p className={styles.quietLine}>{facts}</p>
 			<p className={styles.numbersLine}>
 				{[numbersLine(brew), ratioOf(brew)].filter(Boolean).join(" · ")}
@@ -339,47 +338,43 @@ export function CupPage({
 				label={`Next ${brew.method === "espresso" ? "shot" : "pour over"}`}
 				why={advice.why}
 			/>
-			<button className={styles.mainWide} onClick={again} type="button">
+			<Button hierarchy="primary" className={styles.wide} onClick={again}>
 				{fresh ? "Brew the next one" : "Brew again"}
-			</button>
+			</Button>
 			<ErrorLine text={action.error} />
 			<div className={styles.actions}>
-				<button
-					className={styles.ghost}
+				<Button
+					hierarchy="tertiary"
+					iconStart={<Icon name="edit" />}
 					onClick={() => go({ kind: "taste", draft: draftOfBrew(brew) })}
-					type="button"
 				>
-					<Icon name="edit" />
 					Taste again
-				</button>
-				<button
-					className={styles.ghost}
+				</Button>
+				<Button
+					hierarchy="tertiary"
+					iconStart={<Icon name="edit" />}
 					onClick={() => go({ kind: "brew", draft: draftOfBrew(brew) })}
-					type="button"
 				>
-					<Icon name="edit" />
 					Numbers
-				</button>
-				<button
-					className={styles.ghost}
+				</Button>
+				<Button
+					hierarchy="tertiary"
+					iconStart={<Icon name="plus" />}
 					onClick={() => go({ kind: "recipe", method: brew.method, from: brew.id })}
-					type="button"
 				>
-					<Icon name="plus" />
 					Save as recipe
-				</button>
-				<button
-					className={styles.ghost}
-					data-danger=""
+				</Button>
+				<Button
+					hierarchy="tertiary"
+					semantic="negative"
+					iconStart={<Icon name="trash" />}
 					onClick={() => {
 						void action.overlap((ctx) => held.plain.remove({ part: "brew", id }, ctx));
 						back();
 					}}
-					type="button"
 				>
-					<Icon name="trash" />
 					Delete
-				</button>
+				</Button>
 			</div>
 		</>
 	);
