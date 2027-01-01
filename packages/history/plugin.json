@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tung.history",
+	"version": "0.1.0",
+	"title": "Session history",
+	"description": "Lets agents read another session's transcript, tool calls and errors included, where their role lets them.",
+	"requires": ["pi.harness", "pi.sessions"]
+}
