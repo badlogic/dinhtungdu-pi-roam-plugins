@@ -4,6 +4,7 @@
 // next part of the same recording.
 import { PAGE_SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
 import { type Item, type Left, type Order, PATH, type Ready, type Returned, type Why, type Written } from "./route.ts";
+import { LOG_PATH } from "./voice/names.ts";
 import { lendMicrophone, takeMicrophone } from "./voice/one-microphone.ts";
 
 /** Every so often a piece goes out. */
@@ -308,6 +309,7 @@ export class Recording {
 
 	async #open(): Promise<void> {
 		session("play-and-record");
+		addEventListener("piroammicrophone", appSaid);
 		let stream: MediaStream;
 		try {
 			stream = await navigator.mediaDevices.getUserMedia({
@@ -435,6 +437,7 @@ export class Recording {
 	}
 
 	#end(): void {
+		removeEventListener("piroammicrophone", appSaid);
 		document.removeEventListener("visibilitychange", this.#looked);
 		void this.#awake?.release().catch(() => {});
 		void this.#sound?.close().catch(() => {});
@@ -472,6 +475,17 @@ export class Recording {
 		this.#state = state;
 		for (const listener of this.#listeners) listener();
 	}
+}
+
+/** What the phone app's own microphone does (the iPhone app's `piroammicrophone` event), for the server's log, as voice mode's. */
+function appSaid(event: Event): void {
+	const message = `app microphone: ${String((event as CustomEvent).detail)}`;
+	void fetch(LOG_PATH, {
+		method: "POST",
+		headers: { ...signedIn(), "content-type": "application/json" },
+		body: JSON.stringify({ client: "dictate", events: [{ t: Date.now(), message }] }),
+		keepalive: true,
+	}).catch(() => {});
 }
 
 /** `play-and-record` keeps an iPhone's microphone on as the page goes to the back; `auto` gives its sound back. */
