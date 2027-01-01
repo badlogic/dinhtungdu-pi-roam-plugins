@@ -491,7 +491,8 @@ function appSaid(event: Event): void {
 /** `play-and-record` keeps an iPhone's microphone on as the page goes to the back; `auto` gives its sound back. */
 function session(type: string): void {
 	const { audioSession } = navigator as { audioSession?: AudioSession };
-	if (audioSession === undefined) return;
+	// The phone app records itself and keeps the phone's audio: set here, WebKit's own interrupts its recording.
+	if (audioSession === undefined || "__piRoam" in window) return;
 	try {
 		audioSession.type = type;
 	} catch {

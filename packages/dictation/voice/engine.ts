@@ -1369,7 +1369,9 @@ export class VoiceEngine {
 function playAndRecord(): (() => void) | undefined {
 	const session = (navigator as { audioSession?: { type: string; state?: string } }).audioSession;
 	try {
-		if (session === undefined || session.type !== "auto" || session.state === "interrupted") return undefined;
+		// The phone app records itself and keeps the phone's audio: set here, WebKit's own interrupts its recording.
+		if (session === undefined || "__piRoam" in window) return undefined;
+		if (session.type !== "auto" || session.state === "interrupted") return undefined;
 		session.type = "play-and-record";
 		if (session.type !== "play-and-record") return undefined;
 	} catch {

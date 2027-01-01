@@ -2,6 +2,7 @@
 
 ## [0.1.0]
 
+- Dictation and voice mode no longer set the phone's audio in the iPhone app, which records itself: that interrupted its microphone, and dictation heard only silence.
 - A dictation whose recorder began again before it gave any sound (a phone's microphone restarting) is written down. It failed with "Invalid data" each time it was tried.
 - Holding the microphone again after voice mode wasn't allowed to use it tries again. It did nothing until the page was loaded anew.
 - Voice mode goes on by itself after a plugin or the page was loaded again, with the rest of the answer it was reading (after Mario Zechner's pi-roam-voice 0.4.0). On an iPhone it asks to play and record together, so an answer isn't cut when the microphone opens (after @anulman's pull request to it).
