@@ -1,6 +1,6 @@
 // The Lita on the page: the shot as it pulls, drawn over its profile's target; starting and stopping it (a person's alone,
 // the server says so too); and shaping a key's profile and sending it to the machine.
-import { Button, SegmentedControl } from "@earendil-works/elanor-react";
+import { Button, Chip, SegmentedControl } from "@earendil-works/elanor-react";
 import { ErrorLine, useAction } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef, useState } from "react";
 import styles from "./coffee.module.css";
@@ -21,40 +21,83 @@ export function targetFor(held: Held, recipe: string): Machine | undefined {
 }
 
 const W = 340;
-const H = 190;
+const H = 200;
 const BAR = 12;
 const FLOW = 8;
+/** Pressure above this marks extraction; below it, before it, is preinfusion. */
+const EXTRACTING = 4;
 
-/** Pressure and flow over time: the target dashed, the shot solid. */
-export function ShotChart({ target, points }: { readonly target?: Machine; readonly points: readonly number[][] }) {
-	const last = points.at(-1)?.[0] ?? 0;
-	const end = Math.max(30, target === undefined ? 0 : lengthOf(target) + 4, last + 4);
-	const x = (t: number) => 28 + (Math.min(t, end) / end) * (W - 36);
-	const yBar = (b: number) => H - 20 - (Math.min(b, BAR) / BAR) * (H - 34);
-	const yFlow = (f: number) => H - 20 - (Math.min(f, FLOW) / FLOW) * (H - 34);
+/** When extraction began: the first stage at EXTRACTING bar or more in the target, else the first such sample. */
+export function extractionStart(points: readonly number[][], target?: Machine): number | undefined {
+	if (target !== undefined) {
+		let at = 0;
+		for (const stage of target.stages) {
+			if (!stage.byFlow && stage.pressure >= EXTRACTING) return at;
+			at += stage.seconds + stage.wait;
+		}
+	}
+	return points.find((p) => (p[1] ?? 0) >= EXTRACTING)?.[0];
+}
+
+/**
+ * Pressure and flow over time on a dotted grid, as an instrument draws it: the target dashed, the shot solid, preinfusion
+ * shaded and named, and the live values riding on the newest point.
+ */
+export function ShotChart({
+	target,
+	points,
+	live,
+}: {
+	readonly target?: Machine;
+	readonly points: readonly number[][];
+	/** Tag the newest point with its values. */
+	readonly live?: boolean;
+}) {
+	const last = points.at(-1);
+	const end = Math.max(30, target === undefined ? 0 : lengthOf(target) + 4, (last?.[0] ?? 0) + 4);
+	const left = 22;
+	const x = (t: number) => left + (Math.min(t, end) / end) * (W - left - 8);
+	const top = 8;
+	const bottom = H - 18;
+	const yBar = (b: number) => bottom - (Math.min(b, BAR) / BAR) * (bottom - top);
+	const yFlow = (f: number) => bottom - (Math.min(f, FLOW) / FLOW) * (bottom - top);
 	const line = (y: (value: number) => number, at: number) =>
 		points.map((p, i) => `${i === 0 ? "M" : "L"}${x(p[0] ?? 0).toFixed(1)} ${y(p[at] ?? 0).toFixed(1)}`).join(" ");
 	const segments = target === undefined ? [] : targetOf(target);
-	const ticks = Array.from({ length: Math.floor(end / 10) + 1 }, (_, i) => i * 10);
+	const split = extractionStart(points, target);
+	const dots: { cx: number; cy: number }[] = [];
+	for (let t = 0; t <= end; t += 2.5) for (let b = 0; b <= BAR; b += 1) dots.push({ cx: x(t), cy: yBar(b) });
 	return (
 		<svg
 			aria-label={
-				points.length > 0 ? `${Math.round(last)} seconds, ${points.at(-1)?.[1] ?? 0} bar` : "The profile's target"
+				last !== undefined ? `${Math.round(last[0] ?? 0)} seconds, ${last[1] ?? 0} bar` : "The profile's target"
 			}
 			className={styles.chart}
 			role="img"
 			viewBox={`0 0 ${W} ${H}`}
 		>
-			{[3, 6, 9].map((b) => (
-				<g key={b}>
-					<line className={styles.chartGrid} x1={28} x2={W - 8} y1={yBar(b)} y2={yBar(b)} />
-					<text className={styles.chartWord} fontSize={9} textAnchor="end" x={24} y={yBar(b) + 3}>
-						{b}
-					</text>
-				</g>
+			{dots.map((dot) => (
+				<circle className={styles.chartDot} cx={dot.cx} cy={dot.cy} key={`${dot.cx}-${dot.cy}`} r={0.8} />
 			))}
-			{ticks.map((t) => (
-				<text className={styles.chartWord} fontSize={9} key={t} textAnchor="middle" x={x(t)} y={H - 6}>
+			{split === undefined || split <= 0 ? null : (
+				<>
+					<rect className={styles.chartPhase} height={bottom - top} width={x(split) - x(0)} x={x(0)} y={top} />
+					<line className={styles.chartMark} x1={x(split)} x2={x(split)} y1={top} y2={bottom} />
+					<text className={styles.chartPhaseWord} fontSize={8} x={x(0) + 4} y={top + 10}>
+						PREINFUSE
+					</text>
+					<text className={styles.chartPhaseWord} fontSize={8} x={x(split) + 4} y={top + 10}>
+						EXTRACT
+					</text>
+				</>
+			)}
+			{[0, 3, 6, 9, 12].map((b) => (
+				<text className={styles.chartWord} fontSize={8} key={b} textAnchor="end" x={left - 5} y={yBar(b) + 3}>
+					{b}
+				</text>
+			))}
+			{Array.from({ length: Math.floor(end / 10) + 1 }, (_, i) => i * 10).map((t) => (
+				<text className={styles.chartWord} fontSize={8} key={t} textAnchor="middle" x={x(t)} y={H - 4}>
 					{`${t}s`}
 				</text>
 			))}
@@ -77,17 +120,105 @@ export function ShotChart({ target, points }: { readonly target?: Machine; reado
 					<path className={styles.chartPressure} d={line(yBar, 1)} />
 				</>
 			) : null}
+			{live && last !== undefined ? (
+				<>
+					<line className={styles.chartCursor} x1={x(last[0] ?? 0)} x2={x(last[0] ?? 0)} y1={top} y2={bottom} />
+					<circle className={styles.chartFlowPoint} cx={x(last[0] ?? 0)} cy={yFlow(last[2] ?? 0)} r={3} />
+					<circle className={styles.chartPressurePoint} cx={x(last[0] ?? 0)} cy={yBar(last[1] ?? 0)} r={4} />
+					<Tag
+						flow={false}
+						text={`${(last[1] ?? 0).toFixed(1)} bar`}
+						x={x(last[0] ?? 0)}
+						y={yBar(last[1] ?? 0) - 18}
+					/>
+					<Tag flow text={`${(last[2] ?? 0).toFixed(1)} ml/s`} x={x(last[0] ?? 0)} y={yFlow(last[2] ?? 0) + 4} />
+				</>
+			) : null}
 		</svg>
 	);
 }
 
-/** The shot live: its numbers, its curve over the target, and the one button, held to start and tapped to stop. */
+/** A value riding on the live point, kept inside the chart. */
+function Tag({
+	text,
+	x,
+	y,
+	flow,
+}: {
+	readonly text: string;
+	readonly x: number;
+	readonly y: number;
+	readonly flow: boolean;
+}) {
+	const width = 54;
+	const left = Math.min(x + 6, W - width - 4);
+	return (
+		<g transform={`translate(${left.toFixed(1)},${Math.max(2, Math.min(y, H - 34)).toFixed(1)})`}>
+			<rect className={flow ? styles.chartTagFlow : styles.chartTag} height={14} rx={3} width={width} />
+			<text className={styles.chartTagWord} fontSize={9} textAnchor="middle" x={width / 2} y={10}>
+				{text}
+			</text>
+		</g>
+	);
+}
+
+/** A shot's phases as a table: preinfusion, extraction and the whole, with time, volume, peak pressure and mean flow. */
+export function PhaseTable({ points, target }: { readonly points: readonly number[][]; readonly target?: Machine }) {
+	if (points.length < 2) return null;
+	const split = extractionStart(points, target) ?? 0;
+	const row = (from: number, to: number) => {
+		const inside = points.filter((p) => (p[0] ?? 0) >= from && (p[0] ?? 0) <= to);
+		if (inside.length === 0) return undefined;
+		const first = inside[0] ?? [];
+		const last = inside.at(-1) ?? [];
+		const seconds = (last[0] ?? 0) - (first[0] ?? 0);
+		const volume = (last[3] ?? 0) - (from === 0 ? 0 : (first[3] ?? 0));
+		const peak = Math.max(...inside.map((p) => p[1] ?? 0));
+		const flow = inside.reduce((total, p) => total + (p[2] ?? 0), 0) / inside.length;
+		return { seconds, volume, peak, flow };
+	};
+	const end = points.at(-1)?.[0] ?? 0;
+	const rows: [string, ReturnType<typeof row>][] = [
+		["Preinfuse", split > 0 ? row(0, split) : undefined],
+		["Extract", row(split, end)],
+		["Total", row(0, end)],
+	];
+	return (
+		<table className={styles.phases}>
+			<thead>
+				<tr>
+					<th />
+					<th>s</th>
+					<th>ml</th>
+					<th>peak bar</th>
+					<th>ml/s</th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map(([name, values]) =>
+					values === undefined ? null : (
+						<tr key={name}>
+							<th>{name}</th>
+							<td>{values.seconds.toFixed(1)}</td>
+							<td>{Math.round(values.volume)}</td>
+							<td>{values.peak.toFixed(1)}</td>
+							<td>{values.flow.toFixed(1)}</td>
+						</tr>
+					),
+				)}
+			</tbody>
+		</table>
+	);
+}
+
+/** The shot live, as an instrument: the machine's line, the time, the curve, the numbers; then the one button. */
 export function LiveShot({ held, target }: { readonly held: Held; readonly target?: Machine }) {
 	const lita = held.data.lita;
 	const action = useAction(held.plain);
 	const keeper = useAction(held.plain);
 	const [pressed, setPressed] = useState(0);
 	const [holding, setHolding] = useState(false);
+	const [opened] = useState(Date.now());
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	// While this screen is open, Lita Bridge stays connected: a shot started on the machine draws from its first second.
 	useEffect(() => {
@@ -96,33 +227,61 @@ export function LiveShot({ held, target }: { readonly held: Held; readonly targe
 		const every = setInterval(keep, 10_000);
 		return () => clearInterval(every);
 	}, [held, keeper]);
-	const points = lita.active || lita.started > pressed - 60_000 ? lita.points : [];
+	// The running shot, or the last one while it is fresh (this screen saw it, or it ended in the last minute).
+	const points = lita.active || lita.started > opened - 60_000 ? lita.points : [];
 	const now = points.at(-1);
-	const send = (action_: "start" | "stop") => {
+	const send = (what: "start" | "stop") => {
 		setPressed(Date.now());
-		void action.overlap((ctx) => held.plain.shot({ action: action_ }, ctx));
+		void action.overlap((ctx) => held.plain.shot({ action: what }, ctx));
 	};
 	const letGo = () => {
 		clearTimeout(timer.current);
 		setHolding(false);
 	};
 	const answer = lita.resultAt > pressed && pressed > 0 ? lita.result : "";
+	const state = lita.active ? "extracting" : points.length > 0 ? "done" : "ready";
+	const stop = target === undefined ? 0 : target.weightMode ? target.totalWeight : target.totalFlow;
 	return (
 		<section className={styles.live}>
-			<div className={styles.readouts}>
-				<Readout label="s" value={now === undefined ? "–" : (now[0] ?? 0).toFixed(1)} />
-				<Readout label="bar" value={now === undefined ? "–" : (now[1] ?? 0).toFixed(1)} />
-				<Readout label="ml/s" value={now === undefined ? "–" : String(now[2] ?? 0)} />
-				<Readout label="ml" value={now === undefined ? "–" : String(now[3] ?? 0)} />
+			<div className={styles.instrument}>
+				<p className={styles.telemetry}>
+					<span>
+						GROUP <b>{`${lita.brewTemp.toFixed(1)}°`}</b>
+					</span>
+					<span>
+						STEAM <b>{`${Math.round(lita.steamTemp)}°`}</b>
+					</span>
+					{target === undefined ? null : (
+						<span>
+							KEY <b>{target.key}</b>
+						</span>
+					)}
+					<span>
+						STOP <b>{stop > 0 ? `${stop} ${target?.weightMode ? "g" : "ml"}` : "—"}</b>
+					</span>
+				</p>
+				<div className={styles.clock}>
+					<strong>{now === undefined ? "0.0" : (now[0] ?? 0).toFixed(1)}</strong>
+					<span>s</span>
+					<Chip.Root
+						className={styles.state}
+						semantic={state === "extracting" ? "positive" : "neutral"}
+						variant="outline"
+					>
+						<Chip.Label>{state.toUpperCase()}</Chip.Label>
+					</Chip.Root>
+				</div>
+				<ShotChart live={lita.active} points={points} target={target} />
 			</div>
-			<ShotChart points={points} target={target} />
-			<p className={styles.quietLine}>
-				{lita.active
-					? "Pulling. Tap Stop to end it early."
-					: target === undefined
-						? `Brew boiler ${lita.brewTemp.toFixed(1)}°C.`
-						: `${describe(target)} · brew boiler ${lita.brewTemp.toFixed(1)}°C`}
-			</p>
+			<div className={styles.readouts}>
+				<Readout label="BAR" value={now === undefined ? "–" : (now[1] ?? 0).toFixed(1)} />
+				<Readout flow label="ML/S" value={now === undefined ? "–" : (now[2] ?? 0).toFixed(1)} />
+				<Readout
+					label={stop > 0 && !target?.weightMode ? `ML · /${stop}` : "ML"}
+					value={now === undefined ? "–" : String(now[3] ?? 0)}
+				/>
+			</div>
+			<PhaseTable points={points} target={target} />
 			{lita.active ? (
 				<Button className={styles.huge} hierarchy="primary" onClick={() => send("stop")} semantic="negative">
 					Stop
@@ -157,11 +316,11 @@ export function LiveShot({ held, target }: { readonly held: Held; readonly targe
 	);
 }
 
-function Readout({ label, value }: { readonly label: string; readonly value: string }) {
+function Readout({ label, value, flow }: { readonly label: string; readonly value: string; readonly flow?: boolean }) {
 	return (
-		<span className={styles.readout}>
+		<span className={styles.readout} data-flow={flow || undefined}>
 			<strong>{value}</strong>
-			<span className={styles.label}>{label}</span>
+			<span>{label}</span>
 		</span>
 	);
 }

@@ -7,7 +7,9 @@ import { useRef, useState } from "react";
 import { adviceFor, pointOf, seconds } from "./advice.ts";
 import styles from "./coffee.module.css";
 import { Compass, wordsOf } from "./compass.tsx";
-import type { Bean, Brew, BrewMethod } from "./contract.ts";
+import type { Bean, Brew, BrewMethod, Recipe } from "./contract.ts";
+import { PhaseTable, ShotChart } from "./lita.tsx";
+import { machineOf } from "./machine.ts";
 import {
 	Back,
 	beanName,
@@ -124,42 +126,20 @@ export function BeanPage({
 	);
 }
 
-/** The shot as the machine reported it: pressure, and flow beneath it, over its seconds. */
-function Trace({ trace }: { readonly trace: string }) {
+/** The shot as the machine reported it, on the same instrument as the live one, with its phases. */
+function Trace({ trace, recipe }: { readonly trace: string; readonly recipe?: Recipe }) {
 	let points: number[][] = [];
 	try {
 		points = JSON.parse(trace) as number[][];
 	} catch {}
 	if (points.length < 2) return null;
-	const W = 320;
-	const H = 120;
-	const end = Math.max(...points.map((p) => p[0] ?? 0), 1);
-	const x = (t: number) => 8 + (t / end) * (W - 16);
-	const bar = (b: number) => H - 14 - (b / 12) * (H - 28);
-	const flow = (f: number) => H - 14 - (f / 8) * (H - 28);
-	const line = (y: (value: number) => number, at: number) =>
-		points.map((p, i) => `${i === 0 ? "M" : "L"}${x(p[0] ?? 0).toFixed(1)} ${y(p[at] ?? 0).toFixed(1)}`).join(" ");
-	const peak = Math.max(...points.map((p) => p[1] ?? 0));
+	const target = machineOf(recipe?.machine ?? "");
 	return (
 		<figure className={styles.trace}>
-			<svg
-				aria-label={`Pressure up to ${peak} bar over ${Math.round(end)} seconds`}
-				role="img"
-				viewBox={`0 0 ${W} ${H}`}
-			>
-				<line className={styles.traceGrid} x1={8} x2={W - 8} y1={bar(9)} y2={bar(9)} />
-				<text className={styles.traceWord} x={W - 8} y={bar(9) - 4} textAnchor="end" fontSize={9}>
-					9 bar
-				</text>
-				<path className={styles.traceFlow} d={line(flow, 2)} />
-				<path className={styles.tracePressure} d={line(bar, 1)} />
-				<text className={styles.traceWord} x={8} y={H - 2} fontSize={9}>
-					0 s
-				</text>
-				<text className={styles.traceWord} x={W - 8} y={H - 2} textAnchor="end" fontSize={9}>
-					{`${Math.round(end)} s`}
-				</text>
-			</svg>
+			<div className={styles.instrument}>
+				<ShotChart points={points} target={target} />
+			</div>
+			<PhaseTable points={points} target={target} />
 			<figcaption className={styles.quietLine}>
 				Pressure, and flow beneath it, as the Lita measured the shot.
 			</figcaption>
@@ -365,7 +345,7 @@ export function CupPage({
 				{[numbersLine(brew), brew.volume > 0 ? `${brew.volume} ml` : "", ratioOf(brew)].filter(Boolean).join(" · ")}
 				{brew.rating > 0 ? <span className={styles.starsQuiet}>{` ${"★".repeat(brew.rating)}`}</span> : null}
 			</p>
-			{brew.trace === "" ? null : <Trace trace={brew.trace} />}
+			{brew.trace === "" ? null : <Trace recipe={recipe} trace={brew.trace} />}
 			{brew.time > 0 && recipe !== undefined && recipe.time > 0 ? (
 				<p className={styles.quietLine}>{`Target ${seconds(recipe.time)}`}</p>
 			) : null}
